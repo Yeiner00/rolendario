@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Centered calendar outline visual core strictly within 66dp zone -->
+    <path
+        android:fillColor="#E0F2F1"
+        android:pathData="M31,27h46c2.2,0 4,1.8 4,4v46c0,2.2 -1.8,4 -4,4H31c-2.2,0 -4,-1.8 -4,-4V31C27,28.8 28.8,27 31,27z" />
+    <path
+        android:fillColor="#00796B"
+        android:pathData="M27,38h54v6H27z" />
+    <!-- Binding rings -->
+    <path
+        android:fillColor="#FF5722"
+        android:pathData="M38,22h4v8h-4z" />
+    <path
+        android:fillColor="#FF5722"
+        android:pathData="M66,22h4v8h-4z" />
+    <!-- Sync-arrow circle inside calendar -->
+    <path
+        android:fillColor="#004D40"
+        android:pathData="M54,65c-4.9,0 -9,-4.1 -9,-9c0,-4.9 4.1,-9 9,-9v3l5,-4l-5,-4v3c-6.6,0 -12,5.4 -12,12s5.4,12 12,12c6.6,0 12,-5.4 12,-12h-3c0,4.1 -4.1,8 -9,8z" />
+</vector>

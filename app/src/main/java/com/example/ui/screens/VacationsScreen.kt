@@ -42,10 +42,11 @@ fun VacationsScreen(
 ) {
     val context = LocalContext.current
     val vacationDays by viewModel.vacationDaysCount.collectAsStateWithLifecycle()
+    val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
     var daysInput by remember(vacationDays) { mutableStateOf(vacationDays.toString()) }
 
     // Run reactive vacation options calculations
-    val options = remember(vacationDays, viewModel.shiftConfig.value) {
+    val options = remember(vacationDays, config) {
         viewModel.calculateVacationOptions()
     }
 
@@ -189,7 +190,8 @@ fun VacationsScreen(
                         VacationOptionCard(
                             option = option,
                             rankIndex = idx + 1,
-                            dateFormatter = dateFormatter
+                            dateFormatter = dateFormatter,
+                            freeLabel = config.freeLabel
                         )
                     }
                 }
@@ -202,7 +204,8 @@ fun VacationsScreen(
 fun VacationOptionCard(
     option: VacationOption,
     rankIndex: Int,
-    dateFormatter: DateTimeFormatter
+    dateFormatter: DateTimeFormatter,
+    freeLabel: String
 ) {
     val startStr = option.startDate.format(dateFormatter)
     val endStr = option.endDate.format(dateFormatter)
@@ -296,7 +299,7 @@ fun VacationOptionCard(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "• Libres del Roster: ${option.precedingFreeDays}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = "• $freeLabel previos: ${option.precedingFreeDays}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(text = "• Vacaciones solicitadas: ${option.vacationDaysConsumed}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(modifier = Modifier.weight(1.2f)) {

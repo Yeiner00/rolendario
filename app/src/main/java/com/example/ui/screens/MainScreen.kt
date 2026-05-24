@@ -444,8 +444,8 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LegendItem(name = "Trabajo", color = Color(config.workColorArgb))
-        LegendItem(name = "Libre", color = Color(config.freeColorArgb))
+        LegendItem(name = config.workLabel, color = Color(config.workColorArgb))
+        LegendItem(name = config.freeLabel, color = Color(config.freeColorArgb))
         LegendItem(name = "Feriado", color = Color(0xFFD32F2F))
         if (config.showPayDates) {
             when (config.payDateIndicatorStyle) {
@@ -573,7 +573,7 @@ fun DayDetailPanel(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (isWork) "DÍA LABORAL" else "DÍA LIBRE",
+                            text = if (isWork) config.workLabel.uppercase(localeCR) else config.freeLabel.uppercase(localeCR),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Black,
                             color = if (isWork) Color(config.workColorArgb) else MaterialTheme.colorScheme.onSurfaceVariant

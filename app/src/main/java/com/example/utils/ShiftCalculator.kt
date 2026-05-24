@@ -21,6 +21,8 @@ object ShiftCalculator {
         val work = config.workDays.coerceAtLeast(1)
         val free = config.freeDays.coerceAtLeast(1)
         val cycle = work + free
+        val workLabel = config.workLabel.ifBlank { "Trabajo" }
+        val freeLabel = config.freeLabel.ifBlank { "Libre" }
 
         val daysBetween = ChronoUnit.DAYS.between(anchor, date)
         var rem = (daysBetween % cycle).toInt()
@@ -35,7 +37,7 @@ object ShiftCalculator {
                     isWorkDay = true,
                     indexInBlock = index,
                     blockTotal = work,
-                    summary = "Hoy es el día $index de $work trabajados"
+                    summary = "Hoy es el día $index de $work en $workLabel"
                 )
             } else {
                 val index = rem - work + 1
@@ -44,7 +46,7 @@ object ShiftCalculator {
                     isWorkDay = false,
                     indexInBlock = index,
                     blockTotal = free,
-                    summary = "Hoy es el día $index de $free libres, faltan $remaining días para tu próximo turno"
+                    summary = "Hoy es el día $index de $free en $freeLabel, faltan $remaining días para tu próximo turno"
                 )
             }
         } else {
@@ -56,7 +58,7 @@ object ShiftCalculator {
                     isWorkDay = false,
                     indexInBlock = index,
                     blockTotal = free,
-                    summary = "Hoy es el día $index de $free libres, faltan $remaining días para tu próximo turno"
+                    summary = "Hoy es el día $index de $free en $freeLabel, faltan $remaining días para tu próximo turno"
                 )
             } else {
                 val index = rem - free + 1
@@ -64,7 +66,7 @@ object ShiftCalculator {
                     isWorkDay = true,
                     indexInBlock = index,
                     blockTotal = work,
-                    summary = "Hoy es el día $index de $work trabajados"
+                    summary = "Hoy es el día $index de $work en $workLabel"
                 )
             }
         }

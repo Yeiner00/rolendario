@@ -15,8 +15,10 @@ import com.example.data.entity.UserEvent
 import com.example.data.repository.ShiftRepository
 import com.example.utils.CRHolidayConfig
 import com.example.utils.ShiftCalculator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -33,12 +35,14 @@ data class VacationOption(
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
+    private val prefs = application.getSharedPreferences("turnosync_prefs", Context.MODE_PRIVATE)
     private val db = AppDatabase.getDatabase(application)
     private val repository = ShiftRepository(
         db.shiftConfigDao(),
         db.userEventDao(),
         db.customPayDateDao()
     )
+    private val initialShiftConfig = loadInitialShiftConfig()
 
     // Calendar navigation states
     private val _currentMonth = MutableStateFlow(YearMonth.now())
@@ -49,8 +53,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Config & Preferences
     val shiftConfig: StateFlow<ShiftConfig> = repository.shiftConfig
-        .map { it ?: ShiftConfig() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ShiftConfig())
+        .map { it?.also(::cacheQuickShiftConfig) ?: initialShiftConfig }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialShiftConfig)
 
     val allEvents: StateFlow<List<UserEvent>> = repository.allEvents
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -66,8 +70,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _vacationDaysCount = MutableStateFlow(15)
     val vacationDaysCount: StateFlow<Int> = _vacationDaysCount.asStateFlow()
-
-    private val prefs = application.getSharedPreferences("turnosync_prefs", Context.MODE_PRIVATE)
 
     init {
         _calendarSyncEnabled.value = prefs.getBoolean("calendar_sync_enabled", false)
@@ -128,7 +130,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun saveShiftConfig(work: Int, free: Int, refDate: String, refType: String) {
         viewModelScope.launch {
             val current = shiftConfig.value
-            repository.saveShiftConfig(
+            saveConfig(
                 current.copy(
                     workDays = work,
                     freeDays = free,
@@ -142,7 +144,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun saveColors(workColor: Int, freeColor: Int) {
         viewModelScope.launch {
             val current = shiftConfig.value
-            repository.saveShiftConfig(
+            saveConfig(
                 current.copy(
                     workColorArgb = workColor,
                     freeColorArgb = freeColor
@@ -151,16 +153,71 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun saveLabels(workLabel: String, freeLabel: String) {
+        viewModelScope.launch {
+            val current = shiftConfig.value
+            saveConfig(
+                current.copy(
+                    workLabel = workLabel.trim().ifEmpty { "Trabajo" },
+                    freeLabel = freeLabel.trim().ifEmpty { "Libre" }
+                )
+            )
+        }
+    }
+
     fun savePayDateSettings(show: Boolean, style: String) {
         viewModelScope.launch {
             val current = shiftConfig.value
-            repository.saveShiftConfig(
+            saveConfig(
                 current.copy(
                     showPayDates = show,
                     payDateIndicatorStyle = style
                 )
             )
         }
+    }
+
+    private suspend fun saveConfig(config: ShiftConfig) {
+        cacheQuickShiftConfig(config)
+        repository.saveShiftConfig(config)
+    }
+
+    private fun loadQuickShiftConfig(): ShiftConfig {
+        return ShiftConfig(
+            workDays = prefs.getInt("quick_work_days", 8),
+            freeDays = prefs.getInt("quick_free_days", 8),
+            referenceDate = prefs.getString("quick_reference_date", "2026-05-19") ?: "2026-05-19",
+            referenceType = prefs.getString("quick_reference_type", "WORK") ?: "WORK",
+            workColorArgb = prefs.getInt("quick_work_color", 0xFF1B5E20.toInt()),
+            freeColorArgb = prefs.getInt("quick_free_color", 0xFFFFAB91.toInt()),
+            workLabel = prefs.getString("quick_work_label", "Trabajo") ?: "Trabajo",
+            freeLabel = prefs.getString("quick_free_label", "Libre") ?: "Libre",
+            showPayDates = prefs.getBoolean("quick_show_pay_dates", true),
+            payDateIndicatorStyle = prefs.getString("quick_pay_date_style", "DOT") ?: "DOT"
+        )
+    }
+
+    private fun loadInitialShiftConfig(): ShiftConfig {
+        return runBlocking(Dispatchers.IO) {
+            db.shiftConfigDao().getShiftConfigSuspended()
+                ?.also(::cacheQuickShiftConfig)
+                ?: loadQuickShiftConfig()
+        }
+    }
+
+    private fun cacheQuickShiftConfig(config: ShiftConfig) {
+        prefs.edit()
+            .putInt("quick_work_days", config.workDays)
+            .putInt("quick_free_days", config.freeDays)
+            .putString("quick_reference_date", config.referenceDate)
+            .putString("quick_reference_type", config.referenceType)
+            .putInt("quick_work_color", config.workColorArgb)
+            .putInt("quick_free_color", config.freeColorArgb)
+            .putString("quick_work_label", config.workLabel)
+            .putString("quick_free_label", config.freeLabel)
+            .putBoolean("quick_show_pay_dates", config.showPayDates)
+            .putString("quick_pay_date_style", config.payDateIndicatorStyle)
+            .apply()
     }
 
     fun addEvent(title: String, description: String, date: String, time: String, reminderMinutes: Int) {

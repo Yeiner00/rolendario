@@ -96,6 +96,8 @@ fun SettingsScreen(
     var freeDaysInput by remember(config) { mutableStateOf(config.freeDays.toString()) }
     var referenceDateInput by remember(config) { mutableStateOf(config.referenceDate) }
     var referenceTypeInput by remember(config) { mutableStateOf(config.referenceType) }
+    var workLabelInput by remember(config) { mutableStateOf(config.workLabel) }
+    var freeLabelInput by remember(config) { mutableStateOf(config.freeLabel) }
 
     // Color theme pickers list
     val workColors = listOf(
@@ -497,8 +499,40 @@ fun SettingsScreen(
 
                                             Spacer(modifier = Modifier.height(14.dp))
 
+                                            Text(text = "Etiquetas del calendario:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            OutlinedTextField(
+                                                value = workLabelInput,
+                                                onValueChange = { workLabelInput = it },
+                                                label = { Text("Etiqueta para trabajo") },
+                                                singleLine = true,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            OutlinedTextField(
+                                                value = freeLabelInput,
+                                                onValueChange = { freeLabelInput = it },
+                                                label = { Text("Etiqueta para libres") },
+                                                singleLine = true,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            Button(
+                                                onClick = {
+                                                    viewModel.saveLabels(workLabelInput, freeLabelInput)
+                                                    Toast.makeText(context, "Etiquetas guardadas", Toast.LENGTH_SHORT).show()
+                                                },
+                                                enabled = workLabelInput.isNotBlank() && freeLabelInput.isNotBlank(),
+                                                shape = RoundedCornerShape(8.dp),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text("Guardar etiquetas")
+                                            }
+
+                                            Spacer(modifier = Modifier.height(16.dp))
+
                                             // Work colors row selection
-                                            Text(text = "Color para Días de Trabajo:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                            Text(text = "Color para ${config.workLabel}:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                             Row(
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 modifier = Modifier
@@ -526,7 +560,7 @@ fun SettingsScreen(
                                             Spacer(modifier = Modifier.height(6.dp))
 
                                             // Free colors row selection
-                                            Text(text = "Color para Días Libres:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                            Text(text = "Color para ${config.freeLabel}:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                             Row(
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 modifier = Modifier

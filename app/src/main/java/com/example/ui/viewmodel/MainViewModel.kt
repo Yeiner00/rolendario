@@ -375,9 +375,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val totalVacations = _vacationDaysCount.value.coerceAtLeast(1)
         val today = LocalDate.now()
         
-        // We only care about vacations that START tomorrow or later.
+        // We only care about vacations that START tomorrow or later in the current year.
         val firstEligibleStartDate = today.plusDays(1)
-        val endOfSearchPeriod = today.plusMonths(12)
+        val endOfSearchPeriod = LocalDate.of(today.year, 12, 31).plusDays(1)
         
         val list = mutableListOf<VacationOption>()
         var dateCursor = firstEligibleStartDate
@@ -444,7 +444,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         
         return list
-            .filter { it.startDate.isAfter(today) }
+            .filter { it.startDate.isAfter(today) && it.startDate.year == today.year }
             .sortedWith(
                 compareByDescending<VacationOption> { it.totalEnjoyedDays }
                     .thenBy { it.startDate }

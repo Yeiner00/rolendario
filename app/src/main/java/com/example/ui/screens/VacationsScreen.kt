@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -187,10 +186,8 @@ fun VacationsScreen(
                     contentPadding = PaddingValues(bottom = 80.dp)
                 ) {
                     itemsIndexed(options) { idx, option ->
-                        val isFirst = idx == 0
                         VacationOptionCard(
                             option = option,
-                            isFirst = isFirst,
                             rankIndex = idx + 1,
                             dateFormatter = dateFormatter
                         )
@@ -204,7 +201,6 @@ fun VacationsScreen(
 @Composable
 fun VacationOptionCard(
     option: VacationOption,
-    isFirst: Boolean,
     rankIndex: Int,
     dateFormatter: DateTimeFormatter
 ) {
@@ -214,11 +210,11 @@ fun VacationOptionCard(
     Card(
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isFirst) Color(0xFFF0FDF4) else MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
-            width = if (isFirst) 2.dp else 1.dp,
-            color = if (isFirst) Color(0xFF4ADE80) else MaterialTheme.colorScheme.outlineVariant
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = Modifier.fillMaxWidth().testTag("vacation_option_$rankIndex")
     ) {
@@ -230,35 +226,19 @@ fun VacationOptionCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isFirst) {
-                        Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = "Súper Recomendado",
-                            tint = Color(0xFF16A34A),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "RECOMENDADO #1",
-                            fontWeight = FontWeight.Black,
-                            fontSize = 11.sp,
-                            color = Color(0xFF16A34A)
-                        )
-                    } else {
-                        Text(
-                            text = "OPCIÓN #$rankIndex",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        text = "OPCIÓN #$rankIndex",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 // Days enjoyed pill badge
                 Box(
                     modifier = Modifier
                         .background(
-                            color = if (isFirst) Color(0xFF22C55E) else MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary,
                             shape = RoundedCornerShape(6.dp)
                         )
                         .padding(horizontal = 8.dp, vertical = 4.dp)

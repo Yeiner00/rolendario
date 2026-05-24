@@ -761,6 +761,7 @@ fun DayDetailPanel(
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun AddEventDialog(
     selectedDate: LocalDate,
     onDismiss: () -> Unit,
@@ -771,6 +772,7 @@ fun AddEventDialog(
     var desc by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
     var selectedReminder by remember { mutableIntStateOf(-1) } // -1 = None
+    var reminderExpanded by remember { mutableStateOf(false) }
 
     val reminderOptions = listOf(
         Pair("Sin Recordatorio", -1),
@@ -786,7 +788,10 @@ fun AddEventDialog(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(12.dp)
+                .heightIn(max = 560.dp)
+                .imePadding()
+                .navigationBarsPadding(),
             shape = RoundedCornerShape(12.dp)
         ) {
             Column(
@@ -864,21 +869,33 @@ fun AddEventDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Column {
-                    reminderOptions.forEach { opt ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { selectedReminder = opt.second }
-                                .padding(vertical = 4.dp)
-                        ) {
-                            RadioButton(
-                                selected = selectedReminder == opt.second,
-                                onClick = { selectedReminder = opt.second }
+                ExposedDropdownMenuBox(
+                    expanded = reminderExpanded,
+                    onExpandedChange = { reminderExpanded = !reminderExpanded }
+                ) {
+                    OutlinedTextField(
+                        value = reminderOptions.first { it.second == selectedReminder }.first,
+                        onValueChange = {},
+                        readOnly = true,
+                        singleLine = true,
+                        label = { Text("Recordatorio") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = reminderExpanded) },
+                        modifier = Modifier
+                            .menuAnchor()
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = reminderExpanded,
+                        onDismissRequest = { reminderExpanded = false }
+                    ) {
+                        reminderOptions.forEach { opt ->
+                            DropdownMenuItem(
+                                text = { Text(opt.first) },
+                                onClick = {
+                                    selectedReminder = opt.second
+                                    reminderExpanded = false
+                                }
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = opt.first, fontSize = 12.sp)
                         }
                     }
                 }

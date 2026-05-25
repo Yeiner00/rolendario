@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.data.entity.CustomPayDate
 import com.example.ui.viewmodel.MainViewModel
 import java.time.LocalDate
 
@@ -70,7 +69,7 @@ enum class SettingsSubCategory(
     ),
     PAY_DATES(
         title = "Fechas y Estilo de Pago",
-        description = "Gestiona tus fechas de cobro, aguinaldos y define el indicador visual para el calendario.",
+        description = "Configura la visualizacion del indicador de pago 2026 en el calendario.",
         icon = Icons.AutoMirrored.Filled.List
     ),
     NOTIFICATIONS(
@@ -89,7 +88,6 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
-    val allPayDates by viewModel.allPayDates.collectAsStateWithLifecycle()
     val syncEnabled by viewModel.calendarSyncEnabled.collectAsStateWithLifecycle()
 
     var workDaysInput by remember(config) { mutableStateOf(config.workDays.toString()) }
@@ -100,7 +98,8 @@ fun SettingsScreen(
     var freeLabelInput by remember(config) { mutableStateOf(config.freeLabel) }
 
     // Color theme pickers list
-    val workColors = listOf(
+    val workColors = remember {
+        listOf(
         Color(0xFFD32F2F), // Bright Red
         Color(0xFF1B5E20), // Forest Green
         Color(0xFF0D47A1), // Navy Blue
@@ -110,9 +109,11 @@ fun SettingsScreen(
         Color(0xFF311B92), // Deep Purple
         Color(0xFF263238), // Dark Slate
         Color(0xFFC71585)  // Violet/Pink
-    )
+        )
+    }
 
-    val freeColors = listOf(
+    val freeColors = remember {
+        listOf(
         Color(0xFFFFCDD2), // Light rose
         Color(0xFFFFAB91), // Coral
         Color(0xFFFFCC80), // Orange
@@ -122,11 +123,8 @@ fun SettingsScreen(
         Color(0xFF90CAF9), // Blue
         Color(0xFFCE93D8), // Purple
         Color(0xFFF48FB1)  // Pink
-    )
-
-    // Pay date adds
-    var newPayDate by remember { mutableStateOf(LocalDate.now().toString()) }
-    var newPayLabel by remember { mutableStateOf("") }
+        )
+    }
 
     // Navigation sub-screen state
     var currentSubScreen by remember { mutableStateOf<SettingsSubCategory?>(null) }
@@ -628,6 +626,12 @@ fun SettingsScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 lineHeight = 15.sp
                                             )
+                                            Text(
+                                                text = "Estas fechas corresponden solamente al 2026.",
+                                                fontSize = 11.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                lineHeight = 15.sp
+                                            )
 
                                             if (config.showPayDates) {
                                                 Spacer(modifier = Modifier.height(14.dp))
@@ -712,124 +716,6 @@ fun SettingsScreen(
                                     }
                                 }
 
-                                // List and Manager for PayDates
-                                item {
-                                    Card(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                                    ) {
-                                        Column(modifier = Modifier.padding(16.dp)) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(Icons.AutoMirrored.Filled.List, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(text = "Editar Fechas de Pago", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                            }
-
-                                            Spacer(modifier = Modifier.height(14.dp))
-
-                                            Text(text = "Agregar Nueva Fecha de Pago:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Button(
-                                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    onClick = {
-                                                        val parsed = try { LocalDate.parse(newPayDate) } catch(e: Exception) { LocalDate.now() }
-                                                        DatePickerDialog(
-                                                            context,
-                                                            { _, y, m, d ->
-                                                                newPayDate = String.format("%04d-%02d-%02d", y, m + 1, d)
-                                                            },
-                                                            parsed.year, parsed.monthValue - 1, parsed.dayOfMonth
-                                                        ).show()
-                                                    },
-                                                    modifier = Modifier.weight(1f)
-                                                ) {
-                                                    Text(newPayDate, fontSize = 11.sp, maxLines = 1)
-                                                }
-
-                                                OutlinedTextField(
-                                                    value = newPayLabel,
-                                                    onValueChange = { newPayLabel = it },
-                                                    label = { Text("Etiq. quincena/aguinaldo") },
-                                                    singleLine = true,
-                                                    modifier = Modifier.weight(1.3f),
-                                                    textStyle = LocalTextStyle.current.copy(fontSize = 11.sp)
-                                                )
-
-                                                IconButton(
-                                                    onClick = {
-                                                        if (newPayLabel.isNotEmpty()) {
-                                                            viewModel.addPayDate(newPayDate, newPayLabel)
-                                                            newPayLabel = ""
-                                                            Toast.makeText(context, "Fecha de pago agregada", Toast.LENGTH_SHORT).show()
-                                                        }
-                                                    },
-                                                    modifier = Modifier
-                                                        .size(40.dp)
-                                                        .clip(CircleShape)
-                                                        .background(MaterialTheme.colorScheme.primary)
-                                                ) {
-                                                    Icon(Icons.Filled.Add, contentDescription = "Guardar Fecha de Pago", tint = Color.White)
-                                                }
-                                            }
-
-                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 10.dp))
-
-                                            Text(text = "Rango de Fechas Registradas:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-
-                                            Column(
-                                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = 6.dp)
-                                            ) {
-                                                if (allPayDates.isEmpty()) {
-                                                    Text("No hay fechas de pago guardadas", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
-                                                } else {
-                                                    allPayDates.forEach { pd ->
-                                                        Row(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .padding(vertical = 2.dp)
-                                                                .background(MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(4.dp))
-                                                                .padding(start = 8.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
-                                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                                            verticalAlignment = Alignment.CenterVertically
-                                                        ) {
-                                                            Column {
-                                                                Text(text = pd.label, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                                                Text(text = pd.date, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                            }
-                                                            IconButton(onClick = { viewModel.deletePayDate(pd) }) {
-                                                                Icon(Icons.Filled.Delete, contentDescription = "Borrar", tint = Color.Red, modifier = Modifier.size(18.dp))
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            Spacer(modifier = Modifier.height(4.dp))
-
-                                            TextButton(
-                                                onClick = {
-                                                    viewModel.resetPayDates()
-                                                    Toast.makeText(context, "Fechas restablecidas satisfactoriamente", Toast.LENGTH_SHORT).show()
-                                                },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                                            ) {
-                                                Icon(Icons.Filled.Refresh, contentDescription = "Reset", modifier = Modifier.size(16.dp))
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text("Restaurar Fechas de Pago 2026 Originales")
-                                            }
-                                        }
-                                    }
-                                }
                             }
                             SettingsSubCategory.NOTIFICATIONS -> {
                                 item {

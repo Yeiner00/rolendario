@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,10 +58,16 @@ private data class CalendarDateIndex(
 )
 
 private data class CalendarDayMarkers(
-    val hasHoliday: Boolean,
+    val holidayName: String?,
     val hasPayday: Boolean,
     val hasUserEvents: Boolean,
     val hasGCalEvents: Boolean
+)
+
+private data class CalendarVisibleDay(
+    val date: LocalDate,
+    val isWorkDay: Boolean,
+    val markers: CalendarDayMarkers
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,14 +104,9 @@ fun MainScreen(
 
     var showAddEventDialog by remember { mutableStateOf(false) }
     var showMonthSelectorDialog by remember { mutableStateOf(false) }
-    var isDayPanelVisible by remember { mutableStateOf(true) }
+    var isDayPanelVisible by rememberSaveable { mutableStateOf(true) }
 
     val fabPadding = if (isDayPanelVisible) 0.dp else 64.dp
-
-    // Close and open day panel reactively when selecting calendar date
-    LaunchedEffect(selectedDate) {
-        isDayPanelVisible = true
-    }
 
     Scaffold(
         topBar = {
@@ -204,6 +207,7 @@ fun MainScreen(
                         config = config,
                         dateIndex = calendarDateIndex,
                         isExpanded = true,
+                        showHolidayLabels = !isDayPanelVisible,
                         onDayClick = { date -> viewModel.selectDate(date) },
                         onPrevMonth = { viewModel.prevMonth() },
                         onNextMonth = { viewModel.nextMonth() },
@@ -219,14 +223,30 @@ fun MainScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Expandable bottom day panel
-            if (isDayPanelVisible) {
+            AnimatedVisibility(
+                visible = isDayPanelVisible,
+                enter = slideInVertically(animationSpec = tween(220)) { height -> height } + fadeIn(animationSpec = tween(180)),
+                exit = slideOutVertically(animationSpec = tween(180)) { height -> height } + fadeOut(animationSpec = tween(140)),
+                label = "day_detail_panel_visibility"
+            ) {
                 DayDetailPanel(
                     selectedDate = selectedDate,
                     config = config,
                     dateIndex = calendarDateIndex,
                     onDeleteEvent = { viewModel.deleteEvent(it) },
-                    onClosePanel = { isDayPanelVisible = false }
+                    onRequestClose = { isDayPanelVisible = false }
+                )
+            }
+
+            AnimatedVisibility(
+                visible = !isDayPanelVisible,
+                enter = slideInVertically(animationSpec = tween(180)) { height -> height } + fadeIn(animationSpec = tween(140)),
+                exit = slideOutVertically(animationSpec = tween(140)) { height -> height } + fadeOut(animationSpec = tween(100)),
+                label = "day_detail_panel_handle_visibility"
+            ) {
+                CollapsedDayPanelHandle(
+                    onOpenPanel = { isDayPanelVisible = true },
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -262,6 +282,7 @@ private fun CalendarDaysGrid(
     config: ShiftConfig,
     dateIndex: CalendarDateIndex,
     isExpanded: Boolean,
+    showHolidayLabels: Boolean,
     onDayClick: (LocalDate) -> Unit,
     onPrevMonth: () -> Unit,
     onNextMonth: () -> Unit,
@@ -270,6 +291,27 @@ private fun CalendarDaysGrid(
     val daysOfWeek = remember { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     val today = LocalDate.now()
     var totalDragAmount by remember(currentMonth) { mutableFloatStateOf(0f) }
+    val visibleDays = remember(currentMonth, config, dateIndex) {
+        val firstDay = LocalDate.of(currentMonth.year, currentMonth.month, 1)
+        val startOfWeekOffset = firstDay.dayOfWeek.value % 7
+        val startGridDate = firstDay.minusDays(startOfWeekOffset.toLong())
+
+        List(42) { index ->
+            val date = startGridDate.plusDays(index.toLong())
+            val dateKey = date.toString()
+            val holidayName = CRHolidayConfig.getHolidayForDate(date)
+            CalendarVisibleDay(
+                date = date,
+                isWorkDay = ShiftCalculator.calculateStatus(date, config).isWorkDay,
+                markers = CalendarDayMarkers(
+                    holidayName = holidayName,
+                    hasPayday = dateKey in dateIndex.paydayDates,
+                    hasUserEvents = dateKey in dateIndex.localEventDates,
+                    hasGCalEvents = dateKey in dateIndex.googleEventDates
+                )
+            )
+        }
+    }
 
     Column(
         modifier = modifier
@@ -307,35 +349,24 @@ private fun CalendarDaysGrid(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // Calculations for 42 slots grid
-        val firstDay = LocalDate.of(currentMonth.year, currentMonth.month, 1)
-        val startOfWeekOffset = firstDay.dayOfWeek.value % 7 // standard: sunday index = 0, monday = 1, ...
-        val startGridDate = firstDay.minusDays(startOfWeekOffset.toLong())
-
-        var dateCursor = startGridDate
-
-        for (_row in 0 until 6) {
+        for (row in 0 until 6) {
             val rowModifier = if (isExpanded) {
                 Modifier.weight(1f).fillMaxWidth()
             } else {
                 Modifier.fillMaxWidth()
             }
             Row(modifier = rowModifier) {
-                for (_col in 0 until 7) {
-                    val currentCellDate = dateCursor
-                    val dateKey = currentCellDate.toString()
+                for (col in 0 until 7) {
+                    val day = visibleDays[row * 7 + col]
                     CalendarDayCell(
-                        date = currentCellDate,
+                        date = day.date,
                         currentMonth = currentMonth,
                         selectedDate = selectedDate,
                         today = today,
                         config = config,
-                        markers = CalendarDayMarkers(
-                            hasHoliday = CRHolidayConfig.getHolidayForDate(currentCellDate) != null,
-                            hasPayday = dateKey in dateIndex.paydayDates,
-                            hasUserEvents = dateKey in dateIndex.localEventDates,
-                            hasGCalEvents = dateKey in dateIndex.googleEventDates
-                        ),
+                        isWork = day.isWorkDay,
+                        markers = day.markers,
+                        showHolidayLabels = showHolidayLabels,
                         onDayClick = onDayClick,
                         modifier = if (isExpanded) {
                             Modifier.weight(1f).fillMaxHeight()
@@ -343,7 +374,6 @@ private fun CalendarDaysGrid(
                             Modifier.weight(1f).aspectRatio(1f)
                         }
                     )
-                    dateCursor = dateCursor.plusDays(1)
                 }
             }
         }
@@ -357,18 +387,25 @@ private fun CalendarDayCell(
     selectedDate: LocalDate,
     today: LocalDate,
     config: ShiftConfig,
+    isWork: Boolean,
     markers: CalendarDayMarkers,
+    showHolidayLabels: Boolean,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
     val isSelected = date == selectedDate
     val isToday = date == today
-    val isWork = ShiftCalculator.calculateStatus(date, config).isWorkDay
     val dayBgColor = if (isWork) Color(config.workColorArgb) else Color(config.freeColorArgb)
     val finalBgColor = if (isCurrentMonth) dayBgColor else dayBgColor.copy(alpha = 0.35f)
     val textColor = if (isWork) Color.White else Color(0xFF1A1A1A)
     val finalTextColor = if (isCurrentMonth) textColor else textColor.copy(alpha = 0.5f)
+    val hasHolidayLabel = showHolidayLabels && markers.holidayName != null
+    val hasHolidayDot = !showHolidayLabels && markers.holidayName != null
+    val hasCompactMarkers = hasHolidayDot ||
+        (markers.hasPayday && config.showPayDates) ||
+        markers.hasUserEvents ||
+        markers.hasGCalEvents
 
     Box(
         modifier = modifier
@@ -398,34 +435,58 @@ private fun CalendarDayCell(
                 textAlign = TextAlign.Center
             )
 
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (markers.hasHoliday) DotIndicator(Color(0xFFD32F2F))
-                if (markers.hasPayday && config.showPayDates) {
-                    when (config.payDateIndicatorStyle) {
-                        "DOLLAR" -> Text(
-                            text = "$",
-                            color = Color(0xFFFFB300),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 0.5.dp)
-                        )
-                        "BILL" -> Text(
+            if (hasHolidayLabel) {
+                HolidayLabel(text = markers.holidayName.orEmpty())
+            }
+
+            if (hasCompactMarkers) {
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (hasHolidayDot) DotIndicator(Color(0xFFD32F2F))
+                    if (markers.hasPayday && config.showPayDates) {
+                        when (config.payDateIndicatorStyle) {
+                            "DOLLAR" -> Text(
+                                text = "$",
+                                color = Color(0xFFFFB300),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 0.5.dp)
+                            )
+                            "BILL" -> Text(
                             text = "💵",
-                            fontSize = 10.sp,
-                            modifier = Modifier.padding(horizontal = 0.5.dp)
-                        )
-                        else -> DotIndicator(Color(0xFFFFB300))
+                                fontSize = 10.sp,
+                                modifier = Modifier.padding(horizontal = 0.5.dp)
+                            )
+                            else -> DotIndicator(Color(0xFFFFB300))
+                        }
                     }
+                    if (markers.hasUserEvents) DotIndicator(Color(0xFF2196F3))
+                    if (markers.hasGCalEvents) DotIndicator(Color(0xFF9C27B0))
                 }
-                if (markers.hasUserEvents) DotIndicator(Color(0xFF2196F3))
-                if (markers.hasGCalEvents) DotIndicator(Color(0xFF9C27B0))
             }
         }
     }
+}
+
+@Composable
+private fun HolidayLabel(text: String) {
+    Text(
+        text = text,
+        color = Color.White,
+        fontSize = 8.sp,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth(0.92f)
+            .clip(RoundedCornerShape(3.dp))
+            .background(Color(0xFFD32F2F))
+            .padding(horizontal = 3.dp, vertical = 1.dp)
+    )
 }
 
 @Composable
@@ -495,12 +556,51 @@ fun LegendItem(name: String, color: Color) {
 }
 
 @Composable
+private fun CollapsedDayPanelHandle(
+    onOpenPanel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var totalDragAmount by remember { mutableFloatStateOf(0f) }
+
+    Box(
+        modifier = modifier
+            .height(28.dp)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { totalDragAmount = 0f },
+                    onDragCancel = { totalDragAmount = 0f },
+                    onDragEnd = {
+                        if (totalDragAmount < -60f) {
+                            onOpenPanel()
+                        }
+                        totalDragAmount = 0f
+                    },
+                    onVerticalDrag = { change, dragAmount ->
+                        if (dragAmount < 0f) change.consume()
+                        totalDragAmount += dragAmount
+                    }
+                )
+            }
+            .testTag("day_panel_handle"),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 44.dp, height = 4.dp)
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+        )
+    }
+}
+
+@Composable
 private fun DayDetailPanel(
     selectedDate: LocalDate,
     config: ShiftConfig,
     dateIndex: CalendarDateIndex,
     onDeleteEvent: (UserEvent) -> Unit,
-    onClosePanel: () -> Unit
+    onRequestClose: () -> Unit
 ) {
     val dayOfWeekName = selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
         .replaceFirstChar { it.titlecase() }
@@ -513,16 +613,37 @@ private fun DayDetailPanel(
 
     val holidayName = CRHolidayConfig.getHolidayForDate(selectedDate)
     val selectedDateKey = selectedDate.toString()
-    val payDatesOnDay = dateIndex.payDateLabelsByDate[selectedDateKey].orEmpty()
+    val payDatesOnDay = if (config.showPayDates) {
+        dateIndex.payDateLabelsByDate[selectedDateKey].orEmpty()
+    } else {
+        emptyList()
+    }
     val eventsOnDay = remember(selectedDateKey, dateIndex) {
         dateIndex.localEventsByDate[selectedDateKey].orEmpty() + dateIndex.googleEventsByDate[selectedDateKey].orEmpty()
     }
+    var totalDragAmount by remember { mutableFloatStateOf(0f) }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .height(280.dp)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { totalDragAmount = 0f },
+                    onDragCancel = { totalDragAmount = 0f },
+                    onDragEnd = {
+                        if (totalDragAmount > 80f) {
+                            onRequestClose()
+                        }
+                        totalDragAmount = 0f
+                    },
+                    onVerticalDrag = { change, dragAmount ->
+                        if (dragAmount > 0f) change.consume()
+                        totalDragAmount += dragAmount
+                    }
+                )
+            },
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -534,25 +655,33 @@ private fun DayDetailPanel(
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            // Close header
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 44.dp, height = 4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = formattedFullDate,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                IconButton(onClick = onClosePanel) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = "Cerrar panel",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))

@@ -28,6 +28,29 @@ object CRHolidayConfig {
         }
     }
 
+    fun getMandatoryPaidHolidayForDate(date: LocalDate): String? {
+        val easterSunday = calculateEasterSunday(date.year)
+        val holyThursday = easterSunday.minusDays(3)
+        val goodFriday = easterSunday.minusDays(2)
+        val month = date.month
+        val day = date.dayOfMonth
+
+        val isMandatoryPaid = when {
+            month == Month.JANUARY && day == 1 -> true
+            date == holyThursday -> true
+            date == goodFriday -> true
+            month == Month.APRIL && day == 11 -> true
+            month == Month.MAY && day == 1 -> true
+            month == Month.JULY && day == 25 -> true
+            month == Month.AUGUST && day == 15 -> true
+            month == Month.SEPTEMBER && day == 15 -> true
+            month == Month.DECEMBER && day == 25 -> true
+            else -> false
+        }
+
+        return if (isMandatoryPaid) getHolidayForDate(date) else null
+    }
+
     fun get2026Holidays(): List<Pair<String, LocalDate>> {
         return getHolidaysForYear(2026)
     }
@@ -48,6 +71,11 @@ object CRHolidayConfig {
             "Abolición del Ejército" to LocalDate.of(year, 12, 1),
             "Navidad" to LocalDate.of(year, 12, 25)
         ).sortedBy { it.second }
+    }
+
+    fun getMandatoryPaidHolidaysForYear(year: Int): List<Pair<String, LocalDate>> {
+        return getHolidaysForYear(year)
+            .filter { (_, date) -> getMandatoryPaidHolidayForDate(date) != null }
     }
 
     private fun calculateEasterSunday(year: Int): LocalDate {

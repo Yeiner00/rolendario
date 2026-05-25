@@ -13,26 +13,13 @@ import com.example.data.entity.CustomPayDate
 import com.example.data.entity.ShiftConfig
 import com.example.data.entity.UserEvent
 import com.example.data.repository.ShiftRepository
-import com.example.utils.CRHolidayConfig
-import com.example.utils.ShiftCalculator
-import kotlinx.coroutines.Dispatchers
+import com.example.utils.VacationCalculator
+import com.example.utils.VacationOption
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
-
-data class VacationOption(
-    val startDate: LocalDate,
-    val endDate: LocalDate,
-    val precedingFreeDays: Int,
-    val vacationDaysConsumed: Int,
-    val sundaysCount: Int,
-    val holidaysIncluded: List<Pair<String, LocalDate>>,
-    val totalEnjoyedDays: Int
-)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("turnosync_prefs", Context.MODE_PRIVATE)
@@ -62,19 +49,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val allPayDates: StateFlow<List<CustomPayDate>> = repository.allPayDates
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val _calendarSyncEnabled = MutableStateFlow(false)
+    private val _calendarSyncEnabled = MutableStateFlow(
+        prefs.getBoolean("calendar_sync_enabled", false)
+    )
     val calendarSyncEnabled: StateFlow<Boolean> = _calendarSyncEnabled.asStateFlow()
 
     private val _deviceEvents = MutableStateFlow<List<UserEvent>>(emptyList())
     val deviceEvents: StateFlow<List<UserEvent>> = _deviceEvents.asStateFlow()
 
-    private val _vacationDaysCount = MutableStateFlow(15)
+    private val _vacationDaysCount = MutableStateFlow(
+        prefs.getInt("vacation_days_count", 15)
+    )
     val vacationDaysCount: StateFlow<Int> = _vacationDaysCount.asStateFlow()
 
-    init {
-        _calendarSyncEnabled.value = prefs.getBoolean("calendar_sync_enabled", false)
-        _vacationDaysCount.value = prefs.getInt("vacation_days_count", 15)
+    private val _vacationOptions = MutableStateFlow<List<VacationOption>>(emptyList())
+    val vacationOptions: StateFlow<List<VacationOption>> = _vacationOptions.asStateFlow()
 
+    init {
         viewModelScope.launch {
             repository.checkAndPrepopulate()
             // Pull in initial external device calendar events if enabled
@@ -112,8 +103,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setVacationDays(days: Int) {
-        _vacationDaysCount.value = days
-        prefs.edit().putInt("vacation_days_count", days).apply()
+        val safeDays = days.coerceAtLeast(1)
+        _vacationDaysCount.value = safeDays
+        prefs.edit().putInt("vacation_days_count", safeDays).apply()
+        clearVacationOptions()
+    }
+
+    fun clearVacationOptions() {
+        _vacationOptions.value = emptyList()
     }
 
     fun toggleCalendarSync(enabled: Boolean, context: Context = getApplication()) {
@@ -129,6 +126,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Save and schedule local reminders
     fun saveShiftConfig(work: Int, free: Int, refDate: String, refType: String) {
         viewModelScope.launch {
+            clearVacationOptions()
             val current = shiftConfig.value
             saveConfig(
                 current.copy(
@@ -198,11 +196,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun loadInitialShiftConfig(): ShiftConfig {
-        return runBlocking(Dispatchers.IO) {
-            db.shiftConfigDao().getShiftConfigSuspended()
-                ?.also(::cacheQuickShiftConfig)
-                ?: loadQuickShiftConfig()
-        }
+        return loadQuickShiftConfig()
     }
 
     private fun cacheQuickShiftConfig(config: ShiftConfig) {
@@ -254,25 +248,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // Device sync: simple refresh of items
                 syncDeviceCalendar(_currentMonth.value)
             }
-        }
-    }
-
-    fun addPayDate(date: String, label: String) {
-        viewModelScope.launch {
-            repository.insertPayDate(CustomPayDate(date = date, label = label))
-        }
-    }
-
-    fun deletePayDate(payDate: CustomPayDate) {
-        viewModelScope.launch {
-            repository.deletePayDate(payDate)
-        }
-    }
-
-    fun resetPayDates() {
-        viewModelScope.launch {
-            repository.clearAllPayDates()
-            repository.checkAndPrepopulate()
         }
     }
 
@@ -428,84 +403,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Vacations Calculator algorithm implementation
     fun calculateVacationOptions(): List<VacationOption> {
-        val config = shiftConfig.value
-        val totalVacations = _vacationDaysCount.value.coerceAtLeast(1)
-        val today = LocalDate.now()
-        
-        // We only care about vacations that START tomorrow or later in the current year.
-        val firstEligibleStartDate = today.plusDays(1)
-        val endOfSearchPeriod = LocalDate.of(today.year, 12, 31).plusDays(1)
-        
-        val list = mutableListOf<VacationOption>()
-        var dateCursor = firstEligibleStartDate
-        
-        while (dateCursor.isBefore(endOfSearchPeriod)) {
-            val yesterdayStatus = ShiftCalculator.calculateStatus(dateCursor.minusDays(1), config)
-            val todayStatus = ShiftCalculator.calculateStatus(dateCursor, config)
-            
-            // Optimization: Start vacation immediately after a block of free days.
-            // This means yesterday was FREE (regular roster) and today is WORK (regular roster).
-            if (!yesterdayStatus.isWorkDay && todayStatus.isWorkDay) {
-                val startDate = dateCursor
-                var consumedVacationDays = 0
-                var sundaysInPeriod = 0
-                val holidaysFound = mutableListOf<Pair<String, LocalDate>>()
-                
-                var evalDate = startDate
-                // Consume exactly 'totalVacations' habitable days
-                while (consumedVacationDays < totalVacations) {
-                    val holidayName = CRHolidayConfig.getHolidayForDate(evalDate)
-                    val isSunday = evalDate.dayOfWeek == java.time.DayOfWeek.SUNDAY
-                    
-                    if (isSunday) {
-                        sundaysInPeriod++
-                    } else if (holidayName != null) {
-                        holidaysFound.add(holidayName to evalDate)
-                    } else {
-                        consumedVacationDays++
-                    }
-                    evalDate = evalDate.plusDays(1)
-                }
-                val endDate = evalDate.minusDays(1)
-                
-                // Real enjoyed days = The free days we had JUST BEFORE starting (preceding roll free days)
-                // + the whole range of the vacation (which includes more sundays/holidays/consumed days)
-                
-                // To be accurate, we should find how many free days immediately precede startDate
-                var precedingFree = 0
-                var checkPreceding = startDate.minusDays(1)
-                while (!ShiftCalculator.calculateStatus(checkPreceding, config).isWorkDay) {
-                    precedingFree++
-                    checkPreceding = checkPreceding.minusDays(1)
-                }
-                
-                val vacationDurationDays = ChronoUnit.DAYS.between(startDate, endDate) + 1
-                val totalEnjoyed = precedingFree + vacationDurationDays.toInt()
-                
-                list.add(
-                    VacationOption(
-                        startDate = startDate,
-                        endDate = endDate,
-                        precedingFreeDays = precedingFree,
-                        vacationDaysConsumed = totalVacations,
-                        sundaysCount = sundaysInPeriod,
-                        holidaysIncluded = holidaysFound,
-                        totalEnjoyedDays = totalEnjoyed
-                    )
-                )
-                
-                // Jump the cursor to avoid redundant overlapping checks for the same start block
-                dateCursor = startDate.plusDays((config.workDays + config.freeDays - 1).toLong())
-            }
-            dateCursor = dateCursor.plusDays(1)
-        }
-        
-        return list
-            .filter { it.startDate.isAfter(today) && it.startDate.year == today.year }
-            .sortedWith(
-                compareByDescending<VacationOption> { it.totalEnjoyedDays }
-                    .thenBy { it.startDate }
-            )
-            .take(10) // Only show top 10 best options
+        val options = VacationCalculator.calculateOptions(shiftConfig.value, _vacationDaysCount.value)
+        _vacationOptions.value = options
+        return options
     }
 }

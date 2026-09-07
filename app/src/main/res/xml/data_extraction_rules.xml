@@ -5,15 +5,21 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <include domain="sharedpref" path="turnosync_prefs.xml"/>
+        <include domain="database" path="turnosync_database"/>
+        <include domain="database" path="turnosync_database-wal"/>
+        <include domain="database" path="turnosync_database-shm"/>
+        <exclude domain="file" path="coil_cache/"/>
+        <exclude domain="cache" path="."/>
+        <exclude domain="code_cache" path="."/>
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <include domain="sharedpref" path="turnosync_prefs.xml"/>
+        <include domain="database" path="turnosync_database"/>
+        <include domain="database" path="turnosync_database-wal"/>
+        <include domain="database" path="turnosync_database-shm"/>
+        <exclude domain="file" path="coil_cache/"/>
+        <exclude domain="cache" path="."/>
+        <exclude domain="code_cache" path="."/>
     </device-transfer>
-    -->
 </data-extraction-rules>

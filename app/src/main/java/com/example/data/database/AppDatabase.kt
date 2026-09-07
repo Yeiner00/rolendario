@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.dao.ShiftConfigDao
 import com.example.data.entity.ShiftConfig
 
-@Database(entities = [ShiftConfig::class], version = 4, exportSchema = false)
+@Database(entities = [ShiftConfig::class], version = 5, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun shiftConfigDao(): ShiftConfigDao
 
@@ -24,7 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "turnosync_database"
                 )
-                .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
                 INSTANCE = instance
                 instance
@@ -48,6 +48,13 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP TABLE IF EXISTS user_events")
                 db.execSQL("DROP TABLE IF EXISTS custom_pay_dates")
+            }
+        }
+
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE shift_config DROP COLUMN showPayDates")
+                db.execSQL("ALTER TABLE shift_config DROP COLUMN payDateIndicatorStyle")
             }
         }
 

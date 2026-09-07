@@ -13,7 +13,5 @@ data class ShiftConfig(
     val workColorArgb: Int = 0xFF1B5E20.toInt(), // Deep Green theme
     val freeColorArgb: Int = 0xFFFFAB91.toInt(), // Soft coral/orange
     val workLabel: String = "Trabajo",
-    val freeLabel: String = "Libre",
-    val showPayDates: Boolean = true,
-    val payDateIndicatorStyle: String = "DOT"  // "DOT", "DOLLAR", "BILL"
+    val freeLabel: String = "Libre"
 )

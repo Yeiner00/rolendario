@@ -52,7 +52,7 @@ import java.util.*
 
 private val localeCR = Locale.Builder().setLanguage("es").setRegion("CR").build()
 
-private data class CalendarDateIndex(
+internal data class CalendarDateIndex(
     val payDateLabelsByDate: Map<String, List<CustomPayDate>>,
     val localEventsByDate: Map<String, List<UserEvent>>,
     val googleEventsByDate: Map<String, List<UserEvent>>,
@@ -400,6 +400,7 @@ private fun CalendarDaysGrid(
 
     Column(
         modifier = modifier
+            .testTag("calendar_grid")
             .padding(horizontal = 4.dp)
             .pointerInput(currentMonth) {
                 detectHorizontalDragGestures(
@@ -691,7 +692,7 @@ private fun CollapsedDayPanelHandle(
 }
 
 @Composable
-private fun DayDetailPanel(
+internal fun DayDetailPanel(
     selectedDate: LocalDate,
     config: ShiftConfig,
     dateIndex: CalendarDateIndex,
@@ -722,7 +723,8 @@ private fun DayDetailPanel(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 200.dp, max = 340.dp)
+            .height(320.dp)
+            .testTag("day_detail_panel")
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
@@ -748,7 +750,7 @@ private fun DayDetailPanel(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(12.dp)
         ) {
             Box(
@@ -785,6 +787,7 @@ private fun DayDetailPanel(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {

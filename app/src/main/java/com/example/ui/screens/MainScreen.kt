@@ -4,9 +4,15 @@ import android.app.TimePickerDialog
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -22,6 +28,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,8 +52,10 @@ import com.example.data.entity.CustomPayDate
 import com.example.data.entity.ShiftConfig
 import com.example.data.entity.UserEvent
 import com.example.ui.calendar.CENTER_PAGE
+import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.calendar.monthForPage
 import com.example.ui.calendar.pagesBetween
+import com.example.ui.calendar.panelHeightForAnchor
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.CRHolidayConfig
 import com.example.utils.ShiftCalculator
@@ -53,6 +63,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.*
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 private val localeCR = Locale.Builder().setLanguage("es").setRegion("CR").build()
 
@@ -78,7 +90,7 @@ private data class CalendarVisibleDay(
     val markers: CalendarDayMarkers
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun MainScreen(
     viewModel: MainViewModel,
@@ -131,6 +143,34 @@ fun MainScreen(
     }
 
     val fabPadding = if (isDayPanelVisible) 0.dp else 64.dp
+
+    // Draggable day-panel state, hoisted above Scaffold so the FAB (Task 3) can
+    // read the anchor later. Anchors are installed from BoxWithConstraints below.
+    val density = LocalDensity.current
+    val panelScope = rememberCoroutineScope()
+    val panelDragState = remember(density) {
+        AnchoredDraggableState(
+            initialValue = DayPanelAnchor.Normal,
+            positionalThreshold = { distance -> distance * 0.5f },
+            velocityThreshold = { with(density) { 100.dp.toPx() } },
+            snapAnimationSpec = tween(),
+            decayAnimationSpec = exponentialDecay(),
+            confirmValueChange = { true }
+        )
+    }
+    // Drag settles Hidden -> legacy flag off; settles elsewhere -> flag on.
+    LaunchedEffect(panelDragState.settledValue) {
+        isDayPanelVisible = panelDragState.settledValue != DayPanelAnchor.Hidden
+    }
+    // External flag toggles (e.g. today button) reopen a hidden panel.
+    LaunchedEffect(isDayPanelVisible) {
+        if (isDayPanelVisible &&
+            panelDragState.settledValue == DayPanelAnchor.Hidden &&
+            !panelDragState.offset.isNaN()
+        ) {
+            panelScope.launch { panelDragState.animateTo(DayPanelAnchor.Normal) }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -235,6 +275,9 @@ fun MainScreen(
                 .fillMaxSize()
         ) {
             val isExpandedWidth = maxWidth >= 600.dp
+            // Hoisted here (BoxWithConstraintsScope receiver is direct): the phone
+            // branch below is nested in Column content where it isn't accessible.
+            val contentMaxHeight = maxHeight
             if (isExpandedWidth) {
                 // Tablet / landscape: calendar + detail side by side, no stretched phone UI.
                 Row(modifier = Modifier.fillMaxSize()) {
@@ -300,30 +343,65 @@ fun MainScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            AnimatedVisibility(
-                visible = isDayPanelVisible,
-                enter = slideInVertically(animationSpec = tween(220)) { height -> height } + fadeIn(animationSpec = tween(180)),
-                exit = slideOutVertically(animationSpec = tween(180)) { height -> height } + fadeOut(animationSpec = tween(140)),
-                label = "day_detail_panel_visibility"
+            // Draggable day panel: height follows the finger, snaps to
+            // Hidden (48dp) / Normal (320dp) / Expanded (70% of height).
+            // The month pager above uses weight(1f), so it shrinks/grows live.
+            val hiddenPx = with(density) { 48.dp.toPx() }
+            val normalPx = with(density) { 320.dp.toPx() }
+            val expandedPx = panelHeightForAnchor(
+                DayPanelAnchor.Expanded,
+                availableHeightPx = with(density) { contentMaxHeight.toPx() }
+            )
+            LaunchedEffect(hiddenPx, normalPx, expandedPx) {
+                panelDragState.updateAnchors(
+                    DraggableAnchors {
+                        DayPanelAnchor.Hidden at hiddenPx
+                        DayPanelAnchor.Normal at normalPx
+                        DayPanelAnchor.Expanded at expandedPx
+                    }
+                )
+            }
+            val panelHeight = if (panelDragState.offset.isNaN()) {
+                320.dp
+            } else {
+                with(density) { panelDragState.requireOffset().roundToInt().toDp() }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(panelHeight)
+                    .anchoredDraggable(
+                        state = panelDragState,
+                        orientation = Orientation.Vertical,
+                        reverseDirection = true
+                    )
+                    .then(
+                        if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
+                            Modifier.clickable(
+                                role = Role.Button,
+                                onClickLabel = "Mostrar detalle del día"
+                            ) {
+                                panelScope.launch {
+                                    panelDragState.animateTo(DayPanelAnchor.Normal)
+                                }
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 DayDetailPanel(
                     selectedDate = selectedDate,
                     config = config,
                     dateIndex = calendarDateIndex,
                     onDeleteEvent = { viewModel.deleteEvent(it) },
-                    onRequestClose = { isDayPanelVisible = false }
-                )
-            }
-
-            AnimatedVisibility(
-                visible = !isDayPanelVisible,
-                enter = slideInVertically(animationSpec = tween(180)) { height -> height } + fadeIn(animationSpec = tween(140)),
-                exit = slideOutVertically(animationSpec = tween(140)) { height -> height } + fadeOut(animationSpec = tween(100)),
-                label = "day_detail_panel_handle_visibility"
-            ) {
-                CollapsedDayPanelHandle(
-                    onOpenPanel = { isDayPanelVisible = true },
-                    modifier = Modifier.fillMaxWidth()
+                    onRequestClose = {
+                        panelScope.launch {
+                            panelDragState.animateTo(DayPanelAnchor.Hidden)
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    enableSwipeToClose = false
                 )
             }
             } // close phone Column
@@ -674,7 +752,9 @@ internal fun DayDetailPanel(
     config: ShiftConfig,
     dateIndex: CalendarDateIndex,
     onDeleteEvent: (UserEvent) -> Unit,
-    onRequestClose: () -> Unit
+    onRequestClose: () -> Unit,
+    modifier: Modifier = Modifier.height(320.dp),
+    enableSwipeToClose: Boolean = true
 ) {
     val dayOfWeekName = selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
         .replaceFirstChar { it.titlecase() }
@@ -698,27 +778,32 @@ internal fun DayDetailPanel(
     var totalDragAmount by remember { mutableFloatStateOf(0f) }
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(320.dp)
             .testTag("day_detail_panel")
             .padding(horizontal = 8.dp, vertical = 4.dp)
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = { totalDragAmount = 0f },
-                    onDragCancel = { totalDragAmount = 0f },
-                    onDragEnd = {
-                        if (totalDragAmount > 80f) {
-                            onRequestClose()
-                        }
-                        totalDragAmount = 0f
-                    },
-                    onVerticalDrag = { change, dragAmount ->
-                        if (dragAmount > 0f) change.consume()
-                        totalDragAmount += dragAmount
+            .then(
+                if (enableSwipeToClose) {
+                    Modifier.pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragStart = { totalDragAmount = 0f },
+                            onDragCancel = { totalDragAmount = 0f },
+                            onDragEnd = {
+                                if (totalDragAmount > 80f) {
+                                    onRequestClose()
+                                }
+                                totalDragAmount = 0f
+                            },
+                            onVerticalDrag = { change, dragAmount ->
+                                if (dragAmount > 0f) change.consume()
+                                totalDragAmount += dragAmount
+                            }
+                        )
                     }
-                )
-            },
+                } else {
+                    Modifier
+                }
+            ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),

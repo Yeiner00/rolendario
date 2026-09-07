@@ -26,8 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -113,23 +117,50 @@ fun MainScreen(
             TopAppBar(
                 title = {
                     Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { showMonthSelectorDialog = true }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "${currentMonth.month.getDisplayName(TextStyle.FULL, localeCR).replaceFirstChar { it.titlecase() }} ${currentMonth.year}",
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.Filled.ArrowDropDown,
-                            contentDescription = "Seleccionar Mes/Año",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Cambiar mes y año",
+                                ) { showMonthSelectorDialog = true }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .semantics { contentDescription = "Seleccionar mes y año actual" },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${currentMonth.month.getDisplayName(TextStyle.FULL, localeCR).replaceFirstChar { it.titlecase() }} ${currentMonth.year}",
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.Filled.ArrowDropDown,
+                                contentDescription = "Seleccionar Mes/Año",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        AnimatedVisibility(
+                            visible = currentMonth != YearMonth.now(),
+                            enter = fadeIn(),
+                            exit = fadeOut()
+                        ) {
+                            Row {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                AssistChip(
+                                    onClick = {
+                                        viewModel.goToToday()
+                                        isDayPanelVisible = true
+                                    },
+                                    label = { Text("Hoy") },
+                                    modifier = Modifier
+                                        .testTag("today_button")
+                                        .semantics { contentDescription = "Volver al día de hoy" }
+                                )
+                            }
+                        }
                     }
                 },
                 actions = {
@@ -175,10 +206,59 @@ fun MainScreen(
         },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
+        ) {
+            val isExpandedWidth = maxWidth >= 600.dp
+            if (isExpandedWidth) {
+                // Tablet / landscape: calendar + detail side by side, no stretched phone UI.
+                Row(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.weight(1.2f).fillMaxHeight()) {
+                        AnimatedContent(
+                            targetState = currentMonth,
+                            transitionSpec = {
+                                if (targetState.isAfter(initialState)) {
+                                    (slideInHorizontally { width -> width } + fadeIn(animationSpec = tween(180)))
+                                        .togetherWith(slideOutHorizontally { width -> -width } + fadeOut(animationSpec = tween(180)))
+                                } else {
+                                    (slideInHorizontally { width -> -width } + fadeIn(animationSpec = tween(180)))
+                                        .togetherWith(slideOutHorizontally { width -> width } + fadeOut(animationSpec = tween(180)))
+                                }
+                            },
+                            label = "calendar_month_transition_wide",
+                            modifier = Modifier.fillMaxSize()
+                        ) { month ->
+                            CalendarDaysGrid(
+                                currentMonth = month,
+                                selectedDate = selectedDate,
+                                config = config,
+                                dateIndex = calendarDateIndex,
+                                isExpanded = true,
+                                showHolidayLabels = !isDayPanelVisible,
+                                onDayClick = { date -> viewModel.selectDate(date) },
+                                onPrevMonth = { viewModel.prevMonth() },
+                                onNextMonth = { viewModel.nextMonth() },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                        CalendarColorLegend(config = config, modifier = Modifier)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        DayDetailPanel(
+                            selectedDate = selectedDate,
+                            config = config,
+                            dateIndex = calendarDateIndex,
+                            onDeleteEvent = { viewModel.deleteEvent(it) },
+                            onRequestClose = { isDayPanelVisible = false }
+                        )
+                    }
+                }
+            } else {
+        Column(
+            modifier = Modifier.fillMaxSize()
         ) {
             Box(
                 modifier = Modifier
@@ -249,7 +329,9 @@ fun MainScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-        }
+            } // close phone Column
+        } // close else
+        } // close BoxWithConstraints
 
         if (showAddEventDialog) {
             AddEventDialog(
@@ -341,7 +423,7 @@ private fun CalendarDaysGrid(
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -358,6 +440,7 @@ private fun CalendarDaysGrid(
             Row(modifier = rowModifier) {
                 for (col in 0 until 7) {
                     val day = visibleDays[row * 7 + col]
+                    key(day.date, day.isWorkDay, day.markers) {
                     CalendarDayCell(
                         date = day.date,
                         currentMonth = currentMonth,
@@ -374,6 +457,7 @@ private fun CalendarDaysGrid(
                             Modifier.weight(1f).aspectRatio(1f)
                         }
                     )
+                    }
                 }
             }
         }
@@ -398,7 +482,9 @@ private fun CalendarDayCell(
     val isToday = date == today
     val dayBgColor = if (isWork) Color(config.workColorArgb) else Color(config.freeColorArgb)
     val finalBgColor = if (isCurrentMonth) dayBgColor else dayBgColor.copy(alpha = 0.35f)
-    val textColor = if (isWork) Color.White else Color(0xFF1A1A1A)
+    // Contrast-aware text: pick black/white by background luminance so user-chosen
+    // rol colors (reds, yellows, dark greens) always stay readable.
+    val textColor = if (dayBgColor.luminance() > 0.5f) Color(0xFF1A1A1A) else Color.White
     val finalTextColor = if (isCurrentMonth) textColor else textColor.copy(alpha = 0.5f)
     val hasHolidayLabel = showHolidayLabels && markers.holidayName != null
     val hasHolidayDot = !showHolidayLabels && markers.holidayName != null
@@ -412,7 +498,12 @@ private fun CalendarDayCell(
             .padding(1.5.dp)
             .clip(RoundedCornerShape(4.dp))
             .background(finalBgColor)
-            .clickable { onDayClick(date) }
+            .clickable(role = Role.Button, onClickLabel = "Ver detalle del día") { onDayClick(date) }
+            .semantics {
+                contentDescription = "Día ${date.dayOfMonth}, ${if (isWork) "trabajo" else "libre"}" +
+                    (markers.holidayName?.let { ", feriado $it" } ?: "") +
+                    if (isSelected) ", seleccionado" else ""
+            }
             .border(
                 width = if (isSelected) 3.dp else if (isToday) 1.dp else 0.dp,
                 color = if (isSelected) MaterialTheme.colorScheme.primary else if (isToday) MaterialTheme.colorScheme.outline else Color.Transparent,
@@ -431,7 +522,7 @@ private fun CalendarDayCell(
                 text = date.dayOfMonth.toString(),
                 fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
                 color = finalTextColor,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
             )
 
@@ -445,26 +536,26 @@ private fun CalendarDayCell(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (hasHolidayDot) DotIndicator(Color(0xFFD32F2F))
+                    if (hasHolidayDot) DotIndicator(MaterialTheme.colorScheme.error)
                     if (markers.hasPayday && config.showPayDates) {
                         when (config.payDateIndicatorStyle) {
                             "DOLLAR" -> Text(
                                 text = "$",
-                                color = Color(0xFFFFB300),
-                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 0.5.dp)
                             )
                             "BILL" -> Text(
                             text = "💵",
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 0.5.dp)
                             )
-                            else -> DotIndicator(Color(0xFFFFB300))
+                            else -> DotIndicator(MaterialTheme.colorScheme.tertiary)
                         }
                     }
-                    if (markers.hasUserEvents) DotIndicator(Color(0xFF2196F3))
-                    if (markers.hasGCalEvents) DotIndicator(Color(0xFF9C27B0))
+                    if (markers.hasUserEvents) DotIndicator(MaterialTheme.colorScheme.primary)
+                    if (markers.hasGCalEvents) DotIndicator(MaterialTheme.colorScheme.secondary)
                 }
             }
         }
@@ -475,8 +566,8 @@ private fun CalendarDayCell(
 private fun HolidayLabel(text: String) {
     Text(
         text = text,
-        color = Color.White,
-        fontSize = 8.sp,
+        color = MaterialTheme.colorScheme.onErrorContainer,
+        style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -484,7 +575,7 @@ private fun HolidayLabel(text: String) {
         modifier = Modifier
             .fillMaxWidth(0.92f)
             .clip(RoundedCornerShape(3.dp))
-            .background(Color(0xFFD32F2F))
+            .background(MaterialTheme.colorScheme.errorContainer)
             .padding(horizontal = 3.dp, vertical = 1.dp)
     )
 }
@@ -514,12 +605,12 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier) {
     ) {
         LegendItem(name = config.workLabel, color = Color(config.workColorArgb))
         LegendItem(name = config.freeLabel, color = Color(config.freeColorArgb))
-        LegendItem(name = "Feriado", color = Color(0xFFD32F2F))
+        LegendItem(name = "Feriado", color = MaterialTheme.colorScheme.error)
         if (config.showPayDates) {
             when (config.payDateIndicatorStyle) {
-                "DOLLAR" -> TextLegendItem(name = "Pago", text = "$", color = Color(0xFFFFB300))
+                "DOLLAR" -> TextLegendItem(name = "Pago", text = "$", color = MaterialTheme.colorScheme.tertiary)
                 "BILL" -> TextLegendItem(name = "Pago", text = "💵")
-                else -> LegendItem(name = "Pago", color = Color(0xFFFFB300))
+                else -> LegendItem(name = "Pago", color = MaterialTheme.colorScheme.tertiary)
             }
         }
     }
@@ -530,14 +621,14 @@ fun TextLegendItem(name: String, text: String, color: Color = Color.Unspecified)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = text,
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             color = if (color != Color.Unspecified) color else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.width(10.dp),
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text(text = name, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text(text = name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -551,7 +642,7 @@ fun LegendItem(name: String, color: Color) {
                 .background(color)
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text(text = name, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text(text = name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -564,8 +655,10 @@ private fun CollapsedDayPanelHandle(
 
     Box(
         modifier = modifier
-            .height(28.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 8.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClickLabel = "Mostrar detalle del día") { onOpenPanel() }
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragStart = { totalDragAmount = 0f },
@@ -626,7 +719,7 @@ private fun DayDetailPanel(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(280.dp)
+            .heightIn(min = 200.dp, max = 340.dp)
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
@@ -714,7 +807,7 @@ private fun DayDetailPanel(
                             text = if (isWork) config.workLabel.uppercase(localeCR) else config.freeLabel.uppercase(localeCR),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Black,
-                            color = if (isWork) Color(config.workColorArgb) else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -729,8 +822,8 @@ private fun DayDetailPanel(
                 // Costa Rica Holidays trigger
                 if (holidayName != null) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFDE8E8)),
-                        border = BorderStroke(1.dp, Color(0xFFF8B4B4)),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -741,7 +834,7 @@ private fun DayDetailPanel(
                             Icon(
                                 imageVector = Icons.Filled.Star,
                                 contentDescription = "Feriado Oficial CR",
-                                tint = Color(0xFFC81E1E),
+                                tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -749,14 +842,14 @@ private fun DayDetailPanel(
                                 Text(
                                     text = "Feriado Oficial de Costa Rica",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF9B1C1C)
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
                                 )
                                 Text(
                                     text = holidayName,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 14.sp,
-                                    color = Color(0xFFC81E1E)
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
                                 )
                             }
                         }
@@ -766,8 +859,8 @@ private fun DayDetailPanel(
                 // Costa Rica Pay dates trigger
                 payDatesOnDay.forEach { payDate ->
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF3C7)),
-                        border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -778,7 +871,7 @@ private fun DayDetailPanel(
                             Icon(
                                 imageVector = Icons.Filled.Star,
                                 contentDescription = "Pago de Salarios",
-                                tint = Color(0xFFB45309),
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -786,14 +879,14 @@ private fun DayDetailPanel(
                                 Text(
                                     text = "Fecha de Pago de Salarios (2026)",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF78350F)
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
                                 )
                                 Text(
                                     text = payDate.label,
                                     fontWeight = FontWeight.Black,
-                                    fontSize = 14.sp,
-                                    color = Color(0xFFB45309)
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
                                 )
                             }
                         }
@@ -826,15 +919,15 @@ private fun DayDetailPanel(
                     Text(
                         text = "Anotaciones y Recordatorios",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
                     )
 
                     eventsOnDay.forEach { event ->
                         val isGCal = event.id == -999
-                        val itemBorderColor = if (isGCal) Color(0xFFE1BEE7) else Color(0xFFBBDEFB)
-                        val itemBgColor = if (isGCal) Color(0xFFF3E5F5) else Color(0xFFE3F2FD)
+                        val itemBorderColor = if (isGCal) MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                        val itemBgColor = if (isGCal) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
 
                         Row(
                             modifier = Modifier
@@ -849,16 +942,16 @@ private fun DayDetailPanel(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = if (isGCal) Icons.Filled.Star else Icons.Filled.Info,
-                                        contentDescription = null,
-                                        tint = if (isGCal) Color(0xFF7B1FA2) else Color(0xFF1565C0),
+                                        contentDescription = if (isGCal) "Evento de Google Calendar" else "Anotación local",
+                                        tint = if (isGCal) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = event.title,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = Color.Black,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -867,15 +960,15 @@ private fun DayDetailPanel(
                                     Text(
                                         text = "Hora: ${event.time}",
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 if (event.description.isNotEmpty()) {
                                     Text(
                                         text = event.description,
-                                        fontSize = 12.sp,
-                                        color = Color(0xFF333333),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -886,7 +979,7 @@ private fun DayDetailPanel(
                                     Icon(
                                         imageVector = Icons.Filled.Delete,
                                         contentDescription = "Borrar evento",
-                                        tint = Color(0xFFC81E1E)
+                                        tint = MaterialTheme.colorScheme.error
                                     )
                                 }
                             }
@@ -1003,7 +1096,7 @@ fun AddEventDialog(
                 Text(
                     text = "Notificación push anticipada:",
                     fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -1019,7 +1112,7 @@ fun AddEventDialog(
                         label = { Text("Recordatorio") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = reminderExpanded) },
                         modifier = Modifier
-                            .menuAnchor()
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                             .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
@@ -1078,7 +1171,8 @@ fun MonthYearSelectorDialog(
             tonalElevation = 6.dp,
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier
-                .width(320.dp)
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 400.dp)
                 .padding(16.dp)
         ) {
             Column(
@@ -1136,7 +1230,7 @@ fun MonthYearSelectorDialog(
                                             if (isCurrentSelection) MaterialTheme.colorScheme.primaryContainer
                                             else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                         )
-                                        .clickable {
+                                        .clickable(role = Role.Button, onClickLabel = "Elegir mes") {
                                             onMonthSelected(YearMonth.of(selectedYear, monthIndex + 1))
                                         }
                                         .border(

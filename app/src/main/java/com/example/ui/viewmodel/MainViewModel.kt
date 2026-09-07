@@ -2,32 +2,21 @@ package com.example.ui.viewmodel
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
-import android.app.PendingIntent
-import android.app.AlarmManager
-import android.provider.CalendarContract
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.database.AppDatabase
-import com.example.data.entity.CustomPayDate
 import com.example.data.entity.ShiftConfig
-import com.example.data.entity.UserEvent
 import com.example.data.repository.ShiftRepository
-import com.example.utils.VacationCalculator
-import com.example.utils.VacationOption
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("turnosync_prefs", Context.MODE_PRIVATE)
     private val db = AppDatabase.getDatabase(application)
     private val repository = ShiftRepository(
-        db.shiftConfigDao(),
-        db.userEventDao(),
-        db.customPayDateDao()
+        db.shiftConfigDao()
     )
     private val initialShiftConfig = loadInitialShiftConfig()
 
@@ -42,25 +31,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val shiftConfig: StateFlow<ShiftConfig> = repository.shiftConfig
         .map { it?.also(::cacheQuickShiftConfig) ?: initialShiftConfig }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialShiftConfig)
-
-    val allEvents: StateFlow<List<UserEvent>> = repository.allEvents
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val allPayDates: StateFlow<List<CustomPayDate>> = repository.allPayDates
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    private val _calendarSyncEnabled = MutableStateFlow(
-        prefs.getBoolean("calendar_sync_enabled", false)
-    )
-    val calendarSyncEnabled: StateFlow<Boolean> = _calendarSyncEnabled.asStateFlow()
-
-    private val _vacationDaysCount = MutableStateFlow(
-        prefs.getInt("vacation_days_count", 15)
-    )
-    val vacationDaysCount: StateFlow<Int> = _vacationDaysCount.asStateFlow()
-
-    private val _vacationOptions = MutableStateFlow<List<VacationOption>>(emptyList())
-    val vacationOptions: StateFlow<List<VacationOption>> = _vacationOptions.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -89,26 +59,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _selectedDate.value = LocalDate.now()
     }
 
-    fun setVacationDays(days: Int) {
-        val safeDays = days.coerceAtLeast(1)
-        _vacationDaysCount.value = safeDays
-        prefs.edit().putInt("vacation_days_count", safeDays).apply()
-        clearVacationOptions()
-    }
-
-    fun clearVacationOptions() {
-        _vacationOptions.value = emptyList()
-    }
-
-    fun toggleCalendarSync(enabled: Boolean, context: Context = getApplication()) {
-        _calendarSyncEnabled.value = enabled
-        prefs.edit().putBoolean("calendar_sync_enabled", enabled).apply()
-    }
-
-    // Save and schedule local reminders
+    // Save shift pattern (work/free days + reference anchor)
     fun saveShiftConfig(work: Int, free: Int, refDate: String, refType: String) {
         viewModelScope.launch {
-            clearVacationOptions()
             val current = shiftConfig.value
             saveConfig(
                 current.copy(
@@ -121,18 +74,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun saveColors(workColor: Int, freeColor: Int) {
-        viewModelScope.launch {
-            val current = shiftConfig.value
-            saveConfig(
-                current.copy(
-                    workColorArgb = workColor,
-                    freeColorArgb = freeColor
-                )
-            )
-        }
-    }
-
     fun saveLabels(workLabel: String, freeLabel: String) {
         viewModelScope.launch {
             val current = shiftConfig.value
@@ -140,18 +81,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 current.copy(
                     workLabel = workLabel.trim().ifEmpty { "Trabajo" },
                     freeLabel = freeLabel.trim().ifEmpty { "Libre" }
-                )
-            )
-        }
-    }
-
-    fun savePayDateSettings(show: Boolean, style: String) {
-        viewModelScope.launch {
-            val current = shiftConfig.value
-            saveConfig(
-                current.copy(
-                    showPayDates = show,
-                    payDateIndicatorStyle = style
                 )
             )
         }
@@ -171,9 +100,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             workColorArgb = prefs.getInt("quick_work_color", 0xFF1B5E20.toInt()),
             freeColorArgb = prefs.getInt("quick_free_color", 0xFFFFAB91.toInt()),
             workLabel = prefs.getString("quick_work_label", "Trabajo") ?: "Trabajo",
-            freeLabel = prefs.getString("quick_free_label", "Libre") ?: "Libre",
-            showPayDates = prefs.getBoolean("quick_show_pay_dates", true),
-            payDateIndicatorStyle = prefs.getString("quick_pay_date_style", "DOT") ?: "DOT"
+            freeLabel = prefs.getString("quick_free_label", "Libre") ?: "Libre"
         )
     }
 
@@ -191,130 +118,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .putInt("quick_free_color", config.freeColorArgb)
             .putString("quick_work_label", config.workLabel)
             .putString("quick_free_label", config.freeLabel)
-            .putBoolean("quick_show_pay_dates", config.showPayDates)
-            .putString("quick_pay_date_style", config.payDateIndicatorStyle)
             .apply()
-    }
-
-    fun addEvent(title: String, description: String, date: String, time: String, reminderMinutes: Int) {
-        viewModelScope.launch {
-            val event = UserEvent(
-                title = title,
-                description = description,
-                date = date,
-                time = time,
-                reminderMinutes = reminderMinutes
-            )
-            val generatedId = repository.insertEvent(event).toInt()
-
-            val context = getApplication<Application>()
-            // Schedule Alarm if needed
-            if (reminderMinutes >= 0) {
-                scheduleAlert(context, generatedId, title, description, date, time, reminderMinutes)
-            }
-
-            // Exportar al calendario del sistema si está activado (solo escritura).
-            if (_calendarSyncEnabled.value) {
-                writeToDeviceCalendar(context, title, description, date, time)
-            }
-        }
-    }
-
-    fun deleteEvent(event: UserEvent) {
-        viewModelScope.launch {
-            repository.deleteEvent(event)
-            cancelAlert(getApplication(), event.id)
-        }
-    }
-
-    // Alarm integration
-    private fun scheduleAlert(context: Context, eventId: Int, title: String, desc: String, dateStr: String, timeStr: String, reminderMinutes: Int) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val date = try { LocalDate.parse(dateStr) } catch(e: Exception) { return }
-        val time = try {
-            if (timeStr.isNotEmpty()) java.time.LocalTime.parse(timeStr) else java.time.LocalTime.of(8, 0)
-        } catch(e: Exception) {
-            java.time.LocalTime.of(8, 0)
-        }
-
-        val eventDateTime = java.time.LocalDateTime.of(date, time)
-        val triggerMs = eventDateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() - (reminderMinutes * 60 * 1000L)
-
-        if (triggerMs <= System.currentTimeMillis()) return
-
-        val intent = Intent(context, com.example.receiver.EventReminderReceiver::class.java).apply {
-            putExtra("eventId", eventId)
-            putExtra("eventTitle", title)
-            putExtra("eventDesc", if (desc.isNotEmpty()) desc else "Recordatorio de Rolendario")
-        }
-
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            eventId,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMs, pendingIntent)
-                } else {
-                    alarmManager.set(AlarmManager.RTC_WAKEUP, triggerMs, pendingIntent)
-                }
-            } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerMs, pendingIntent)
-            }
-        } catch (e: Exception) {
-            alarmManager.set(AlarmManager.RTC_WAKEUP, triggerMs, pendingIntent)
-        }
-    }
-
-    private fun cancelAlert(context: Context, eventId: Int) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val intent = Intent(context, com.example.receiver.EventReminderReceiver::class.java)
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            eventId,
-            intent,
-            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-        )
-        if (pendingIntent != null) {
-            alarmManager.cancel(pendingIntent)
-            pendingIntent.cancel()
-        }
-    }
-
-    // Exportación al calendario del sistema (solo escritura, se conserva).
-    private suspend fun writeToDeviceCalendar(context: Context, title: String, desc: String, dateStr: String, timeStr: String) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val values = android.content.ContentValues()
-        val date = try { LocalDate.parse(dateStr) } catch(e: Exception) { return@withContext }
-        val time = try {
-            if (timeStr.isNotEmpty()) java.time.LocalTime.parse(timeStr) else java.time.LocalTime.of(8, 0)
-        } catch(e: Exception) {
-            java.time.LocalTime.of(8, 0)
-        }
-        val dateTime = java.time.LocalDateTime.of(date, time)
-        val startMs = dateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-
-        values.put(CalendarContract.Events.CALENDAR_ID, 1) // Primary calendar
-        values.put(CalendarContract.Events.TITLE, title)
-        values.put(CalendarContract.Events.DESCRIPTION, desc)
-        values.put(CalendarContract.Events.DTSTART, startMs)
-        values.put(CalendarContract.Events.DTEND, startMs + 3600_000) // 1 Hour
-        values.put(CalendarContract.Events.EVENT_TIMEZONE, ZoneId.systemDefault().id)
-
-        try {
-            context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
-        } catch (e: Exception) {
-            // Suppress writing failures
-        }
-    }
-
-    // Vacations Calculator algorithm implementation
-    fun calculateVacationOptions(): List<VacationOption> {
-        val options = VacationCalculator.calculateOptions(shiftConfig.value, _vacationDaysCount.value)
-        _vacationOptions.value = options
-        return options
     }
 }

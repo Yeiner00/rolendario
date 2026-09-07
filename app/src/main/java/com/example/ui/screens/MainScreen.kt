@@ -1,6 +1,5 @@
-package com.example.ui.screens
+﻿package com.example.ui.screens
 
-import android.app.TimePickerDialog
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -34,7 +33,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -48,12 +46,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.data.entity.CustomPayDate
 import com.example.data.entity.ShiftConfig
-import com.example.data.entity.UserEvent
 import com.example.ui.calendar.CENTER_PAGE
 import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.calendar.TOTAL_MONTH_PAGES
@@ -71,73 +65,21 @@ import kotlinx.coroutines.launch
 
 private val localeCR = Locale.Builder().setLanguage("es").setRegion("CR").build()
 
-internal data class CalendarDateIndex(
-    val payDateLabelsByDate: Map<String, List<CustomPayDate>>,
-    val localEventsByDate: Map<String, List<UserEvent>>,
-    val googleEventsByDate: Map<String, List<UserEvent>>,
-    val paydayDates: Set<String>,
-    val localEventDates: Set<String>,
-    val googleEventDates: Set<String>
-)
-
-private data class CalendarVisibleDay(
-    val date: LocalDate,
-    val isWorkDay: Boolean,
-    val holidayName: String?
-)
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun MainScreen(
     viewModel: MainViewModel,
     onNavigateToSettings: () -> Unit,
-    onNavigateToCalculator: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
-    val allEvents by viewModel.allEvents.collectAsStateWithLifecycle()
-    val allPayDates by viewModel.allPayDates.collectAsStateWithLifecycle()
-    // Índice agrupado en background: el groupBy ya no bloquea el hilo UI
-    // durante el swipe o al insertar/borrar eventos. Mismo contenido que antes.
-    val calendarDateIndex by produceState(
-        initialValue = CalendarDateIndex(
-            payDateLabelsByDate = emptyMap(),
-            localEventsByDate = emptyMap(),
-            googleEventsByDate = emptyMap(),
-            paydayDates = emptySet(),
-            localEventDates = emptySet(),
-            googleEventDates = emptySet()
-        ),
-        allEvents, allPayDates
-    ) {
-        value = withContext(Dispatchers.Default) {
-            val localEventsByDate = allEvents
-                .filter { it.id != -999 }
-                .groupBy { it.date }
-            val googleEventsByDate = allEvents
-                .filter { it.id == -999 }
-                .groupBy { it.date }
-            val payDateLabelsByDate = allPayDates.groupBy { it.date }
 
-            CalendarDateIndex(
-                payDateLabelsByDate = payDateLabelsByDate,
-                localEventsByDate = localEventsByDate,
-                googleEventsByDate = googleEventsByDate,
-                paydayDates = payDateLabelsByDate.keys,
-                localEventDates = localEventsByDate.keys,
-                googleEventDates = googleEventsByDate.keys
-            )
-        }
-    }
-
-    var showAddEventDialog by remember { mutableStateOf(false) }
     var showMonthSelectorDialog by remember { mutableStateOf(false) }
-    // Callbacks estables: misma instancia entre recomposiciones -> el grid y el
-    // panel pueden skipear cuando sus otros params no cambian.
+    // Callback estable: misma instancia entre recomposiciones -> el grid
+    // puede skipear cuando sus otros params no cambian.
     val onDayClick = remember(viewModel) { { date: LocalDate -> viewModel.selectDate(date) } }
-    val onDeleteEvent = remember(viewModel) { { event: UserEvent -> viewModel.deleteEvent(event) } }
     var isDayPanelVisible by rememberSaveable { mutableStateOf(true) }
     val anchorMonth = remember { currentMonth }
     val pagerState = rememberPagerState(
@@ -150,14 +92,14 @@ fun MainScreen(
         val settledMonth = monthForPage(anchorMonth, pagerState.settledPage)
         if (settledMonth != currentMonth) viewModel.selectMonth(settledMonth)
     }
-    // ViewModel -> Pager (botones, selector, today): solo saltos programáticos.
+    // ViewModel -> Pager (botones, selector, today): solo saltos programÃ¡ticos.
     LaunchedEffect(currentMonth) {
         if (pagerState.isScrollInProgress) return@LaunchedEffect
         val expected = monthForPage(anchorMonth, pagerState.settledPage)
         if (currentMonth != expected) {
             val target = (pagerState.settledPage + pagesBetween(expected, currentMonth))
                 .coerceIn(0, TOTAL_MONTH_PAGES - 1)
-            // Salto instantáneo para meses lejanos, animado solo para +-1 (fluido, sin stutter).
+            // Salto instantÃ¡neo para meses lejanos, animado solo para +-1 (fluido, sin stutter).
             if (kotlin.math.abs(target - pagerState.settledPage) <= 1) {
                 pagerState.animateScrollToPage(target)
             } else {
@@ -166,11 +108,9 @@ fun MainScreen(
         }
     }
 
-    val fabPadding = if (isDayPanelVisible) 0.dp else 64.dp
-
-    // Draggable day-panel state, hoisted above Scaffold so the FAB can read it.
+    // Draggable day-panel state, hoisted above Scaffold so actions can read it.
     // Rendimiento: la altura es DISCRETA por anchor (Hidden/Normal/Expanded).
-    // No leemos offset en composición -> el pager no se recompone por cada píxel.
+    // No leemos offset en composiciÃ³n -> el pager no se recompone por cada pÃ­xel.
     val density = LocalDensity.current
     val panelScope = rememberCoroutineScope()
     val panelDragState = remember(density) {
@@ -212,10 +152,10 @@ fun MainScreen(
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable(
                                     role = Role.Button,
-                                    onClickLabel = "Cambiar mes y año",
+                                    onClickLabel = "Cambiar mes y aÃ±o",
                                 ) { showMonthSelectorDialog = true }
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
-                                .semantics { contentDescription = "Seleccionar mes y año actual" },
+                                .semantics { contentDescription = "Seleccionar mes y aÃ±o actual" },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -226,11 +166,11 @@ fun MainScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.Filled.ArrowDropDown,
-                                contentDescription = "Seleccionar Mes/Año",
+                                contentDescription = "Seleccionar Mes/AÃ±o",
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
-                        // Sin animación: fadeIn/fadeOut competía con el swipe del pager.
+                        // Sin animaciÃ³n: fadeIn/fadeOut competÃ­a con el swipe del pager.
                         if (currentMonth != YearMonth.now()) {
                             Row {
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -243,7 +183,7 @@ fun MainScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Today,
-                                        contentDescription = "Volver al día de hoy",
+                                        contentDescription = "Volver al dÃ­a de hoy",
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -252,16 +192,6 @@ fun MainScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = onNavigateToCalculator,
-                        modifier = Modifier.testTag("calculator_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.WbSunny,
-                            contentDescription = "Calculadora Vacaciones",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
                     IconButton(
                         onClick = onNavigateToSettings,
                         modifier = Modifier.testTag("settings_button")
@@ -277,22 +207,6 @@ fun MainScreen(
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
-        },
-        floatingActionButton = {
-            if (!isPanelExpanded) {
-                FloatingActionButton(
-                    onClick = { showAddEventDialog = true },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(bottom = fabPadding)
-                        .testTag("add_event_fab")
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = "Agregar Anotación")
-                }
-            }
         },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
@@ -319,9 +233,7 @@ fun MainScreen(
                             currentMonth = month,
                             selectedDate = selectedDate,
                             config = config,
-                            dateIndex = calendarDateIndex,
                             isExpanded = true,
-                            showHolidayLabels = false,
                             onDayClick = onDayClick,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -332,8 +244,6 @@ fun MainScreen(
                         DayDetailPanel(
                             selectedDate = selectedDate,
                             config = config,
-                            dateIndex = calendarDateIndex,
-                            onDeleteEvent = onDeleteEvent,
                             onRequestClose = { isDayPanelVisible = false }
                         )
                     }
@@ -353,9 +263,7 @@ fun MainScreen(
                     currentMonth = month,
                     selectedDate = selectedDate,
                     config = config,
-                    dateIndex = calendarDateIndex,
                     isExpanded = true,
-                    showHolidayLabels = false,
                     onDayClick = onDayClick,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -368,33 +276,20 @@ fun MainScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Panel aislado en su propio composable: la animación del snap vive
+            // Panel aislado en su propio composable: la animaciÃ³n del snap vive
             // adentro y MainScreen NO se recompone por cada frame (antes el grid
-            // se recomponía ~9 veces por snap por la lambda inestable).
+            // se recomponÃ­a ~9 veces por snap por la lambda inestable).
             DayPanelSection(
                 contentMaxHeight = contentMaxHeight,
                 panelDragState = panelDragState,
                 panelScope = panelScope,
                 selectedDate = selectedDate,
                 config = config,
-                dateIndex = calendarDateIndex,
-                onDeleteEvent = onDeleteEvent,
                 isPanelExpanded = isPanelExpanded
             )
             } // close phone Column
         } // close else
         } // close BoxWithConstraints
-
-        if (showAddEventDialog) {
-            AddEventDialog(
-                selectedDate = selectedDate,
-                onDismiss = { showAddEventDialog = false },
-                onSave = { title, desc, time, reminder ->
-                    viewModel.addEvent(title, desc, selectedDate.toString(), time, reminder)
-                    showAddEventDialog = false
-                }
-            )
-        }
 
         if (showMonthSelectorDialog) {
             MonthYearSelectorDialog(
@@ -417,13 +312,11 @@ private fun DayPanelSection(
     panelScope: CoroutineScope,
     selectedDate: LocalDate,
     config: ShiftConfig,
-    dateIndex: CalendarDateIndex,
-    onDeleteEvent: (UserEvent) -> Unit,
     isPanelExpanded: Boolean
 ) {
     val density = LocalDensity.current
     // Panel discreto: Hidden (48dp) / Normal (320dp) / Expanded (70%).
-    // La animación del snap vive AQUÍ: MainScreen no se recompone por frame.
+    // La animaciÃ³n del snap vive AQUÃ: MainScreen no se recompone por frame.
     val hiddenPx = with(density) { 48.dp.toPx() }
     val normalPx = with(density) { 320.dp.toPx() }
     val expandedPx = panelHeightForAnchor(
@@ -467,7 +360,7 @@ private fun DayPanelSection(
                         .testTag("day_panel_handle")
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = "Mostrar detalle del día"
+                            onClickLabel = "Mostrar detalle del dÃ­a"
                         ) {
                             panelScope.launch {
                                 panelDragState.animateTo(DayPanelAnchor.Normal)
@@ -479,7 +372,7 @@ private fun DayPanelSection(
             )
     ) {
         if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
-            // Solo la pestaña: sin gestos propios, el arrastre y el tap
+            // Solo la pestaÃ±a: sin gestos propios, el arrastre y el tap
             // los maneja el contenedor padre.
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -496,8 +389,6 @@ private fun DayPanelSection(
             DayDetailPanel(
                 selectedDate = selectedDate,
                 config = config,
-                dateIndex = dateIndex,
-                onDeleteEvent = onDeleteEvent,
                 onRequestClose = {
                     panelScope.launch {
                         panelDragState.animateTo(DayPanelAnchor.Hidden)
@@ -516,13 +407,11 @@ private fun CalendarDaysGrid(
     currentMonth: YearMonth,
     selectedDate: LocalDate,
     config: ShiftConfig,
-    dateIndex: CalendarDateIndex,
     isExpanded: Boolean,
-    showHolidayLabels: Boolean,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val daysOfWeek = remember { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
+    val daysOfWeek = remember { listOf("Dom", "Lun", "Mar", "MiÃ©", "Jue", "Vie", "SÃ¡b") }
     val today = remember { LocalDate.now() }
     // Base costosa (turno + feriado) solo depende de mes+config.
     // Eventos/anotaciones NO la invalidan -> el swipe no recalcula Easter ni parses.
@@ -536,7 +425,7 @@ private fun CalendarDaysGrid(
             Triple(dates[i], isWorkList[i], CRHolidayConfig.getHolidayForDate(dates[i]))
         }
     }
-    // Colores y texto calculados UNA vez por config (no 42×luminance por frame).
+    // Colores y texto calculados UNA vez por config (no 42Ã—luminance por frame).
     val workBg = remember(config.workColorArgb) { Color(config.workColorArgb) }
     val freeBg = remember(config.freeColorArgb) { Color(config.freeColorArgb) }
     val workText: Color = remember(workBg) {
@@ -545,11 +434,6 @@ private fun CalendarDaysGrid(
     val freeText: Color = remember(freeBg) {
         if (freeBg.luminance() > 0.5f) Color(0xFF1A1A1A) else Color.White
     }
-    val showPay = config.showPayDates
-    // Sets locales para lookup O(1) sin recomputar base.
-    val paydayDates = dateIndex.paydayDates
-    val localDates = dateIndex.localEventDates
-    val gcalDates = dateIndex.googleEventDates
 
     Column(
         modifier = modifier
@@ -582,13 +466,8 @@ private fun CalendarDaysGrid(
                 for (col in 0 until 7) {
                     val idx = row * 7 + col
                     val (date, isWork, holidayName) = baseDays[idx]
-                    val dateKey = date.toString()
-                    // Markers baratos: solo Set.contains, sin Shift ni Easter.
-                    val hasPayday = showPay && (dateKey in paydayDates)
-                    val hasUser = dateKey in localDates
-                    val hasGcal = dateKey in gcalDates
                     val isSelected = date == selectedDate
-                    key(date, isWork, holidayName, hasPayday, hasUser, hasGcal, isSelected) {
+                    key(date, isWork, holidayName, isSelected) {
                     CalendarDayCell(
                         date = date,
                         currentMonth = currentMonth,
@@ -598,9 +477,6 @@ private fun CalendarDaysGrid(
                         textColor = if (isWork) workText else freeText,
                         isWork = isWork,
                         holidayName = holidayName,
-                        hasPayday = hasPayday,
-                        hasUserEvents = hasUser,
-                        hasGCalEvents = hasGcal,
                         onDayClick = onDayClick,
                         modifier = if (isExpanded) {
                             Modifier.weight(1f).fillMaxHeight()
@@ -625,9 +501,6 @@ private fun CalendarDayCell(
     textColor: Color,
     isWork: Boolean,
     holidayName: String?,
-    hasPayday: Boolean,
-    hasUserEvents: Boolean,
-    hasGCalEvents: Boolean,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -636,15 +509,14 @@ private fun CalendarDayCell(
     val finalBgColor = if (isCurrentMonth) bgColor else bgColor.copy(alpha = 0.35f)
     val finalTextColor = if (isCurrentMonth) textColor else textColor.copy(alpha = 0.5f)
     val hasHolidayDot = holidayName != null
-    val hasCompactMarkers = hasHolidayDot || hasPayday || hasUserEvents || hasGCalEvents
     // Border solo cuando hace falta: evita capa de dibujo en las 42 celdas.
     var cellMod = modifier
         .padding(1.5.dp)
         .clip(RoundedCornerShape(4.dp))
         .background(finalBgColor)
-        .clickable(role = Role.Button, onClickLabel = "Ver detalle del día") { onDayClick(date) }
+        .clickable(role = Role.Button, onClickLabel = "Ver detalle del dÃ­a") { onDayClick(date) }
         .semantics {
-            contentDescription = "Día ${date.dayOfMonth}, ${if (isWork) "trabajo" else "libre"}" +
+            contentDescription = "DÃ­a ${date.dayOfMonth}, ${if (isWork) "trabajo" else "libre"}" +
                 (holidayName?.let { ", feriado $it" } ?: "") +
                 if (isSelected) ", seleccionado" else ""
         }
@@ -673,40 +545,18 @@ private fun CalendarDayCell(
                 textAlign = TextAlign.Center
             )
 
-            // Grid minimalista: solo dots. Sin labels (van en el panel) y sin
-            // estilos DOLLAR/BILL (el emoji fuerza fallback de fuentes).
-            if (hasCompactMarkers) {
+            // Grid minimalista: solo dot de feriado.
+            if (hasHolidayDot) {
                 Row(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (hasHolidayDot) DotIndicator(MaterialTheme.colorScheme.error)
-                    if (hasPayday) DotIndicator(MaterialTheme.colorScheme.tertiary)
-                    if (hasUserEvents) DotIndicator(MaterialTheme.colorScheme.primary)
-                    if (hasGCalEvents) DotIndicator(MaterialTheme.colorScheme.secondary)
+                    DotIndicator(MaterialTheme.colorScheme.error)
                 }
             }
         }
     }
-}
-
-@Composable
-private fun HolidayLabel(text: String) {
-    Text(
-        text = text,
-        color = MaterialTheme.colorScheme.onErrorContainer,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Bold,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth(0.92f)
-            .clip(RoundedCornerShape(3.dp))
-            .background(MaterialTheme.colorScheme.errorContainer)
-            .padding(horizontal = 3.dp, vertical = 1.dp)
-    )
 }
 
 @Composable
@@ -722,7 +572,6 @@ private fun DotIndicator(color: Color) {
 
 @Composable
 fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier) {
-    // Sin borde (0.5.dp en cada frame es caro) y sin estilos DOLLAR/BILL.
     val workColor = remember(config.workColorArgb) { Color(config.workColorArgb) }
     val freeColor = remember(config.freeColorArgb) { Color(config.freeColorArgb) }
     Row(
@@ -737,25 +586,6 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier) {
         LegendItem(name = config.workLabel, color = workColor)
         LegendItem(name = config.freeLabel, color = freeColor)
         LegendItem(name = "Feriado", color = MaterialTheme.colorScheme.error)
-        if (config.showPayDates) {
-            LegendItem(name = "Pago", color = MaterialTheme.colorScheme.tertiary)
-        }
-    }
-}
-
-@Composable
-fun TextLegendItem(name: String, text: String, color: Color = Color.Unspecified) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (color != Color.Unspecified) color else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.width(10.dp),
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(text = name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -777,8 +607,6 @@ fun LegendItem(name: String, color: Color) {
 internal fun DayDetailPanel(
     selectedDate: LocalDate,
     config: ShiftConfig,
-    dateIndex: CalendarDateIndex,
-    onDeleteEvent: (UserEvent) -> Unit,
     onRequestClose: () -> Unit,
     modifier: Modifier = Modifier.height(320.dp),
     enableSwipeToClose: Boolean = true,
@@ -800,13 +628,6 @@ internal fun DayDetailPanel(
     val isWork = rotaStatus.isWorkDay
 
     val holidayName = remember(selectedDate) { CRHolidayConfig.getHolidayForDate(selectedDate) }
-    val selectedDateKey = remember(selectedDate) { selectedDate.toString() }
-    val payDatesOnDay = remember(selectedDateKey, dateIndex.payDateLabelsByDate, config.showPayDates) {
-        if (config.showPayDates) dateIndex.payDateLabelsByDate[selectedDateKey].orEmpty() else emptyList()
-    }
-    val eventsOnDay = remember(selectedDateKey, dateIndex) {
-        dateIndex.localEventsByDate[selectedDateKey].orEmpty() + dateIndex.googleEventsByDate[selectedDateKey].orEmpty()
-    }
     var totalDragAmount by remember { mutableFloatStateOf(0f) }
 
     Card(
@@ -958,301 +779,11 @@ internal fun DayDetailPanel(
                         }
                     }
                 }
-
-                // Costa Rica Pay dates trigger (sin BorderStroke).
-                payDatesOnDay.forEach { payDate ->
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                        shape = RoundedCornerShape(8.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = "Pago de Salarios",
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = "Fecha de Pago de Salarios (2026)",
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                                Text(
-                                    text = payDate.label,
-                                    fontWeight = FontWeight.Black,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Custom annotations loop
-                if (eventsOnDay.isEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.DateRange,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                            modifier = Modifier.size(36.dp)
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Sin anotaciones para este día",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else {
-                    Text(
-                        text = "Anotaciones y Recordatorios",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
-                    )
-
-                    eventsOnDay.forEach { event ->
-                        val isGCal = event.id == -999
-                        val itemBgColor = if (isGCal) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(itemBgColor, shape = RoundedCornerShape(8.dp))
-                                .padding(8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = if (isGCal) Icons.Filled.Star else Icons.Filled.Info,
-                                        contentDescription = if (isGCal) "Evento de Google Calendar" else "Anotación local",
-                                        tint = if (isGCal) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = event.title,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                if (event.time.isNotEmpty()) {
-                                    Text(
-                                        text = "Hora: ${event.time}",
-                                        fontWeight = FontWeight.SemiBold,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (event.description.isNotEmpty()) {
-                                    Text(
-                                        text = event.description,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                            if (!isGCal) {
-                                IconButton(onClick = { onDeleteEvent(event) }) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Delete,
-                                        contentDescription = "Borrar evento",
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
     }
 }
 
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
-fun AddEventDialog(
-    selectedDate: LocalDate,
-    onDismiss: () -> Unit,
-    onSave: (title: String, desc: String, time: String, reminderMin: Int) -> Unit
-) {
-    val context = LocalContext.current
-    var title by remember { mutableStateOf("") }
-    var desc by remember { mutableStateOf("") }
-    var time by remember { mutableStateOf("") }
-    var selectedReminder by remember { mutableIntStateOf(-1) } // -1 = None
-    var reminderExpanded by remember { mutableStateOf(false) }
-
-    val reminderOptions = listOf(
-        Pair("Sin Recordatorio", -1),
-        Pair("En el momento", 0),
-        Pair("10 Minutos antes", 10),
-        Pair("30 Minutos antes", 30),
-        Pair("1 Hora antes", 60),
-        Pair("1 Día antes", 1440),
-        Pair("2 Días antes", 2880)
-    )
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp)
-                .heightIn(max = 560.dp)
-                .imePadding()
-                .navigationBarsPadding(),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "Añadir Anotación",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = "Para el: ${selectedDate.dayOfMonth}/${selectedDate.monthValue}/${selectedDate.year}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Título") },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("event_title_input")
-                )
-
-                OutlinedTextField(
-                    value = desc,
-                    onValueChange = { desc = it },
-                    label = { Text("Descripción opcional") },
-                    maxLines = 3,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Time picker button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (time.isEmpty()) "Hora no especificada" else "Hora: $time",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Button(
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                        shape = RoundedCornerShape(8.dp),
-                        onClick = {
-                            val dialog = TimePickerDialog(
-                                context,
-                                { _, hour, minute ->
-                                    val formatted = String.format(localeCR, "%02d:%02d", hour, minute)
-                                    time = formatted
-                                },
-                                12,
-                                0,
-                                true
-                            )
-                            dialog.show()
-                        }
-                    ) {
-                        Text("Elegir Hora", color = MaterialTheme.colorScheme.onSecondary)
-                    }
-                }
-
-                // Reminders Dropdown section
-                Text(
-                    text = "Notificación push anticipada:",
-                    fontWeight = FontWeight.Medium,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                ExposedDropdownMenuBox(
-                    expanded = reminderExpanded,
-                    onExpandedChange = { reminderExpanded = !reminderExpanded }
-                ) {
-                    OutlinedTextField(
-                        value = reminderOptions.first { it.second == selectedReminder }.first,
-                        onValueChange = {},
-                        readOnly = true,
-                        singleLine = true,
-                        label = { Text("Recordatorio") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = reminderExpanded) },
-                        modifier = Modifier
-                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                            .fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = reminderExpanded,
-                        onDismissRequest = { reminderExpanded = false }
-                    ) {
-                        reminderOptions.forEach { opt ->
-                            DropdownMenuItem(
-                                text = { Text(opt.first) },
-                                onClick = {
-                                    selectedReminder = opt.second
-                                    reminderExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text("Regresar")
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(
-                        onClick = { if (title.isNotEmpty()) onSave(title, desc, time, selectedReminder) },
-                        enabled = title.isNotEmpty(),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("Guardar")
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun MonthYearSelectorDialog(
@@ -1289,7 +820,7 @@ fun MonthYearSelectorDialog(
                     IconButton(onClick = { selectedYear-- }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = "Año Anterior"
+                            contentDescription = "AÃ±o Anterior"
                         )
                     }
                     Text(
@@ -1301,7 +832,7 @@ fun MonthYearSelectorDialog(
                     IconButton(onClick = { selectedYear++ }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "Año Siguiente"
+                            contentDescription = "AÃ±o Siguiente"
                         )
                     }
                 }

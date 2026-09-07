@@ -21,14 +21,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.screens.MainScreen
 import com.example.ui.screens.SettingsScreen
-import com.example.ui.screens.VacationsScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.MainViewModel
 
 enum class AppScreen(val route: String) {
     MAIN("main"),
-    SETTINGS("settings"),
-    VACATIONS("vacations")
+    SETTINGS("settings")
 }
 
 class MainActivity : ComponentActivity() {
@@ -86,8 +84,7 @@ private fun AppNavHost(mainViewModel: MainViewModel) {
         ) {
             MainScreen(
                 viewModel = mainViewModel,
-                onNavigateToSettings = { navController.navigate(AppScreen.SETTINGS.route) },
-                onNavigateToCalculator = { navController.navigate(AppScreen.VACATIONS.route) }
+                onNavigateToSettings = { navController.navigate(AppScreen.SETTINGS.route) }
             )
         }
         composable(
@@ -108,28 +105,6 @@ private fun AppNavHost(mainViewModel: MainViewModel) {
             }
         ) {
             SettingsScreen(
-                viewModel = mainViewModel,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-        composable(
-            route = AppScreen.VACATIONS.route,
-            enterTransition = {
-                if (reduceMotion) fadeIn(animationSpec = tween(150))
-                else slideIntoContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                    animationSpec = tween(400)
-                ) + fadeIn()
-            },
-            popExitTransition = {
-                if (reduceMotion) fadeOut(animationSpec = tween(150))
-                else slideOutOfContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.End,
-                    animationSpec = tween(400)
-                ) + fadeOut()
-            }
-        ) {
-            VacationsScreen(
                 viewModel = mainViewModel,
                 onNavigateBack = { navController.popBackStack() }
             )

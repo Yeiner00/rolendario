@@ -1,4 +1,4 @@
-package com.example.ui.screens
+﻿package com.example.ui.screens
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -9,7 +9,6 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import com.example.data.entity.ShiftConfig
-import com.example.data.entity.UserEvent
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,42 +40,15 @@ class MainScreenCalendarStabilityTest {
 
     @Test
     fun `day detail panel height does not change with different content`() {
-        val date = LocalDate.of(2026, 9, 7)
-        val emptyIndex = CalendarDateIndex(
-            payDateLabelsByDate = emptyMap(),
-            localEventsByDate = emptyMap(),
-            googleEventsByDate = emptyMap(),
-            paydayDates = emptySet(),
-            localEventDates = emptySet(),
-            googleEventDates = emptySet()
-        )
-        val fullEvents = List(5) { i ->
-            UserEvent(
-                id = i,
-                title = "Evento $i",
-                description = "Descripción larga $i para forzar tarjeta más alta ".repeat(3),
-                date = date.toString(),
-                time = "10:0$i",
-                reminderMinutes = -1
-            )
-        }
-        val fullIndex = CalendarDateIndex(
-            payDateLabelsByDate = emptyMap(),
-            localEventsByDate = mapOf(date.toString() to fullEvents),
-            googleEventsByDate = emptyMap(),
-            paydayDates = emptySet(),
-            localEventDates = setOf(date.toString()),
-            googleEventDates = emptySet()
-        )
-
-        val showFull = androidx.compose.runtime.mutableStateOf(false)
+        // Con y sin tarjeta de feriado: misma composiciÃ³n, recomposiciÃ³n.
+        val plainDate = LocalDate.of(2026, 9, 7)
+        val holidayDate = LocalDate.of(2026, 5, 1) // DÃ­a del Trabajo
+        val showHoliday = androidx.compose.runtime.mutableStateOf(false)
         composeTestRule.setContent {
             MyApplicationTheme {
                 DayDetailPanel(
-                    selectedDate = date,
+                    selectedDate = if (showHoliday.value) holidayDate else plainDate,
                     config = fakeConfig(),
-                    dateIndex = if (showFull.value) fullIndex else emptyIndex,
-                    onDeleteEvent = {},
                     onRequestClose = {}
                 )
             }
@@ -86,8 +58,8 @@ class MainScreenCalendarStabilityTest {
             .onNodeWithTag("day_detail_panel")
             .fetchSemanticsNode().boundsInRoot.height
 
-        // Tarjeta con mucha info (misma composición, recomposición).
-        composeTestRule.runOnUiThread { showFull.value = true }
+        // Tarjeta con feriado (misma composiciÃ³n, recomposiciÃ³n).
+        composeTestRule.runOnUiThread { showHoliday.value = true }
         composeTestRule.waitForIdle()
         val fullHeight = composeTestRule
             .onNodeWithTag("day_detail_panel")
@@ -112,8 +84,7 @@ class MainScreenCalendarStabilityTest {
             MyApplicationTheme {
                 MainScreen(
                     viewModel = viewModel,
-                    onNavigateToSettings = {},
-                    onNavigateToCalculator = {}
+                    onNavigateToSettings = {}
                 )
             }
         }
@@ -142,7 +113,7 @@ class MainScreenCalendarStabilityTest {
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = com.example.ui.viewmodel.MainViewModel(application)
         val start = viewModel.currentMonth.value
-        composeTestRule.setContent { com.example.ui.theme.MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}, onNavigateToCalculator = {}) } }
+        composeTestRule.setContent { com.example.ui.theme.MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("month_pager").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.onNodeWithTag("month_pager").performTouchInput { swipeLeft() }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { viewModel.currentMonth.value == start.plusMonths(1) }
@@ -153,7 +124,7 @@ class MainScreenCalendarStabilityTest {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = com.example.ui.viewmodel.MainViewModel(application)
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}, onNavigateToCalculator = {}) } }
+        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.waitForIdle()
         val startH = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
@@ -171,14 +142,14 @@ class MainScreenCalendarStabilityTest {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = com.example.ui.viewmodel.MainViewModel(application)
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}, onNavigateToCalculator = {}) } }
+        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.onNodeWithTag("day_detail_panel").performTouchInput { swipeDown(startY = centerY, endY = bottom, durationMillis = 500) }
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
             try { composeTestRule.onNodeWithTag("day_panel_handle").fetchSemanticsNode(); true }
             catch (e: AssertionError) { false }
         }
-        // Solo la pestaña: la tarjeta completa no debe estar compuesta (ni recortada).
+        // Solo la pestaÃ±a: la tarjeta completa no debe estar compuesta (ni recortada).
         assertTrue(
             composeTestRule.onAllNodesWithTag("day_detail_panel").fetchSemanticsNodes().isEmpty()
         )
@@ -190,7 +161,7 @@ class MainScreenCalendarStabilityTest {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = com.example.ui.viewmodel.MainViewModel(application)
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}, onNavigateToCalculator = {}) } }
+        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         val h1 = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
         viewModel.selectDate(LocalDate.now().plusDays(3))

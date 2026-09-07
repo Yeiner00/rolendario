@@ -6,18 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.data.dao.CustomPayDateDao
 import com.example.data.dao.ShiftConfigDao
-import com.example.data.dao.UserEventDao
-import com.example.data.entity.CustomPayDate
 import com.example.data.entity.ShiftConfig
-import com.example.data.entity.UserEvent
 
-@Database(entities = [ShiftConfig::class, UserEvent::class, CustomPayDate::class], version = 3, exportSchema = false)
+@Database(entities = [ShiftConfig::class], version = 4, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun shiftConfigDao(): ShiftConfigDao
-    abstract fun userEventDao(): UserEventDao
-    abstract fun customPayDateDao(): CustomPayDateDao
 
     companion object {
         @Volatile
@@ -30,7 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "turnosync_database"
                 )
-                .addMigrations(MIGRATION_1_3, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
                 INSTANCE = instance
                 instance
@@ -46,6 +40,14 @@ abstract class AppDatabase : RoomDatabase() {
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 addShiftLabels(db)
+            }
+        }
+
+        // Limpieza integral: tablas de anotaciones y fechas de pago eliminadas.
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS user_events")
+                db.execSQL("DROP TABLE IF EXISTS custom_pay_dates")
             }
         }
 

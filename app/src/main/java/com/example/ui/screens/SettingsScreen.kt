@@ -68,6 +68,11 @@ fun SettingsScreen(
     var workLabelInput by remember(config) { mutableStateOf(config.workLabel) }
     var freeLabelInput by remember(config) { mutableStateOf(config.freeLabel) }
 
+    val workError = remember(workDaysInput) { validateDayCount(workDaysInput, "Días trabajados") }
+    val freeError = remember(freeDaysInput) { validateDayCount(freeDaysInput, "Días libres") }
+    val dateError = remember(referenceDateInput) { validateReferenceDate(referenceDateInput) }
+    val typeError = remember(referenceTypeInput) { validateReferenceType(referenceTypeInput) }
+
     // Navigation sub-screen state
     var currentSubScreen by remember { mutableStateOf<SettingsSubCategory?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -230,7 +235,9 @@ fun SettingsScreen(
                                                     label = { Text("DÃ­as Trabajados") },
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                     modifier = Modifier.weight(1f).testTag("work_days_input"),
-                                                    singleLine = true
+                                                    singleLine = true,
+                                                    isError = workError != null,
+                                                    supportingText = { if (workError != null) Text(workError) }
                                                 )
                                                 OutlinedTextField(
                                                     value = freeDaysInput,
@@ -238,7 +245,9 @@ fun SettingsScreen(
                                                     label = { Text("DÃ­as Libres") },
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                     modifier = Modifier.weight(1f).testTag("free_days_input"),
-                                                    singleLine = true
+                                                    singleLine = true,
+                                                    isError = freeError != null,
+                                                    supportingText = { if (freeError != null) Text(freeError) }
                                                 )
                                             }
 
@@ -286,6 +295,15 @@ fun SettingsScreen(
                                                 Icon(Icons.Filled.Edit, contentDescription = "Elegir Fecha Anclaje")
                                             }
 
+                                            if (dateError != null) {
+                                                Text(
+                                                    text = dateError,
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    modifier = Modifier.padding(top = 4.dp)
+                                                )
+                                            }
+
                                             Spacer(modifier = Modifier.height(12.dp))
 
                                             // Reference type segment
@@ -325,22 +343,31 @@ fun SettingsScreen(
                                                 }
                                             }
 
+                                            if (typeError != null) {
+                                                Text(
+                                                    text = typeError,
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                            }
+
                                             Spacer(modifier = Modifier.height(16.dp))
 
                                             // Save Button
                                             Button(
                                                 onClick = {
-                                                    val workCount = workDaysInput.toIntOrNull() ?: 8
-                                                    val freeCount = freeDaysInput.toIntOrNull() ?: 8
+                                                    val workCount = workDaysInput.trim().toInt()
+                                                    val freeCount = freeDaysInput.trim().toInt()
                                                     viewModel.saveShiftConfig(
                                                         work = workCount,
                                                         free = freeCount,
-                                                        refDate = referenceDateInput,
+                                                        refDate = referenceDateInput.trim(),
                                                         refType = referenceTypeInput
                                                     )
                                                     scope.launch { snackbarHostState.showSnackbar("ConfiguraciÃ³n del rol guardada") }
                                                     currentSubScreen = null // Go back to options automatically
                                                 },
+                                                enabled = listOf(workError, freeError, dateError, typeError).all { it == null },
                                                 modifier = Modifier.fillMaxWidth(),
                                                 shape = RoundedCornerShape(8.dp)
                                             ) {
@@ -404,3 +431,17 @@ fun SettingsScreen(
         }
     }
 }
+
+// Rango 1..31: un ciclo de racha razonable cabe en un mes; valores fuera de
+// ese rango casi siempre son errores de tipeo (0, negativos, >31).
+internal fun validateDayCount(input: String, fieldName: String, min: Int = 1, max: Int = 31): String? {
+    val v = input.trim().toIntOrNull() ?: return "$fieldName debe ser un número entre $min y $max"
+    return if (v in min..max) null else "$fieldName debe estar entre $min y $max"
+}
+
+internal fun validateReferenceDate(input: String): String? {
+    return try { java.time.LocalDate.parse(input.trim()); null } catch (e: Exception) { "Fecha inválida (usa el selector de fecha)" }
+}
+
+internal fun validateReferenceType(input: String): String? =
+    if (input == "WORK" || input == "FREE") null else "Tipo inválido"

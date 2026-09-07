@@ -9,10 +9,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -42,6 +43,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.entity.CustomPayDate
 import com.example.data.entity.ShiftConfig
 import com.example.data.entity.UserEvent
+import com.example.ui.calendar.CENTER_PAGE
+import com.example.ui.calendar.monthForPage
+import com.example.ui.calendar.pagesBetween
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.CRHolidayConfig
 import com.example.utils.ShiftCalculator
@@ -109,6 +113,15 @@ fun MainScreen(
     var showAddEventDialog by remember { mutableStateOf(false) }
     var showMonthSelectorDialog by remember { mutableStateOf(false) }
     var isDayPanelVisible by rememberSaveable { mutableStateOf(true) }
+    val anchorMonth = remember { currentMonth }
+    val pagerState = rememberPagerState(
+        initialPage = CENTER_PAGE + pagesBetween(anchorMonth, currentMonth),
+        pageCount = { Int.MAX_VALUE }
+    )
+    LaunchedEffect(pagerState.settledPage) {
+        val settledMonth = monthForPage(anchorMonth, pagerState.settledPage)
+        if (settledMonth != currentMonth) viewModel.selectMonth(settledMonth)
+    }
 
     val fabPadding = if (isDayPanelVisible) 0.dp else 64.dp
 
@@ -263,40 +276,24 @@ fun MainScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                AnimatedContent(
-                    targetState = currentMonth,
-                    transitionSpec = {
-                        if (targetState.isAfter(initialState)) {
-                            // Siguiente mes: de derecha a izquierda con desvanecimiento
-                            (slideInHorizontally { width -> width } + fadeIn(animationSpec = tween(180)))
-                                .togetherWith(slideOutHorizontally { width -> -width } + fadeOut(animationSpec = tween(180)))
-                        } else {
-                            // Mes anterior: de izquierda a derecha con desvanecimiento
-                            (slideInHorizontally { width -> -width } + fadeIn(animationSpec = tween(180)))
-                                .togetherWith(slideOutHorizontally { width -> width } + fadeOut(animationSpec = tween(180)))
-                        }
-                    },
-                    label = "calendar_month_transition",
+            HorizontalPager(
+                state = pagerState,
+                beyondViewportPageCount = 1,
+                modifier = Modifier.weight(1f).fillMaxWidth().testTag("month_pager")
+            ) { page ->
+                val month = monthForPage(anchorMonth, page)
+                CalendarDaysGrid(
+                    currentMonth = month,
+                    selectedDate = selectedDate,
+                    config = config,
+                    dateIndex = calendarDateIndex,
+                    isExpanded = true,
+                    showHolidayLabels = !isDayPanelVisible,
+                    onDayClick = { date -> viewModel.selectDate(date) },
+                    onPrevMonth = { viewModel.prevMonth() },
+                    onNextMonth = { viewModel.nextMonth() },
                     modifier = Modifier.fillMaxSize()
-                ) { month ->
-                    CalendarDaysGrid(
-                        currentMonth = month,
-                        selectedDate = selectedDate,
-                        config = config,
-                        dateIndex = calendarDateIndex,
-                        isExpanded = true,
-                        showHolidayLabels = !isDayPanelVisible,
-                        onDayClick = { date -> viewModel.selectDate(date) },
-                        onPrevMonth = { viewModel.prevMonth() },
-                        onNextMonth = { viewModel.nextMonth() },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                )
             }
 
             CalendarColorLegend(
@@ -375,7 +372,6 @@ private fun CalendarDaysGrid(
 ) {
     val daysOfWeek = remember { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     val today = LocalDate.now()
-    var totalDragAmount by remember(currentMonth) { mutableFloatStateOf(0f) }
     val visibleDays = remember(currentMonth, config, dateIndex) {
         val firstDay = LocalDate.of(currentMonth.year, currentMonth.month, 1)
         val startOfWeekOffset = firstDay.dayOfWeek.value % 7
@@ -402,22 +398,6 @@ private fun CalendarDaysGrid(
         modifier = modifier
             .testTag("calendar_grid")
             .padding(horizontal = 4.dp)
-            .pointerInput(currentMonth) {
-                detectHorizontalDragGestures(
-                    onDragStart = { totalDragAmount = 0f },
-                    onDragEnd = {
-                        if (totalDragAmount > 100f) {
-                            onPrevMonth()
-                        } else if (totalDragAmount < -100f) {
-                            onNextMonth()
-                        }
-                    },
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        totalDragAmount += dragAmount
-                    }
-                )
-            }
     ) {
         // Week days row
         Row(modifier = Modifier.fillMaxWidth()) {

@@ -1,11 +1,14 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertIsDisplayed
 import com.example.data.entity.ShiftConfig
 import com.example.data.entity.UserEvent
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,12 +115,20 @@ class MainScreenCalendarStabilityTest {
         }
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
             try {
-                composeTestRule.onNodeWithTag("calendar_grid").fetchSemanticsNode()
+                val grids = composeTestRule.onAllNodesWithTag("calendar_grid").fetchSemanticsNodes()
+                if (grids.size < 1) return@waitUntil false
+                composeTestRule.onNodeWithTag("month_pager").fetchSemanticsNode()
                 composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode()
                 true
             } catch (e: AssertionError) {
                 false
             }
         }
+        // HorizontalPager with beyondViewportPageCount=1 composes 3 grids; assert at least 1.
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("calendar_grid").fetchSemanticsNodes().size >= 1
+        )
+        composeTestRule.onNodeWithTag("month_pager").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
     }
 }

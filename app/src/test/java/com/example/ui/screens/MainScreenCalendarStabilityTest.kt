@@ -4,6 +4,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import com.example.data.entity.ShiftConfig
 import com.example.data.entity.UserEvent
 import com.example.ui.theme.MyApplicationTheme
@@ -130,5 +132,17 @@ class MainScreenCalendarStabilityTest {
         )
         composeTestRule.onNodeWithTag("month_pager").assertIsDisplayed()
         composeTestRule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
+    }
+
+    @Test
+    fun `swipe left advances one month`() {
+        val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        val viewModel = com.example.ui.viewmodel.MainViewModel(application)
+        val start = viewModel.currentMonth.value
+        composeTestRule.setContent { com.example.ui.theme.MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}, onNavigateToCalculator = {}) } }
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("month_pager").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
+        composeTestRule.onNodeWithTag("month_pager").performTouchInput { swipeLeft() }
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { viewModel.currentMonth.value == start.plusMonths(1) }
     }
 }

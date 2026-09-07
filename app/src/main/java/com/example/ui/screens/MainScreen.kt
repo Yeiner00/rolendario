@@ -148,17 +148,20 @@ fun MainScreen(
                             exit = fadeOut()
                         ) {
                             Row {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                AssistChip(
+                                Spacer(modifier = Modifier.width(4.dp))
+                                IconButton(
                                     onClick = {
                                         viewModel.goToToday()
                                         isDayPanelVisible = true
                                     },
-                                    label = { Text("Hoy") },
-                                    modifier = Modifier
-                                        .testTag("today_button")
-                                        .semantics { contentDescription = "Volver al día de hoy" }
-                                )
+                                    modifier = Modifier.testTag("today_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Today,
+                                        contentDescription = "Volver al día de hoy",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
                         }
                     }

@@ -15,12 +15,14 @@ import com.example.data.entity.UserEvent
 import com.example.data.repository.ShiftRepository
 import com.example.utils.VacationCalculator
 import com.example.utils.VacationOption
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
+@OptIn(FlowPreview::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("turnosync_prefs", Context.MODE_PRIVATE)
     private val db = AppDatabase.getDatabase(application)
@@ -74,10 +76,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        // Trigger external calendar sync whenever visible month or sync toggle shifts
+        // Sync GCal con debounce: evita query a CalendarContract en cada frame del swipe.
+        // Solo dispara 400ms después de que el mes se asienta.
         combine(_currentMonth, _calendarSyncEnabled) { month, enabled ->
             Pair(month, enabled)
-        }.onEach { (month, enabled) ->
+        }.debounce(400)
+            .distinctUntilChanged()
+            .onEach { (month, enabled) ->
             if (enabled) {
                 syncDeviceCalendar(month)
             } else {

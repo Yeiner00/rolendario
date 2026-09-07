@@ -12,15 +12,73 @@ data class ShiftDayStatus(
 )
 
 object ShiftCalculator {
-    fun calculateStatus(date: LocalDate, config: ShiftConfig): ShiftDayStatus {
-        val anchor = try {
-            LocalDate.parse(config.referenceDate)
-        } catch (e: Exception) {
-            LocalDate.of(2026, 5, 19)
+    private data class ResolvedConfig(
+        val anchor: LocalDate,
+        val work: Int,
+        val free: Int,
+        val cycle: Int,
+        val referenceType: String
+    )
+
+    @Volatile
+    private var cachedSource: ShiftConfig? = null
+
+    @Volatile
+    private var cachedResolved: ResolvedConfig? = null
+
+    private fun resolve(config: ShiftConfig): ResolvedConfig {
+        val hit = cachedResolved
+        if (hit != null && config == cachedSource) return hit
+        synchronized(this) {
+            val hit2 = cachedResolved
+            if (hit2 != null && config == cachedSource) return hit2
+            val anchor = try {
+                LocalDate.parse(config.referenceDate)
+            } catch (e: Exception) {
+                LocalDate.of(2026, 5, 19)
+            }
+            val work = config.workDays.coerceAtLeast(1)
+            val free = config.freeDays.coerceAtLeast(1)
+            val resolved = ResolvedConfig(
+                anchor = anchor,
+                work = work,
+                free = free,
+                cycle = work + free,
+                referenceType = config.referenceType
+            )
+            cachedSource = config
+            cachedResolved = resolved
+            return resolved
         }
-        val work = config.workDays.coerceAtLeast(1)
-        val free = config.freeDays.coerceAtLeast(1)
-        val cycle = work + free
+    }
+
+    /** Fast path para el grid: solo booleano, sin alocar strings de summary. */
+    fun isWorkDay(date: LocalDate, config: ShiftConfig): Boolean {
+        val r = resolve(config)
+        val daysBetween = ChronoUnit.DAYS.between(r.anchor, date)
+        var rem = (daysBetween % r.cycle).toInt()
+        if (rem < 0) rem += r.cycle
+        return if (r.referenceType == "WORK") rem < r.work else rem >= r.free
+    }
+
+    /** Calcula 42 días con un solo resolve (evita 42 parses). */
+    fun calculateGridIsWork(dates: List<LocalDate>, config: ShiftConfig): List<Boolean> {
+        val r = resolve(config)
+        val isWorkRef = r.referenceType == "WORK"
+        return List(dates.size) { i ->
+            val daysBetween = ChronoUnit.DAYS.between(r.anchor, dates[i])
+            var rem = (daysBetween % r.cycle).toInt()
+            if (rem < 0) rem += r.cycle
+            if (isWorkRef) rem < r.work else rem >= r.free
+        }
+    }
+
+    fun calculateStatus(date: LocalDate, config: ShiftConfig): ShiftDayStatus {
+        val r = resolve(config)
+        val anchor = r.anchor
+        val work = r.work
+        val free = r.free
+        val cycle = r.cycle
         val workLabel = config.workLabel.ifBlank { "Trabajo" }
         val freeLabel = config.freeLabel.ifBlank { "Libre" }
 

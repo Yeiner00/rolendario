@@ -1,9 +1,7 @@
 package com.example.ui.screens
 
 import android.app.TimePickerDialog
-import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,6 +52,7 @@ import com.example.data.entity.ShiftConfig
 import com.example.data.entity.UserEvent
 import com.example.ui.calendar.CENTER_PAGE
 import com.example.ui.calendar.DayPanelAnchor
+import com.example.ui.calendar.TOTAL_MONTH_PAGES
 import com.example.ui.calendar.monthForPage
 import com.example.ui.calendar.pagesBetween
 import com.example.ui.calendar.panelHeightForAnchor
@@ -65,7 +64,6 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.*
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 private val localeCR = Locale.Builder().setLanguage("es").setRegion("CR").build()
 
@@ -78,17 +76,10 @@ internal data class CalendarDateIndex(
     val googleEventDates: Set<String>
 )
 
-private data class CalendarDayMarkers(
-    val holidayName: String?,
-    val hasPayday: Boolean,
-    val hasUserEvents: Boolean,
-    val hasGCalEvents: Boolean
-)
-
 private data class CalendarVisibleDay(
     val date: LocalDate,
     val isWorkDay: Boolean,
-    val markers: CalendarDayMarkers
+    val holidayName: String?
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -128,25 +119,36 @@ fun MainScreen(
     var isDayPanelVisible by rememberSaveable { mutableStateOf(true) }
     val anchorMonth = remember { currentMonth }
     val pagerState = rememberPagerState(
-        initialPage = CENTER_PAGE + pagesBetween(anchorMonth, currentMonth),
-        pageCount = { Int.MAX_VALUE }
+        initialPage = (CENTER_PAGE + pagesBetween(anchorMonth, currentMonth))
+            .coerceIn(0, TOTAL_MONTH_PAGES - 1),
+        pageCount = { TOTAL_MONTH_PAGES }
     )
+    // Swipe -> ViewModel: no animar mientras el usuario arrastra (evita pelear con el fling).
     LaunchedEffect(pagerState.settledPage) {
         val settledMonth = monthForPage(anchorMonth, pagerState.settledPage)
         if (settledMonth != currentMonth) viewModel.selectMonth(settledMonth)
     }
+    // ViewModel -> Pager (botones, selector, today): solo saltos programáticos.
     LaunchedEffect(currentMonth) {
+        if (pagerState.isScrollInProgress) return@LaunchedEffect
         val expected = monthForPage(anchorMonth, pagerState.settledPage)
         if (currentMonth != expected) {
-            val target = pagerState.settledPage + pagesBetween(expected, currentMonth)
-            pagerState.animateScrollToPage(target)
+            val target = (pagerState.settledPage + pagesBetween(expected, currentMonth))
+                .coerceIn(0, TOTAL_MONTH_PAGES - 1)
+            // Salto instantáneo para meses lejanos, animado solo para +-1 (fluido, sin stutter).
+            if (kotlin.math.abs(target - pagerState.settledPage) <= 1) {
+                pagerState.animateScrollToPage(target)
+            } else {
+                pagerState.scrollToPage(target)
+            }
         }
     }
 
     val fabPadding = if (isDayPanelVisible) 0.dp else 64.dp
 
-    // Draggable day-panel state, hoisted above Scaffold so the FAB (Task 3) can
-    // read the anchor later. Anchors are installed from BoxWithConstraints below.
+    // Draggable day-panel state, hoisted above Scaffold so the FAB can read it.
+    // Rendimiento: la altura es DISCRETA por anchor (Hidden/Normal/Expanded).
+    // No leemos offset en composición -> el pager no se recompone por cada píxel.
     val density = LocalDensity.current
     val panelScope = rememberCoroutineScope()
     val panelDragState = remember(density) {
@@ -154,7 +156,7 @@ fun MainScreen(
             initialValue = DayPanelAnchor.Normal,
             positionalThreshold = { distance -> distance * 0.5f },
             velocityThreshold = { with(density) { 100.dp.toPx() } },
-            snapAnimationSpec = tween(),
+            snapAnimationSpec = tween(durationMillis = 150),
             decayAnimationSpec = exponentialDecay(),
             confirmValueChange = { true }
         )
@@ -172,10 +174,9 @@ fun MainScreen(
             panelScope.launch { panelDragState.animateTo(DayPanelAnchor.Normal) }
         }
     }
-    // Task 3: phone-only interplay. Tablet never drags so this stays Normal
-    // there and the FAB remains visible.
-    val isPanelExpanded = panelDragState.currentValue == DayPanelAnchor.Expanded ||
-        panelDragState.settledValue == DayPanelAnchor.Expanded
+    // Task 3: phone-only interplay. Solo valores discretos (sin currentValue por
+    // frame) para no recomponer durante el arrastre.
+    val isPanelExpanded = panelDragState.targetValue == DayPanelAnchor.Expanded
 
     Scaffold(
         topBar = {
@@ -207,11 +208,8 @@ fun MainScreen(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
-                        AnimatedVisibility(
-                            visible = currentMonth != YearMonth.now(),
-                            enter = fadeIn(),
-                            exit = fadeOut()
-                        ) {
+                        // Sin animación: fadeIn/fadeOut competía con el swipe del pager.
+                        if (currentMonth != YearMonth.now()) {
                             Row {
                                 Spacer(modifier = Modifier.width(4.dp))
                                 IconButton(
@@ -290,8 +288,9 @@ fun MainScreen(
                 Row(modifier = Modifier.fillMaxSize()) {
                     HorizontalPager(
                         state = pagerState,
-                        beyondViewportPageCount = 1,
-                        modifier = Modifier.weight(1.2f).fillMaxHeight().testTag("month_pager")
+                        beyondViewportPageCount = 0,
+                        modifier = Modifier.weight(1.2f).fillMaxHeight().testTag("month_pager"),
+                        key = { page -> monthForPage(anchorMonth, page).toString() }
                     ) { page ->
                         val month = monthForPage(anchorMonth, page)
                         CalendarDaysGrid(
@@ -300,7 +299,7 @@ fun MainScreen(
                             config = config,
                             dateIndex = calendarDateIndex,
                             isExpanded = true,
-                            showHolidayLabels = !isDayPanelVisible,
+                            showHolidayLabels = false,
                             onDayClick = { date -> viewModel.selectDate(date) },
                             onPrevMonth = { viewModel.prevMonth() },
                             onNextMonth = { viewModel.nextMonth() },
@@ -325,8 +324,9 @@ fun MainScreen(
         ) {
             HorizontalPager(
                 state = pagerState,
-                beyondViewportPageCount = 1,
-                modifier = Modifier.weight(1f).fillMaxWidth().testTag("month_pager")
+                beyondViewportPageCount = 0,
+                modifier = Modifier.weight(1f).fillMaxWidth().testTag("month_pager"),
+                key = { page -> monthForPage(anchorMonth, page).toString() }
             ) { page ->
                 val month = monthForPage(anchorMonth, page)
                 CalendarDaysGrid(
@@ -335,7 +335,7 @@ fun MainScreen(
                     config = config,
                     dateIndex = calendarDateIndex,
                     isExpanded = true,
-                    showHolidayLabels = !isDayPanelVisible,
+                    showHolidayLabels = false,
                     onDayClick = { date -> viewModel.selectDate(date) },
                     onPrevMonth = { viewModel.prevMonth() },
                     onNextMonth = { viewModel.nextMonth() },
@@ -350,9 +350,9 @@ fun MainScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Draggable day panel: height follows the finger, snaps to
-            // Hidden (48dp) / Normal (320dp) / Expanded (70% of height).
-            // The month pager above uses weight(1f), so it shrinks/grows live.
+            // Panel discreto: Hidden (48dp) / Normal (320dp) / Expanded (70%).
+            // Sin follow-finger: el gesto hace snap al anchor y la altura anima
+            // 150ms. El pager no se remide por cada píxel -> sin jank.
             val hiddenPx = with(density) { 48.dp.toPx() }
             val normalPx = with(density) { 320.dp.toPx() }
             val expandedPx = panelHeightForAnchor(
@@ -368,11 +368,16 @@ fun MainScreen(
                     }
                 )
             }
-            val panelHeight = if (panelDragState.offset.isNaN()) {
-                320.dp
-            } else {
-                with(density) { panelDragState.requireOffset().roundToInt().toDp() }
+            val panelTargetHeight = when (panelDragState.targetValue) {
+                DayPanelAnchor.Hidden -> 48.dp
+                DayPanelAnchor.Normal -> 320.dp
+                DayPanelAnchor.Expanded -> (contentMaxHeight * 0.7f).coerceAtLeast(384.dp)
             }
+            val panelHeight by animateDpAsState(
+                targetValue = panelTargetHeight,
+                animationSpec = tween(durationMillis = 150),
+                label = "panelHeight"
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -475,28 +480,33 @@ private fun CalendarDaysGrid(
     modifier: Modifier = Modifier
 ) {
     val daysOfWeek = remember { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
-    val today = LocalDate.now()
-    val visibleDays = remember(currentMonth, config, dateIndex) {
+    val today = remember { LocalDate.now() }
+    // Base costosa (turno + feriado) solo depende de mes+config.
+    // Eventos/anotaciones NO la invalidan -> el swipe no recalcula Easter ni parses.
+    val baseDays = remember(currentMonth, config.workDays, config.freeDays, config.referenceDate, config.referenceType) {
         val firstDay = LocalDate.of(currentMonth.year, currentMonth.month, 1)
         val startOfWeekOffset = firstDay.dayOfWeek.value % 7
         val startGridDate = firstDay.minusDays(startOfWeekOffset.toLong())
-
-        List(42) { index ->
-            val date = startGridDate.plusDays(index.toLong())
-            val dateKey = date.toString()
-            val holidayName = CRHolidayConfig.getHolidayForDate(date)
-            CalendarVisibleDay(
-                date = date,
-                isWorkDay = ShiftCalculator.calculateStatus(date, config).isWorkDay,
-                markers = CalendarDayMarkers(
-                    holidayName = holidayName,
-                    hasPayday = dateKey in dateIndex.paydayDates,
-                    hasUserEvents = dateKey in dateIndex.localEventDates,
-                    hasGCalEvents = dateKey in dateIndex.googleEventDates
-                )
-            )
+        val dates = List(42) { index -> startGridDate.plusDays(index.toLong()) }
+        val isWorkList = ShiftCalculator.calculateGridIsWork(dates, config)
+        List(42) { i ->
+            Triple(dates[i], isWorkList[i], CRHolidayConfig.getHolidayForDate(dates[i]))
         }
     }
+    // Colores y texto calculados UNA vez por config (no 42×luminance por frame).
+    val workBg = remember(config.workColorArgb) { Color(config.workColorArgb) }
+    val freeBg = remember(config.freeColorArgb) { Color(config.freeColorArgb) }
+    val workText: Color = remember(workBg) {
+        if (workBg.luminance() > 0.5f) Color(0xFF1A1A1A) else Color.White
+    }
+    val freeText: Color = remember(freeBg) {
+        if (freeBg.luminance() > 0.5f) Color(0xFF1A1A1A) else Color.White
+    }
+    val showPay = config.showPayDates
+    // Sets locales para lookup O(1) sin recomputar base.
+    val paydayDates = dateIndex.paydayDates
+    val localDates = dateIndex.localEventDates
+    val gcalDates = dateIndex.googleEventDates
 
     Column(
         modifier = modifier
@@ -527,17 +537,27 @@ private fun CalendarDaysGrid(
             }
             Row(modifier = rowModifier) {
                 for (col in 0 until 7) {
-                    val day = visibleDays[row * 7 + col]
-                    key(day.date, day.isWorkDay, day.markers) {
+                    val idx = row * 7 + col
+                    val (date, isWork, holidayName) = baseDays[idx]
+                    val dateKey = date.toString()
+                    // Markers baratos: solo Set.contains, sin Shift ni Easter.
+                    val hasPayday = showPay && (dateKey in paydayDates)
+                    val hasUser = dateKey in localDates
+                    val hasGcal = dateKey in gcalDates
+                    val isSelected = date == selectedDate
+                    key(date, isWork, holidayName, hasPayday, hasUser, hasGcal, isSelected) {
                     CalendarDayCell(
-                        date = day.date,
+                        date = date,
                         currentMonth = currentMonth,
-                        selectedDate = selectedDate,
+                        isSelected = isSelected,
                         today = today,
-                        config = config,
-                        isWork = day.isWorkDay,
-                        markers = day.markers,
-                        showHolidayLabels = showHolidayLabels,
+                        bgColor = if (isWork) workBg else freeBg,
+                        textColor = if (isWork) workText else freeText,
+                        isWork = isWork,
+                        holidayName = holidayName,
+                        hasPayday = hasPayday,
+                        hasUserEvents = hasUser,
+                        hasGCalEvents = hasGcal,
                         onDayClick = onDayClick,
                         modifier = if (isExpanded) {
                             Modifier.weight(1f).fillMaxHeight()
@@ -556,47 +576,43 @@ private fun CalendarDaysGrid(
 private fun CalendarDayCell(
     date: LocalDate,
     currentMonth: YearMonth,
-    selectedDate: LocalDate,
+    isSelected: Boolean,
     today: LocalDate,
-    config: ShiftConfig,
+    bgColor: Color,
+    textColor: Color,
     isWork: Boolean,
-    markers: CalendarDayMarkers,
-    showHolidayLabels: Boolean,
+    holidayName: String?,
+    hasPayday: Boolean,
+    hasUserEvents: Boolean,
+    hasGCalEvents: Boolean,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
-    val isSelected = date == selectedDate
     val isToday = date == today
-    val dayBgColor = if (isWork) Color(config.workColorArgb) else Color(config.freeColorArgb)
-    val finalBgColor = if (isCurrentMonth) dayBgColor else dayBgColor.copy(alpha = 0.35f)
-    // Contrast-aware text: pick black/white by background luminance so user-chosen
-    // rol colors (reds, yellows, dark greens) always stay readable.
-    val textColor = if (dayBgColor.luminance() > 0.5f) Color(0xFF1A1A1A) else Color.White
+    val finalBgColor = if (isCurrentMonth) bgColor else bgColor.copy(alpha = 0.35f)
     val finalTextColor = if (isCurrentMonth) textColor else textColor.copy(alpha = 0.5f)
-    val hasHolidayLabel = showHolidayLabels && markers.holidayName != null
-    val hasHolidayDot = !showHolidayLabels && markers.holidayName != null
-    val hasCompactMarkers = hasHolidayDot ||
-        (markers.hasPayday && config.showPayDates) ||
-        markers.hasUserEvents ||
-        markers.hasGCalEvents
+    val hasHolidayDot = holidayName != null
+    val hasCompactMarkers = hasHolidayDot || hasPayday || hasUserEvents || hasGCalEvents
+    // Border solo cuando hace falta: evita capa de dibujo en las 42 celdas.
+    var cellMod = modifier
+        .padding(1.5.dp)
+        .clip(RoundedCornerShape(4.dp))
+        .background(finalBgColor)
+        .clickable(role = Role.Button, onClickLabel = "Ver detalle del día") { onDayClick(date) }
+        .semantics {
+            contentDescription = "Día ${date.dayOfMonth}, ${if (isWork) "trabajo" else "libre"}" +
+                (holidayName?.let { ", feriado $it" } ?: "") +
+                if (isSelected) ", seleccionado" else ""
+        }
+    if (isSelected) {
+        cellMod = cellMod.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
+    } else if (isToday) {
+        cellMod = cellMod.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+    }
 
     Box(
-        modifier = modifier
-            .padding(1.5.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .background(finalBgColor)
-            .clickable(role = Role.Button, onClickLabel = "Ver detalle del día") { onDayClick(date) }
-            .semantics {
-                contentDescription = "Día ${date.dayOfMonth}, ${if (isWork) "trabajo" else "libre"}" +
-                    (markers.holidayName?.let { ", feriado $it" } ?: "") +
-                    if (isSelected) ", seleccionado" else ""
-            }
-            .border(
-                width = if (isSelected) 3.dp else if (isToday) 1.dp else 0.dp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else if (isToday) MaterialTheme.colorScheme.outline else Color.Transparent,
-                shape = RoundedCornerShape(4.dp)
-            ),
+        modifier = cellMod,
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -614,10 +630,8 @@ private fun CalendarDayCell(
                 textAlign = TextAlign.Center
             )
 
-            if (hasHolidayLabel) {
-                HolidayLabel(text = markers.holidayName.orEmpty())
-            }
-
+            // Grid minimalista: solo dots. Sin labels (van en el panel) y sin
+            // estilos DOLLAR/BILL (el emoji fuerza fallback de fuentes).
             if (hasCompactMarkers) {
                 Row(
                     horizontalArrangement = Arrangement.Center,
@@ -625,25 +639,9 @@ private fun CalendarDayCell(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (hasHolidayDot) DotIndicator(MaterialTheme.colorScheme.error)
-                    if (markers.hasPayday && config.showPayDates) {
-                        when (config.payDateIndicatorStyle) {
-                            "DOLLAR" -> Text(
-                                text = "$",
-                                color = MaterialTheme.colorScheme.tertiary,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 0.5.dp)
-                            )
-                            "BILL" -> Text(
-                            text = "💵",
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 0.5.dp)
-                            )
-                            else -> DotIndicator(MaterialTheme.colorScheme.tertiary)
-                        }
-                    }
-                    if (markers.hasUserEvents) DotIndicator(MaterialTheme.colorScheme.primary)
-                    if (markers.hasGCalEvents) DotIndicator(MaterialTheme.colorScheme.secondary)
+                    if (hasPayday) DotIndicator(MaterialTheme.colorScheme.tertiary)
+                    if (hasUserEvents) DotIndicator(MaterialTheme.colorScheme.primary)
+                    if (hasGCalEvents) DotIndicator(MaterialTheme.colorScheme.secondary)
                 }
             }
         }
@@ -681,25 +679,23 @@ private fun DotIndicator(color: Color) {
 
 @Composable
 fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier) {
+    // Sin borde (0.5.dp en cada frame es caro) y sin estilos DOLLAR/BILL.
+    val workColor = remember(config.workColorArgb) { Color(config.workColorArgb) }
+    val freeColor = remember(config.freeColorArgb) { Color(config.freeColorArgb) }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp, horizontal = 12.dp)
             .background(MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(6.dp))
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape = RoundedCornerShape(6.dp))
             .padding(8.dp),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LegendItem(name = config.workLabel, color = Color(config.workColorArgb))
-        LegendItem(name = config.freeLabel, color = Color(config.freeColorArgb))
+        LegendItem(name = config.workLabel, color = workColor)
+        LegendItem(name = config.freeLabel, color = freeColor)
         LegendItem(name = "Feriado", color = MaterialTheme.colorScheme.error)
         if (config.showPayDates) {
-            when (config.payDateIndicatorStyle) {
-                "DOLLAR" -> TextLegendItem(name = "Pago", text = "$", color = MaterialTheme.colorScheme.tertiary)
-                "BILL" -> TextLegendItem(name = "Pago", text = "💵")
-                else -> LegendItem(name = "Pago", color = MaterialTheme.colorScheme.tertiary)
-            }
+            LegendItem(name = "Pago", color = MaterialTheme.colorScheme.tertiary)
         }
     }
 }
@@ -735,47 +731,6 @@ fun LegendItem(name: String, color: Color) {
 }
 
 @Composable
-private fun CollapsedDayPanelHandle(
-    onOpenPanel: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var totalDragAmount by remember { mutableFloatStateOf(0f) }
-
-    Box(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 8.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClickLabel = "Mostrar detalle del día") { onOpenPanel() }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = { totalDragAmount = 0f },
-                    onDragCancel = { totalDragAmount = 0f },
-                    onDragEnd = {
-                        if (totalDragAmount < -60f) {
-                            onOpenPanel()
-                        }
-                        totalDragAmount = 0f
-                    },
-                    onVerticalDrag = { change, dragAmount ->
-                        if (dragAmount < 0f) change.consume()
-                        totalDragAmount += dragAmount
-                    }
-                )
-            }
-            .testTag("day_panel_handle"),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 44.dp, height = 4.dp)
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-        )
-    }
-}
-
-@Composable
 internal fun DayDetailPanel(
     selectedDate: LocalDate,
     config: ShiftConfig,
@@ -786,21 +741,25 @@ internal fun DayDetailPanel(
     enableSwipeToClose: Boolean = true,
     scrollEnabled: Boolean = true
 ) {
-    val dayOfWeekName = selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
-        .replaceFirstChar { it.titlecase() }
-    val formattedFullDate = "$dayOfWeekName, ${selectedDate.dayOfMonth} de ${
-        selectedDate.month.getDisplayName(TextStyle.FULL, localeCR)
-    } ${selectedDate.year}"
+    val dayOfWeekName = remember(selectedDate) {
+        selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
+            .replaceFirstChar { it.titlecase() }
+    }
+    val formattedFullDate = remember(selectedDate, dayOfWeekName) {
+        "$dayOfWeekName, ${selectedDate.dayOfMonth} de ${
+            selectedDate.month.getDisplayName(TextStyle.FULL, localeCR)
+        } ${selectedDate.year}"
+    }
 
-    val rotaStatus = ShiftCalculator.calculateStatus(selectedDate, config)
+    val rotaStatus = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.workLabel, config.freeLabel) {
+        ShiftCalculator.calculateStatus(selectedDate, config)
+    }
     val isWork = rotaStatus.isWorkDay
 
-    val holidayName = CRHolidayConfig.getHolidayForDate(selectedDate)
-    val selectedDateKey = selectedDate.toString()
-    val payDatesOnDay = if (config.showPayDates) {
-        dateIndex.payDateLabelsByDate[selectedDateKey].orEmpty()
-    } else {
-        emptyList()
+    val holidayName = remember(selectedDate) { CRHolidayConfig.getHolidayForDate(selectedDate) }
+    val selectedDateKey = remember(selectedDate) { selectedDate.toString() }
+    val payDatesOnDay = remember(selectedDateKey, dateIndex.payDateLabelsByDate, config.showPayDates) {
+        if (config.showPayDates) dateIndex.payDateLabelsByDate[selectedDateKey].orEmpty() else emptyList()
     }
     val eventsOnDay = remember(selectedDateKey, dateIndex) {
         dateIndex.localEventsByDate[selectedDateKey].orEmpty() + dateIndex.googleEventsByDate[selectedDateKey].orEmpty()
@@ -838,7 +797,7 @@ internal fun DayDetailPanel(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -885,14 +844,15 @@ internal fun DayDetailPanel(
                     .then(scrollMod),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Rota turn status card
-                val badgeColor = if (isWork) Color(config.workColorArgb) else Color(config.freeColorArgb)
+                // Rota turn status: sin border (capa extra de dibujo por frame).
+                val badgeColor = remember(isWork, config.workColorArgb, config.freeColorArgb) {
+                    if (isWork) Color(config.workColorArgb) else Color(config.freeColorArgb)
+                }
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(badgeColor.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp))
-                        .border(1.dp, badgeColor.copy(alpha = 0.3f), shape = RoundedCornerShape(8.dp))
                         .padding(10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -919,12 +879,12 @@ internal fun DayDetailPanel(
                     )
                 }
 
-                // Costa Rica Holidays trigger
+                // Costa Rica Holidays trigger (sin BorderStroke: capta GPU por tarjeta).
                 if (holidayName != null) {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
                         shape = RoundedCornerShape(8.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -956,12 +916,12 @@ internal fun DayDetailPanel(
                     }
                 }
 
-                // Costa Rica Pay dates trigger
+                // Costa Rica Pay dates trigger (sin BorderStroke).
                 payDatesOnDay.forEach { payDate ->
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)),
                         shape = RoundedCornerShape(8.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -1026,14 +986,12 @@ internal fun DayDetailPanel(
 
                     eventsOnDay.forEach { event ->
                         val isGCal = event.id == -999
-                        val itemBorderColor = if (isGCal) MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
                         val itemBgColor = if (isGCal) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(itemBgColor, shape = RoundedCornerShape(8.dp))
-                                .border(1.dp, itemBorderColor, shape = RoundedCornerShape(8.dp))
                                 .padding(8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically

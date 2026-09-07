@@ -4,41 +4,54 @@ import java.time.LocalDate
 import java.time.Month
 
 object CRHolidayConfig {
-    fun getHolidayForDate(date: LocalDate): String? {
-        val easterSunday = calculateEasterSunday(date.year)
-        val holyThursday = easterSunday.minusDays(3)
-        val goodFriday = easterSunday.minusDays(2)
-        val month = date.month
-        val day = date.dayOfMonth
+    private val easterCache = mutableMapOf<Int, LocalDate>()
+    private val lock = Any()
 
-        return when {
-            month == Month.JANUARY && day == 1 -> "Año Nuevo"
-            date == holyThursday -> "Jueves Santo"
-            date == goodFriday -> "Viernes Santo"
-            month == Month.APRIL && day == 11 -> "Día de Juan Santamaría"
-            month == Month.MAY && day == 1 -> "Día del Trabajo"
-            month == Month.JULY && day == 25 -> "Anexión del Partido de Nicoya"
-            month == Month.AUGUST && day == 2 -> "Virgen de los Ángeles"
-            month == Month.AUGUST && day == 15 -> "Día de la Madre"
-            month == Month.AUGUST && day == 31 -> "Día de la Persona Negra y la Cultura Afrocostarricense"
-            month == Month.SEPTEMBER && day == 15 -> "Independencia de Costa Rica"
-            month == Month.DECEMBER && day == 1 -> "Abolición del Ejército"
-            month == Month.DECEMBER && day == 25 -> "Navidad"
-            else -> null
+    private fun easterSundayCached(year: Int): LocalDate {
+        synchronized(lock) {
+            easterCache[year]?.let { return it }
+            val computed = calculateEasterSunday(year)
+            // Cache acotado: solo últimos 5 años para no crecer sin límite
+            if (easterCache.size >= 5) easterCache.clear()
+            easterCache[year] = computed
+            return computed
         }
     }
 
-    fun getMandatoryPaidHolidayForDate(date: LocalDate): String? {
-        val easterSunday = calculateEasterSunday(date.year)
-        val holyThursday = easterSunday.minusDays(3)
-        val goodFriday = easterSunday.minusDays(2)
+    fun getHolidayForDate(date: LocalDate): String? {
         val month = date.month
         val day = date.dayOfMonth
 
-        val isMandatoryPaid = when {
+        // Feriados fijos primero: evita calcular Pascua en ~90% de los días.
+        when {
+            month == Month.JANUARY && day == 1 -> return "Año Nuevo"
+            month == Month.APRIL && day == 11 -> return "Día de Juan Santamaría"
+            month == Month.MAY && day == 1 -> return "Día del Trabajo"
+            month == Month.JULY && day == 25 -> return "Anexión del Partido de Nicoya"
+            month == Month.AUGUST && day == 2 -> return "Virgen de los Ángeles"
+            month == Month.AUGUST && day == 15 -> return "Día de la Madre"
+            month == Month.AUGUST && day == 31 -> return "Día de la Persona Negra y la Cultura Afrocostarricense"
+            month == Month.SEPTEMBER && day == 15 -> return "Independencia de Costa Rica"
+            month == Month.DECEMBER && day == 1 -> return "Abolición del Ejército"
+            month == Month.DECEMBER && day == 25 -> return "Navidad"
+        }
+        // Movibles solo en Mar/Abr (Semana Santa)
+        if (month == Month.MARCH || month == Month.APRIL) {
+            val easterSunday = easterSundayCached(date.year)
+            val holyThursday = easterSunday.minusDays(3)
+            val goodFriday = easterSunday.minusDays(2)
+            if (date == holyThursday) return "Jueves Santo"
+            if (date == goodFriday) return "Viernes Santo"
+        }
+        return null
+    }
+
+    fun getMandatoryPaidHolidayForDate(date: LocalDate): String? {
+        val month = date.month
+        val day = date.dayOfMonth
+
+        val isFixedMandatory = when {
             month == Month.JANUARY && day == 1 -> true
-            date == holyThursday -> true
-            date == goodFriday -> true
             month == Month.APRIL && day == 11 -> true
             month == Month.MAY && day == 1 -> true
             month == Month.JULY && day == 25 -> true
@@ -47,8 +60,15 @@ object CRHolidayConfig {
             month == Month.DECEMBER && day == 25 -> true
             else -> false
         }
-
-        return if (isMandatoryPaid) getHolidayForDate(date) else null
+        if (isFixedMandatory) return getHolidayForDate(date)
+        // Movibles solo Mar/Abr
+        if (month == Month.MARCH || month == Month.APRIL) {
+            val easterSunday = easterSundayCached(date.year)
+            if (date == easterSunday.minusDays(3) || date == easterSunday.minusDays(2)) {
+                return getHolidayForDate(date)
+            }
+        }
+        return null
     }
 
     fun get2026Holidays(): List<Pair<String, LocalDate>> {
@@ -56,7 +76,7 @@ object CRHolidayConfig {
     }
 
     fun getHolidaysForYear(year: Int): List<Pair<String, LocalDate>> {
-        val easterSunday = calculateEasterSunday(year)
+        val easterSunday = easterSundayCached(year)
         return listOf(
             "Año Nuevo" to LocalDate.of(year, 1, 1),
             "Jueves Santo" to easterSunday.minusDays(3),

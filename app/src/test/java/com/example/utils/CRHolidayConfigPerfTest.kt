@@ -1,0 +1,38 @@
+package com.example.utils
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class CRHolidayConfigPerfTest {
+    @Test fun `known holidays resolve`() {
+        assertEquals("Año Nuevo", CRHolidayConfig.getHolidayForDate(LocalDate.of(2026, 1, 1)))
+        assertEquals("Día del Trabajo", CRHolidayConfig.getHolidayForDate(LocalDate.of(2026, 5, 1)))
+        assertEquals("Navidad", CRHolidayConfig.getHolidayForDate(LocalDate.of(2026, 12, 25)))
+        assertNull(CRHolidayConfig.getHolidayForDate(LocalDate.of(2026, 9, 7)))
+    }
+
+    @Test fun `movable holidays consistent across repeated calls`() {
+        // Jueves/Viernes Santo 2026: Easter Sunday = April 5 -> Thu Apr 2, Fri Apr 3
+        val thursday = LocalDate.of(2026, 4, 2)
+        val friday = LocalDate.of(2026, 4, 3)
+        repeat(50) {
+            assertEquals("Jueves Santo", CRHolidayConfig.getHolidayForDate(thursday))
+            assertEquals("Viernes Santo", CRHolidayConfig.getHolidayForDate(friday))
+        }
+    }
+
+    @Test fun `bulk holiday lookup for grid is fast`() {
+        val start = LocalDate.of(2026, 9, 1).minusDays(10)
+        val dates = List(42) { start.plusDays(it.toLong()) }
+        val t0 = System.nanoTime()
+        repeat(20) {
+            dates.forEach { CRHolidayConfig.getHolidayForDate(it) }
+        }
+        val elapsedMs = (System.nanoTime() - t0) / 1_000_000
+        assertEquals("Jueves Santo", CRHolidayConfig.getHolidayForDate(LocalDate.of(2026, 4, 2)))
+        assertTrue("holiday grid too slow: ${elapsedMs}ms", elapsedMs < 2000)
+    }
+}

@@ -3,6 +3,7 @@ package com.example.data.repository
 import com.example.data.dao.ShiftConfigDao
 import com.example.data.entity.ShiftConfig
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 class ShiftRepository(
     private val shiftConfigDao: ShiftConfigDao
@@ -17,7 +18,12 @@ class ShiftRepository(
         // Prepopulate ShiftConfig
         val currentConfig = shiftConfigDao.getShiftConfigSuspended()
         if (currentConfig == null) {
-            shiftConfigDao.insertOrUpdate(ShiftConfig())
+            shiftConfigDao.insertOrUpdate(ShiftConfig.DEFAULT)
         }
+    }
+
+    suspend fun firstConfigOrDefault(): ShiftConfig {
+        checkAndPrepopulate()
+        return shiftConfig.first() ?: ShiftConfig.DEFAULT
     }
 }

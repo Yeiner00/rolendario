@@ -2,6 +2,7 @@ package com.example.ui.viewmodel
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.database.AppDatabase
@@ -13,12 +14,30 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
-class MainViewModel(application: Application) : AndroidViewModel(application) {
-    private val prefs = application.getSharedPreferences("turnosync_prefs", Context.MODE_PRIVATE)
-    private val db = AppDatabase.getDatabase(application)
-    private val repository = ShiftRepository(
-        db.shiftConfigDao()
+class MainViewModel(
+    application: Application,
+    private val repository: ShiftRepository,
+    private val prefs: SharedPreferences
+) : AndroidViewModel(application) {
+
+    constructor(application: Application) : this(
+        application,
+        ShiftRepository(AppDatabase.getDatabase(application).shiftConfigDao()),
+        application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     )
+
+    companion object {
+        const val PREFS_NAME = "turnosync_prefs"
+        const val KEY_WORK_DAYS = "quick_work_days"
+        const val KEY_FREE_DAYS = "quick_free_days"
+        const val KEY_REFERENCE_DATE = "quick_reference_date"
+        const val KEY_REFERENCE_TYPE = "quick_reference_type"
+        const val KEY_WORK_COLOR = "quick_work_color"
+        const val KEY_FREE_COLOR = "quick_free_color"
+        const val KEY_WORK_LABEL = "quick_work_label"
+        const val KEY_FREE_LABEL = "quick_free_label"
+    }
+
     private val initialShiftConfig = loadInitialShiftConfig()
 
     // Calendar navigation states
@@ -63,9 +82,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Save shift pattern (work/free days + reference anchor)
     fun saveShiftConfig(work: Int, free: Int, refDate: String, refType: ReferenceType) {
         viewModelScope.launch {
-            val current = shiftConfig.value
+            val base = repository.firstConfigOrDefault()
             saveConfig(
-                current.copy(
+                base.copy(
                     workDays = work,
                     freeDays = free,
                     referenceDate = refDate,
@@ -77,9 +96,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveLabels(workLabel: String, freeLabel: String) {
         viewModelScope.launch {
-            val current = shiftConfig.value
+            val base = repository.firstConfigOrDefault()
             saveConfig(
-                current.copy(
+                base.copy(
                     workLabel = workLabel.trim().ifEmpty { "Trabajo" },
                     freeLabel = freeLabel.trim().ifEmpty { "Libre" }
                 )
@@ -93,15 +112,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun loadQuickShiftConfig(): ShiftConfig {
-        return ShiftConfig(
-            workDays = prefs.getInt("quick_work_days", 8),
-            freeDays = prefs.getInt("quick_free_days", 8),
-            referenceDate = prefs.getString("quick_reference_date", "2026-05-19") ?: "2026-05-19",
-            referenceType = parseReferenceType(prefs.getString("quick_reference_type", "WORK")),
-            workColorArgb = prefs.getInt("quick_work_color", 0xFF1B5E20.toInt()),
-            freeColorArgb = prefs.getInt("quick_free_color", 0xFFFFAB91.toInt()),
-            workLabel = prefs.getString("quick_work_label", "Trabajo") ?: "Trabajo",
-            freeLabel = prefs.getString("quick_free_label", "Libre") ?: "Libre"
+        val d = ShiftConfig.DEFAULT
+        return d.copy(
+            workDays = prefs.getInt(KEY_WORK_DAYS, d.workDays),
+            freeDays = prefs.getInt(KEY_FREE_DAYS, d.freeDays),
+            referenceDate = prefs.getString(KEY_REFERENCE_DATE, d.referenceDate) ?: d.referenceDate,
+            referenceType = parseReferenceType(prefs.getString(KEY_REFERENCE_TYPE, d.referenceType.name)),
+            workColorArgb = prefs.getInt(KEY_WORK_COLOR, d.workColorArgb),
+            freeColorArgb = prefs.getInt(KEY_FREE_COLOR, d.freeColorArgb),
+            workLabel = prefs.getString(KEY_WORK_LABEL, d.workLabel) ?: d.workLabel,
+            freeLabel = prefs.getString(KEY_FREE_LABEL, d.freeLabel) ?: d.freeLabel
         )
     }
 
@@ -111,14 +131,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun cacheQuickShiftConfig(config: ShiftConfig) {
         prefs.edit()
-            .putInt("quick_work_days", config.workDays)
-            .putInt("quick_free_days", config.freeDays)
-            .putString("quick_reference_date", config.referenceDate)
-            .putString("quick_reference_type", config.referenceType.name)
-            .putInt("quick_work_color", config.workColorArgb)
-            .putInt("quick_free_color", config.freeColorArgb)
-            .putString("quick_work_label", config.workLabel)
-            .putString("quick_free_label", config.freeLabel)
+            .putInt(KEY_WORK_DAYS, config.workDays)
+            .putInt(KEY_FREE_DAYS, config.freeDays)
+            .putString(KEY_REFERENCE_DATE, config.referenceDate)
+            .putString(KEY_REFERENCE_TYPE, config.referenceType.name)
+            .putInt(KEY_WORK_COLOR, config.workColorArgb)
+            .putInt(KEY_FREE_COLOR, config.freeColorArgb)
+            .putString(KEY_WORK_LABEL, config.workLabel)
+            .putString(KEY_FREE_LABEL, config.freeLabel)
             .apply()
     }
 }

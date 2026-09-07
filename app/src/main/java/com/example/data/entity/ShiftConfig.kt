@@ -14,6 +14,10 @@ data class ShiftConfig(
     val freeColorArgb: Int = 0xFFFFAB91.toInt(), // Soft coral/orange
     val workLabel: String = "Trabajo",
     val freeLabel: String = "Libre"
-)
+) {
+    companion object {
+        val DEFAULT = ShiftConfig()
+    }
+}
 
 enum class ReferenceType { WORK, FREE }

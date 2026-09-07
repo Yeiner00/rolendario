@@ -171,6 +171,10 @@ fun MainScreen(
             panelScope.launch { panelDragState.animateTo(DayPanelAnchor.Normal) }
         }
     }
+    // Task 3: phone-only interplay. Tablet never drags so this stays Normal
+    // there and the FAB remains visible.
+    val isPanelExpanded = panelDragState.currentValue == DayPanelAnchor.Expanded ||
+        panelDragState.settledValue == DayPanelAnchor.Expanded
 
     Scaffold(
         topBar = {
@@ -254,17 +258,19 @@ fun MainScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddEventDialog = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(bottom = fabPadding)
-                    .testTag("add_event_fab")
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = "Agregar Anotación")
+            if (!isPanelExpanded) {
+                FloatingActionButton(
+                    onClick = { showAddEventDialog = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(bottom = fabPadding)
+                        .testTag("add_event_fab")
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = "Agregar Anotación")
+                }
             }
         },
         modifier = modifier.fillMaxSize()
@@ -401,7 +407,8 @@ fun MainScreen(
                         }
                     },
                     modifier = Modifier.fillMaxSize(),
-                    enableSwipeToClose = false
+                    enableSwipeToClose = false,
+                    scrollEnabled = isPanelExpanded
                 )
             }
             } // close phone Column
@@ -754,7 +761,8 @@ internal fun DayDetailPanel(
     onDeleteEvent: (UserEvent) -> Unit,
     onRequestClose: () -> Unit,
     modifier: Modifier = Modifier.height(320.dp),
-    enableSwipeToClose: Boolean = true
+    enableSwipeToClose: Boolean = true,
+    scrollEnabled: Boolean = true
 ) {
     val dayOfWeekName = selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
         .replaceFirstChar { it.titlecase() }
@@ -846,11 +854,13 @@ internal fun DayDetailPanel(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
 
+            val scrollState = rememberScrollState()
+            val scrollMod = if (scrollEnabled) Modifier.verticalScroll(scrollState) else Modifier
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(rememberScrollState()),
+                    .then(scrollMod),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 // Rota turn status card

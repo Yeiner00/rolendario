@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
 import com.example.data.entity.ShiftConfig
 import com.example.data.entity.UserEvent
 import com.example.ui.theme.MyApplicationTheme
@@ -144,5 +145,37 @@ class MainScreenCalendarStabilityTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("month_pager").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.onNodeWithTag("month_pager").performTouchInput { swipeLeft() }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { viewModel.currentMonth.value == start.plusMonths(1) }
+    }
+
+    @Test
+    fun `drag panel up expands it`() {
+        val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        val viewModel = com.example.ui.viewmodel.MainViewModel(application)
+        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}, onNavigateToCalculator = {}) } }
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
+        composeTestRule.waitForIdle()
+        val startH = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
+        composeTestRule.onNodeWithTag("day_detail_panel").performTouchInput { swipeUp(startY = bottom, endY = top, durationMillis = 500) }
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            try {
+                val h = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
+                h > startH + 10f
+            } catch (e: AssertionError) { false }
+        }
+    }
+
+    @Test
+    fun `tap day keeps panel height stable`() {
+        val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        val viewModel = com.example.ui.viewmodel.MainViewModel(application)
+        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}, onNavigateToCalculator = {}) } }
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
+        val h1 = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
+        viewModel.selectDate(LocalDate.now().plusDays(3))
+        composeTestRule.waitForIdle()
+        val h2 = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
+        assertEquals(h1, h2, 1f)
     }
 }

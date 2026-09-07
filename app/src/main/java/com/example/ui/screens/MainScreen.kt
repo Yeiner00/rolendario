@@ -46,6 +46,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.entity.CustomPayDate
 import com.example.data.entity.ShiftConfig
@@ -95,27 +99,45 @@ fun MainScreen(
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
     val allEvents by viewModel.allEvents.collectAsStateWithLifecycle()
     val allPayDates by viewModel.allPayDates.collectAsStateWithLifecycle()
-    val calendarDateIndex = remember(allEvents, allPayDates) {
-        val localEventsByDate = allEvents
-            .filter { it.id != -999 }
-            .groupBy { it.date }
-        val googleEventsByDate = allEvents
-            .filter { it.id == -999 }
-            .groupBy { it.date }
-        val payDateLabelsByDate = allPayDates.groupBy { it.date }
+    // Índice agrupado en background: el groupBy ya no bloquea el hilo UI
+    // durante el swipe o al insertar/borrar eventos. Mismo contenido que antes.
+    val calendarDateIndex by produceState(
+        initialValue = CalendarDateIndex(
+            payDateLabelsByDate = emptyMap(),
+            localEventsByDate = emptyMap(),
+            googleEventsByDate = emptyMap(),
+            paydayDates = emptySet(),
+            localEventDates = emptySet(),
+            googleEventDates = emptySet()
+        ),
+        allEvents, allPayDates
+    ) {
+        value = withContext(Dispatchers.Default) {
+            val localEventsByDate = allEvents
+                .filter { it.id != -999 }
+                .groupBy { it.date }
+            val googleEventsByDate = allEvents
+                .filter { it.id == -999 }
+                .groupBy { it.date }
+            val payDateLabelsByDate = allPayDates.groupBy { it.date }
 
-        CalendarDateIndex(
-            payDateLabelsByDate = payDateLabelsByDate,
-            localEventsByDate = localEventsByDate,
-            googleEventsByDate = googleEventsByDate,
-            paydayDates = payDateLabelsByDate.keys,
-            localEventDates = localEventsByDate.keys,
-            googleEventDates = googleEventsByDate.keys
-        )
+            CalendarDateIndex(
+                payDateLabelsByDate = payDateLabelsByDate,
+                localEventsByDate = localEventsByDate,
+                googleEventsByDate = googleEventsByDate,
+                paydayDates = payDateLabelsByDate.keys,
+                localEventDates = localEventsByDate.keys,
+                googleEventDates = googleEventsByDate.keys
+            )
+        }
     }
 
     var showAddEventDialog by remember { mutableStateOf(false) }
     var showMonthSelectorDialog by remember { mutableStateOf(false) }
+    // Callbacks estables: misma instancia entre recomposiciones -> el grid y el
+    // panel pueden skipear cuando sus otros params no cambian.
+    val onDayClick = remember(viewModel) { { date: LocalDate -> viewModel.selectDate(date) } }
+    val onDeleteEvent = remember(viewModel) { { event: UserEvent -> viewModel.deleteEvent(event) } }
     var isDayPanelVisible by rememberSaveable { mutableStateOf(true) }
     val anchorMonth = remember { currentMonth }
     val pagerState = rememberPagerState(
@@ -300,9 +322,7 @@ fun MainScreen(
                             dateIndex = calendarDateIndex,
                             isExpanded = true,
                             showHolidayLabels = false,
-                            onDayClick = { date -> viewModel.selectDate(date) },
-                            onPrevMonth = { viewModel.prevMonth() },
-                            onNextMonth = { viewModel.nextMonth() },
+                            onDayClick = onDayClick,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -313,7 +333,7 @@ fun MainScreen(
                             selectedDate = selectedDate,
                             config = config,
                             dateIndex = calendarDateIndex,
-                            onDeleteEvent = { viewModel.deleteEvent(it) },
+                            onDeleteEvent = onDeleteEvent,
                             onRequestClose = { isDayPanelVisible = false }
                         )
                     }
@@ -336,9 +356,7 @@ fun MainScreen(
                     dateIndex = calendarDateIndex,
                     isExpanded = true,
                     showHolidayLabels = false,
-                    onDayClick = { date -> viewModel.selectDate(date) },
-                    onPrevMonth = { viewModel.prevMonth() },
-                    onNextMonth = { viewModel.nextMonth() },
+                    onDayClick = onDayClick,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -350,94 +368,19 @@ fun MainScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Panel discreto: Hidden (48dp) / Normal (320dp) / Expanded (70%).
-            // Sin follow-finger: el gesto hace snap al anchor y la altura anima
-            // 150ms. El pager no se remide por cada píxel -> sin jank.
-            val hiddenPx = with(density) { 48.dp.toPx() }
-            val normalPx = with(density) { 320.dp.toPx() }
-            val expandedPx = panelHeightForAnchor(
-                DayPanelAnchor.Expanded,
-                availableHeightPx = with(density) { contentMaxHeight.toPx() }
+            // Panel aislado en su propio composable: la animación del snap vive
+            // adentro y MainScreen NO se recompone por cada frame (antes el grid
+            // se recomponía ~9 veces por snap por la lambda inestable).
+            DayPanelSection(
+                contentMaxHeight = contentMaxHeight,
+                panelDragState = panelDragState,
+                panelScope = panelScope,
+                selectedDate = selectedDate,
+                config = config,
+                dateIndex = calendarDateIndex,
+                onDeleteEvent = onDeleteEvent,
+                isPanelExpanded = isPanelExpanded
             )
-            LaunchedEffect(hiddenPx, normalPx, expandedPx) {
-                panelDragState.updateAnchors(
-                    DraggableAnchors {
-                        DayPanelAnchor.Hidden at hiddenPx
-                        DayPanelAnchor.Normal at normalPx
-                        DayPanelAnchor.Expanded at expandedPx
-                    }
-                )
-            }
-            val panelTargetHeight = when (panelDragState.targetValue) {
-                DayPanelAnchor.Hidden -> 48.dp
-                DayPanelAnchor.Normal -> 320.dp
-                DayPanelAnchor.Expanded -> (contentMaxHeight * 0.7f).coerceAtLeast(384.dp)
-            }
-            val panelHeight by animateDpAsState(
-                targetValue = panelTargetHeight,
-                animationSpec = tween(durationMillis = 150),
-                label = "panelHeight"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(panelHeight)
-                    .clipToBounds()
-                    .anchoredDraggable(
-                        state = panelDragState,
-                        orientation = Orientation.Vertical,
-                        reverseDirection = true
-                    )
-                    .then(
-                        if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
-                            // Tag en el nodo clicable (los tags internos quedan
-                            // ocultos por el mergeDescendants del clickable).
-                            Modifier
-                                .testTag("day_panel_handle")
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel = "Mostrar detalle del día"
-                                ) {
-                                    panelScope.launch {
-                                        panelDragState.animateTo(DayPanelAnchor.Normal)
-                                    }
-                                }
-                        } else {
-                            Modifier
-                        }
-                    )
-            ) {
-                if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
-                    // Solo la pestaña: sin gestos propios, el arrastre y el tap
-                    // los maneja el contenedor padre.
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 44.dp, height = 4.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-                        )
-                    }
-                } else {
-                    DayDetailPanel(
-                        selectedDate = selectedDate,
-                        config = config,
-                        dateIndex = calendarDateIndex,
-                        onDeleteEvent = { viewModel.deleteEvent(it) },
-                        onRequestClose = {
-                            panelScope.launch {
-                                panelDragState.animateTo(DayPanelAnchor.Hidden)
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                        enableSwipeToClose = false,
-                        scrollEnabled = isPanelExpanded
-                    )
-                }
-            }
             } // close phone Column
         } // close else
         } // close BoxWithConstraints
@@ -466,6 +409,108 @@ fun MainScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DayPanelSection(
+    contentMaxHeight: Dp,
+    panelDragState: AnchoredDraggableState<DayPanelAnchor>,
+    panelScope: CoroutineScope,
+    selectedDate: LocalDate,
+    config: ShiftConfig,
+    dateIndex: CalendarDateIndex,
+    onDeleteEvent: (UserEvent) -> Unit,
+    isPanelExpanded: Boolean
+) {
+    val density = LocalDensity.current
+    // Panel discreto: Hidden (48dp) / Normal (320dp) / Expanded (70%).
+    // La animación del snap vive AQUÍ: MainScreen no se recompone por frame.
+    val hiddenPx = with(density) { 48.dp.toPx() }
+    val normalPx = with(density) { 320.dp.toPx() }
+    val expandedPx = panelHeightForAnchor(
+        DayPanelAnchor.Expanded,
+        availableHeightPx = with(density) { contentMaxHeight.toPx() }
+    )
+    LaunchedEffect(hiddenPx, normalPx, expandedPx) {
+        panelDragState.updateAnchors(
+            DraggableAnchors {
+                DayPanelAnchor.Hidden at hiddenPx
+                DayPanelAnchor.Normal at normalPx
+                DayPanelAnchor.Expanded at expandedPx
+            }
+        )
+    }
+    val panelTargetHeight = when (panelDragState.targetValue) {
+        DayPanelAnchor.Hidden -> 48.dp
+        DayPanelAnchor.Normal -> 320.dp
+        DayPanelAnchor.Expanded -> (contentMaxHeight * 0.7f).coerceAtLeast(384.dp)
+    }
+    val panelHeight by animateDpAsState(
+        targetValue = panelTargetHeight,
+        animationSpec = tween(durationMillis = 150),
+        label = "panelHeight"
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(panelHeight)
+            .clipToBounds()
+            .anchoredDraggable(
+                state = panelDragState,
+                orientation = Orientation.Vertical,
+                reverseDirection = true
+            )
+            .then(
+                if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
+                    // Tag en el nodo clicable (los tags internos quedan
+                    // ocultos por el mergeDescendants del clickable).
+                    Modifier
+                        .testTag("day_panel_handle")
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Mostrar detalle del día"
+                        ) {
+                            panelScope.launch {
+                                panelDragState.animateTo(DayPanelAnchor.Normal)
+                            }
+                        }
+                } else {
+                    Modifier
+                }
+            )
+    ) {
+        if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
+            // Solo la pestaña: sin gestos propios, el arrastre y el tap
+            // los maneja el contenedor padre.
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 44.dp, height = 4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+                )
+            }
+        } else {
+            DayDetailPanel(
+                selectedDate = selectedDate,
+                config = config,
+                dateIndex = dateIndex,
+                onDeleteEvent = onDeleteEvent,
+                onRequestClose = {
+                    panelScope.launch {
+                        panelDragState.animateTo(DayPanelAnchor.Hidden)
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+                enableSwipeToClose = false,
+                scrollEnabled = isPanelExpanded
+            )
+        }
+    }
+}
+
 @Composable
 private fun CalendarDaysGrid(
     currentMonth: YearMonth,
@@ -475,8 +520,6 @@ private fun CalendarDaysGrid(
     isExpanded: Boolean,
     showHolidayLabels: Boolean,
     onDayClick: (LocalDate) -> Unit,
-    onPrevMonth: () -> Unit,
-    onNextMonth: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val daysOfWeek = remember { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }

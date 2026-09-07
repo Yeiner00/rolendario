@@ -15,14 +15,12 @@ import com.example.data.entity.UserEvent
 import com.example.data.repository.ShiftRepository
 import com.example.utils.VacationCalculator
 import com.example.utils.VacationOption
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
-@OptIn(FlowPreview::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("turnosync_prefs", Context.MODE_PRIVATE)
     private val db = AppDatabase.getDatabase(application)
@@ -56,9 +54,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     val calendarSyncEnabled: StateFlow<Boolean> = _calendarSyncEnabled.asStateFlow()
 
-    private val _deviceEvents = MutableStateFlow<List<UserEvent>>(emptyList())
-    val deviceEvents: StateFlow<List<UserEvent>> = _deviceEvents.asStateFlow()
-
     private val _vacationDaysCount = MutableStateFlow(
         prefs.getInt("vacation_days_count", 15)
     )
@@ -70,25 +65,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             repository.checkAndPrepopulate()
-            // Pull in initial external device calendar events if enabled
-            if (_calendarSyncEnabled.value) {
-                syncDeviceCalendar()
-            }
         }
-
-        // Sync GCal con debounce: evita query a CalendarContract en cada frame del swipe.
-        // Solo dispara 400ms después de que el mes se asienta.
-        combine(_currentMonth, _calendarSyncEnabled) { month, enabled ->
-            Pair(month, enabled)
-        }.debounce(400)
-            .distinctUntilChanged()
-            .onEach { (month, enabled) ->
-            if (enabled) {
-                syncDeviceCalendar(month)
-            } else {
-                _deviceEvents.value = emptyList()
-            }
-        }.launchIn(viewModelScope)
     }
 
     fun selectDate(date: LocalDate) {
@@ -126,11 +103,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleCalendarSync(enabled: Boolean, context: Context = getApplication()) {
         _calendarSyncEnabled.value = enabled
         prefs.edit().putBoolean("calendar_sync_enabled", enabled).apply()
-        if (enabled) {
-            syncDeviceCalendar(_currentMonth.value)
-        } else {
-            _deviceEvents.value = emptyList()
-        }
     }
 
     // Save and schedule local reminders
@@ -241,10 +213,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 scheduleAlert(context, generatedId, title, description, date, time, reminderMinutes)
             }
 
-            // Sync with Google Calendar if enabled
+            // Exportar al calendario del sistema si está activado (solo escritura).
             if (_calendarSyncEnabled.value) {
                 writeToDeviceCalendar(context, title, description, date, time)
-                syncDeviceCalendar(_currentMonth.value)
             }
         }
     }
@@ -253,11 +224,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.deleteEvent(event)
             cancelAlert(getApplication(), event.id)
-
-            if (_calendarSyncEnabled.value) {
-                // Device sync: simple refresh of items
-                syncDeviceCalendar(_currentMonth.value)
-            }
         }
     }
 
@@ -319,73 +285,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Google Device Calendar Provider Syncer
-    fun syncDeviceCalendar(month: YearMonth = _currentMonth.value) {
-        val startOfMonth = LocalDate.of(month.year, month.month, 1)
-        val endOfMonth = startOfMonth.plusMonths(1).minusDays(1)
-        
-        val startMs = startOfMonth.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val endMs = endOfMonth.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-
-        val context = getApplication<Application>()
-        viewModelScope.launch {
-            val list = queryDeviceCalendarEvents(context, startMs, endMs)
-            _deviceEvents.value = list
-        }
-    }
-
-    private suspend fun queryDeviceCalendarEvents(context: Context, startMs: Long, endMs: Long): List<UserEvent> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val list = mutableListOf<UserEvent>()
-        val projection = arrayOf(
-            CalendarContract.Events._ID,
-            CalendarContract.Events.TITLE,
-            CalendarContract.Events.DESCRIPTION,
-            CalendarContract.Events.DTSTART
-        )
-        val selection = "${CalendarContract.Events.DTSTART} >= ? AND ${CalendarContract.Events.DTSTART} <= ?"
-        val selectionArgs = arrayOf(startMs.toString(), endMs.toString())
-
-        try {
-            val cursor = context.contentResolver.query(
-                CalendarContract.Events.CONTENT_URI,
-                projection,
-                selection,
-                selectionArgs,
-                null
-            )
-            cursor?.use {
-                val titleCol = it.getColumnIndex(CalendarContract.Events.TITLE)
-                val descCol = it.getColumnIndex(CalendarContract.Events.DESCRIPTION)
-                val startCol = it.getColumnIndex(CalendarContract.Events.DTSTART)
-                while (it.moveToNext()) {
-                    val title = if (titleCol >= 0) it.getString(titleCol) ?: "" else ""
-                    val desc = if (descCol >= 0) it.getString(descCol) ?: "" else ""
-                    val start = if (startCol >= 0) it.getLong(startCol) else 0L
-                    if (start > 0) {
-                        val localDate = java.time.Instant.ofEpochMilli(start)
-                            .atZone(ZoneId.systemDefault())
-                            .toLocalDate()
-                        val localTime = java.time.Instant.ofEpochMilli(start)
-                            .atZone(ZoneId.systemDefault())
-                            .toLocalTime()
-                        list.add(
-                            UserEvent(
-                                id = -999, // Magic identifier
-                                title = "GCal: $title",
-                                description = desc,
-                                date = localDate.toString(),
-                                time = localTime.toString().take(5)
-                            )
-                        )
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            // Permission or other SQLite fail, suppress
-        }
-        list
-    }
-
+    // Exportación al calendario del sistema (solo escritura, se conserva).
     private suspend fun writeToDeviceCalendar(context: Context, title: String, desc: String, dateStr: String, timeStr: String) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val values = android.content.ContentValues()
         val date = try { LocalDate.parse(dateStr) } catch(e: Exception) { return@withContext }

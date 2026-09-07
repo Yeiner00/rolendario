@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -16,18 +15,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.VacationOption
 import java.time.format.DateTimeFormatter
 import java.util.*
+import kotlinx.coroutines.launch
 
 private val localeCR = Locale.Builder().setLanguage("es").setRegion("CR").build()
 
@@ -38,11 +36,12 @@ fun VacationsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val vacationDays by viewModel.vacationDaysCount.collectAsStateWithLifecycle()
     val options by viewModel.vacationOptions.collectAsStateWithLifecycle()
     var daysInput by remember(vacationDays) { mutableStateOf(vacationDays.toString()) }
     var hasCalculated by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     val dateFormatter = DateTimeFormatter.ofPattern("d 'de' MMMM, yyyy", localeCR)
 
@@ -64,12 +63,15 @@ fun VacationsScreen(
                 )
             )
         },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
+                .imePadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 12.dp)
         ) {
             // Inputs Row
@@ -97,7 +99,7 @@ fun VacationsScreen(
                     singleLine = true,
                     modifier = Modifier
                         .weight(1f)
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("vacation_days_input")
                 )
 
@@ -109,17 +111,17 @@ fun VacationsScreen(
                             viewModel.setVacationDays(parsed)
                             viewModel.calculateVacationOptions()
                             hasCalculated = true
-                            Toast.makeText(context, "Calculando mejores combinaciones...", Toast.LENGTH_SHORT).show()
+                            scope.launch { snackbarHostState.showSnackbar("Calculando mejores combinaciones...") }
                         } else {
-                            Toast.makeText(context, "Por favor ingrese un número de días válido", Toast.LENGTH_SHORT).show()
+                            scope.launch { snackbarHostState.showSnackbar("Por favor ingrese un número de días válido") }
                         }
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("vacation_calculate_button")
                 ) {
-                    Text("Calcular", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Calcular", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                 }
             }
 
@@ -129,7 +131,7 @@ fun VacationsScreen(
                 Text(
                     text = "Mejores opciones (${options.size})",
                     fontWeight = FontWeight.Black,
-                    fontSize = 14.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(bottom = 6.dp)
                 )
@@ -143,7 +145,7 @@ fun VacationsScreen(
                     ) {
                         Text(
                             text = "No se encontraron ofertas viables en el rango de fechas actual.\nConfirme su configuración de rol en ajustes.",
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
@@ -210,7 +212,7 @@ fun VacationOptionCard(
                     Text(
                         text = "OPCIÓN #$rankIndex",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -226,9 +228,9 @@ fun VacationOptionCard(
                 ) {
                     Text(
                         text = "${option.totalEnjoyedDays} días libres corridos",
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         fontWeight = FontWeight.Black,
-                        fontSize = 12.sp
+                        style = MaterialTheme.typography.labelMedium
                     )
                 }
             }
@@ -239,7 +241,7 @@ fun VacationOptionCard(
             Row(verticalAlignment = Alignment.Top) {
                 Icon(
                     imageVector = Icons.Filled.DateRange,
-                    contentDescription = null,
+                    contentDescription = "Rango de fechas",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp).padding(top = 2.dp)
                 )
@@ -247,7 +249,7 @@ fun VacationOptionCard(
                 Column {
                     Text(
                         text = "Rango de Vacaciones:",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold
                     )
@@ -255,8 +257,7 @@ fun VacationOptionCard(
                         text = "Desde: $startStr\nHasta: $endStr",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 18.sp
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -266,7 +267,7 @@ fun VacationOptionCard(
             // Roster elements layout breakdowns
             Text(
                 text = "Desglose:",
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(bottom = 4.dp)
@@ -277,8 +278,8 @@ fun VacationOptionCard(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "• Domingos: $sundayText", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(text = "• Feriados: $holidayText", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = "• Domingos: $sundayText", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = "• Feriados: $holidayText", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

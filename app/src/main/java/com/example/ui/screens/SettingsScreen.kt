@@ -5,7 +5,6 @@ import android.app.DatePickerDialog
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
@@ -38,14 +37,18 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.viewmodel.MainViewModel
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 enum class SettingsSubCategory(
     val title: String,
@@ -128,6 +131,8 @@ fun SettingsScreen(
 
     // Navigation sub-screen state
     var currentSubScreen by remember { mutableStateOf<SettingsSubCategory?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     // Request permissions launcher for Calendar
     val calendarPermissionsLauncher = rememberLauncherForActivityResult(
@@ -136,10 +141,10 @@ fun SettingsScreen(
         val granted = permissions.values.all { it }
         if (granted) {
             viewModel.toggleCalendarSync(true)
-            Toast.makeText(context, "Sincronización con Google Calendar Activada", Toast.LENGTH_SHORT).show()
+            scope.launch { snackbarHostState.showSnackbar("Sincronización con Google Calendar activada") }
         } else {
             viewModel.toggleCalendarSync(false)
-            Toast.makeText(context, "Permisos denegados. No se puede sincronizar.", Toast.LENGTH_LONG).show()
+            scope.launch { snackbarHostState.showSnackbar("Permisos denegados. No se puede sincronizar.") }
         }
     }
 
@@ -148,9 +153,9 @@ fun SettingsScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            Toast.makeText(context, "Notificaciones activadas satisfactoriamente", Toast.LENGTH_SHORT).show()
+            scope.launch { snackbarHostState.showSnackbar("Notificaciones activadas satisfactoriamente") }
         } else {
-            Toast.makeText(context, "Permisos de notificación denegados", Toast.LENGTH_SHORT).show()
+            scope.launch { snackbarHostState.showSnackbar("Permisos de notificación denegados") }
         }
     }
 
@@ -183,12 +188,15 @@ fun SettingsScreen(
                 )
             )
         },
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
+                .imePadding()
+                .navigationBarsPadding()
         ) {
             AnimatedContent(
                 targetState = currentSubScreen,
@@ -218,11 +226,11 @@ fun SettingsScreen(
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { currentSubScreen = category }
                                     .testTag("config_card_${category.name.lowercase()}"),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                                onClick = { currentSubScreen = category }
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -254,15 +262,14 @@ fun SettingsScreen(
                                             Text(
                                                 text = category.title,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 15.sp,
+                                                style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Spacer(modifier = Modifier.height(2.dp))
                                             Text(
                                                 text = category.description,
-                                                fontSize = 12.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                lineHeight = 16.sp
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
@@ -352,13 +359,13 @@ fun SettingsScreen(
                                                 Column {
                                                     Text(
                                                         text = "Fecha de Referencia (Anclaje)",
-                                                        fontSize = 12.sp,
+                                                        style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                     Text(
                                                         text = referenceDateInput,
                                                         fontWeight = FontWeight.Bold,
-                                                        fontSize = 15.sp,
+                                                        style = MaterialTheme.typography.bodyMedium,
                                                         color = MaterialTheme.colorScheme.onSurface
                                                     )
                                                 }
@@ -370,7 +377,7 @@ fun SettingsScreen(
                                             // Reference type segment
                                             Text(
                                                 text = "En la fecha de referencia, mi rol inicia en:",
-                                                fontSize = 12.sp,
+                                                style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -381,22 +388,26 @@ fun SettingsScreen(
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     modifier = Modifier
-                                                        .clickable { referenceTypeInput = "WORK" }
-                                                        .padding(vertical = 4.dp)
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .clickable(role = Role.RadioButton) { referenceTypeInput = "WORK" }
+                                                        .padding(vertical = 8.dp, horizontal = 4.dp)
+                                                        .sizeIn(minHeight = 48.dp)
                                                 ) {
                                                     RadioButton(selected = referenceTypeInput == "WORK", onClick = { referenceTypeInput = "WORK" })
                                                     Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("Días Trabajados", fontSize = 13.sp)
+                                                    Text("Días Trabajados", style = MaterialTheme.typography.bodySmall)
                                                 }
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     modifier = Modifier
-                                                        .clickable { referenceTypeInput = "FREE" }
-                                                        .padding(vertical = 4.dp)
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .clickable(role = Role.RadioButton) { referenceTypeInput = "FREE" }
+                                                        .padding(vertical = 8.dp, horizontal = 4.dp)
+                                                        .sizeIn(minHeight = 48.dp)
                                                 ) {
                                                     RadioButton(selected = referenceTypeInput == "FREE", onClick = { referenceTypeInput = "FREE" })
                                                     Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("Días Libres", fontSize = 13.sp)
+                                                    Text("Días Libres", style = MaterialTheme.typography.bodySmall)
                                                 }
                                             }
 
@@ -413,7 +424,7 @@ fun SettingsScreen(
                                                         refDate = referenceDateInput,
                                                         refType = referenceTypeInput
                                                     )
-                                                    Toast.makeText(context, "Configuración del Rol guardada con éxito", Toast.LENGTH_SHORT).show()
+                                                    scope.launch { snackbarHostState.showSnackbar("Configuración del rol guardada") }
                                                     currentSubScreen = null // Go back to options automatically
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
@@ -473,9 +484,8 @@ fun SettingsScreen(
                                             Spacer(modifier = Modifier.height(10.dp))
                                             Text(
                                                 text = "Habilita la lectura y escritura bidireccional automática de anotaciones mediante la cuenta de sincronización por defecto de tu dispositivo Android.",
-                                                fontSize = 12.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                lineHeight = 18.sp
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
@@ -497,7 +507,7 @@ fun SettingsScreen(
 
                                             Spacer(modifier = Modifier.height(14.dp))
 
-                                            Text(text = "Etiquetas del calendario:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                            Text(text = "Etiquetas del calendario:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                                             Spacer(modifier = Modifier.height(6.dp))
                                             OutlinedTextField(
                                                 value = workLabelInput,
@@ -518,7 +528,7 @@ fun SettingsScreen(
                                             Button(
                                                 onClick = {
                                                     viewModel.saveLabels(workLabelInput, freeLabelInput)
-                                                    Toast.makeText(context, "Etiquetas guardadas", Toast.LENGTH_SHORT).show()
+                                                    scope.launch { snackbarHostState.showSnackbar("Etiquetas guardadas") }
                                                 },
                                                 enabled = workLabelInput.isNotBlank() && freeLabelInput.isNotBlank(),
                                                 shape = RoundedCornerShape(8.dp),
@@ -530,7 +540,7 @@ fun SettingsScreen(
                                             Spacer(modifier = Modifier.height(16.dp))
 
                                             // Work colors row selection
-                                            Text(text = "Color para ${config.workLabel}:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                            Text(text = "Color para ${config.workLabel}:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                                             Row(
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 modifier = Modifier
@@ -538,14 +548,18 @@ fun SettingsScreen(
                                                     .horizontalScroll(rememberScrollState())
                                                     .padding(top = 6.dp, bottom = 14.dp)
                                             ) {
-                                                workColors.forEach { color ->
+                                                workColors.forEachIndexed { index, color ->
                                                     val isSelected = config.workColorArgb == color.toArgb()
                                                     Box(
                                                         modifier = Modifier
-                                                            .size(40.dp)
+                                                            .size(48.dp)
                                                             .clip(CircleShape)
                                                             .background(color)
-                                                            .clickable { viewModel.saveColors(color.toArgb(), config.freeColorArgb) }
+                                                            .clickable(role = Role.RadioButton) { viewModel.saveColors(color.toArgb(), config.freeColorArgb) }
+                                                            .semantics {
+                                                                contentDescription = "Color trabajo ${index + 1}"
+                                                                selected = isSelected
+                                                            }
                                                             .border(
                                                                 width = if (isSelected) 3.dp else 1.dp,
                                                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
@@ -558,7 +572,7 @@ fun SettingsScreen(
                                             Spacer(modifier = Modifier.height(6.dp))
 
                                             // Free colors row selection
-                                            Text(text = "Color para ${config.freeLabel}:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                            Text(text = "Color para ${config.freeLabel}:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                                             Row(
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 modifier = Modifier
@@ -566,14 +580,18 @@ fun SettingsScreen(
                                                     .horizontalScroll(rememberScrollState())
                                                     .padding(top = 6.dp, bottom = 14.dp)
                                             ) {
-                                                freeColors.forEach { color ->
+                                                freeColors.forEachIndexed { index, color ->
                                                     val isSelected = config.freeColorArgb == color.toArgb()
                                                     Box(
                                                         modifier = Modifier
-                                                            .size(40.dp)
+                                                            .size(48.dp)
                                                             .clip(CircleShape)
                                                             .background(color)
-                                                            .clickable { viewModel.saveColors(config.workColorArgb, color.toArgb()) }
+                                                            .clickable(role = Role.RadioButton) { viewModel.saveColors(config.workColorArgb, color.toArgb()) }
+                                                            .semantics {
+                                                                contentDescription = "Color libre ${index + 1}"
+                                                                selected = isSelected
+                                                            }
                                                             .border(
                                                                 width = if (isSelected) 3.dp else 1.dp,
                                                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
@@ -622,15 +640,13 @@ fun SettingsScreen(
                                             
                                             Text(
                                                 text = "Habilita o deshabilita la visualización de los días de pago (salario, quincenas, aguinaldo) en tu calendario.",
-                                                fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                lineHeight = 15.sp
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                             Text(
                                                 text = "Estas fechas corresponden solamente al 2026.",
-                                                fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                lineHeight = 15.sp
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
 
                                             if (config.showPayDates) {
@@ -641,7 +657,7 @@ fun SettingsScreen(
                                                 Text(
                                                     text = "Estilo de Indicador Visual:",
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 12.sp,
+                                                    style = MaterialTheme.typography.labelLarge,
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 
@@ -670,10 +686,10 @@ fun SettingsScreen(
                                                                 modifier = Modifier
                                                                     .size(8.dp)
                                                                     .clip(CircleShape)
-                                                                    .background(Color(0xFFFFB300))
+                                                                    .background(MaterialTheme.colorScheme.tertiary)
                                                             )
                                                             Spacer(modifier = Modifier.width(6.dp))
-                                                            Text("Punto", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
+                                                            Text("Punto", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                                                         }
                                                     }
 
@@ -691,7 +707,7 @@ fun SettingsScreen(
                                                         ),
                                                         shape = RoundedCornerShape(8.dp)
                                                     ) {
-                                                        Text("$ Dólar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                        Text("$ Dólar", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                     }
 
                                                     // Style Option: BILL
@@ -708,7 +724,7 @@ fun SettingsScreen(
                                                         ),
                                                         shape = RoundedCornerShape(8.dp)
                                                     ) {
-                                                        Text("💵 Billete", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
+                                                        Text("💵 Billete", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                                                     }
                                                 }
                                             }
@@ -734,9 +750,8 @@ fun SettingsScreen(
                                             Spacer(modifier = Modifier.height(10.dp))
                                             Text(
                                                 text = "Habilita alertas locales para recordarte con anticipación tus días de trabajo en tu dispositivo.",
-                                                fontSize = 12.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                lineHeight = 18.sp
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                             Spacer(modifier = Modifier.height(14.dp))
 
@@ -747,10 +762,10 @@ fun SettingsScreen(
                                                         if (status != PackageManager.PERMISSION_GRANTED) {
                                                             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                                         } else {
-                                                            Toast.makeText(context, "Las notificaciones locales del sistema ya se encuentran habilitadas", Toast.LENGTH_SHORT).show()
+                                                            scope.launch { snackbarHostState.showSnackbar("Notificaciones del sistema ya habilitadas") }
                                                         }
                                                     } else {
-                                                        Toast.makeText(context, "Las notificaciones locales del sistema ya se encuentran habilitadas", Toast.LENGTH_SHORT).show()
+                                                        scope.launch { snackbarHostState.showSnackbar("Notificaciones del sistema ya habilitadas") }
                                                     }
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),

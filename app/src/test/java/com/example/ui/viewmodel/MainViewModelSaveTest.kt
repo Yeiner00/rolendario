@@ -133,6 +133,42 @@ class MainViewModelSaveTest {
     }
 
     @Test
+    fun `concurrent saves don't clobber`() = runBlocking {
+        val viewModel = createViewModel()
+        val collectJob = launch { viewModel.shiftConfig.collect {} }
+        try {
+            awaitPrepopulate()
+            viewModel.saveShiftConfig(6, 4, "2026-01-05", ReferenceType.FREE)
+            val deadlineConfig = System.currentTimeMillis() + 5000
+            while (System.currentTimeMillis() < deadlineConfig) {
+                val last = viewModel.shiftConfig.value
+                if (last.workDays == 6 && last.freeDays == 4 &&
+                    last.referenceDate == "2026-01-05" && last.referenceType == ReferenceType.FREE
+                ) {
+                    break
+                }
+                delay(100)
+            }
+            viewModel.saveLabels("Noche", "Descanso")
+            val deadlineLabels = System.currentTimeMillis() + 5000
+            var last = viewModel.shiftConfig.value
+            while (System.currentTimeMillis() < deadlineLabels) {
+                last = viewModel.shiftConfig.value
+                if (last.workLabel == "Noche" && last.freeLabel == "Descanso") break
+                delay(100)
+            }
+            assertEquals(6, last.workDays)
+            assertEquals(4, last.freeDays)
+            assertEquals("2026-01-05", last.referenceDate)
+            assertEquals(ReferenceType.FREE, last.referenceType)
+            assertEquals("Noche", last.workLabel)
+            assertEquals("Descanso", last.freeLabel)
+        } finally {
+            collectJob.cancelAndJoin()
+        }
+    }
+
+    @Test
     fun `checkAndPrepopulate inserts default when empty`() = runBlocking {
         val viewModel = createViewModel()
         val collectJob = launch { viewModel.shiftConfig.collect {} }

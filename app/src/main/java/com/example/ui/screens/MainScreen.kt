@@ -231,34 +231,24 @@ fun MainScreen(
             if (isExpandedWidth) {
                 // Tablet / landscape: calendar + detail side by side, no stretched phone UI.
                 Row(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.weight(1.2f).fillMaxHeight()) {
-                        AnimatedContent(
-                            targetState = currentMonth,
-                            transitionSpec = {
-                                if (targetState.isAfter(initialState)) {
-                                    (slideInHorizontally { width -> width } + fadeIn(animationSpec = tween(180)))
-                                        .togetherWith(slideOutHorizontally { width -> -width } + fadeOut(animationSpec = tween(180)))
-                                } else {
-                                    (slideInHorizontally { width -> -width } + fadeIn(animationSpec = tween(180)))
-                                        .togetherWith(slideOutHorizontally { width -> width } + fadeOut(animationSpec = tween(180)))
-                                }
-                            },
-                            label = "calendar_month_transition_wide",
+                    HorizontalPager(
+                        state = pagerState,
+                        beyondViewportPageCount = 1,
+                        modifier = Modifier.weight(1.2f).fillMaxHeight().testTag("month_pager")
+                    ) { page ->
+                        val month = monthForPage(anchorMonth, page)
+                        CalendarDaysGrid(
+                            currentMonth = month,
+                            selectedDate = selectedDate,
+                            config = config,
+                            dateIndex = calendarDateIndex,
+                            isExpanded = true,
+                            showHolidayLabels = !isDayPanelVisible,
+                            onDayClick = { date -> viewModel.selectDate(date) },
+                            onPrevMonth = { viewModel.prevMonth() },
+                            onNextMonth = { viewModel.nextMonth() },
                             modifier = Modifier.fillMaxSize()
-                        ) { month ->
-                            CalendarDaysGrid(
-                                currentMonth = month,
-                                selectedDate = selectedDate,
-                                config = config,
-                                dateIndex = calendarDateIndex,
-                                isExpanded = true,
-                                showHolidayLabels = !isDayPanelVisible,
-                                onDayClick = { date -> viewModel.selectDate(date) },
-                                onPrevMonth = { viewModel.prevMonth() },
-                                onNextMonth = { viewModel.nextMonth() },
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                        )
                     }
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                         CalendarColorLegend(config = config, modifier = Modifier)

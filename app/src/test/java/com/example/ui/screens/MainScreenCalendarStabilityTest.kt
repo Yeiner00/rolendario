@@ -33,9 +33,7 @@ class MainScreenCalendarStabilityTest {
         workColorArgb = 0xFF1B5E20.toInt(),
         freeColorArgb = 0xFFFFAB91.toInt(),
         workLabel = "Trabajo",
-        freeLabel = "Libre",
-        showPayDates = true,
-        payDateIndicatorStyle = "DOT"
+        freeLabel = "Libre"
     )
 
     @Test

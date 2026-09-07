@@ -198,4 +198,35 @@ class AppDatabaseMigrationTest {
         assertEquals(false, tableExists(db, "custom_pay_dates"))
         db.close()
     }
+
+    @Test
+    fun `migrate 4 to 5 drops pay columns`() {
+        val db = createInMemoryDb()
+        createShiftConfigV3(db)
+        db.execSQL(
+            "INSERT INTO shift_config (id, workDays, freeDays, referenceDate, referenceType, " +
+                "workColorArgb, freeColorArgb, workLabel, freeLabel, showPayDates, payDateIndicatorStyle) " +
+                "VALUES (1, 6, 4, '2026-01-05', 'FREE', 0, 0, 'Trabajo', 'Descanso', 1, 'DOT')",
+        )
+
+        getMigration("MIGRATION_4_5").migrate(db)
+
+        val pragma = db.query("PRAGMA table_info(shift_config)")
+        val columns = mutableSetOf<String>()
+        while (pragma.moveToNext()) {
+            columns.add(pragma.getString(pragma.getColumnIndex("name")))
+        }
+        pragma.close()
+        assertEquals(false, columns.contains("showPayDates"))
+        assertEquals(false, columns.contains("payDateIndicatorStyle"))
+        assertTrue(columns.contains("workLabel"))
+        assertTrue(columns.contains("freeLabel"))
+
+        val cursor = db.query("SELECT workDays, referenceDate FROM shift_config WHERE id = 1")
+        assertTrue(cursor.moveToFirst())
+        assertEquals(6, cursor.getInt(0))
+        assertEquals("2026-01-05", cursor.getString(1))
+        cursor.close()
+        db.close()
+    }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.entity.ReferenceType
 import com.example.ui.viewmodel.MainViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.launch
@@ -71,7 +72,6 @@ fun SettingsScreen(
     val workError = remember(workDaysInput) { validateDayCount(workDaysInput, "Días trabajados") }
     val freeError = remember(freeDaysInput) { validateDayCount(freeDaysInput, "Días libres") }
     val dateError = remember(referenceDateInput) { validateReferenceDate(referenceDateInput) }
-    val typeError = remember(referenceTypeInput) { validateReferenceType(referenceTypeInput) }
 
     // Navigation sub-screen state
     var currentSubScreen by remember { mutableStateOf<SettingsSubCategory?>(null) }
@@ -321,11 +321,11 @@ fun SettingsScreen(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(8.dp))
-                                                        .clickable(role = Role.RadioButton) { referenceTypeInput = "WORK" }
+                                                        .clickable(role = Role.RadioButton) { referenceTypeInput = ReferenceType.WORK }
                                                         .padding(vertical = 8.dp, horizontal = 4.dp)
                                                         .sizeIn(minHeight = 48.dp)
                                                 ) {
-                                                    RadioButton(selected = referenceTypeInput == "WORK", onClick = { referenceTypeInput = "WORK" })
+                                                    RadioButton(selected = referenceTypeInput == ReferenceType.WORK, onClick = { referenceTypeInput = ReferenceType.WORK })
                                                     Spacer(modifier = Modifier.width(4.dp))
                                                     Text("DÃ­as Trabajados", style = MaterialTheme.typography.bodySmall)
                                                 }
@@ -333,22 +333,14 @@ fun SettingsScreen(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(8.dp))
-                                                        .clickable(role = Role.RadioButton) { referenceTypeInput = "FREE" }
+                                                        .clickable(role = Role.RadioButton) { referenceTypeInput = ReferenceType.FREE }
                                                         .padding(vertical = 8.dp, horizontal = 4.dp)
                                                         .sizeIn(minHeight = 48.dp)
                                                 ) {
-                                                    RadioButton(selected = referenceTypeInput == "FREE", onClick = { referenceTypeInput = "FREE" })
+                                                    RadioButton(selected = referenceTypeInput == ReferenceType.FREE, onClick = { referenceTypeInput = ReferenceType.FREE })
                                                     Spacer(modifier = Modifier.width(4.dp))
                                                     Text("DÃ­as Libres", style = MaterialTheme.typography.bodySmall)
                                                 }
-                                            }
-
-                                            if (typeError != null) {
-                                                Text(
-                                                    text = typeError,
-                                                    color = MaterialTheme.colorScheme.error,
-                                                    style = MaterialTheme.typography.bodySmall
-                                                )
                                             }
 
                                             Spacer(modifier = Modifier.height(16.dp))
@@ -367,7 +359,7 @@ fun SettingsScreen(
                                                     scope.launch { snackbarHostState.showSnackbar("ConfiguraciÃ³n del rol guardada") }
                                                     currentSubScreen = null // Go back to options automatically
                                                 },
-                                                enabled = listOf(workError, freeError, dateError, typeError).all { it == null },
+                                                enabled = listOf(workError, freeError, dateError).all { it == null },
                                                 modifier = Modifier.fillMaxWidth(),
                                                 shape = RoundedCornerShape(8.dp)
                                             ) {
@@ -442,6 +434,3 @@ internal fun validateDayCount(input: String, fieldName: String, min: Int = 1, ma
 internal fun validateReferenceDate(input: String): String? {
     return try { java.time.LocalDate.parse(input.trim()); null } catch (e: Exception) { "Fecha inválida (usa el selector de fecha)" }
 }
-
-internal fun validateReferenceType(input: String): String? =
-    if (input == "WORK" || input == "FREE") null else "Tipo inválido"

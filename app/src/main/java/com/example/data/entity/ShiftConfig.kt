@@ -9,9 +9,11 @@ data class ShiftConfig(
     val workDays: Int = 8,
     val freeDays: Int = 8,
     val referenceDate: String = "2026-05-19", // Format: YYYY-MM-DD
-    val referenceType: String = "WORK",       // "WORK" or "FREE"
+    val referenceType: ReferenceType = ReferenceType.WORK,
     val workColorArgb: Int = 0xFF1B5E20.toInt(), // Deep Green theme
     val freeColorArgb: Int = 0xFFFFAB91.toInt(), // Soft coral/orange
     val workLabel: String = "Trabajo",
     val freeLabel: String = "Libre"
 )
+
+enum class ReferenceType { WORK, FREE }

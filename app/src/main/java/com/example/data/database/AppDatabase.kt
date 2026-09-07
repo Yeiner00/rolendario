@@ -4,12 +4,28 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.dao.ShiftConfigDao
+import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 
+class Converters {
+    @TypeConverter
+    fun fromRef(v: ReferenceType): String = v.name
+
+    @TypeConverter
+    fun toRef(s: String?): ReferenceType = try {
+        ReferenceType.valueOf(s ?: "WORK")
+    } catch (_: Exception) {
+        ReferenceType.WORK
+    }
+}
+
 @Database(entities = [ShiftConfig::class], version = 5, exportSchema = false)
+@TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun shiftConfigDao(): ShiftConfigDao
 

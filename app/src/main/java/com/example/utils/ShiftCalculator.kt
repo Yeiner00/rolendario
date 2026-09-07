@@ -1,5 +1,6 @@
 package com.example.utils
 
+import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -17,7 +18,7 @@ object ShiftCalculator {
         val work: Int,
         val free: Int,
         val cycle: Int,
-        val referenceType: String
+        val referenceType: ReferenceType
     )
 
     @Volatile
@@ -58,13 +59,13 @@ object ShiftCalculator {
         val daysBetween = ChronoUnit.DAYS.between(r.anchor, date)
         var rem = (daysBetween % r.cycle).toInt()
         if (rem < 0) rem += r.cycle
-        return if (r.referenceType == "WORK") rem < r.work else rem >= r.free
+        return if (r.referenceType == ReferenceType.WORK) rem < r.work else rem >= r.free
     }
 
     /** Calcula 42 días con un solo resolve (evita 42 parses). */
     fun calculateGridIsWork(dates: List<LocalDate>, config: ShiftConfig): List<Boolean> {
         val r = resolve(config)
-        val isWorkRef = r.referenceType == "WORK"
+        val isWorkRef = r.referenceType == ReferenceType.WORK
         return List(dates.size) { i ->
             val daysBetween = ChronoUnit.DAYS.between(r.anchor, dates[i])
             var rem = (daysBetween % r.cycle).toInt()
@@ -88,7 +89,7 @@ object ShiftCalculator {
             rem += cycle
         }
 
-        return if (config.referenceType == "WORK") {
+        return if (config.referenceType == ReferenceType.WORK) {
             if (rem < work) {
                 val index = rem + 1
                 ShiftDayStatus(

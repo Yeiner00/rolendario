@@ -28,6 +28,7 @@ Suite actual: 38 pruebas vía `:app:testDebugUnitTest`. No hay `push`; el review
 ## Límites
 
 - No commitear `.env`, keystores (`.jks`) ni claves de API.
+- `debug.keystore[.base64]` se genera local/CI, NO se commitea; en CI se provee por variable de entorno.
 - No `fallbackToDestructiveMigration`.
 - No prometer features retiradas: vacaciones, eventos, sync con calendario, pagos, Gemini.
 - No tocar `app/src`, `*.kts`, `*.toml` salvo que el plan lo autorice.

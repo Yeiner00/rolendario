@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import com.example.data.entity.ShiftConfig
@@ -163,6 +164,25 @@ class MainScreenCalendarStabilityTest {
                 h > startH + 10f
             } catch (e: AssertionError) { false }
         }
+    }
+
+    @Test
+    fun `hidden panel shows only pull tab`() {
+        val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        val viewModel = com.example.ui.viewmodel.MainViewModel(application)
+        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}, onNavigateToCalculator = {}) } }
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
+        composeTestRule.onNodeWithTag("day_detail_panel").performTouchInput { swipeDown(startY = centerY, endY = bottom, durationMillis = 500) }
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            try { composeTestRule.onNodeWithTag("day_panel_handle").fetchSemanticsNode(); true }
+            catch (e: AssertionError) { false }
+        }
+        // Solo la pestaña: la tarjeta completa no debe estar compuesta (ni recortada).
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("day_detail_panel").fetchSemanticsNodes().isEmpty()
+        )
+        composeTestRule.onNodeWithTag("day_panel_handle").assertIsDisplayed()
     }
 
     @Test

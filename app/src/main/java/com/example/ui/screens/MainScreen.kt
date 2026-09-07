@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -376,6 +377,7 @@ fun MainScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(panelHeight)
+                    .clipToBounds()
                     .anchoredDraggable(
                         state = panelDragState,
                         orientation = Orientation.Vertical,
@@ -383,33 +385,53 @@ fun MainScreen(
                     )
                     .then(
                         if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
-                            Modifier.clickable(
-                                role = Role.Button,
-                                onClickLabel = "Mostrar detalle del día"
-                            ) {
-                                panelScope.launch {
-                                    panelDragState.animateTo(DayPanelAnchor.Normal)
+                            // Tag en el nodo clicable (los tags internos quedan
+                            // ocultos por el mergeDescendants del clickable).
+                            Modifier
+                                .testTag("day_panel_handle")
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Mostrar detalle del día"
+                                ) {
+                                    panelScope.launch {
+                                        panelDragState.animateTo(DayPanelAnchor.Normal)
+                                    }
                                 }
-                            }
                         } else {
                             Modifier
                         }
                     )
             ) {
-                DayDetailPanel(
-                    selectedDate = selectedDate,
-                    config = config,
-                    dateIndex = calendarDateIndex,
-                    onDeleteEvent = { viewModel.deleteEvent(it) },
-                    onRequestClose = {
-                        panelScope.launch {
-                            panelDragState.animateTo(DayPanelAnchor.Hidden)
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                    enableSwipeToClose = false,
-                    scrollEnabled = isPanelExpanded
-                )
+                if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
+                    // Solo la pestaña: sin gestos propios, el arrastre y el tap
+                    // los maneja el contenedor padre.
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 44.dp, height = 4.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+                        )
+                    }
+                } else {
+                    DayDetailPanel(
+                        selectedDate = selectedDate,
+                        config = config,
+                        dateIndex = calendarDateIndex,
+                        onDeleteEvent = { viewModel.deleteEvent(it) },
+                        onRequestClose = {
+                            panelScope.launch {
+                                panelDragState.animateTo(DayPanelAnchor.Hidden)
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        enableSwipeToClose = false,
+                        scrollEnabled = isPanelExpanded
+                    )
+                }
             }
             } // close phone Column
         } // close else

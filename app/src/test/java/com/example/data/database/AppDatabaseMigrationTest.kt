@@ -229,4 +229,19 @@ class AppDatabaseMigrationTest {
         cursor.close()
         db.close()
     }
+
+    @Test
+    fun `re-running labels migration is no-op`() {
+        val db = createInMemoryDb()
+        createShiftConfigV2(db)
+        db.execSQL("INSERT INTO shift_config (id, workDays, freeDays, referenceDate, referenceType, workColorArgb, freeColorArgb, showPayDates, payDateIndicatorStyle) VALUES (1, 6, 4, '2026-01-05', 'WORK', 0, 0, 1, 'DOT')")
+        getMigration("MIGRATION_2_3").migrate(db)
+        getMigration("MIGRATION_2_3").migrate(db)
+        val cursor = db.query("SELECT workLabel, freeLabel FROM shift_config WHERE id = 1")
+        assertTrue(cursor.moveToFirst())
+        assertEquals("Trabajo", cursor.getString(0))
+        assertEquals("Libre", cursor.getString(1))
+        cursor.close()
+        db.close()
+    }
 }

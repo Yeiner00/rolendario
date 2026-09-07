@@ -24,7 +24,7 @@ class Converters {
     }
 }
 
-@Database(entities = [ShiftConfig::class], version = 5, exportSchema = false)
+@Database(entities = [ShiftConfig::class], version = 5, exportSchema = true)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun shiftConfigDao(): ShiftConfigDao
@@ -74,9 +74,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private fun hasColumn(db: SupportSQLiteDatabase, table: String, col: String): Boolean {
+            db.query("PRAGMA table_info($table)").use { c ->
+                val idx = c.getColumnIndex("name")
+                while (c.moveToNext()) if (c.getString(idx) == col) return true
+            }
+            return false
+        }
+
         private fun addShiftLabels(db: SupportSQLiteDatabase) {
-            db.execSQL("ALTER TABLE shift_config ADD COLUMN workLabel TEXT NOT NULL DEFAULT 'Trabajo'")
-            db.execSQL("ALTER TABLE shift_config ADD COLUMN freeLabel TEXT NOT NULL DEFAULT 'Libre'")
+            if (!hasColumn(db, "shift_config", "workLabel")) {
+                db.execSQL("ALTER TABLE shift_config ADD COLUMN workLabel TEXT NOT NULL DEFAULT 'Trabajo'")
+            }
+            if (!hasColumn(db, "shift_config", "freeLabel")) {
+                db.execSQL("ALTER TABLE shift_config ADD COLUMN freeLabel TEXT NOT NULL DEFAULT 'Libre'")
+            }
         }
     }
 }

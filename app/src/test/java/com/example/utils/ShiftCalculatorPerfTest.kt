@@ -1,5 +1,6 @@
 package com.example.utils
 
+import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -11,7 +12,7 @@ class ShiftCalculatorPerfTest {
         workDays = 8,
         freeDays = 8,
         referenceDate = "2026-05-19",
-        referenceType = "WORK"
+        referenceType = ReferenceType.WORK
     )
 
     @Test fun `isWorkDay matches calculateStatus for full grid`() {

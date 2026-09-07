@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.database.AppDatabase
+import com.example.data.entity.ReferenceType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -89,13 +90,13 @@ class MainViewModelSaveTest {
         val collectJob = launch { viewModel.shiftConfig.collect {} }
         try {
             awaitPrepopulate()
-            viewModel.saveShiftConfig(6, 4, "2026-01-05", "FREE")
+            viewModel.saveShiftConfig(6, 4, "2026-01-05", ReferenceType.FREE)
             val deadline = System.currentTimeMillis() + 5000
             var last = viewModel.shiftConfig.value
             while (System.currentTimeMillis() < deadline) {
                 last = viewModel.shiftConfig.value
                 if (last.workDays == 6 && last.freeDays == 4 &&
-                    last.referenceDate == "2026-01-05" && last.referenceType == "FREE"
+                    last.referenceDate == "2026-01-05" && last.referenceType == ReferenceType.FREE
                 ) {
                     break
                 }
@@ -104,7 +105,7 @@ class MainViewModelSaveTest {
             assertEquals(6, last.workDays)
             assertEquals(4, last.freeDays)
             assertEquals("2026-01-05", last.referenceDate)
-            assertEquals("FREE", last.referenceType)
+            assertEquals(ReferenceType.FREE, last.referenceType)
         } finally {
             collectJob.cancelAndJoin()
         }

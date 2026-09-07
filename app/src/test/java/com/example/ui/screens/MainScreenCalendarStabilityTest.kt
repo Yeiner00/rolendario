@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
+import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
@@ -29,7 +30,7 @@ class MainScreenCalendarStabilityTest {
         workDays = 8,
         freeDays = 8,
         referenceDate = "2026-05-19",
-        referenceType = "WORK",
+        referenceType = ReferenceType.WORK,
         workColorArgb = 0xFF1B5E20.toInt(),
         freeColorArgb = 0xFFFFAB91.toInt(),
         workLabel = "Trabajo",

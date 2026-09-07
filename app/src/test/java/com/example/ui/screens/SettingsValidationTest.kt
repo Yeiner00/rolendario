@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import com.example.data.database.Converters
+import com.example.data.entity.ReferenceType
+import com.example.ui.viewmodel.parseReferenceType
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -31,14 +35,25 @@ class SettingsValidationTest {
         assertNotNull(validateReferenceDate("2026-13-01"))
     }
 
-    @Test fun `reference type accepts WORK and FREE`() {
-        assertNull(validateReferenceType("WORK"))
-        assertNull(validateReferenceType("FREE"))
+    @Test fun `reference type parsing accepts WORK and FREE tolerantly`() {
+        assertEquals(ReferenceType.WORK, parseReferenceType("WORK"))
+        assertEquals(ReferenceType.FREE, parseReferenceType("FREE"))
     }
 
-    @Test fun `reference type rejects others`() {
-        assertNotNull(validateReferenceType(""))
-        assertNotNull(validateReferenceType("work"))
-        assertNotNull(validateReferenceType("BOTH"))
+    @Test fun `reference type parsing falls back to WORK on bogus legacy prefs`() {
+        assertEquals(ReferenceType.WORK, parseReferenceType(""))
+        assertEquals(ReferenceType.WORK, parseReferenceType("work"))
+        assertEquals(ReferenceType.WORK, parseReferenceType("BOTH"))
+        assertEquals(ReferenceType.WORK, parseReferenceType("bogus"))
+        assertEquals(ReferenceType.WORK, parseReferenceType(null))
+    }
+
+    @Test fun `room converter round-trips and tolerates bogus`() {
+        val converters = Converters()
+        assertEquals("WORK", converters.fromRef(ReferenceType.WORK))
+        assertEquals("FREE", converters.fromRef(ReferenceType.FREE))
+        assertEquals(ReferenceType.FREE, converters.toRef("FREE"))
+        assertEquals(ReferenceType.WORK, converters.toRef("bogus"))
+        assertEquals(ReferenceType.WORK, converters.toRef(null))
     }
 }

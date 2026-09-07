@@ -122,6 +122,13 @@ fun MainScreen(
         val settledMonth = monthForPage(anchorMonth, pagerState.settledPage)
         if (settledMonth != currentMonth) viewModel.selectMonth(settledMonth)
     }
+    LaunchedEffect(currentMonth) {
+        val expected = monthForPage(anchorMonth, pagerState.settledPage)
+        if (currentMonth != expected) {
+            val target = pagerState.settledPage + pagesBetween(expected, currentMonth)
+            pagerState.animateScrollToPage(target)
+        }
+    }
 
     val fabPadding = if (isDayPanelVisible) 0.dp else 64.dp
 

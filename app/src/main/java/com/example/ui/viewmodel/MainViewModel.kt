@@ -102,6 +102,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _currentMonth.value = yearMonth
     }
 
+    fun goToToday() {
+        _currentMonth.value = YearMonth.now()
+        _selectedDate.value = LocalDate.now()
+    }
+
     fun setVacationDays(days: Int) {
         val safeDays = days.coerceAtLeast(1)
         _vacationDaysCount.value = safeDays

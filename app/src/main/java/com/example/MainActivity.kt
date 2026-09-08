@@ -6,7 +6,6 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.fillMaxSize
@@ -83,18 +82,10 @@ private fun AppNavHost(mainViewModel: MainViewModel) {
         composable(
             route = AppScreen.MAIN.route,
             exitTransition = {
-                if (reduceMotion) fadeOut(animationSpec = tween(150))
-                else slideOutOfContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                    animationSpec = tween(400)
-                ) + fadeOut()
+                if (reduceMotion) fadeOut(tween(0)) else fadeOut(tween(150))
             },
             popEnterTransition = {
-                if (reduceMotion) fadeIn(animationSpec = tween(150))
-                else slideIntoContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.End,
-                    animationSpec = tween(400)
-                ) + fadeIn()
+                if (reduceMotion) fadeIn(tween(0)) else fadeIn(tween(150))
             }
         ) {
             MainScreen(
@@ -105,18 +96,10 @@ private fun AppNavHost(mainViewModel: MainViewModel) {
         composable(
             route = AppScreen.SETTINGS.route,
             enterTransition = {
-                if (reduceMotion) fadeIn(animationSpec = tween(150))
-                else slideIntoContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                    animationSpec = tween(400)
-                ) + fadeIn()
+                if (reduceMotion) fadeIn(tween(0)) else fadeIn(tween(150))
             },
             popExitTransition = {
-                if (reduceMotion) fadeOut(animationSpec = tween(150))
-                else slideOutOfContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.End,
-                    animationSpec = tween(400)
-                ) + fadeOut()
+                if (reduceMotion) fadeOut(tween(0)) else fadeOut(tween(150))
             }
         ) {
             SettingsScreen(

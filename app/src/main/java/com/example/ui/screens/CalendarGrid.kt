@@ -189,15 +189,15 @@ private fun RowScope.CalendarDayCell(
         modifier = cellMod
     ) {
         if (hasPayBadge) {
-            Text(
-                text = "₡",
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF0A5C36),
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 1.dp, end = 3.dp)
+                    .padding(top = 3.dp, end = 4.dp)
                     .testTag("pay_marker")
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFD4A017))
+                    .border(1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
             )
         }
         Column(

@@ -51,11 +51,11 @@ class HeaderStabilityTest {
         val viewModel = setUpMain()
         viewModel.selectMonth(YearMonth.of(2026, 5))
         composeTestRule.waitForIdle()
-        val xMayo = composeTestRule.onNodeWithTag("header_year")
+        val xMayo = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.left
         viewModel.selectMonth(YearMonth.of(2026, 9))
         composeTestRule.waitForIdle()
-        val xSep = composeTestRule.onNodeWithTag("header_year")
+        val xSep = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.left
         assertEquals(xMayo, xSep, 1f)
     }

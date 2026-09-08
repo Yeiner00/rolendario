@@ -195,7 +195,7 @@ private fun RowScope.CalendarDayCell(
                     .testTag("pay_marker")
                     .size(6.dp)
                     .clip(RoundedCornerShape(1.dp))
-                    .background(Color(0xFFD4A017))
+                    .background(Color(0xFF2E9E57))
             )
         }
         Column(

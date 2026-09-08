@@ -57,6 +57,7 @@ import com.example.ui.calendar.panelHeightForAnchor
 import com.example.ui.theme.ShiftPalette
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.CRHolidayConfig
+import com.example.utils.PayDayConfig
 import com.example.utils.ShiftCalculator
 import java.time.LocalDate
 import java.time.YearMonth
@@ -89,6 +90,7 @@ internal fun DayDetailPanel(
     val isWork = rotaStatus.isWorkDay
 
     val holidayName = remember(selectedDate) { CRHolidayConfig.getHolidayForDate(selectedDate) }
+    val payInfo = remember(selectedDate) { PayDayConfig.getPayInfo(selectedDate) }
     var totalDragAmount by remember { mutableFloatStateOf(0f) }
 
     Card(
@@ -235,6 +237,43 @@ internal fun DayDetailPanel(
                                     fontWeight = FontWeight.ExtraBold,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+                        }
+                    }
+                }
+                if (payInfo != null) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                        shape = RoundedCornerShape(8.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("pay_card")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Payments,
+                                contentDescription = "Pago de salario",
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = "Pago de salario",
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                                Text(
+                                    text = payInfo,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
                                 )
                             }
                         }

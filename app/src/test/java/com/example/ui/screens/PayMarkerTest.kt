@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithText
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 import com.example.ui.theme.MyApplicationTheme
@@ -58,5 +60,38 @@ class PayMarkerTest {
         // Setiembre: 14 y 28 sí tienen badge; el día 7 seleccionado, no.
         // Este test solo fija que el tag existe y el grid compone: conteo exacto abajo.
         assertTrue(payMarkers().size == 2)
+    }
+
+    @Test
+    fun `detalle muestra tarjeta de pago`() {
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                DayDetailPanel(
+                    selectedDate = LocalDate.of(2026, 1, 13),
+                    config = fakeConfig(),
+                    onRequestClose = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Pago de salario").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Activos · primera quincena").assertIsDisplayed()
+    }
+
+    @Test
+    fun `detalle sin pago no muestra tarjeta`() {
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                DayDetailPanel(
+                    selectedDate = LocalDate.of(2026, 9, 7),
+                    config = fakeConfig(),
+                    onRequestClose = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onAllNodesWithTag("pay_card", useUnmergedTree = true).fetchSemanticsNodes().let {
+            assertTrue(it.isEmpty())
+        }
     }
 }

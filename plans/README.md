@@ -26,6 +26,7 @@ starting, honor its STOP conditions, and update your row when done.
 | 015 | Fix nav + paleta + limpieza | P2 | S | — | DONE |
 | 016 | Panel del día con follow-finger fluido | P1 | S | — | DONE |
 | 017 | Lag horizontal del pager entre meses | P1 | S-M | — | DONE |
+| 018 | Días de pago Activos 2026 (cuadrado verde + tarjeta + leyenda) | P1 | S | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

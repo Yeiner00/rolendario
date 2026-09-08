@@ -6,6 +6,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,6 +27,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -237,7 +241,7 @@ fun SettingsScreen(
                                                     modifier = Modifier.weight(1f).testTag("work_days_input"),
                                                     singleLine = true,
                                                     isError = workError != null,
-                                                    supportingText = { if (workError != null) Text(workError) }
+                                                    supportingText = { if (workError != null) Text(workError, modifier = Modifier.testTag("work_days_error").semantics { liveRegion = LiveRegionMode.Polite }) }
                                                 )
                                                 OutlinedTextField(
                                                     value = freeDaysInput,
@@ -247,7 +251,7 @@ fun SettingsScreen(
                                                     modifier = Modifier.weight(1f).testTag("free_days_input"),
                                                     singleLine = true,
                                                     isError = freeError != null,
-                                                    supportingText = { if (freeError != null) Text(freeError) }
+                                                    supportingText = { if (freeError != null) Text(freeError, modifier = Modifier.testTag("free_days_error").semantics { liveRegion = LiveRegionMode.Polite }) }
                                                 )
                                             }
 
@@ -300,7 +304,7 @@ fun SettingsScreen(
                                                     text = dateError,
                                                     color = MaterialTheme.colorScheme.error,
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    modifier = Modifier.padding(top = 4.dp)
+                                                    modifier = Modifier.padding(top = 4.dp).testTag("reference_date_error").semantics { liveRegion = LiveRegionMode.Polite }
                                                 )
                                             }
 
@@ -314,7 +318,7 @@ fun SettingsScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                             Row(
-                                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).selectableGroup(),
                                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
                                                 Row(

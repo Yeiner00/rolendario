@@ -21,6 +21,11 @@ starting, honor its STOP conditions, and update your row when done.
 | 010 | Backup rules explícitas (prefs + DB) | P3 | S | — | DONE |
 | 011 | Higiene de debug.keystore.base64 commiteado | P3 | S | — | DONE |
 | 012 | Bump Compose BOM + limpieza final del catálogo | P3 | M | 003 | DONE |
+| 013 | Fix encoding días (Mié/Sáb doble-UTF8) | P1 | S | — | DONE |
+| 014 | A11y + limpieza de colores | P2 | S | — | DONE |
+| 015 | Fix nav + paleta + limpieza | P2 | S | — | DONE |
+| 016 | Panel del día con follow-finger fluido | P1 | S | — | DONE |
+| 017 | Lag horizontal del pager entre meses | P1 | S-M | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

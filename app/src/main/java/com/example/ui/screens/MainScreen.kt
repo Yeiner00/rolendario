@@ -80,7 +80,8 @@ fun MainScreen(
     // puede skipear cuando sus otros params no cambian.
     val onDayClick = remember(viewModel) { { date: LocalDate -> viewModel.selectDate(date) } }
     var isDayPanelVisible by rememberSaveable { mutableStateOf(true) }
-    val anchorMonth = remember { currentMonth }
+    var anchorMonthString by rememberSaveable { mutableStateOf(currentMonth.toString()) }
+    val anchorMonth = remember(anchorMonthString) { YearMonth.parse(anchorMonthString) }
     val pagerState = rememberPagerState(
         initialPage = (CENTER_PAGE + pagesBetween(anchorMonth, currentMonth))
             .coerceIn(0, TOTAL_MONTH_PAGES - 1),
@@ -94,6 +95,7 @@ fun MainScreen(
     // ViewModel -> Pager (botones, selector, today): solo saltos programáticos.
     LaunchedEffect(currentMonth) {
         if (pagerState.isScrollInProgress) return@LaunchedEffect
+        if (pagerState.currentPage != pagerState.settledPage) return@LaunchedEffect
         val expected = monthForPage(anchorMonth, pagerState.settledPage)
         if (currentMonth != expected) {
             val target = (pagerState.settledPage + pagesBetween(expected, currentMonth))

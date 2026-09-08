@@ -7,7 +7,7 @@ Estado: vacaciones, eventos, sincronización y pagos retirados (2026-09).
 
 - Android Studio con AGP 9.2.1 y Kotlin 2.2.10.
 - JDK 11+ y dispositivo/emulador con API 24+.
-- Toolchain actual: Compose BOM 2026.06.00, Room 2.7.0, `compileSdk`/`targetSdk` 36, `minSdk` 24.
+- Toolchain actual: Compose BOM 2026.06.00, Room 2.8.4, `compileSdk`/`targetSdk` 36, `minSdk` 24.
 
 ## Cómo correr
 

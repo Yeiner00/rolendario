@@ -2,6 +2,7 @@
 
 import android.app.DatePickerDialog
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,10 +81,15 @@ fun SettingsScreen(
     val dateError = remember(referenceDateInput) { validateReferenceDate(referenceDateInput) }
 
     // Navigation sub-screen state
-    var currentSubScreen by remember { mutableStateOf<SettingsSubCategory?>(null) }
+    var currentSubScreen by rememberSaveable { mutableStateOf<SettingsSubCategory?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val reducedMotion = rememberReducedMotion()
+
+    // El gesto/botón del sistema retrocede primero dentro de Ajustes.
+    BackHandler(enabled = currentSubScreen != null) {
+        currentSubScreen = null
+    }
 
     Scaffold(
         topBar = {
@@ -128,14 +135,8 @@ fun SettingsScreen(
                 transitionSpec = {
                     if (reducedMotion) {
                         (fadeIn(animationSpec = tween(0))).togetherWith(fadeOut(animationSpec = tween(0)))
-                    } else if (targetState != null) {
-                        // Subscreen sliding in from right to left with fade
-                        (slideInHorizontally { width -> width } + fadeIn(animationSpec = tween(220)))
-                            .togetherWith(slideOutHorizontally { width -> -width } + fadeOut(animationSpec = tween(220)))
                     } else {
-                        // Returning to main menu: sliding back left to right with fade
-                        (slideInHorizontally { width -> -width } + fadeIn(animationSpec = tween(220)))
-                            .togetherWith(slideOutHorizontally { width -> width } + fadeOut(animationSpec = tween(220)))
+                        (fadeIn(animationSpec = tween(150))).togetherWith(fadeOut(animationSpec = tween(150)))
                     }
                 },
                 label = "settings_subscreen_transition",

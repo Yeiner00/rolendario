@@ -56,6 +56,7 @@ import com.example.ui.theme.ShiftPalette
 import com.example.ui.calendar.panelHeightForAnchor
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.CRHolidayConfig
+import com.example.utils.PayDayConfig
 import com.example.utils.ShiftCalculator
 import java.time.LocalDate
 import java.time.YearMonth
@@ -83,7 +84,8 @@ internal fun CalendarDaysGrid(
         val dates = List(42) { index -> startGridDate.plusDays(index.toLong()) }
         val isWorkList = ShiftCalculator.calculateGridIsWork(dates, config)
         List(42) { i ->
-            Triple(dates[i], isWorkList[i], CRHolidayConfig.getHolidayForDate(dates[i]))
+            val d = dates[i]
+            DayCellData(d, isWorkList[i], CRHolidayConfig.getHolidayForDate(d), PayDayConfig.getPayInfo(d))
         }
     }
     // Paleta fija (ShiftPalette): sin 42×luminance por frame.
@@ -122,9 +124,9 @@ internal fun CalendarDaysGrid(
             Row(modifier = rowModifier) {
                 for (col in 0 until 7) {
                     val idx = row * 7 + col
-                    val (date, isWork, holidayName) = baseDays[idx]
+                    val (date, isWork, holidayName, payInfo) = baseDays[idx]
                     val isSelected = date == selectedDate
-                    key(date, isWork, holidayName, isSelected) {
+                    key(date, isWork, holidayName, payInfo, isSelected) {
                     CalendarDayCell(
                         date = date,
                         currentMonth = currentMonth,
@@ -134,6 +136,7 @@ internal fun CalendarDaysGrid(
                         textColor = if (isWork) workText else freeText,
                         isWork = isWork,
                         holidayName = holidayName,
+                        payInfo = payInfo,
                         onDayClick = onDayClick,
                         isExpanded = isExpanded
                     )
@@ -154,6 +157,7 @@ private fun RowScope.CalendarDayCell(
     textColor: Color,
     isWork: Boolean,
     holidayName: String?,
+    payInfo: String?,
     onDayClick: (LocalDate) -> Unit,
     isExpanded: Boolean
 ) {
@@ -162,6 +166,7 @@ private fun RowScope.CalendarDayCell(
     val finalBgColor = if (isCurrentMonth) bgColor else bgColor.copy(alpha = 0.35f)
     val finalTextColor = if (isCurrentMonth) textColor else textColor.copy(alpha = 0.5f)
     val hasHolidayDot = holidayName != null
+    val hasPayBadge = payInfo != null
     // Border solo cuando hace falta: evita capa de dibujo en las 42 celdas.
     var cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(1.5.dp)
@@ -171,6 +176,7 @@ private fun RowScope.CalendarDayCell(
         .semantics {
             contentDescription = "Día ${date.dayOfMonth}, ${if (isWork) "trabajo" else "libre"}" +
                 (holidayName?.let { ", feriado $it" } ?: "") +
+                (payInfo?.let { ", pago $it" } ?: "") +
                 if (isSelected) ", seleccionado" else ""
         }
     if (isSelected) {
@@ -180,13 +186,25 @@ private fun RowScope.CalendarDayCell(
     }
 
     Box(
-        modifier = cellMod,
-        contentAlignment = Alignment.Center
+        modifier = cellMod
     ) {
+        if (hasPayBadge) {
+            Text(
+                text = "₡",
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0A5C36),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 1.dp, end = 3.dp)
+                    .testTag("pay_marker")
+            )
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
+                .align(Alignment.Center)
                 .fillMaxSize()
                 .padding(vertical = 4.dp)
         ) {
@@ -223,3 +241,5 @@ private fun HolidayMarker() {
             .border(1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
     )
 }
+
+private data class DayCellData(val date: LocalDate, val isWork: Boolean, val holidayName: String?, val payInfo: String?)

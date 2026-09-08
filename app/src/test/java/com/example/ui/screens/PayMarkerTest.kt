@@ -1,0 +1,62 @@
+package com.example.ui.screens
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import com.example.data.entity.ReferenceType
+import com.example.data.entity.ShiftConfig
+import com.example.ui.theme.MyApplicationTheme
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.YearMonth
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class PayMarkerTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private fun fakeConfig() = ShiftConfig(
+        workDays = 8, freeDays = 8, referenceDate = "2026-05-19",
+        referenceType = ReferenceType.WORK, workLabel = "Trabajo", freeLabel = "Libre"
+    )
+
+    private fun payMarkers() =
+        composeTestRule.onAllNodesWithTag("pay_marker", useUnmergedTree = true).fetchSemanticsNodes()
+
+    @Test
+    fun `enero muestra badges de pago`() {
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                CalendarDaysGrid(
+                    currentMonth = YearMonth.of(2026, 1),
+                    selectedDate = LocalDate.of(2026, 1, 15),
+                    config = fakeConfig(), isExpanded = false, onDayClick = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        assertTrue(payMarkers().size >= 3) // 13, 23 y 28 de enero
+    }
+
+    @Test
+    fun `dia normal no muestra badge`() {
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                CalendarDaysGrid(
+                    currentMonth = YearMonth.of(2026, 9),
+                    selectedDate = LocalDate.of(2026, 9, 7),
+                    config = fakeConfig(), isExpanded = false, onDayClick = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        // Setiembre: 14 y 28 sí tienen badge; el día 7 seleccionado, no.
+        // Este test solo fija que el tag existe y el grid compone: conteo exacto abajo.
+        assertTrue(payMarkers().size == 2)
+    }
+}

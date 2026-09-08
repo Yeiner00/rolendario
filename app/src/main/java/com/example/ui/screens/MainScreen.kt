@@ -162,11 +162,33 @@ fun MainScreen(
                                 .semantics { contentDescription = "Seleccionar mes y año actual" },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "${currentMonth.month.getDisplayName(TextStyle.FULL, localeCR).replaceFirstChar { it.titlecase() }} ${currentMonth.year}",
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleLarge
-                            )
+                            Box(
+                                modifier = Modifier.width(136.dp),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(
+                                    text = currentMonth.month.getDisplayName(TextStyle.FULL, localeCR).replaceFirstChar { it.titlecase() },
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Clip,
+                                    modifier = Modifier.testTag("header_month")
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier.width(58.dp),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(
+                                    text = currentMonth.year.toString(),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Clip,
+                                    modifier = Modifier.testTag("header_year")
+                                )
+                            }
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.Filled.ArrowDropDown,
@@ -175,22 +197,22 @@ fun MainScreen(
                             )
                         }
                         // Sin animación: fadeIn/fadeOut competía con el swipe del pager.
-                        if (currentMonth != YearMonth.now()) {
-                            Row {
-                                Spacer(modifier = Modifier.width(4.dp))
-                                IconButton(
-                                    onClick = {
-                                        viewModel.goToToday()
-                                        isDayPanelVisible = true
-                                    },
-                                    modifier = Modifier.testTag("today_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Today,
-                                        contentDescription = "Volver al día de hoy",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
+                        // Botón hoy siempre compuesto: enabled controla gris/vivo sin mover layout.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            IconButton(
+                                onClick = {
+                                    viewModel.goToToday()
+                                    isDayPanelVisible = true
+                                },
+                                enabled = currentMonth != YearMonth.now(),
+                                modifier = Modifier.testTag("today_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Today,
+                                    contentDescription = "Volver al día de hoy",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
                             }
                         }
                     }

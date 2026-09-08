@@ -79,7 +79,7 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier) {
     ) {
         LegendItem(name = config.workLabel, color = workColor)
         LegendItem(name = config.freeLabel, color = freeColor)
-        LegendItem(name = "Feriado", color = MaterialTheme.colorScheme.error, ring = true)
+        LegendItem(name = "Feriado", color = MaterialTheme.colorScheme.error, ring = false)
         LegendItem(name = "Día de pago", color = Color(0xFFD4A017))
     }
 }

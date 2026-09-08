@@ -196,7 +196,6 @@ private fun RowScope.CalendarDayCell(
                     .size(6.dp)
                     .clip(RoundedCornerShape(1.dp))
                     .background(Color(0xFFD4A017))
-                    .border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(1.dp))
             )
         }
         Column(
@@ -237,7 +236,6 @@ private fun HolidayMarker() {
             .testTag("holiday_marker")
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.error)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
     )
 }
 

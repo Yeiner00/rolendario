@@ -192,7 +192,7 @@ fun MainScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.Filled.ArrowDropDown,
-                                contentDescription = "Seleccionar Mes/Año",
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -206,12 +206,12 @@ fun MainScreen(
                                     isDayPanelVisible = true
                                 },
                                 enabled = currentMonth != YearMonth.now(),
+                                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.testTag("today_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Today,
-                                    contentDescription = "Volver al día de hoy",
-                                    tint = MaterialTheme.colorScheme.primary
+                                    contentDescription = "Volver al día de hoy"
                                 )
                             }
                         }

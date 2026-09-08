@@ -1,6 +1,6 @@
 {
   "name": "Rolendario",
-  "description": "Calendario y gestión de turnos rotativos adaptativo para Costa Rica con calculadora de vacaciones, feriados de Costa Rica y días de pago.",
+  "description": "Calendario de turnos rotativos para Costa Rica: patrón trabajo/libres + fecha de anclaje y feriados oficiales de CR.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

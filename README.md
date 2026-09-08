@@ -7,7 +7,7 @@ Estado: vacaciones, eventos, sincronización y pagos retirados (2026-09).
 
 - Android Studio con AGP 9.2.1 y Kotlin 2.2.10.
 - JDK 11+ y dispositivo/emulador con API 24+.
-- Toolchain actual: Compose BOM 2024.09.00, Room 2.7.0, `compileSdk`/`targetSdk` 36, `minSdk` 24.
+- Toolchain actual: Compose BOM 2026.06.00, Room 2.7.0, `compileSdk`/`targetSdk` 36, `minSdk` 24.
 
 ## Cómo correr
 
@@ -30,7 +30,7 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat :app:compileDebugKotlin
 ```
 
-Suite actual: 38 pruebas unitarias vía `:app:testDebugUnitTest`.
+Suite: ver con `:app:testDebugUnitTest` (línea base 38 en main; planes 018/020/021 la amplían).
 
 ## Dónde está cada cosa
 
@@ -47,5 +47,5 @@ Suite actual: 38 pruebas unitarias vía `:app:testDebugUnitTest`.
 
 - `metadata.json` aún promete vacaciones, pagos y Gemini que el código ya no tiene (ver índice en `plans/README.md`).
 - `.env.example` y el plugin `secrets` son remanentes sin consumo en `app/src/main` (ver índice en `plans/README.md`).
-- Compose BOM 2024.09.00 pendiente de subir; documentado como versión actual, no como objetivo (ver índice en `plans/README.md`).
+- Compose BOM 2026.06.00 documentado como versión actual; bumps pendientes (ver índice en `plans/README.md`).
 - `plans/` es untracked en `main`: el índice de deuda vive en el árbol principal (ver índice en `plans/README.md`).

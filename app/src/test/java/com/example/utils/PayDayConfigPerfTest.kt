@@ -14,7 +14,7 @@ class PayDayConfigPerfTest {
             dates.forEach { PayDayConfig.getPayInfo(it) }
         }
         val elapsedMs = (System.nanoTime() - t0) / 1_000_000
-        assertEquals("Activos · primera quincena", PayDayConfig.getPayInfo(LocalDate.of(2026, 1, 13)))
+        assertEquals("Primera quincena", PayDayConfig.getPayInfo(LocalDate.of(2026, 1, 13)))
         assertTrue("pay grid too slow: ${elapsedMs}ms", elapsedMs < 2000)
     }
 }

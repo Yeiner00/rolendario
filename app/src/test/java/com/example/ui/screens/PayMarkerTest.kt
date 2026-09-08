@@ -75,7 +75,7 @@ class PayMarkerTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Pago de salario").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Activos · primera quincena").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Primera quincena").assertIsDisplayed()
     }
 
     @Test

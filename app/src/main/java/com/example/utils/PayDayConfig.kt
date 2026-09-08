@@ -6,8 +6,8 @@ import java.time.Month
 /** Fechas oficiales de pago 2026 (Activos MEP): tabla fija, sin DB. */
 object PayDayConfig {
     const val PAY_YEAR = 2026
-    const val FIRST_PAY = "Activos · primera quincena"
-    const val SECOND_PAY = "Activos · segunda quincena"
+    const val FIRST_PAY = "Primera quincena"
+    const val SECOND_PAY = "Segunda quincena"
 
     fun getPayInfo(date: LocalDate): String? {
         if (date.year != PAY_YEAR) return null

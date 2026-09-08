@@ -75,7 +75,7 @@ internal fun CalendarDaysGrid(
     val daysOfWeek = remember { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     val today = remember { LocalDate.now() }
     // Base costosa (turno + feriado) solo depende de mes+config.
-    // Eventos/anotaciones NO la invalidan -> el swipe no recalcula Easter ni parses.
+    // El detalle del día NO la invalida -> el swipe no recalcula Easter ni parses.
     val baseDays = remember(currentMonth, config.workDays, config.freeDays, config.referenceDate, config.referenceType) {
         val firstDay = LocalDate.of(currentMonth.year, currentMonth.month, 1)
         val startOfWeekOffset = firstDay.dayOfWeek.value % 7

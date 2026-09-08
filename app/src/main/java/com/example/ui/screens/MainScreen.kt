@@ -232,7 +232,7 @@ fun MainScreen(
                         modifier = Modifier.weight(1.2f).fillMaxHeight().testTag("month_pager"),
                         key = { page -> monthForPage(anchorMonth, page).toString() }
                     ) { page ->
-                        val month = monthForPage(anchorMonth, page)
+                        val month = remember(anchorMonth, page) { monthForPage(anchorMonth, page) }
                         CalendarDaysGrid(
                             currentMonth = month,
                             selectedDate = selectedDate,
@@ -262,7 +262,7 @@ fun MainScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag("month_pager"),
                 key = { page -> monthForPage(anchorMonth, page).toString() }
             ) { page ->
-                val month = monthForPage(anchorMonth, page)
+                val month = remember(anchorMonth, page) { monthForPage(anchorMonth, page) }
                 CalendarDaysGrid(
                     currentMonth = month,
                     selectedDate = selectedDate,

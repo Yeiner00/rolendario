@@ -135,11 +135,7 @@ internal fun CalendarDaysGrid(
                         isWork = isWork,
                         holidayName = holidayName,
                         onDayClick = onDayClick,
-                        modifier = if (isExpanded) {
-                            Modifier.weight(1f).fillMaxHeight()
-                        } else {
-                            Modifier.weight(1f).aspectRatio(1f)
-                        }
+                        isExpanded = isExpanded
                     )
                     }
                 }
@@ -149,7 +145,7 @@ internal fun CalendarDaysGrid(
 }
 
 @Composable
-private fun CalendarDayCell(
+private fun RowScope.CalendarDayCell(
     date: LocalDate,
     currentMonth: YearMonth,
     isSelected: Boolean,
@@ -159,7 +155,7 @@ private fun CalendarDayCell(
     isWork: Boolean,
     holidayName: String?,
     onDayClick: (LocalDate) -> Unit,
-    modifier: Modifier = Modifier
+    isExpanded: Boolean
 ) {
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
     val isToday = date == today
@@ -167,7 +163,7 @@ private fun CalendarDayCell(
     val finalTextColor = if (isCurrentMonth) textColor else textColor.copy(alpha = 0.5f)
     val hasHolidayDot = holidayName != null
     // Border solo cuando hace falta: evita capa de dibujo en las 42 celdas.
-    var cellMod = modifier
+    var cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(1.5.dp)
         .clip(RoundedCornerShape(4.dp))
         .background(finalBgColor)

@@ -28,7 +28,7 @@ starting, honor its STOP conditions, and update your row when done.
 | 017 | Lag horizontal del pager entre meses | P1 | S-M | — | DONE |
 | 018 | Días de pago Activos 2026 (cuadrado verde + tarjeta + leyenda) | P1 | S | — | DONE |
 | 019 | Sincronizar docs (README + índice + metadata sin promesas falsas) | P2 | S | — | DONE |
-| 020 | Bumps seguros (BOM + Room 2.x + Lifecycle/Nav/Coroutines) | P1 | M | — (antes de 021) | TODO |
+| 020 | Bumps seguros (BOM + Room 2.x + Lifecycle/Nav/Coroutines) | P1 | M | — (antes de 021) | DONE |
 | 021 | Toolchain mayor (Kotlin + AGP + Gradle + JDK 17) | P2 | L | 020 | TODO |
 | 022 | Higiene remanentes (secrets + .env sin uso) | P3 | S | 021 (o 020 si 021 BLOCKED) | TODO |
 

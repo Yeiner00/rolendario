@@ -81,7 +81,9 @@ fun MainScreen(
     val onDayClick = remember(viewModel) { { date: LocalDate -> viewModel.selectDate(date) } }
     var isDayPanelVisible by rememberSaveable { mutableStateOf(true) }
     var anchorMonthString by rememberSaveable { mutableStateOf(currentMonth.toString()) }
-    val anchorMonth = remember(anchorMonthString) { YearMonth.parse(anchorMonthString) }
+    val anchorMonth = remember(anchorMonthString, currentMonth) {
+        runCatching { YearMonth.parse(anchorMonthString) }.getOrDefault(currentMonth)
+    }
     val pagerState = rememberPagerState(
         initialPage = (CENTER_PAGE + pagesBetween(anchorMonth, currentMonth))
             .coerceIn(0, TOTAL_MONTH_PAGES - 1),

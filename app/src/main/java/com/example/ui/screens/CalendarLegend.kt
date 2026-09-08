@@ -79,18 +79,19 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier) {
     ) {
         LegendItem(name = config.workLabel, color = workColor)
         LegendItem(name = config.freeLabel, color = freeColor)
-        LegendItem(name = "Feriado", color = MaterialTheme.colorScheme.error)
+        LegendItem(name = "Feriado", color = MaterialTheme.colorScheme.error, ring = true)
     }
 }
 
 @Composable
-fun LegendItem(name: String, color: Color) {
+fun LegendItem(name: String, color: Color, ring: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(10.dp)
                 .clip(RoundedCornerShape(2.dp))
                 .background(color)
+                .then(if (ring) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(2.dp)) else Modifier)
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(text = name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)

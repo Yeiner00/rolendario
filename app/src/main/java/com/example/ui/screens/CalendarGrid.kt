@@ -202,14 +202,14 @@ private fun CalendarDayCell(
                 textAlign = TextAlign.Center
             )
 
-            // Grid minimalista: solo dot de feriado.
+            // Grid minimalista: dot de feriado con borde (forma, no solo color).
             if (hasHolidayDot) {
                 Row(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    DotIndicator(MaterialTheme.colorScheme.error)
+                    HolidayMarker()
                 }
             }
         }
@@ -217,12 +217,13 @@ private fun CalendarDayCell(
 }
 
 @Composable
-private fun DotIndicator(color: Color) {
+private fun HolidayMarker() {
     Box(
         modifier = Modifier
-            .size(5.dp)
-            .padding(horizontal = 0.5.dp)
+            .size(6.dp)
+            .testTag("holiday_marker")
             .clip(CircleShape)
-            .background(color)
+            .background(MaterialTheme.colorScheme.error)
+            .border(1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
     )
 }

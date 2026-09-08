@@ -53,6 +53,7 @@ import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.calendar.TOTAL_MONTH_PAGES
 import com.example.ui.calendar.monthForPage
 import com.example.ui.calendar.pagesBetween
+import com.example.ui.theme.ShiftPalette
 import com.example.ui.calendar.panelHeightForAnchor
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.CRHolidayConfig
@@ -65,8 +66,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier) {
-    val workColor = remember(config.workColorArgb) { Color(config.workColorArgb) }
-    val freeColor = remember(config.freeColorArgb) { Color(config.freeColorArgb) }
+    val workColor = remember(ShiftPalette.WorkBgArgb) { Color(ShiftPalette.WorkBgArgb) }
+    val freeColor = remember(ShiftPalette.FreeBgArgb) { Color(ShiftPalette.FreeBgArgb) }
     Row(
         modifier = modifier
             .fillMaxWidth()

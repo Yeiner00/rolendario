@@ -54,6 +54,7 @@ import com.example.ui.calendar.TOTAL_MONTH_PAGES
 import com.example.ui.calendar.monthForPage
 import com.example.ui.calendar.pagesBetween
 import com.example.ui.calendar.panelHeightForAnchor
+import com.example.ui.theme.ShiftPalette
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.CRHolidayConfig
 import com.example.utils.ShiftCalculator
@@ -169,8 +170,8 @@ internal fun DayDetailPanel(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 // Rota turn status: sin border (capa extra de dibujo por frame).
-                val badgeColor = remember(isWork, config.workColorArgb, config.freeColorArgb) {
-                    if (isWork) Color(config.workColorArgb) else Color(config.freeColorArgb)
+                val badgeColor = remember(isWork) {
+                    if (isWork) Color(ShiftPalette.WorkBgArgb) else Color(ShiftPalette.FreeBgArgb)
                 }
 
                 Column(

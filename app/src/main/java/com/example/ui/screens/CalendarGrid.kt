@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -53,6 +52,7 @@ import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.calendar.TOTAL_MONTH_PAGES
 import com.example.ui.calendar.monthForPage
 import com.example.ui.calendar.pagesBetween
+import com.example.ui.theme.ShiftPalette
 import com.example.ui.calendar.panelHeightForAnchor
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.CRHolidayConfig
@@ -86,15 +86,11 @@ internal fun CalendarDaysGrid(
             Triple(dates[i], isWorkList[i], CRHolidayConfig.getHolidayForDate(dates[i]))
         }
     }
-    // Colores y texto calculados UNA vez por config (no 42×luminance por frame).
-    val workBg = remember(config.workColorArgb) { Color(config.workColorArgb) }
-    val freeBg = remember(config.freeColorArgb) { Color(config.freeColorArgb) }
-    val workText: Color = remember(workBg) {
-        if (workBg.luminance() > 0.5f) Color(0xFF1A1A1A) else Color.White
-    }
-    val freeText: Color = remember(freeBg) {
-        if (freeBg.luminance() > 0.5f) Color(0xFF1A1A1A) else Color.White
-    }
+    // Paleta fija (ShiftPalette): sin 42×luminance por frame.
+    val workBg = remember(ShiftPalette.WorkBgArgb) { Color(ShiftPalette.WorkBgArgb) }
+    val freeBg = remember(ShiftPalette.FreeBgArgb) { Color(ShiftPalette.FreeBgArgb) }
+    val workText: Color = remember(ShiftPalette.WorkTextArgb) { Color(ShiftPalette.WorkTextArgb) }
+    val freeText: Color = remember(ShiftPalette.FreeTextArgb) { Color(ShiftPalette.FreeTextArgb) }
 
     Column(
         modifier = modifier

@@ -32,8 +32,6 @@ class MainViewModel(
         const val KEY_FREE_DAYS = "quick_free_days"
         const val KEY_REFERENCE_DATE = "quick_reference_date"
         const val KEY_REFERENCE_TYPE = "quick_reference_type"
-        const val KEY_WORK_COLOR = "quick_work_color"
-        const val KEY_FREE_COLOR = "quick_free_color"
         const val KEY_WORK_LABEL = "quick_work_label"
         const val KEY_FREE_LABEL = "quick_free_label"
     }
@@ -118,8 +116,6 @@ class MainViewModel(
             freeDays = prefs.getInt(KEY_FREE_DAYS, d.freeDays),
             referenceDate = prefs.getString(KEY_REFERENCE_DATE, d.referenceDate) ?: d.referenceDate,
             referenceType = parseReferenceType(prefs.getString(KEY_REFERENCE_TYPE, d.referenceType.name)),
-            workColorArgb = prefs.getInt(KEY_WORK_COLOR, d.workColorArgb),
-            freeColorArgb = prefs.getInt(KEY_FREE_COLOR, d.freeColorArgb),
             workLabel = prefs.getString(KEY_WORK_LABEL, d.workLabel) ?: d.workLabel,
             freeLabel = prefs.getString(KEY_FREE_LABEL, d.freeLabel) ?: d.freeLabel
         )
@@ -135,8 +131,6 @@ class MainViewModel(
             .putInt(KEY_FREE_DAYS, config.freeDays)
             .putString(KEY_REFERENCE_DATE, config.referenceDate)
             .putString(KEY_REFERENCE_TYPE, config.referenceType.name)
-            .putInt(KEY_WORK_COLOR, config.workColorArgb)
-            .putInt(KEY_FREE_COLOR, config.freeColorArgb)
             .putString(KEY_WORK_LABEL, config.workLabel)
             .putString(KEY_FREE_LABEL, config.freeLabel)
             .apply()

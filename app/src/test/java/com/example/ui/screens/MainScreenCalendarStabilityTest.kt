@@ -31,8 +31,6 @@ class MainScreenCalendarStabilityTest {
         freeDays = 8,
         referenceDate = "2026-05-19",
         referenceType = ReferenceType.WORK,
-        workColorArgb = 0xFF1B5E20.toInt(),
-        freeColorArgb = 0xFFFFAB91.toInt(),
         workLabel = "Trabajo",
         freeLabel = "Libre"
     )

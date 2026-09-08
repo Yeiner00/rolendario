@@ -20,10 +20,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class AppDatabaseMigrationTest {
 
-    // Se mantiene MigrationTestHelper (room-testing) como regla del test aunque la
-    // creación de DBs se hace manual: AppDatabase tiene exportSchema=false y no hay
-    // JSONs de esquema, por lo que createDatabase()/runMigrationsAndValidate() exigen
-    // assets inexistentes. Las migraciones (private) se obtienen por reflexión mínima.
+    // Las migraciones (private) se obtienen por reflexión mínima con el helper
+    // getMigration(). Los helpers createShiftConfigV* modelan esquemas antiguos
+    // a mano; solo la entidad actual debe coincidir con el esquema exportado en
+    // app/schemas/com.example.data.database.AppDatabase/.
     @get:Rule
     val helper = MigrationTestHelper(
         InstrumentationRegistry.getInstrumentation(),
@@ -226,6 +226,48 @@ class AppDatabaseMigrationTest {
         assertTrue(cursor.moveToFirst())
         assertEquals(6, cursor.getInt(0))
         assertEquals("2026-01-05", cursor.getString(1))
+        cursor.close()
+        db.close()
+    }
+
+    @Test
+    fun `migrate 5 to 6 drops color columns`() {
+        val db = createInMemoryDb()
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS shift_config (" +
+                "id INTEGER NOT NULL PRIMARY KEY, " +
+                "workDays INTEGER NOT NULL, " +
+                "freeDays INTEGER NOT NULL, " +
+                "referenceDate TEXT NOT NULL, " +
+                "referenceType TEXT NOT NULL, " +
+                "workColorArgb INTEGER NOT NULL, " +
+                "freeColorArgb INTEGER NOT NULL, " +
+                "workLabel TEXT NOT NULL DEFAULT 'Trabajo', " +
+                "freeLabel TEXT NOT NULL DEFAULT 'Libre')",
+        )
+        db.execSQL(
+            "INSERT INTO shift_config (id, workDays, freeDays, referenceDate, referenceType, " +
+                "workColorArgb, freeColorArgb, workLabel, freeLabel) " +
+                "VALUES (1, 6, 4, '2026-01-05', 'FREE', 1, 2, 'Trabajo', 'Descanso')",
+        )
+
+        getMigration("MIGRATION_5_6").migrate(db)
+
+        val pragma = db.query("PRAGMA table_info(shift_config)")
+        val columns = mutableSetOf<String>()
+        while (pragma.moveToNext()) {
+            columns.add(pragma.getString(pragma.getColumnIndex("name")))
+        }
+        pragma.close()
+        assertEquals(false, columns.contains("workColorArgb"))
+        assertEquals(false, columns.contains("freeColorArgb"))
+        assertTrue(columns.contains("workLabel"))
+
+        val cursor = db.query("SELECT workDays, referenceDate, workLabel FROM shift_config WHERE id = 1")
+        assertTrue(cursor.moveToFirst())
+        assertEquals(6, cursor.getInt(0))
+        assertEquals("2026-01-05", cursor.getString(1))
+        assertEquals("Trabajo", cursor.getString(2))
         cursor.close()
         db.close()
     }

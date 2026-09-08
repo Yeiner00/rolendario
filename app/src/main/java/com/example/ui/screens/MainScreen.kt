@@ -228,7 +228,7 @@ fun MainScreen(
                 Row(modifier = Modifier.fillMaxSize()) {
                     HorizontalPager(
                         state = pagerState,
-                        beyondViewportPageCount = 1,
+                        beyondViewportPageCount = 0,
                         modifier = Modifier.weight(1.2f).fillMaxHeight().testTag("month_pager"),
                         key = { page -> monthForPage(anchorMonth, page).toString() }
                     ) { page ->
@@ -258,7 +258,7 @@ fun MainScreen(
         ) {
             HorizontalPager(
                 state = pagerState,
-                beyondViewportPageCount = 1,
+                beyondViewportPageCount = 0,
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag("month_pager"),
                 key = { page -> monthForPage(anchorMonth, page).toString() }
             ) { page ->

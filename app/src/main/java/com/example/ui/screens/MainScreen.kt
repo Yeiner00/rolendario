@@ -54,6 +54,7 @@ import com.example.ui.calendar.TOTAL_MONTH_PAGES
 import com.example.ui.calendar.monthForPage
 import com.example.ui.calendar.pagesBetween
 import com.example.ui.calendar.panelHeightForAnchor
+import com.example.ui.anim.rememberReducedMotion
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.CRHolidayConfig
 import com.example.utils.ShiftCalculator
@@ -111,12 +112,13 @@ fun MainScreen(
     // No leemos offset en composición -> el pager no se recompone por cada píxel.
     val density = LocalDensity.current
     val panelScope = rememberCoroutineScope()
-    val panelDragState = remember(density) {
+    val reducedMotion = rememberReducedMotion()
+    val panelDragState = remember(density, reducedMotion) {
         AnchoredDraggableState(
             initialValue = DayPanelAnchor.Normal,
             positionalThreshold = { distance -> distance * 0.5f },
             velocityThreshold = { with(density) { 100.dp.toPx() } },
-            snapAnimationSpec = tween(durationMillis = 150),
+            snapAnimationSpec = if (reducedMotion) tween(durationMillis = 0) else tween(durationMillis = 150),
             decayAnimationSpec = exponentialDecay(),
             confirmValueChange = { true }
         )

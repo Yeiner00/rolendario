@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.entity.ReferenceType
+import com.example.ui.anim.rememberReducedMotion
 import com.example.ui.viewmodel.MainViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.launch
@@ -81,6 +82,7 @@ fun SettingsScreen(
     var currentSubScreen by remember { mutableStateOf<SettingsSubCategory?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val reducedMotion = rememberReducedMotion()
 
     Scaffold(
         topBar = {
@@ -124,7 +126,9 @@ fun SettingsScreen(
             AnimatedContent(
                 targetState = currentSubScreen,
                 transitionSpec = {
-                    if (targetState != null) {
+                    if (reducedMotion) {
+                        (fadeIn(animationSpec = tween(0))).togetherWith(fadeOut(animationSpec = tween(0)))
+                    } else if (targetState != null) {
                         // Subscreen sliding in from right to left with fade
                         (slideInHorizontally { width -> width } + fadeIn(animationSpec = tween(220)))
                             .togetherWith(slideOutHorizontally { width -> -width } + fadeOut(animationSpec = tween(220)))

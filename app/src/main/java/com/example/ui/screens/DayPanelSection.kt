@@ -1,6 +1,5 @@
 ﻿package com.example.ui.screens
 
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.entity.ShiftConfig
 import com.example.ui.calendar.CENTER_PAGE
 import com.example.ui.calendar.DayPanelAnchor
+import com.example.ui.calendar.heightForOffset
 import com.example.ui.calendar.TOTAL_MONTH_PAGES
 import com.example.ui.calendar.monthForPage
 import com.example.ui.calendar.pagesBetween
@@ -91,16 +91,27 @@ internal fun DayPanelSection(
             }
         )
     }
-    val panelTargetHeight = when (panelDragState.targetValue) {
-        DayPanelAnchor.Hidden -> 48.dp
-        DayPanelAnchor.Normal -> 320.dp
-        DayPanelAnchor.Expanded -> (contentMaxHeight * 0.7f).coerceAtLeast(384.dp)
+    // Altura pilotada por el offset del gesto (follow-finger 1:1).
+    // El settle lo anima AnchoredDraggableState.snapAnimationSpec (150ms);
+    // NADA de animateDpAsState aquí (doble tween = salto/torpeza).
+    // offset es NaN hasta que updateAnchors corre -> fallback al anchor target.
+    val anchorPxForTarget = when (panelDragState.targetValue) {
+        DayPanelAnchor.Hidden -> hiddenPx
+        DayPanelAnchor.Normal -> normalPx
+        DayPanelAnchor.Expanded -> expandedPx
     }
-    val panelHeight by animateDpAsState(
-        targetValue = panelTargetHeight,
-        animationSpec = tween(durationMillis = 150),
-        label = "panelHeight"
-    )
+    val dragOffset = panelDragState.offset
+    val heightPx = if (dragOffset.isNaN()) anchorPxForTarget
+    else heightForOffset(dragOffset, hiddenPx, expandedPx)
+    val panelHeight = with(density) { heightPx.toDp() }
+    // Lambda estable: misma instancia entre recomposiciones por frame ->
+    // DayDetailPanel puede skipear mientras solo cambia la altura.
+    val onCloseToHidden: () -> Unit = remember(panelScope, panelDragState) {
+        {
+            panelScope.launch { panelDragState.animateTo(DayPanelAnchor.Hidden) }
+            Unit
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -148,11 +159,7 @@ internal fun DayPanelSection(
             DayDetailPanel(
                 selectedDate = selectedDate,
                 config = config,
-                onRequestClose = {
-                    panelScope.launch {
-                        panelDragState.animateTo(DayPanelAnchor.Hidden)
-                    }
-                },
+                onRequestClose = onCloseToHidden,
                 modifier = Modifier.fillMaxSize(),
                 enableSwipeToClose = false,
                 scrollEnabled = isPanelExpanded

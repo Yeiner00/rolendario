@@ -181,7 +181,7 @@ private fun RowScope.CalendarDayCell(
     if (isSelected) {
         cellMod = cellMod.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
     } else if (isToday) {
-        cellMod = cellMod.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+        cellMod = cellMod.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
     }
 
     Box(
@@ -194,9 +194,9 @@ private fun RowScope.CalendarDayCell(
                     .padding(top = 3.dp, end = 4.dp)
                     .testTag("pay_marker")
                     .size(6.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(1.dp))
                     .background(Color(0xFFD4A017))
-                    .border(1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                    .border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(1.dp))
             )
         }
         Column(

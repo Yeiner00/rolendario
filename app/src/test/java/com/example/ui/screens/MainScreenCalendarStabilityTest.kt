@@ -39,9 +39,9 @@ class MainScreenCalendarStabilityTest {
 
     @Test
     fun `day detail panel height does not change with different content`() {
-        // Con y sin tarjeta de feriado: misma composiciÃ³n, recomposiciÃ³n.
+        // Con y sin tarjeta de feriado: misma composición, recomposición.
         val plainDate = LocalDate.of(2026, 9, 7)
-        val holidayDate = LocalDate.of(2026, 5, 1) // DÃ­a del Trabajo
+        val holidayDate = LocalDate.of(2026, 5, 1) // Día del Trabajo
         val showHoliday = androidx.compose.runtime.mutableStateOf(false)
         composeTestRule.setContent {
             MyApplicationTheme {
@@ -57,7 +57,7 @@ class MainScreenCalendarStabilityTest {
             .onNodeWithTag("day_detail_panel")
             .fetchSemanticsNode().boundsInRoot.height
 
-        // Tarjeta con feriado (misma composiciÃ³n, recomposiciÃ³n).
+        // Tarjeta con feriado (misma composición, recomposición).
         composeTestRule.runOnUiThread { showHoliday.value = true }
         composeTestRule.waitForIdle()
         val fullHeight = composeTestRule
@@ -148,7 +148,7 @@ class MainScreenCalendarStabilityTest {
             try { composeTestRule.onNodeWithTag("day_panel_handle").fetchSemanticsNode(); true }
             catch (e: AssertionError) { false }
         }
-        // Solo la pestaÃ±a: la tarjeta completa no debe estar compuesta (ni recortada).
+        // Solo la pestaña: la tarjeta completa no debe estar compuesta (ni recortada).
         assertTrue(
             composeTestRule.onAllNodesWithTag("day_detail_panel").fetchSemanticsNodes().isEmpty()
         )

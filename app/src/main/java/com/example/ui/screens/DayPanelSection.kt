@@ -75,7 +75,7 @@ internal fun DayPanelSection(
 ) {
     val density = LocalDensity.current
     // Panel discreto: Hidden (48dp) / Normal (320dp) / Expanded (70%).
-    // La animaciÃ³n del snap vive AQUÃ: MainScreen no se recompone por frame.
+    // La animación del snap vive AQUÍ: MainScreen no se recompone por frame.
     val hiddenPx = with(density) { 48.dp.toPx() }
     val normalPx = with(density) { 320.dp.toPx() }
     val expandedPx = panelHeightForAnchor(
@@ -119,7 +119,7 @@ internal fun DayPanelSection(
                         .testTag("day_panel_handle")
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = "Mostrar detalle del dÃ­a"
+                            onClickLabel = "Mostrar detalle del día"
                         ) {
                             panelScope.launch {
                                 panelDragState.animateTo(DayPanelAnchor.Normal)
@@ -131,7 +131,7 @@ internal fun DayPanelSection(
             )
     ) {
         if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
-            // Solo la pestaÃ±a: sin gestos propios, el arrastre y el tap
+            // Solo la pestaña: sin gestos propios, el arrastre y el tap
             // los maneja el contenedor padre.
             Box(
                 modifier = Modifier.fillMaxSize(),

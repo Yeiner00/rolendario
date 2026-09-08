@@ -72,7 +72,7 @@ internal fun CalendarDaysGrid(
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val daysOfWeek = remember { listOf("Dom", "Lun", "Mar", "MiÃ©", "Jue", "Vie", "SÃ¡b") }
+    val daysOfWeek = remember { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     val today = remember { LocalDate.now() }
     // Base costosa (turno + feriado) solo depende de mes+config.
     // Eventos/anotaciones NO la invalidan -> el swipe no recalcula Easter ni parses.
@@ -86,7 +86,7 @@ internal fun CalendarDaysGrid(
             Triple(dates[i], isWorkList[i], CRHolidayConfig.getHolidayForDate(dates[i]))
         }
     }
-    // Colores y texto calculados UNA vez por config (no 42Ã—luminance por frame).
+    // Colores y texto calculados UNA vez por config (no 42×luminance por frame).
     val workBg = remember(config.workColorArgb) { Color(config.workColorArgb) }
     val freeBg = remember(config.freeColorArgb) { Color(config.freeColorArgb) }
     val workText: Color = remember(workBg) {
@@ -175,9 +175,9 @@ private fun CalendarDayCell(
         .padding(1.5.dp)
         .clip(RoundedCornerShape(4.dp))
         .background(finalBgColor)
-        .clickable(role = Role.Button, onClickLabel = "Ver detalle del dÃ­a") { onDayClick(date) }
+        .clickable(role = Role.Button, onClickLabel = "Ver detalle del día") { onDayClick(date) }
         .semantics {
-            contentDescription = "DÃ­a ${date.dayOfMonth}, ${if (isWork) "trabajo" else "libre"}" +
+            contentDescription = "Día ${date.dayOfMonth}, ${if (isWork) "trabajo" else "libre"}" +
                 (holidayName?.let { ", feriado $it" } ?: "") +
                 if (isSelected) ", seleccionado" else ""
         }

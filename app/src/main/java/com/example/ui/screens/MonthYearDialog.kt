@@ -98,7 +98,7 @@ fun MonthYearSelectorDialog(
                     IconButton(onClick = { selectedYear-- }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = "AÃ±o Anterior"
+                            contentDescription = "Año Anterior"
                         )
                     }
                     Text(
@@ -110,7 +110,7 @@ fun MonthYearSelectorDialog(
                     IconButton(onClick = { selectedYear++ }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "AÃ±o Siguiente"
+                            contentDescription = "Año Siguiente"
                         )
                     }
                 }

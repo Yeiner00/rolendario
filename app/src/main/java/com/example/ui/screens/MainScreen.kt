@@ -90,14 +90,14 @@ fun MainScreen(
         val settledMonth = monthForPage(anchorMonth, pagerState.settledPage)
         if (settledMonth != currentMonth) viewModel.selectMonth(settledMonth)
     }
-    // ViewModel -> Pager (botones, selector, today): solo saltos programÃ¡ticos.
+    // ViewModel -> Pager (botones, selector, today): solo saltos programáticos.
     LaunchedEffect(currentMonth) {
         if (pagerState.isScrollInProgress) return@LaunchedEffect
         val expected = monthForPage(anchorMonth, pagerState.settledPage)
         if (currentMonth != expected) {
             val target = (pagerState.settledPage + pagesBetween(expected, currentMonth))
                 .coerceIn(0, TOTAL_MONTH_PAGES - 1)
-            // Salto instantÃ¡neo para meses lejanos, animado solo para +-1 (fluido, sin stutter).
+            // Salto instantáneo para meses lejanos, animado solo para +-1 (fluido, sin stutter).
             if (kotlin.math.abs(target - pagerState.settledPage) <= 1) {
                 pagerState.animateScrollToPage(target)
             } else {
@@ -108,7 +108,7 @@ fun MainScreen(
 
     // Draggable day-panel state, hoisted above Scaffold so actions can read it.
     // Rendimiento: la altura es DISCRETA por anchor (Hidden/Normal/Expanded).
-    // No leemos offset en composiciÃ³n -> el pager no se recompone por cada pÃ­xel.
+    // No leemos offset en composición -> el pager no se recompone por cada píxel.
     val density = LocalDensity.current
     val panelScope = rememberCoroutineScope()
     val panelDragState = remember(density) {
@@ -150,10 +150,10 @@ fun MainScreen(
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable(
                                     role = Role.Button,
-                                    onClickLabel = "Cambiar mes y aÃ±o",
+                                    onClickLabel = "Cambiar mes y año",
                                 ) { showMonthSelectorDialog = true }
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
-                                .semantics { contentDescription = "Seleccionar mes y aÃ±o actual" },
+                                .semantics { contentDescription = "Seleccionar mes y año actual" },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -164,11 +164,11 @@ fun MainScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.Filled.ArrowDropDown,
-                                contentDescription = "Seleccionar Mes/AÃ±o",
+                                contentDescription = "Seleccionar Mes/Año",
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
-                        // Sin animaciÃ³n: fadeIn/fadeOut competÃ­a con el swipe del pager.
+                        // Sin animación: fadeIn/fadeOut competía con el swipe del pager.
                         if (currentMonth != YearMonth.now()) {
                             Row {
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -181,7 +181,7 @@ fun MainScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Today,
-                                        contentDescription = "Volver al dÃ­a de hoy",
+                                        contentDescription = "Volver al día de hoy",
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -274,9 +274,9 @@ fun MainScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Panel aislado en su propio composable: la animaciÃ³n del snap vive
+            // Panel aislado en su propio composable: la animación del snap vive
             // adentro y MainScreen NO se recompone por cada frame (antes el grid
-            // se recomponÃ­a ~9 veces por snap por la lambda inestable).
+            // se recomponía ~9 veces por snap por la lambda inestable).
             DayPanelSection(
                 contentMaxHeight = contentMaxHeight,
                 panelDragState = panelDragState,

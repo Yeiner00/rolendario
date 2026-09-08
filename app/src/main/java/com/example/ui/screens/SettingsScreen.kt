@@ -41,13 +41,13 @@ enum class SettingsSubCategory(
     val icon: ImageVector
 ) {
     SHIFT_CONFIG(
-        title = "ConfiguraciÃ³n del Rol",
-        description = "Ajusta tus dÃ­as de trabajo, dÃ­as libres, la fecha de referencia y tipo de anclaje de tu ciclo de turnos.",
+        title = "Configuración del Rol",
+        description = "Ajusta tus días de trabajo, días libres, la fecha de referencia y tipo de anclaje de tu ciclo de turnos.",
         icon = Icons.Filled.DateRange
     ),
     LABELS(
         title = "Etiquetas",
-        description = "Personaliza los nombres de tus dÃ­as laborados y dÃ­as de descanso.",
+        description = "Personaliza los nombres de tus días laborados y días de descanso.",
         icon = Icons.Filled.Edit
     )
 }
@@ -83,7 +83,7 @@ fun SettingsScreen(
             TopAppBar(
                 title = { 
                     Text(
-                        text = currentSubScreen?.title ?: "ConfiguraciÃ³n", 
+                        text = currentSubScreen?.title ?: "Configuración", 
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium
                     ) 
@@ -232,7 +232,7 @@ fun SettingsScreen(
                                                 OutlinedTextField(
                                                     value = workDaysInput,
                                                     onValueChange = { workDaysInput = it },
-                                                    label = { Text("DÃ­as Trabajados") },
+                                                    label = { Text("Días Trabajados") },
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                     modifier = Modifier.weight(1f).testTag("work_days_input"),
                                                     singleLine = true,
@@ -242,7 +242,7 @@ fun SettingsScreen(
                                                 OutlinedTextField(
                                                     value = freeDaysInput,
                                                     onValueChange = { freeDaysInput = it },
-                                                    label = { Text("DÃ­as Libres") },
+                                                    label = { Text("Días Libres") },
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                     modifier = Modifier.weight(1f).testTag("free_days_input"),
                                                     singleLine = true,
@@ -327,7 +327,7 @@ fun SettingsScreen(
                                                 ) {
                                                     RadioButton(selected = referenceTypeInput == ReferenceType.WORK, onClick = { referenceTypeInput = ReferenceType.WORK })
                                                     Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("DÃ­as Trabajados", style = MaterialTheme.typography.bodySmall)
+                                                    Text("Días Trabajados", style = MaterialTheme.typography.bodySmall)
                                                 }
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
@@ -339,7 +339,7 @@ fun SettingsScreen(
                                                 ) {
                                                     RadioButton(selected = referenceTypeInput == ReferenceType.FREE, onClick = { referenceTypeInput = ReferenceType.FREE })
                                                     Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("DÃ­as Libres", style = MaterialTheme.typography.bodySmall)
+                                                    Text("Días Libres", style = MaterialTheme.typography.bodySmall)
                                                 }
                                             }
 
@@ -356,7 +356,7 @@ fun SettingsScreen(
                                                         refDate = referenceDateInput.trim(),
                                                         refType = referenceTypeInput
                                                     )
-                                                    scope.launch { snackbarHostState.showSnackbar("ConfiguraciÃ³n del rol guardada") }
+                                                    scope.launch { snackbarHostState.showSnackbar("Configuración del rol guardada") }
                                                     currentSubScreen = null // Go back to options automatically
                                                 },
                                                 enabled = listOf(workError, freeError, dateError).all { it == null },

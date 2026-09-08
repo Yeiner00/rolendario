@@ -1,8 +1,8 @@
 package com.example.ui.theme
 
 object ShiftPalette {
-    const val WorkBgArgb = 0xFF1B5E20.toInt()
-    const val FreeBgArgb = 0xFFFFAB91.toInt()
+    const val WorkBgArgb = 0xFF0D47A1.toInt()
+    const val FreeBgArgb = 0xFFFFF176.toInt()
     const val WorkTextArgb = 0xFFFFFFFF.toInt()
     const val FreeTextArgb = 0xFF1A1A1A.toInt()
 

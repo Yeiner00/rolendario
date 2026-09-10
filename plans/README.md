@@ -30,7 +30,7 @@ starting, honor its STOP conditions, and update your row when done.
 | 019 | Sincronizar docs (README + índice + metadata sin promesas falsas) | P2 | S | — | DONE |
 | 020 | Bumps seguros (BOM + Room 2.x + Lifecycle/Nav/Coroutines) | P1 | M | — (antes de 021) | DONE |
 | 021 | Toolchain mayor (Kotlin + AGP + Gradle + JDK 17) | P2 | L | 020 | DONE |
-| 022 | Higiene remanentes (secrets + .env sin uso) | P3 | S | 021 (o 020 si 021 BLOCKED) | TODO |
+| 022 | Higiene remanentes (secrets + .env sin uso) | P3 | S | 021 (o 020 si 021 BLOCKED) | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

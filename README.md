@@ -19,7 +19,7 @@ Estado: vacaciones, eventos, sincronización y pagos retirados (2026-09).
 ```
 
 3. Instalar `app\build\outputs\apk\debug\app-debug.apk` resultante.
-4. No se requiere clave: nada en `app/src/main` consume `GEMINI_API_KEY` (verificado con `Get-ChildItem -Recurse -Path "app/src/main" -File | Select-String -Pattern "GEMINI|BuildConfig"` sin resultados). `.env.example` es un remanente sin uso.
+4. No se requiere clave: nada en `app/src/main` consume `GEMINI_API_KEY`/`BuildConfig`; el plugin secrets y `.env.example` se eliminaron en el plan 022 (verificado con `Get-ChildItem -Recurse -Path "app/src/main" -File | Select-String -Pattern "GEMINI|BuildConfig"` sin resultados).
 
 ## Cómo verificar
 
@@ -45,5 +45,4 @@ Suite: ver con `:app:testDebugUnitTest` (línea base 38 en main; planes 018/020/
 
 ## Deuda conocida
 
-- `.env.example` y el plugin `secrets` son remanentes sin consumo en `app/src/main` (ver índice en `plans/README.md`).
 - `plans/` es untracked en `main`: el índice de deuda vive en el árbol principal (ver índice en `plans/README.md`).

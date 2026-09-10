@@ -46,5 +46,4 @@ Suite: ver con `:app:testDebugUnitTest` (línea base 38 en main; planes 018/020/
 ## Deuda conocida
 
 - `.env.example` y el plugin `secrets` son remanentes sin consumo en `app/src/main` (ver índice en `plans/README.md`).
-- Compose BOM 2026.06.00 documentado como versión actual; bumps pendientes (ver índice en `plans/README.md`).
 - `plans/` es untracked en `main`: el índice de deuda vive en el árbol principal (ver índice en `plans/README.md`).

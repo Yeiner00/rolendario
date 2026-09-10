@@ -72,8 +72,8 @@ internal fun CalendarDaysGrid(
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val daysOfWeek = remember { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
-    val today = remember { LocalDate.now() }
+    val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
+    val today = remember(Unit) { LocalDate.now() }
     // Base costosa (turno + feriado) solo depende de mes+config.
     // El detalle del día NO la invalida -> el swipe no recalcula Easter ni parses.
     val baseDays = remember(currentMonth, config.workDays, config.freeDays, config.referenceDate, config.referenceType) {
@@ -125,7 +125,9 @@ internal fun CalendarDaysGrid(
                     val idx = row * 7 + col
                     val (date, isWork, holidayName, payInfo) = baseDays[idx]
                     val isSelected = date == selectedDate
-                    key(date, isWork, holidayName, payInfo, isSelected) {
+                    // Selección y colores actualizan el nodo; no deben destruirlo
+                    // (se perdían foco, interacción y nodos de layout en cada tap).
+                    key(date) {
                     CalendarDayCell(
                         date = date,
                         currentMonth = currentMonth,

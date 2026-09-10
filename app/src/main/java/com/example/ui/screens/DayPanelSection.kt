@@ -62,6 +62,9 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.*
 import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.constrainHeight
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -80,7 +83,10 @@ internal fun DayPanelSection(
     val normalPx = with(density) { 320.dp.toPx() }
     val expandedPx = panelHeightForAnchor(
         DayPanelAnchor.Expanded,
-        availableHeightPx = with(density) { contentMaxHeight.toPx() }
+        availableHeightPx = with(density) { contentMaxHeight.toPx() },
+        hiddenPx = hiddenPx,
+        normalPx = normalPx,
+        expandedExtraPx = with(density) { 64.dp.toPx() }
     )
     LaunchedEffect(hiddenPx, normalPx, expandedPx) {
         panelDragState.updateAnchors(
@@ -94,28 +100,30 @@ internal fun DayPanelSection(
     // Altura pilotada por el offset del gesto (follow-finger 1:1).
     // El settle lo anima AnchoredDraggableState.snapAnimationSpec (150ms);
     // NADA de animateDpAsState aquí (doble tween = salto/torpeza).
-    // offset es NaN hasta que updateAnchors corre -> fallback al anchor target.
-    val anchorPxForTarget = when (panelDragState.targetValue) {
-        DayPanelAnchor.Hidden -> hiddenPx
-        DayPanelAnchor.Normal -> normalPx
-        DayPanelAnchor.Expanded -> expandedPx
-    }
-    val dragOffset = panelDragState.offset
-    val heightPx = if (dragOffset.isNaN()) anchorPxForTarget
-    else heightForOffset(dragOffset, hiddenPx, expandedPx)
-    val panelHeight = with(density) { heightPx.toDp() }
-    // Lambda estable: misma instancia entre recomposiciones por frame ->
-    // DayDetailPanel puede skipear mientras solo cambia la altura.
+    // Callback estable entre cambios de contenido/ancla.
     val onCloseToHidden: () -> Unit = remember(panelScope, panelDragState) {
         {
             panelScope.launch { panelDragState.animateTo(DayPanelAnchor.Hidden) }
-            Unit
         }
     }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(panelHeight)
+            .layout { measurable, constraints ->
+                // Lectura en medición: cada píxel cambia altura, sin recomponer
+                // la tarjeta, sus textos ni sus detectores de gestos.
+                val dragOffset = panelDragState.offset
+                val heightPx = if (dragOffset.isNaN()) {
+                    when (panelDragState.targetValue) {
+                        DayPanelAnchor.Hidden -> hiddenPx
+                        DayPanelAnchor.Normal -> normalPx
+                        DayPanelAnchor.Expanded -> expandedPx
+                    }
+                } else heightForOffset(dragOffset, hiddenPx, expandedPx)
+                val height = constraints.constrainHeight(heightPx.roundToInt())
+                val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+            }
             .clipToBounds()
             .anchoredDraggable(
                 state = panelDragState,

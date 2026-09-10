@@ -32,6 +32,7 @@ starting, honor its STOP conditions, and update your row when done.
 | 020 | Bumps seguros sin SDK r3 (Room+Coroutines; Lifecycle/Nav/BOM→021) | P1 | S | — (antes de 021) | DONE |
 | 021 | Toolchain mayor + SDK 37 + BOM r2 | P2 | L | 020 | DONE |
 | 022 | Higiene remanentes (secrets + .env sin uso) | P3 | S | 021 (o 020 si 021 BLOCKED) | DONE |
+| 024 | Regresiones de gestos, restauración del calendario y coste del panel | P1 | M | — | DONE (validación física de FPS pendiente) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

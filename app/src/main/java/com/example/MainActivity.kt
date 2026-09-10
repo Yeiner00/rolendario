@@ -64,7 +64,7 @@ private class MainViewModelFactory(
 }
 
 @Composable
-private fun AppNavHost(mainViewModel: MainViewModel) {
+internal fun AppNavHost(mainViewModel: MainViewModel) {
     val navController = rememberNavController()
     // Honor system "Remove animations": crossfade only when animator scale is 0.
     val context = LocalContext.current

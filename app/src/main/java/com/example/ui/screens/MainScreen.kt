@@ -63,6 +63,10 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -75,48 +79,67 @@ fun MainScreen(
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
 
-    var showMonthSelectorDialog by remember { mutableStateOf(false) }
+    var showMonthSelectorDialog by remember(viewModel) { mutableStateOf(false) }
     // Callback estable: misma instancia entre recomposiciones -> el grid
     // puede skipear cuando sus otros params no cambian.
     val onDayClick = remember(viewModel) { { date: LocalDate -> viewModel.selectDate(date) } }
     var isDayPanelVisible by rememberSaveable { mutableStateOf(true) }
-    var anchorMonthString by rememberSaveable { mutableStateOf(currentMonth.toString()) }
-    val anchorMonth = remember(anchorMonthString, currentMonth) {
-        runCatching { YearMonth.parse(anchorMonthString) }.getOrDefault(currentMonth)
+    val anchorMonthString = rememberSaveable { currentMonth.toString() }
+    val anchorMonth = remember(anchorMonthString) {
+        YearMonth.parse(anchorMonthString)
     }
     val pagerState = rememberPagerState(
         initialPage = (CENTER_PAGE + pagesBetween(anchorMonth, currentMonth))
             .coerceIn(0, TOTAL_MONTH_PAGES - 1),
         pageCount = { TOTAL_MONTH_PAGES }
     )
-    // Swipe -> ViewModel: no animar mientras el usuario arrastra (evita pelear con el fling).
-    LaunchedEffect(pagerState.settledPage) {
-        val settledMonth = monthForPage(anchorMonth, pagerState.settledPage)
-        if (settledMonth != currentMonth) viewModel.selectMonth(settledMonth)
-    }
-    // ViewModel -> Pager (botones, selector, today): solo saltos programáticos.
-    LaunchedEffect(currentMonth) {
-        if (pagerState.isScrollInProgress) return@LaunchedEffect
-        if (pagerState.currentPage != pagerState.settledPage) return@LaunchedEffect
-        val expected = monthForPage(anchorMonth, pagerState.settledPage)
-        if (currentMonth != expected) {
-            val target = (pagerState.settledPage + pagesBetween(expected, currentMonth))
-                .coerceIn(0, TOTAL_MONTH_PAGES - 1)
-            // Salto instantáneo para meses lejanos, animado solo para +-1 (fluido, sin stutter).
-            if (kotlin.math.abs(target - pagerState.settledPage) <= 1) {
-                pagerState.animateScrollToPage(target)
+    val reducedMotion = rememberReducedMotion()
+    // Un solo escritor coordina ambos sentidos. Al volver de ajustes, el VM
+    // prevalece sobre una página restaurada a mitad de un gesto/animación.
+    LaunchedEffect(viewModel, pagerState, anchorMonth, reducedMotion) {
+        var synchronizedMonth = viewModel.currentMonth.value
+        val initialPage = (CENTER_PAGE + pagesBetween(anchorMonth, synchronizedMonth))
+            .coerceIn(0, TOTAL_MONTH_PAGES - 1)
+        if (pagerState.currentPage != initialPage || pagerState.currentPageOffsetFraction != 0f) {
+            pagerState.scrollToPage(initialPage)
+        }
+        combine(
+            viewModel.currentMonth,
+            snapshotFlow { pagerState.isScrollInProgress to pagerState.settledPage }
+        ) { _, _ -> Unit }.collect {
+            // Las emisiones son avisos: leer valores actuales evita procesar
+            // copias antiguas que quedaron en cola durante animateScrollToPage.
+            if (pagerState.isScrollInProgress) return@collect
+            val requestedMonth = viewModel.currentMonth.value
+            if (requestedMonth != synchronizedMonth) {
+                val target = (CENTER_PAGE + pagesBetween(anchorMonth, requestedMonth))
+                    .coerceIn(0, TOTAL_MONTH_PAGES - 1)
+                synchronizedMonth = requestedMonth
+                try {
+                    if (!reducedMotion && kotlin.math.abs(target - pagerState.settledPage) == 1) {
+                        pagerState.animateScrollToPage(target, animationSpec = tween(400))
+                    } else {
+                        pagerState.scrollToPage(target)
+                    }
+                } catch (cancelled: CancellationException) {
+                    // El dedo puede cancelar SOLO el scroll programático. Seguir
+                    // observando gestos; propagar si se desmontó la pantalla.
+                    currentCoroutineContext().ensureActive()
+                }
             } else {
-                pagerState.scrollToPage(target)
+                val settledMonth = monthForPage(anchorMonth, pagerState.settledPage)
+                if (settledMonth != synchronizedMonth) {
+                    synchronizedMonth = settledMonth
+                    viewModel.selectMonth(settledMonth)
+                }
             }
         }
     }
 
-    // Draggable day-panel state, hoisted above Scaffold so actions can read it.
-    // Rendimiento: la altura es DISCRETA por anchor (Hidden/Normal/Expanded).
-    // No leemos offset en composición -> el pager no se recompone por cada píxel.
+    // El offset continuo se lee en layout dentro del panel. Aquí solo se
+    // observan anclas, para no recomponer la pantalla por cada píxel.
     val density = LocalDensity.current
     val panelScope = rememberCoroutineScope()
-    val reducedMotion = rememberReducedMotion()
     val panelDragState = remember(density, reducedMotion) {
         AnchoredDraggableState(
             initialValue = DayPanelAnchor.Normal,
@@ -140,9 +163,11 @@ fun MainScreen(
             panelScope.launch { panelDragState.animateTo(DayPanelAnchor.Normal) }
         }
     }
-    // Task 3: phone-only interplay. Solo valores discretos (sin currentValue por
-    // frame) para no recomponer durante el arrastre.
-    val isPanelExpanded = panelDragState.targetValue == DayPanelAnchor.Expanded
+    // Activar scroll interior después del snap, sin cambiar el detector
+    // de gestos mientras el dedo todavía está arrastrando el panel.
+    val isPanelExpanded by remember(panelDragState) {
+        derivedStateOf { panelDragState.settledValue == DayPanelAnchor.Expanded }
+    }
 
     Scaffold(
         topBar = {

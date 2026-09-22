@@ -84,10 +84,9 @@ internal fun DayDetailPanel(
         } ${selectedDate.year}"
     }
 
-    val rotaStatus = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.workLabel, config.freeLabel) {
-        ShiftCalculator.calculateStatus(selectedDate, config)
+    val isWork = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType) {
+        ShiftCalculator.isWorkDay(selectedDate, config)
     }
-    val isWork = rotaStatus.isWorkDay
 
     val holidayName = remember(selectedDate) { CRHolidayConfig.getHolidayForDate(selectedDate) }
     val payInfo = remember(selectedDate) { PayDayConfig.getPayInfo(selectedDate) }
@@ -197,13 +196,6 @@ internal fun DayDetailPanel(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = rotaStatus.summary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
                 }
 
                 // Costa Rica Holidays trigger (sin BorderStroke: capta GPU por tarjeta).

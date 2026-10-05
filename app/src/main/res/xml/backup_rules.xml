@@ -10,7 +10,5 @@
     <include domain="database" path="turnosync_database"/>
     <include domain="database" path="turnosync_database-wal"/>
     <include domain="database" path="turnosync_database-shm"/>
-    <exclude domain="file" path="coil_cache/"/>
-    <exclude domain="cache" path="."/>
-    <exclude domain="code_cache" path="."/>
+    <!-- La lista include excluye el resto. cache/code_cache no son dominios válidos. -->
 </full-backup-content>

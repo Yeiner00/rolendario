@@ -12,13 +12,13 @@ Estado: vacaciones, eventos, sincronización y pagos retirados (2026-09).
 ## Cómo correr
 
 1. Abrir el proyecto en Android Studio y dejar que sincronice Gradle.
-2. Ejecutar en un emulador o dispositivo físico, o compilar el APK debug:
+2. Para usar la app en un teléfono o evaluar fluidez, compilar el APK optimizado:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:assemblePerformance
 ```
 
-3. Instalar `app\build\outputs\apk\debug\app-debug.apk` resultante.
+3. Instalar `app\build\outputs\apk\performance\app-performance.apk` resultante. Es una compilación no depurable con R8, firmada con la clave debug local para actualizar la instalación de desarrollo sin borrar datos. `assembleDebug` se reserva para depuración; `release` utiliza la firma de producción y también R8.
 4. No se requiere clave: nada en `app/src/main` consume `GEMINI_API_KEY`/`BuildConfig`; el plugin secrets y `.env.example` se eliminaron en el plan 022 (verificado con `Get-ChildItem -Recurse -Path "app/src/main" -File | Select-String -Pattern "GEMINI|BuildConfig"` sin resultados).
 
 ## Cómo verificar
@@ -30,7 +30,20 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat :app:compileDebugKotlin
 ```
 
-Suite: ver con `:app:testDebugUnitTest` (línea base 38 en main; planes 018/020/021 la amplían).
+Suite: 82 pruebas verificadas con `:app:testDebugUnitTest` al aplicar las correcciones de gestos del plan 035 (2026-10-05).
+
+Para repetir las mediciones de gestos en la ventana de la app, sin permisos de inyección sobre otras aplicaciones:
+
+```powershell
+.\gradlew.bat :app:assemblePerformance :app:assemblePerformanceAndroidTest -PdeviceTestBuildType=performance
+adb install -r app/build/outputs/apk/performance/app-performance.apk
+adb install -r app/build/outputs/apk/androidTest/performance/app-performance-androidTest.apk
+adb shell am instrument -w -r com.aistudio.turnosync.kxtunv.test/com.example.CalendarGestureInstrumentation
+```
+
+La prueba calienta y verifica cada recorrido mediante el mes y la altura visibles; un gesto sin efecto hace fallar la ejecución. Emite `gesture_metrics` con `verifiedGestures`, percentiles de duración/layout, `overrunP95`, `deadlineMisses`, `budgetSource`, refresco observado y `droppedReports` (muestras perdidas). En API 31+ compara con el plazo real del fotograma; en API 24–30 declara el fallback por tasa de refresco. Mantener el teléfono desbloqueado, en disposición móvil, y no tocarlo durante la prueba. El panel se abre y se cierra deslizando; tocar la pestaña no lo abre.
+
+La compilación del benchmark no sustituye su ejecución en un dispositivo. Las correcciones de anclas y scroll tienen regresiones locales; la medición física de FPS y del coste de layout sigue pendiente en el plan 025.
 
 ## Dónde está cada cosa
 

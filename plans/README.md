@@ -47,6 +47,7 @@ neutro o positivo (cero regresión de fluidez). Ver “Fuera del batch” abajo.
 | 032 | Catálogo sin claves de versión duplicadas | P3 | S | — | DONE |
 | 033 | Guardado Settings sin doble escritura/SELECT | P3 | S-M | 027 | DONE |
 | 034 | Extraer subscreens de SettingsScreen | P3 | M | 027–030 verdes | DONE |
+| 035 | Corregir anclas, scroll del panel y benchmark de gestos (F01–F03) | P2 | M | auditoría 2026-10-05 | DONE (validación física en 025) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

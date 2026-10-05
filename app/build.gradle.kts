@@ -16,7 +16,11 @@ android {
     versionCode = 2
     versionName = "1.1"
 
-    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    testInstrumentationRunner = if (providers.gradleProperty("deviceTestBuildType").orNull == "performance") {
+      "com.example.CalendarGestureInstrumentation"
+    } else {
+      "androidx.test.runner.AndroidJUnitRunner"
+    }
   }
 
   signingConfigs {
@@ -32,9 +36,21 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
+    }
+    create("performance") {
+      initWith(getByName("release"))
+      // Instalación local con la misma firma que debug, pero sin su coste de
+      // depuración. No requiere ni distribuye la clave privada de producción.
+      signingConfig = signingConfigs.getByName("debug")
+      isDebuggable = false
+      isMinifyEnabled = true
+      isShrinkResources = true
+      testProguardFiles("proguard-test-rules.pro")
+      matchingFallbacks += listOf("release")
     }
   }
   compileOptions {
@@ -47,6 +63,11 @@ android {
     buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
+  testBuildType = providers.gradleProperty("deviceTestBuildType").getOrElse("debug")
+  sourceSets {
+    getByName("test").java.directories.add("src/sharedTest/java")
+    getByName("androidTest").java.directories.add("src/sharedTest/java")
+  }
 }
 
 ksp {

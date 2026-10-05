@@ -1,9 +1,8 @@
-﻿package com.example.ui.screens
+package com.example.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
@@ -37,6 +36,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +64,11 @@ import java.time.format.TextStyle
 import java.util.*
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.constrainHeight
 import kotlin.math.roundToInt
 
@@ -76,102 +82,141 @@ internal fun DayPanelSection(
     config: ShiftConfig,
     isPanelExpanded: Boolean
 ) {
-    val density = LocalDensity.current
-    // Panel discreto: Hidden (48dp) / Normal (320dp) / Expanded (70%).
-    // La animación del snap vive AQUÍ: MainScreen no se recompone por frame.
-    val hiddenPx = with(density) { 48.dp.toPx() }
-    val normalPx = with(density) { 320.dp.toPx() }
-    val expandedPx = panelHeightForAnchor(
-        DayPanelAnchor.Expanded,
-        availableHeightPx = with(density) { contentMaxHeight.toPx() },
-        hiddenPx = hiddenPx,
-        normalPx = normalPx,
-        expandedExtraPx = with(density) { 64.dp.toPx() }
-    )
-    LaunchedEffect(hiddenPx, normalPx, expandedPx) {
-        panelDragState.updateAnchors(
-            DraggableAnchors {
-                DayPanelAnchor.Hidden at hiddenPx
-                DayPanelAnchor.Normal at normalPx
-                DayPanelAnchor.Expanded at expandedPx
-            }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().testTag("day_panel")) {
+        val density = LocalDensity.current
+        // Panel discreto: Hidden (48dp) / Normal (320dp) / Expanded (70%).
+        // La animación del snap vive AQUÍ: MainScreen no se recompone por frame.
+        val availablePx = with(density) { minOf(maxHeight, contentMaxHeight).toPx() }
+        fun heightFor(anchor: DayPanelAnchor) = panelHeightForAnchor(
+            anchor, availableHeightPx = availablePx,
+            hiddenPx = with(density) { 48.dp.toPx() },
+            normalPx = with(density) { 320.dp.toPx() },
+            expandedExtraPx = with(density) { 64.dp.toPx() },
+            expansionReferenceHeightPx = with(density) { contentMaxHeight.toPx() }
         )
-    }
-    // Altura pilotada por el offset del gesto (follow-finger 1:1).
-    // El settle lo anima AnchoredDraggableState.snapAnimationSpec (150ms);
-    // NADA de animateDpAsState aquí (doble tween = salto/torpeza).
-    // Callback estable entre cambios de contenido/ancla.
-    val onCloseToHidden: () -> Unit = remember(panelScope, panelDragState) {
-        {
-            panelScope.launch { panelDragState.animateTo(DayPanelAnchor.Hidden) }
-        }
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .layout { measurable, constraints ->
-                // Lectura en medición: cada píxel cambia altura, sin recomponer
-                // la tarjeta, sus textos ni sus detectores de gestos.
-                val dragOffset = panelDragState.offset
-                val heightPx = if (dragOffset.isNaN()) {
-                    when (panelDragState.targetValue) {
-                        DayPanelAnchor.Hidden -> hiddenPx
-                        DayPanelAnchor.Normal -> normalPx
-                        DayPanelAnchor.Expanded -> expandedPx
-                    }
-                } else heightForOffset(dragOffset, hiddenPx, expandedPx)
-                val height = constraints.constrainHeight(heightPx.roundToInt())
-                val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+        val hiddenPx = heightFor(DayPanelAnchor.Hidden)
+        val normalPx = heightFor(DayPanelAnchor.Normal)
+        val expandedPx = heightFor(DayPanelAnchor.Expanded)
+        LaunchedEffect(panelDragState, hiddenPx, normalPx, expandedPx) {
+            val anchors = DraggableAnchors {
+                DayPanelAnchor.Hidden at hiddenPx
+                if (normalPx > hiddenPx && normalPx < expandedPx) DayPanelAnchor.Normal at normalPx
+                if (expandedPx > hiddenPx) DayPanelAnchor.Expanded at expandedPx
             }
-            .clipToBounds()
-            .anchoredDraggable(
-                state = panelDragState,
-                orientation = Orientation.Vertical,
-                reverseDirection = true
+            val target = panelDragState.targetValue.let {
+                if (!anchors.positionOf(it).isNaN()) it
+                else if (!anchors.positionOf(DayPanelAnchor.Expanded).isNaN()) DayPanelAnchor.Expanded
+                else DayPanelAnchor.Hidden
+            }
+            panelDragState.updateAnchors(
+                anchors, newTarget = target
             )
-            .then(
-                if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
-                    // Tag en el nodo clicable (los tags internos quedan
-                    // ocultos por el mergeDescendants del clickable).
-                    Modifier
-                        .testTag("day_panel_handle")
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "Mostrar detalle del día"
-                        ) {
-                            panelScope.launch {
-                                panelDragState.animateTo(DayPanelAnchor.Normal)
-                            }
-                        }
-                } else {
-                    Modifier
+        }
+        val nestedScrollConnection = remember(panelDragState, expandedPx) {
+            object : NestedScrollConnection {
+                fun consumePanelDelta(delta: Float): Offset {
+                    if (panelDragState.offset.isNaN()) return Offset.Zero
+                    return Offset(0f, -panelDragState.dispatchRawDelta(-delta))
                 }
-            )
-    ) {
-        if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
-            // Solo la pestaña: sin gestos propios, el arrastre y el tap
-            // los maneja el contenedor padre.
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
+
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    // Al invertir el arrastre, expandir antes de desplazar el texto.
+                    return if (source == NestedScrollSource.UserInput && available.y < 0f &&
+                        panelDragState.offset < expandedPx) consumePanelDelta(available.y) else Offset.Zero
+                }
+
+                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                    // El texto consume primero; al llegar a su inicio, contraer el panel.
+                    return if (source == NestedScrollSource.UserInput) consumePanelDelta(available.y) else Offset.Zero
+                }
+
+                @Suppress("DEPRECATION")
+                override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                    if (panelDragState.offset.isNaN()) return Velocity.Zero
+                    return Velocity(0f, -panelDragState.settle(-available.y))
+                }
+            }
+        }
+        // Altura pilotada por el offset del gesto (follow-finger 1:1).
+        // El settle lo anima AnchoredDraggableState.snapAnimationSpec (150ms);
+        // NADA de animateDpAsState aquí (doble tween = salto/torpeza).
+        // Callback estable entre cambios de contenido/ancla.
+        val onCloseToHidden: () -> Unit = remember(panelScope, panelDragState) {
+            {
+                panelScope.launch { panelDragState.animateTo(DayPanelAnchor.Hidden) }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .layout { measurable, constraints ->
+                    // Lectura en medición: cada píxel cambia altura, sin recomponer
+                    // la tarjeta, sus textos ni sus detectores de gestos.
+                    val dragOffset = panelDragState.offset
+                    val heightPx = if (dragOffset.isNaN()) {
+                        when (panelDragState.targetValue) {
+                            DayPanelAnchor.Hidden -> hiddenPx
+                            DayPanelAnchor.Normal -> normalPx
+                            DayPanelAnchor.Expanded -> expandedPx
+                        }
+                    } else heightForOffset(dragOffset, hiddenPx, expandedPx)
+                    val height = constraints.constrainHeight(heightPx.roundToInt())
+                    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                    layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+                }
+                .clipToBounds()
+                .nestedScroll(nestedScrollConnection)
+                .anchoredDraggable(
+                    state = panelDragState,
+                    orientation = Orientation.Vertical,
+                    reverseDirection = true
+                )
+                .then(
+                    if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
+                        Modifier
+                            .testTag("day_panel_handle")
+                            .semantics {
+                                contentDescription = "Desliza hacia arriba para mostrar el detalle del día"
+                                // Accesible con lector de pantalla, sin convertir
+                                // la pestaña en un botón ni interceptar el tap.
+                                customActions = listOf(CustomAccessibilityAction("Mostrar detalle del día") {
+                                    val target = when {
+                                        !panelDragState.anchors.positionOf(DayPanelAnchor.Normal).isNaN() -> DayPanelAnchor.Normal
+                                        !panelDragState.anchors.positionOf(DayPanelAnchor.Expanded).isNaN() -> DayPanelAnchor.Expanded
+                                        else -> null
+                                    }
+                                    if (target != null) panelScope.launch { panelDragState.animateTo(target) }
+                                    target != null
+                                })
+                            }
+                    } else {
+                        Modifier
+                    }
+                )
+        ) {
+            if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
+                // Solo la pestaña: el arrastre lo maneja el contenedor padre.
                 Box(
-                    modifier = Modifier
-                        .size(width = 44.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 44.dp, height = 4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+                    )
+                }
+            } else {
+                DayDetailPanel(
+                    selectedDate = selectedDate,
+                    config = config,
+                    onRequestClose = onCloseToHidden,
+                    modifier = Modifier.fillMaxSize(),
+                    enableSwipeToClose = false,
+                    scrollEnabled = isPanelExpanded
                 )
             }
-        } else {
-            DayDetailPanel(
-                selectedDate = selectedDate,
-                config = config,
-                onRequestClose = onCloseToHidden,
-                modifier = Modifier.fillMaxSize(),
-                enableSwipeToClose = false,
-                scrollEnabled = isPanelExpanded
-            )
         }
     }
 }

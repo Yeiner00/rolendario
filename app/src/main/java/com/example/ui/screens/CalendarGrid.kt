@@ -96,6 +96,9 @@ internal fun CalendarDaysGrid(
     Column(
         modifier = modifier
             .testTag("calendar_grid")
+            .semantics {
+                contentDescription = "Calendario de ${currentMonth.month.getDisplayName(TextStyle.FULL, localeCR)} de ${currentMonth.year}"
+            }
             .padding(horizontal = 4.dp)
     ) {
         // Week days row

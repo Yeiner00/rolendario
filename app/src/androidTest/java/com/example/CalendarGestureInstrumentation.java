@@ -1,0 +1,220 @@
+package com.example;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.content.Intent;
+import android.graphics.Rect;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.SystemClock;
+import android.view.FrameMetrics;
+import android.view.MotionEvent;
+import android.view.Window;
+import android.view.accessibility.AccessibilityNodeInfo;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+
+/** Benchmark de la propia ventana; verifica cada gesto antes de publicar métricas. */
+public class CalendarGestureInstrumentation extends Instrumentation {
+    private static final DateTimeFormatter MONTH_LABEL = DateTimeFormatter.ofPattern(
+        "'Calendario de' MMMM 'de' uuuu", new Locale("es", "CR"));
+
+    @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); start(); }
+
+    @Override public void onStart() {
+        Bundle result = new Bundle();
+        try {
+            UiAutomation automation = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+            AccessibilityServiceInfo serviceInfo = automation.getServiceInfo();
+            serviceInfo.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
+            automation.setServiceInfo(serviceInfo);
+            measure("horizontal");
+            measure("vertical");
+            result.putString("stream", "Verified gestures completed");
+            finish(Activity.RESULT_OK, result);
+        } catch (Throwable failure) {
+            result.putString("stream", android.util.Log.getStackTraceString(failure));
+            finish(Activity.RESULT_CANCELED, result);
+        }
+    }
+
+    private void measure(String name) throws InterruptedException {
+        Activity activity = startActivitySync(new Intent()
+            .setClassName(getTargetContext().getPackageName(), "com.example.MainActivity")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        GestureFrameStats stats = new GestureFrameStats();
+        HandlerThread thread = new HandlerThread("calendar-frame-metrics");
+        thread.start();
+        Handler handler = new Handler(thread.getLooper());
+        Window.OnFrameMetricsAvailableListener listener = (window, metrics, dropped) -> stats.record(
+            metrics.getMetric(FrameMetrics.TOTAL_DURATION), metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION),
+            Build.VERSION.SDK_INT >= 31 ? metrics.getMetric(FrameMetrics.DEADLINE) : -1,
+            refreshRate(activity), dropped);
+        boolean listening = false;
+        try {
+            waitForScene(scene -> scene.month != null && !scene.pager.isEmpty(), "calendar ready");
+            journey(activity, name);
+            runOnMainSync(() -> activity.getWindow().addOnFrameMetricsAvailableListener(listener, handler));
+            listening = true;
+            int verified = journey(activity, name);
+            runOnMainSync(() -> activity.getWindow().removeOnFrameMetricsAvailableListener(listener));
+            listening = false;
+            CountDownLatch drained = new CountDownLatch(1);
+            handler.post(drained::countDown);
+            if (!drained.await(2, TimeUnit.SECONDS)) throw new AssertionError("Frame callback queue did not drain");
+            Bundle result = new Bundle();
+            result.putString("gesture_metrics", "gesture=" + name + " verifiedGestures=" + verified + " " + stats.summarize().format());
+            sendStatus(0, result);
+        } finally {
+            if (listening) runOnMainSync(() -> activity.getWindow().removeOnFrameMetricsAvailableListener(listener));
+            runOnMainSync(activity::finish);
+            thread.quitSafely();
+        }
+    }
+
+    private int journey(Activity activity, String name) throws InterruptedException {
+        int verified = 0;
+        if (name.equals("horizontal")) {
+            for (int i = 0; i < 6; i++) {
+                Scene before = waitForScene(scene -> scene.month != null, "month before swipe");
+                swipeMonth(activity, before, true);
+                YearMonth next = before.month.plusMonths(1);
+                Scene after = waitForScene(scene -> next.equals(scene.month), "swipe left must advance one month");
+                verified++;
+                swipeMonth(activity, after, false);
+                waitForScene(scene -> before.month.equals(scene.month), "swipe right must return one month");
+                verified++;
+            }
+        } else {
+            Scene initial = waitForScene(scene -> !scene.panel.isEmpty(), "mobile day panel");
+            float hiddenHeight = 48f * activity.getResources().getDisplayMetrics().density;
+            if (initial.panel.height() > hiddenHeight + 2f) {
+                collapse(activity, initial);
+                waitForScene(scene -> !scene.panel.isEmpty() && scene.panel.height() <= hiddenHeight + 2f, "panel must hide");
+            }
+            for (int i = 0; i < 6; i++) {
+                Scene before = waitForScene(scene -> !scene.panel.isEmpty(), "hidden panel before opening");
+                float x = before.panel.exactCenterX();
+                swipe(activity, x, before.panel.exactCenterY(), x, before.pager.top + 2f);
+                Scene after = waitForScene(scene -> !scene.panel.isEmpty() &&
+                    scene.panel.height() > before.panel.height() + 8f, "swipe up must increase panel height");
+                verified++;
+                collapse(activity, after);
+                waitForScene(scene -> !scene.panel.isEmpty() && scene.panel.height() <= hiddenHeight + 2f,
+                    "swipe down must hide panel");
+                verified++;
+            }
+        }
+        return verified;
+    }
+
+    private void swipeMonth(Activity activity, Scene scene, boolean left) throws InterruptedException {
+        Rect bounds = scene.pager;
+        swipe(activity, bounds.left + bounds.width() * (left ? .82f : .18f), bounds.exactCenterY(),
+            bounds.left + bounds.width() * (left ? .18f : .82f), bounds.exactCenterY());
+    }
+
+    private void collapse(Activity activity, Scene scene) throws InterruptedException {
+        float density = activity.getResources().getDisplayMetrics().density;
+        float start = scene.panel.top + Math.min(24f * density, scene.panel.height() * .2f);
+        swipe(activity, scene.panel.exactCenterX(), start, scene.panel.exactCenterX(), scene.panel.bottom - 2f);
+    }
+
+    private Scene waitForScene(Predicate<Scene> condition, String expectation) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        Scene last = null;
+        do {
+            waitForIdleSync();
+            last = readScene();
+            if (last != null && condition.test(last)) return last;
+            Thread.sleep(100);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("Gesture verification failed: " + expectation + "; last=" + last);
+    }
+
+    @SuppressWarnings("deprecation")
+    private Scene readScene() {
+        AccessibilityNodeInfo root = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).getRootInActiveWindow();
+        if (root == null) return null;
+        try {
+            if (!getTargetContext().getPackageName().contentEquals(root.getPackageName() == null ? "" : root.getPackageName())) return null;
+            Scene scene = new Scene();
+            collect(root, scene);
+            return scene;
+        } finally { root.recycle(); }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void collect(AccessibilityNodeInfo node, Scene scene) {
+        if (node.isVisibleToUser()) {
+            String id = node.getViewIdResourceName();
+            Rect bounds = new Rect();
+            node.getBoundsInScreen(bounds);
+            if (matches(id, "month_pager")) scene.pager.set(bounds);
+            if (matches(id, "day_panel")) { scene.panel.set(bounds); scene.hasPanelContainer = true; }
+            else if (!scene.hasPanelContainer && (matches(id, "day_panel_handle") || matches(id, "day_detail_panel"))) scene.panel.set(bounds);
+            if (matches(id, "calendar_grid") && bounds.width() * bounds.height() > scene.gridArea) {
+                CharSequence label = node.getContentDescription();
+                if (label != null) {
+                    try {
+                        scene.month = YearMonth.parse(label, MONTH_LABEL);
+                        scene.gridArea = bounds.width() * bounds.height();
+                    } catch (RuntimeException invalidLabel) { /* Identidad ambigua: el recorrido no se acepta. */ }
+                }
+            }
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) { try { collect(child, scene); } finally { child.recycle(); } }
+        }
+    }
+
+    private static boolean matches(String actual, String tag) {
+        return tag.equals(actual) || actual != null && actual.endsWith("/" + tag);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static float refreshRate(Activity activity) { return activity.getWindowManager().getDefaultDisplay().getRefreshRate(); }
+
+    private void swipe(Activity activity, float x1, float y1, float x2, float y2) throws InterruptedException {
+        int[] origin = new int[2];
+        runOnMainSync(() -> activity.getWindow().getDecorView().getLocationOnScreen(origin));
+        float rate = refreshRate(activity);
+        long interval = Float.isFinite(rate) && rate > 0 ? Math.max(4, Math.round(1000f / rate)) : 16;
+        int steps = Math.max(30, (int) (480 / interval));
+        long start = SystemClock.uptimeMillis();
+        event(activity, start, MotionEvent.ACTION_DOWN, x1 - origin[0], y1 - origin[1]);
+        for (int step = 1; step <= steps; step++) {
+            long remaining = start + step * interval - SystemClock.uptimeMillis();
+            if (remaining > 0) Thread.sleep(remaining);
+            float fraction = step / (float) steps;
+            event(activity, start, MotionEvent.ACTION_MOVE,
+                x1 + (x2 - x1) * fraction - origin[0], y1 + (y2 - y1) * fraction - origin[1]);
+        }
+        event(activity, start, MotionEvent.ACTION_UP, x2 - origin[0], y2 - origin[1]);
+        Thread.sleep(450);
+    }
+
+    private void event(Activity activity, long start, int action, float x, float y) {
+        runOnMainSync(() -> {
+            MotionEvent event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0);
+            try { activity.dispatchTouchEvent(event); } finally { event.recycle(); }
+        });
+    }
+
+    private static final class Scene {
+        final Rect pager = new Rect(), panel = new Rect();
+        YearMonth month;
+        int gridArea;
+        boolean hasPanelContainer;
+        @Override public String toString() { return "month=" + month + " pager=" + pager + " panel=" + panel; }
+    }
+}

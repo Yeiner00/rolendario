@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,7 +84,6 @@ fun MainScreen(
     // Callback estable: misma instancia entre recomposiciones -> el grid
     // puede skipear cuando sus otros params no cambian.
     val onDayClick = remember(viewModel) { { date: LocalDate -> viewModel.selectDate(date) } }
-    var isDayPanelVisible by rememberSaveable { mutableStateOf(true) }
     val anchorMonthString = rememberSaveable { currentMonth.toString() }
     val anchorMonth = remember(anchorMonthString) {
         YearMonth.parse(anchorMonthString)
@@ -150,19 +150,6 @@ fun MainScreen(
             confirmValueChange = { true }
         )
     }
-    // Drag settles Hidden -> legacy flag off; settles elsewhere -> flag on.
-    LaunchedEffect(panelDragState.settledValue) {
-        isDayPanelVisible = panelDragState.settledValue != DayPanelAnchor.Hidden
-    }
-    // External flag toggles (e.g. today button) reopen a hidden panel.
-    LaunchedEffect(isDayPanelVisible) {
-        if (isDayPanelVisible &&
-            panelDragState.settledValue == DayPanelAnchor.Hidden &&
-            !panelDragState.offset.isNaN()
-        ) {
-            panelScope.launch { panelDragState.animateTo(DayPanelAnchor.Normal) }
-        }
-    }
     // Activar scroll interior después del snap, sin cambiar el detector
     // de gestos mientras el dedo todavía está arrastrando el panel.
     val isPanelExpanded by remember(panelDragState) {
@@ -228,7 +215,6 @@ fun MainScreen(
                             IconButton(
                                 onClick = {
                                     viewModel.goToToday()
-                                    isDayPanelVisible = true
                                 },
                                 enabled = currentMonth != YearMonth.now(),
                                 colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
@@ -259,7 +245,7 @@ fun MainScreen(
                 )
             )
         },
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true }
     ) { innerPadding ->
         BoxWithConstraints(
             modifier = Modifier
@@ -295,52 +281,46 @@ fun MainScreen(
                         DayDetailPanel(
                             selectedDate = selectedDate,
                             config = config,
-                            onRequestClose = { isDayPanelVisible = false }
+                            onRequestClose = {},
+                            enableSwipeToClose = false
                         )
                     }
                 }
             } else {
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            HorizontalPager(
-                state = pagerState,
-                beyondViewportPageCount = 0,
-                modifier = Modifier.weight(1f).fillMaxWidth().testTag("month_pager"),
-                key = { page -> monthForPage(anchorMonth, page).toString() }
-            ) { page ->
-                val month = remember(anchorMonth, page) { monthForPage(anchorMonth, page) }
-                CalendarDaysGrid(
-                    currentMonth = month,
-                    selectedDate = selectedDate,
-                    config = config,
-                    isExpanded = true,
-                    onDayClick = onDayClick,
-                    modifier = Modifier.fillMaxSize()
+                CalendarPanelLayout(
+                    modifier = Modifier.fillMaxSize(),
+                    calendar = {
+                        HorizontalPager(
+                            state = pagerState,
+                            beyondViewportPageCount = 0,
+                            modifier = Modifier.fillMaxSize().testTag("month_pager"),
+                            key = { page -> monthForPage(anchorMonth, page).toString() }
+                        ) { page ->
+                            val month = remember(anchorMonth, page) { monthForPage(anchorMonth, page) }
+                            CalendarDaysGrid(
+                                currentMonth = month,
+                                selectedDate = selectedDate,
+                                config = config,
+                                isExpanded = true,
+                                onDayClick = onDayClick,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    },
+                    legend = { CalendarColorLegend(config = config) },
+                    panel = {
+                        DayPanelSection(
+                            contentMaxHeight = contentMaxHeight,
+                            panelDragState = panelDragState,
+                            panelScope = panelScope,
+                            selectedDate = selectedDate,
+                            config = config,
+                            isPanelExpanded = isPanelExpanded
+                        )
+                    }
                 )
             }
-
-            CalendarColorLegend(
-                config = config,
-                modifier = Modifier
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Panel aislado en su propio composable: la animación del snap vive
-            // adentro y MainScreen NO se recompone por cada frame (antes el grid
-            // se recomponía ~9 veces por snap por la lambda inestable).
-            DayPanelSection(
-                contentMaxHeight = contentMaxHeight,
-                panelDragState = panelDragState,
-                panelScope = panelScope,
-                selectedDate = selectedDate,
-                config = config,
-                isPanelExpanded = isPanelExpanded
-            )
-            } // close phone Column
-        } // close else
-        } // close BoxWithConstraints
+        }
 
         if (showMonthSelectorDialog) {
             MonthYearSelectorDialog(

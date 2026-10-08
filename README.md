@@ -45,7 +45,7 @@ La prueba calienta y verifica cada recorrido mediante el mes y la altura visible
 
 El runner nativo vive en `app/src/androidTestPerformance/java`, separado de las pruebas AndroidX de debug. No usa `java.time` ni incluye las dependencias AndroidX de pruebas: las copias desugared y reducidas por separado pueden ocultar clases de la app y provocar errores de enlace al iniciar. Además verifica tres regresos por la flecha de Configuración (`settings_smoke`) y mantiene encendida únicamente su ventana mientras se ejecuta. Una ejecución válida debe terminar con `Verified gestures completed` y `INSTRUMENTATION_CODE: -1`; el código de salida del comando ADB por sí solo no demuestra éxito.
 
-La compilación del benchmark no sustituye su ejecución en un dispositivo. Las correcciones de anclas y scroll tienen regresiones locales; la medición física de FPS y del coste de layout sigue pendiente en el plan 025.
+La compilación del benchmark no sustituye su ejecución en un dispositivo. El 2026-10-07 se verificaron 12 gestos horizontales, 12 verticales y tres regresos desde Configuración en un Redmi con API 36. Los plazos devueltos por FrameMetrics presentaron valores anómalos; no interpretar `deadlineMisses` como prueba de ausencia de tirones ni convertir los percentiles en FPS. Véanse los resultados y límites en `docs/auditoria-rendimiento-gestos-2026-10-05.md`; el plan 025 conserva pendiente la validación fiable de plazos y la comparación de rendimiento.
 
 ## Dónde está cada cosa
 

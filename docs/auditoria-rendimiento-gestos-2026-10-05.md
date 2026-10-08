@@ -126,3 +126,18 @@ Las correcciones se guardaron en `48ca006`. El Redmi conectado posteriormente pe
 Validación repetida: **82/82 pruebas**, compileDebugKotlin, assembleDebug, assembleDebugAndroidTest, assemblePerformance y assemblePerformanceAndroidTest correctos. La inspección puntual del APK del medidor confirmó que no define clases AndroidX ni `j$.time`.
 
 La medición física permanece pendiente: el teléfono está dormido y Android rechazó la actualización anterior del APK de pruebas. Los intentos fallidos no prueban rendimiento ni validan el smoke físico. Se mantienen pendientes O01 y el plan 025, sin cambios especulativos de renderizado o precarga.
+
+### Ejecución física posterior al desbloqueo
+
+La actualización del medidor terminó con `Success` y el benchmark con `Verified gestures completed` e `INSTRUMENTATION_CODE: -1`. Dispositivo: Redmi `25062RN2DL`, Android 16/API 36, refresco observado 120 Hz. Se comprobó que el APK optimizado instalado coincide con el artefacto validado: SHA256 `53D3FEDB046E3CC360D660C56370DA28CD31F843B98BFC9B8A87FB585F020D30`.
+
+| Recorrido | Gestos verificados | Informes | Total p95 (ms) | Layout p95 (ms) | Informes perdidos |
+|---|---:|---:|---:|---:|---:|
+| Horizontal | 12 | 2594 | 22,753 | 0,118 | 0 |
+| Vertical | 12 | 1264 | 27,676 | 0,104 | 0 |
+
+Tres regresos por la flecha de Configuración conservaron el mes durante 1,5 s cada uno; el gesto posterior también funcionó. Estos resultados validan el comportamiento del recorrido automatizado en este dispositivo. Se conservan los datos y los ajustes globales; la app quedó abierta al finalizar.
+
+**Límite de rendimiento:** el runner informó `overrunP95=-8008.624` ms horizontal y `-31.928` ms vertical, con `deadlineMisses=0/10`. El plazo horizontal de varios segundos es anómalo. El helper cuenta como válido cualquier presupuesto positivo: `invalidReports=0` no valida su plausibilidad. Según la [API FrameMetrics](https://developer.android.com/reference/android/view/FrameMetrics#DEADLINE), DEADLINE representa el tiempo asignado al fotograma; esta ejecución requiere contraste con FrameTimeline antes de usar los contadores de plazos para evaluar jank. Los percentiles de duración registrados no equivalen a FPS ni demuestran mejora frente a una línea base.
+
+Evidencia completa propia: `.build-outputs/perf-2026-10-07/verified-run-8ffd397.txt` (ignorado). La lectura de `gfxinfo` posterior no encontró el proceso, ya terminado por instrumentación; no aporta una comparación adicional. O01 y la validación de rendimiento del plan 025 siguen pendientes. No se modifica renderizado ni precarga con estos datos.

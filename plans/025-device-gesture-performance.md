@@ -1,6 +1,6 @@
 # Plan 025: medir y corregir lag real de ambos gestos
 
-Estado: IN PROGRESS. Parte de c696aa8. El usuario sigue viendo lag en teléfono y exige panel solo por deslizamiento.
+Estado: IN PROGRESS (gestos y smoke físico verificados; plazos y comparación de rendimiento pendientes). Parte de c696aa8. El usuario sigue viendo lag en teléfono y exige panel solo por deslizamiento.
 
 ## Alcance
 
@@ -37,3 +37,7 @@ Estado: IN PROGRESS. Parte de c696aa8. El usuario sigue viendo lag en teléfono 
 - Logs de intentos en `.build-outputs/perf-2026-10-07/`. El primer runner aislado ya no cerró el proceso, pero rechazó la medición al no ver el calendario: teléfono dormido (`mWakefulness=Asleep`). Solicitado desbloqueo. La siguiente actualización del medidor fue rechazada por el teléfono (`INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`); solicitada aceptación local.
 - Medición física aún pendiente: los intentos fallidos no son muestras válidas. No se modificó renderizado ni precarga basándose en ellos.
 - Continuación validada el 2026-10-07: suite ejecutada de nuevo (82/82); compileDebugKotlin, assembleDebug, assembleDebugAndroidTest, assemblePerformance y assemblePerformanceAndroidTest correctos. Inspección puntual del DEX del APK propio: solo clases del runner/helper y sus lambdas, sin clases AndroidX ni `j$.time` definidas. El teléfono continúa dormido; desbloqueo y aceptación local de la instalación siguen pendientes. El usuario autorizó commit y push de las correcciones mediante el plan 035.
+- Tras el desbloqueo por el usuario: actualización del APK de pruebas con `install -r` correcta. El SHA256 del APK performance instalado coincide con el artefacto validado (`53D3FEDB046E3CC360D660C56370DA28CD31F843B98BFC9B8A87FB585F020D30`); runner `7E181DA63F97C6180DF461F53F3D27552CAAAEB8DE4A4B8D3A0EB3D49974EEAD`.
+- Ejecución física completada: `Verified gestures completed` e `INSTRUMENTATION_CODE: -1`. Horizontal: 12 gestos verificados, 2594 informes, p95 total 22,753 ms, layout p95 0,118 ms. Vertical: 12 gestos, 1264 informes, p95 total 27,676 ms, layout p95 0,104 ms. Refresco observado 120 Hz; 0 informes perdidos o inválidos según el helper. Smoke: tres regresos por la flecha, mes estable y deslizamiento posterior correctos.
+- Límite nuevo: `overrunP95=-8008.624` ms horizontal y `-31.928` ms vertical, con `deadlineMisses=0/10`. El plazo horizontal de varios segundos es anómalo; el helper solo verifica positividad del presupuesto, por lo que `invalidReports=0` no certifica su plausibilidad. No usar esos contadores como evidencia de ausencia de jank ni los percentiles como FPS. Pendiente contrastar plazos con trazas de FrameTimeline antes de comparar rendimiento. No se cambia renderizado ni precarga con esta evidencia.
+- Evidencia propia: `.build-outputs/perf-2026-10-07/verified-run-8ffd397.txt`. `gfxinfo` posterior no conservó estadísticas: el proceso había terminado con la instrumentación. Se dejó la app abierta (`am start -W`, `Status: ok`). Sin borrar datos ni modificar ajustes globales.

@@ -1,0 +1,24 @@
+# Local diagnostic capture. Keep traces private and out of Git.
+# Includes warmup/restoration; analyze only calendar_bench_* slices.
+buffers { size_kb: 32768 fill_policy: DISCARD }
+buffers { size_kb: 32768 fill_policy: DISCARD }
+duration_ms: 240000
+unique_session_name: "rolendario_bench036"
+data_sources { config { name: "android.surfaceflinger.frametimeline" target_buffer: 0 } }
+data_sources {
+  config {
+    name: "linux.ftrace"
+    target_buffer: 1
+    ftrace_config {
+      ftrace_events: "ftrace/print"
+      atrace_apps: "com.aistudio.turnosync.kxtunv"
+    }
+  }
+}
+data_sources {
+  config {
+    name: "linux.process_stats"
+    target_buffer: 0
+    process_stats_config { scan_all_processes_on_start: true }
+  }
+}

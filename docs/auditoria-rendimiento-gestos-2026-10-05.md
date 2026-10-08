@@ -141,3 +141,31 @@ Tres regresos por la flecha de Configuración conservaron el mes durante 1,5 s c
 **Límite de rendimiento:** el runner informó `overrunP95=-8008.624` ms horizontal y `-31.928` ms vertical, con `deadlineMisses=0/10`. El plazo horizontal de varios segundos es anómalo. El helper cuenta como válido cualquier presupuesto positivo: `invalidReports=0` no valida su plausibilidad. Según la [API FrameMetrics](https://developer.android.com/reference/android/view/FrameMetrics#DEADLINE), DEADLINE representa el tiempo asignado al fotograma; esta ejecución requiere contraste con FrameTimeline antes de usar los contadores de plazos para evaluar jank. Los percentiles de duración registrados no equivalen a FPS ni demuestran mejora frente a una línea base.
 
 Evidencia completa propia: `.build-outputs/perf-2026-10-07/verified-run-8ffd397.txt` (ignorado). La lectura de `gfxinfo` posterior no encontró el proceso, ya terminado por instrumentación; no aporta una comparación adicional. O01 y la validación de rendimiento del plan 025 siguen pendientes. No se modifica renderizado ni precarga con estos datos.
+
+## Plan 036: medidor y primera visita a meses (2026-10-07)
+
+Se aplicaron los puntos 1 y 2 solicitados. El medidor conserva distribución cruda de plazos y muestras acotadas de timestamps. En API 31+ no reemplaza un plazo ausente o sospechoso por refresco. Plazos de 100 ms o más activan una alerta de plausibilidad, declarada como `heuristic_only`; no es un umbral de jank ni garantiza validez de valores menores. Con presupuesto dudoso o informes incompletos, `deadlineMisses` y `overrunP95` salen `unavailable`; las duraciones recibidas se conservan como diagnóstico.
+
+El recorrido inicial verifica seis meses consecutivos distintos, noviembre 2026–abril 2027, sin calentarlos previamente en ese proceso. Restaura el mes inicial fuera de la medición. Después verifica 12 gestos horizontales repetidos con calentamiento y 12 verticales. Los tres regresos desde Configuración conservaron el mes y el gesto posterior funcionó. La instrumentación finalizó con éxito explícito.
+
+Validación: **87/87 pruebas**, builds debug/AndroidX y performance/R8 correctas. App instalada mediante `-r`, SHA256 `8BB4AA2672138ADA6F0F05B2E34CDF40B071CA105B167A1BA6DADEF5A9AE03EE`; medidor final `EA0A70829301F7F7213EADC1F420694F4684CD011C1174FC22F84C5174056953`. Se conservaron datos y ajustes globales; la app quedó abierta.
+
+### Contraste con FrameTimeline
+
+Se capturó y analizó localmente FrameTimeline con marcadores propios de cada recorrido. La traza final conserva las tres ventanas y las predicciones de todas sus muestras de superficie:
+
+| Recorrido | Gestos | Informes FrameMetrics | Total p95 informado (ms) | Superficies FrameTimeline | App Deadline Missed | Jank de cualquier tipo |
+|---|---:|---:|---:|---:|---:|---:|
+| Primera visita a meses distintos | 6 | 1280 | 16,289 | 640 | 20 | 185 |
+| Meses repetidos | 12 | 2594 | 22,806 | 1297 | 29 | 716 |
+| Panel | 12 | 1266 | 31,950 | 633 | 31 | 617 |
+
+Las predicciones de FrameTimeline asignaron **11,667 ms** en las tres ventanas. FrameMetrics devolvió rangos de **11,667–3787,187 ms**, **7680,081–15448,887 ms** y **11,667–546,428 ms**, respectivamente. El guard detectó 1255/2594/1086 plazos sospechosos, y los tres resúmenes publicaron cumplimiento `unavailable`. FrameMetrics produjo dos informes por muestra de superficie en estos recorridos; sus contadores y percentiles no equivalen a fotogramas presentados ni a FPS.
+
+Las clasificaciones de jank incluyen principalmente Buffer Stuffing además de los incumplimientos de la app. Según [FrameTimeline](https://perfetto.dev/docs/data-sources/frametimeline), ese estado señala colas de buffers y latencia de presentación, y puede coexistir con trabajo terminado a tiempo. La captura detecta retrasos en este recorrido automatizado; no identifica por sí sola la causa en Compose, GPU o el driver del benchmark. Tampoco compara cargas idénticas antes y después: primera visita y recorrido repetido usan meses/cargas diferentes y mantienen pausas internas.
+
+Salud de la captura final: sin estadísticas `data_loss`/`error` positivas, sin descartes ni sobrescritura de los buffers 0/1, sin muestras de superficie inconclusas ni predicciones duplicadas. `traced_chunks_discarded=7` es un contador informativo global del servicio, conservado por separado; la [implementación de GetTraceStats](https://github.com/google/perfetto/blob/main/src/tracing/service/tracing_service_impl.cc) lo toma del estado del servicio, a diferencia de los contadores de la sesión/buffer. No se atribuye automáticamente a pérdidas de esta captura.
+
+Evidencia propia ignorada: `.build-outputs/bench-036/20261008-054227/{instrumentation.txt,calendar.perfetto-trace,frametimeline.csv}`; el directorio usa UTC y la ejecución corresponde al 2026-10-07 en Costa Rica. Las capturas anteriores con buffers insuficientes se excluyen como contraste completo. Configuración reproducible y consultas: `scripts/{Measure-CalendarGestures.ps1,calendar-frametimeline.pbtxt,calendar-frametimeline.sql}`. No se subieron trazas a servicios externos.
+
+Los puntos 1 y 2 están completados. La separación de arrastre/animación/reposo, el perfil causal y una comparación equivalente de rendimiento permanecen pendientes en el plan 025; no se cambió código de producción, layout ni precarga en 036.

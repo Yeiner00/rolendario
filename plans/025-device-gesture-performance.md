@@ -1,6 +1,6 @@
 # Plan 025: medir y corregir lag real de ambos gestos
 
-Estado: IN PROGRESS (gestos y smoke físico verificados; plazos y comparación de rendimiento pendientes). Parte de c696aa8. El usuario sigue viendo lag en teléfono y exige panel solo por deslizamiento.
+Estado: IN PROGRESS (gestos y smoke físico verificados; medidor contrastado con FrameTimeline en 036; perfil causal y comparación de rendimiento pendientes). Parte de c696aa8. El usuario sigue viendo lag en teléfono y exige panel solo por deslizamiento.
 
 ## Alcance
 
@@ -41,3 +41,5 @@ Estado: IN PROGRESS (gestos y smoke físico verificados; plazos y comparación d
 - Ejecución física completada: `Verified gestures completed` e `INSTRUMENTATION_CODE: -1`. Horizontal: 12 gestos verificados, 2594 informes, p95 total 22,753 ms, layout p95 0,118 ms. Vertical: 12 gestos, 1264 informes, p95 total 27,676 ms, layout p95 0,104 ms. Refresco observado 120 Hz; 0 informes perdidos o inválidos según el helper. Smoke: tres regresos por la flecha, mes estable y deslizamiento posterior correctos.
 - Límite nuevo: `overrunP95=-8008.624` ms horizontal y `-31.928` ms vertical, con `deadlineMisses=0/10`. El plazo horizontal de varios segundos es anómalo; el helper solo verifica positividad del presupuesto, por lo que `invalidReports=0` no certifica su plausibilidad. No usar esos contadores como evidencia de ausencia de jank ni los percentiles como FPS. Pendiente contrastar plazos con trazas de FrameTimeline antes de comparar rendimiento. No se cambia renderizado ni precarga con esta evidencia.
 - Evidencia propia: `.build-outputs/perf-2026-10-07/verified-run-8ffd397.txt`. `gfxinfo` posterior no conservó estadísticas: el proceso había terminado con la instrumentación. Se dejó la app abierta (`am start -W`, `Status: ok`). Sin borrar datos ni modificar ajustes globales.
+- Plan 036 completado: medidor con distribución cruda y rechazo explícito de plazos dudosos; seis primeras visitas a meses distintos, separadas de calentamiento/retorno. Suite final 87/87 y captura FrameTimeline completa en `.build-outputs/bench-036/20261008-054227/`. Sus presupuestos fueron 11,667 ms, frente a máximos de FrameMetrics de 3787/15449/546 ms. Ahora no se publica un falso contador de cumplimiento para esos casos.
+- FrameTimeline registró 20/640, 29/1297 y 31/633 muestras clasificadas con `App Deadline Missed` (meses nuevos, repetidos, panel); predominan también estados Buffer Stuffing. Quedan pendientes atribución de coste/latencia y comparación equivalente antes/después. Los recorridos incluyen pausas internas y son cargas diferentes; no prueban mejora de FPS ni el coste exclusivo de primera composición. No se modificó código de producción ni precarga en 036.

@@ -30,7 +30,7 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat :app:compileDebugKotlin
 ```
 
-Suite: 82 pruebas verificadas con `:app:testDebugUnitTest` al aplicar las correcciones de gestos del plan 035 (2026-10-05).
+Suite: 87 pruebas verificadas con `:app:testDebugUnitTest` al reforzar el medidor del plan 036 (2026-10-07).
 
 Para repetir las mediciones de gestos en la ventana de la app, sin permisos de inyección sobre otras aplicaciones:
 
@@ -45,7 +45,19 @@ La prueba calienta y verifica cada recorrido mediante el mes y la altura visible
 
 El runner nativo vive en `app/src/androidTestPerformance/java`, separado de las pruebas AndroidX de debug. No usa `java.time` ni incluye las dependencias AndroidX de pruebas: las copias desugared y reducidas por separado pueden ocultar clases de la app y provocar errores de enlace al iniciar. Además verifica tres regresos por la flecha de Configuración (`settings_smoke`) y mantiene encendida únicamente su ventana mientras se ejecuta. Una ejecución válida debe terminar con `Verified gestures completed` y `INSTRUMENTATION_CODE: -1`; el código de salida del comando ADB por sí solo no demuestra éxito.
 
-La compilación del benchmark no sustituye su ejecución en un dispositivo. El 2026-10-07 se verificaron 12 gestos horizontales, 12 verticales y tres regresos desde Configuración en un Redmi con API 36. Los plazos devueltos por FrameMetrics presentaron valores anómalos; no interpretar `deadlineMisses` como prueba de ausencia de tirones ni convertir los percentiles en FPS. Véanse los resultados y límites en `docs/auditoria-rendimiento-gestos-2026-10-05.md`; el plan 025 conserva pendiente la validación fiable de plazos y la comparación de rendimiento.
+Primero mide `horizontal_new_months`: seis meses consecutivos distintos, sin calentamiento previo de esos destinos, en el proceso nuevo de instrumentación. Restaura el mes inicial fuera de la medición. Después mide `horizontal_repeated` (12 gestos sobre meses visitados, con calentamiento) y `vertical` (12 gestos, con calentamiento). Primera visita no significa caché del sistema vacía. Cada resumen registra meses verificados, distribución cruda de plazos y diagnósticos acotados de timestamps.
+
+En API 31+ no se sustituye un plazo ausente o sospechoso por refresco. Un plazo de 100 ms o más activa una alerta conservadora de plausibilidad, declarada como `budgetValidation=heuristic_only`; no es un umbral de jank ni una garantía de validez para plazos menores. Con plazos sospechosos/ausentes, informes perdidos o inválidos, `deadlineMisses` y `overrunP95` salen como `unavailable`. Los percentiles de duración se conservan como diagnóstico de los informes recibidos; no equivalen a FPS. El fallback por refresco en API 24–30 permanece explícito.
+
+Para contrastar con FrameTimeline en API 31+, después de instalar ambos APKs y desbloquear el teléfono:
+
+```powershell
+.\scripts\Measure-CalendarGestures.ps1 -Serial <serial-ADB>
+```
+
+El script conserva logs y traza en la carpeta `.build-outputs/bench-036/` que imprime. La captura separa buffers de FrameTimeline y marcadores de la app; detiene únicamente su recorder. Analizar localmente con el [Trace Processor oficial](https://perfetto.dev/docs/analysis/trace-processor) y `scripts/calendar-frametimeline.sql`. Exigir los tres recorridos con muestras de superficie/predicciones y ausencia de pérdidas, descartes o sobrescritura de buffers. Los marcadores excluyen calentamiento y restauración; aún incluyen las pausas internas entre gestos. No subir trazas del dispositivo ni incluirlas en Git.
+
+La compilación del benchmark no sustituye su ejecución en un dispositivo. El 2026-10-07 se verificaron seis primeras visitas a meses distintos, 12 gestos horizontales repetidos, 12 verticales y tres regresos desde Configuración en un Redmi con API 36. El contraste con FrameTimeline confirmó los plazos anómalos de FrameMetrics y mostró retrasos de presentación; el medidor ahora los declara explícitamente. Véanse los resultados y límites en `docs/auditoria-rendimiento-gestos-2026-10-05.md`; el plan 025 conserva pendientes el perfil causal y la comparación equivalente de rendimiento.
 
 ## Dónde está cada cosa
 

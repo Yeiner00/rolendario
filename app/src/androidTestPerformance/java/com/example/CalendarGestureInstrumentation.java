@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
+import android.os.Trace;
 import android.view.FrameMetrics;
 import android.view.MotionEvent;
 import android.view.Window;
@@ -19,7 +20,9 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -40,7 +43,10 @@ public class CalendarGestureInstrumentation extends Instrumentation {
             AccessibilityServiceInfo serviceInfo = automation.getServiceInfo();
             serviceInfo.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
             automation.setServiceInfo(serviceInfo);
-            measure("horizontal");
+            // First case in the fresh instrumentation process: do not warm the
+            // destination months before measuring their first visit.
+            measure("horizontal_new_months");
+            measure("horizontal_repeated");
             measure("vertical");
             verifySettingsReturn();
             result.putString("stream", "Verified gestures completed");
@@ -101,39 +107,86 @@ public class CalendarGestureInstrumentation extends Instrumentation {
             .setClassName(getTargetContext().getPackageName(), "com.example.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         runOnMainSync(() -> activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
-        GestureFrameStats stats = new GestureFrameStats();
+        GestureFrameStats stats = new GestureFrameStats(Build.VERSION.SDK_INT >= 31);
+        List<String> rawSamples = new ArrayList<>();
+        int[] sampled = new int[2];
         HandlerThread thread = new HandlerThread("calendar-frame-metrics");
         thread.start();
         Handler handler = new Handler(thread.getLooper());
-        Window.OnFrameMetricsAvailableListener listener = (window, metrics, dropped) -> stats.record(
-            metrics.getMetric(FrameMetrics.TOTAL_DURATION), metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION),
-            Build.VERSION.SDK_INT >= 31 ? metrics.getMetric(FrameMetrics.DEADLINE) : -1,
-            refreshRate(activity), dropped);
+        Window.OnFrameMetricsAvailableListener listener = (window, metrics, dropped) -> {
+            long total = metrics.getMetric(FrameMetrics.TOTAL_DURATION);
+            long deadline = Build.VERSION.SDK_INT >= 31 ? metrics.getMetric(FrameMetrics.DEADLINE) : -1;
+            stats.record(total, metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION), deadline, refreshRate(activity), dropped);
+            boolean suspect = deadline >= GestureFrameStats.MAX_PLAUSIBLE_DEADLINE_NANOS;
+            if (sampled[0] < 3 || suspect && sampled[1] < 3) {
+                rawSamples.add("totalNanos=" + total + ",deadlineNanos=" + deadline +
+                    ",intendedVsyncNanos=" + metrics.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP) +
+                    ",vsyncNanos=" + metrics.getMetric(FrameMetrics.VSYNC_TIMESTAMP));
+                sampled[0]++;
+                if (suspect) sampled[1]++;
+            }
+        };
         boolean listening = false;
+        boolean tracing = false;
+        String traceName = "calendar_bench_" + name;
         try {
-            waitForScene(scene -> scene.month != null && !scene.pager.isEmpty(), "calendar ready");
-            journey(activity, name);
+            Scene initial = waitForScene(scene -> scene.month != null && !scene.pager.isEmpty(), "calendar ready");
+            boolean firstVisit = name.equals("horizontal_new_months");
+            if (!firstVisit) journey(activity, name, new ArrayList<>());
             runOnMainSync(() -> activity.getWindow().addOnFrameMetricsAvailableListener(listener, handler));
             listening = true;
-            int verified = journey(activity, name);
+            if (Build.VERSION.SDK_INT >= 29) { Trace.beginAsyncSection(traceName, 1); tracing = true; }
+            long windowStart = SystemClock.elapsedRealtimeNanos();
+            List<Integer> visited = new ArrayList<>();
+            int verified = journey(activity, name, visited);
+            long windowEnd = SystemClock.elapsedRealtimeNanos();
+            if (tracing) { Trace.endAsyncSection(traceName, 1); tracing = false; }
             runOnMainSync(() -> activity.getWindow().removeOnFrameMetricsAvailableListener(listener));
             listening = false;
             CountDownLatch drained = new CountDownLatch(1);
             handler.post(drained::countDown);
             if (!drained.await(2, TimeUnit.SECONDS)) throw new AssertionError("Frame callback queue did not drain");
             Bundle result = new Bundle();
-            result.putString("gesture_metrics", "gesture=" + name + " verifiedGestures=" + verified + " " + stats.summarize().format());
+            result.putString("gesture_metrics", "gesture=" + name + " verifiedGestures=" + verified +
+                " warmup=" + !firstVisit + " firstVisitedMonths=" + visited.size() +
+                " visitedMonthIndices=" + visited + " windowStartNanos=" + windowStart +
+                " windowEndNanos=" + windowEnd + " " + stats.summarize().format());
             sendStatus(0, result);
+            Bundle diagnostics = new Bundle();
+            diagnostics.putString("frame_diagnostics", "gesture=" + name + " samples=" + rawSamples);
+            sendStatus(0, diagnostics);
+            if (firstVisit) {
+                // Restore outside the measured/traced window; never mix return
+                // trips over visited months into first-visit statistics.
+                for (int i = 0; i < visited.size(); i++) {
+                    Scene before = waitForScene(scene -> scene.month != null, "month before restoration");
+                    swipeMonth(activity, before, false);
+                    waitForScene(scene -> Integer.valueOf(before.month - 1).equals(scene.month), "restore previous month");
+                }
+                waitForScene(scene -> initial.month.equals(scene.month), "restore initial month after first visits");
+            }
         } finally {
+            if (tracing) Trace.endAsyncSection(traceName, 1);
             if (listening) runOnMainSync(() -> activity.getWindow().removeOnFrameMetricsAvailableListener(listener));
             runOnMainSync(activity::finish);
             thread.quitSafely();
         }
     }
 
-    private int journey(Activity activity, String name) throws InterruptedException {
+    private int journey(Activity activity, String name, List<Integer> visited) throws InterruptedException {
         int verified = 0;
-        if (name.equals("horizontal")) {
+        if (name.equals("horizontal_new_months")) {
+            Scene initial = waitForScene(scene -> scene.month != null, "initial month before first visits");
+            for (int i = 1; i <= 6; i++) {
+                Scene before = waitForScene(scene -> scene.month != null, "month before first visit");
+                Integer expected = initial.month + i;
+                swipeMonth(activity, before, true);
+                Scene after = waitForScene(scene -> expected.equals(scene.month), "first visit must advance to " + expected);
+                if (visited.contains(after.month)) throw new AssertionError("Repeated first-visit month: " + after.month);
+                visited.add(after.month);
+                verified++;
+            }
+        } else if (name.equals("horizontal_repeated")) {
             for (int i = 0; i < 6; i++) {
                 Scene before = waitForScene(scene -> scene.month != null, "month before swipe");
                 swipeMonth(activity, before, true);

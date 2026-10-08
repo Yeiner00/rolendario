@@ -29,4 +29,11 @@ Estado: IN PROGRESS. Parte de c696aa8. El usuario sigue viendo lag en teléfono 
 
 ## Resultados
 
-- Pendientes.
+- 2026-10-07: retomado sobre `48ca006633fddb1e0aa60403fb73b039040319cc` (incluye las correcciones locales del plan 035). Teléfono Redmi `25062RN2DL`, Android 16 / API 36, conectado por ADB.
+- APK performance instalado con `install -r`, sin borrar datos. SHA256 `53D3FEDB046E3CC360D660C56370DA28CD31F843B98BFC9B8A87FB585F020D30`. Arranque normal confirmado con `am start -W` (`Status: ok`).
+- Suite: 82 pruebas, 0 fallos, 0 errores, 0 omitidas; compileDebugKotlin, assembleDebug, assemblePerformance y assemblePerformanceAndroidTest correctos antes de medir.
+- El medidor original cerró el proceso con `NoSuchMethodError: j$.time.YearMonth.now()`; retirar solo java.time reveló otro conflicto `IncompatibleClassChangeError` entre copias de clases desugared. Corregido aislando runner/estadísticas de las dependencias AndroidX de pruebas, con source set Java propio y APIs de fechas de plataforma. Se conserva la configuración de pruebas debug y la optimización de la app.
+- Agregado smoke físico de tres regresos por la flecha de Configuración, estabilidad de mes durante 1,5 s y gesto posterior; pendiente de ejecución exitosa junto con ambos recorridos. La ventana del medidor evita apagarse durante la ejecución sin cambiar ajustes globales.
+- Logs de intentos en `.build-outputs/perf-2026-10-07/`. El primer runner aislado ya no cerró el proceso, pero rechazó la medición al no ver el calendario: teléfono dormido (`mWakefulness=Asleep`). Solicitado desbloqueo. La siguiente actualización del medidor fue rechazada por el teléfono (`INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`); solicitada aceptación local.
+- Medición física aún pendiente: los intentos fallidos no son muestras válidas. No se modificó renderizado ni precarga basándose en ellos.
+- Continuación validada el 2026-10-07: suite ejecutada de nuevo (82/82); compileDebugKotlin, assembleDebug, assembleDebugAndroidTest, assemblePerformance y assemblePerformanceAndroidTest correctos. Inspección puntual del DEX del APK propio: solo clases del runner/helper y sus lambdas, sin clases AndroidX ni `j$.time` definidas. El teléfono continúa dormido; desbloqueo y aceptación local de la instalación siguen pendientes. El usuario autorizó commit y push de las correcciones mediante el plan 035.

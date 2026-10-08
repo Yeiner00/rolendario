@@ -43,6 +43,8 @@ adb shell am instrument -w -r com.aistudio.turnosync.kxtunv.test/com.example.Cal
 
 La prueba calienta y verifica cada recorrido mediante el mes y la altura visibles; un gesto sin efecto hace fallar la ejecución. Emite `gesture_metrics` con `verifiedGestures`, percentiles de duración/layout, `overrunP95`, `deadlineMisses`, `budgetSource`, refresco observado y `droppedReports` (muestras perdidas). En API 31+ compara con el plazo real del fotograma; en API 24–30 declara el fallback por tasa de refresco. Mantener el teléfono desbloqueado, en disposición móvil, y no tocarlo durante la prueba. El panel se abre y se cierra deslizando; tocar la pestaña no lo abre.
 
+El runner nativo vive en `app/src/androidTestPerformance/java`, separado de las pruebas AndroidX de debug. No usa `java.time` ni incluye las dependencias AndroidX de pruebas: las copias desugared y reducidas por separado pueden ocultar clases de la app y provocar errores de enlace al iniciar. Además verifica tres regresos por la flecha de Configuración (`settings_smoke`) y mantiene encendida únicamente su ventana mientras se ejecuta. Una ejecución válida debe terminar con `Verified gestures completed` y `INSTRUMENTATION_CODE: -1`; el código de salida del comando ADB por sí solo no demuestra éxito.
+
 La compilación del benchmark no sustituye su ejecución en un dispositivo. Las correcciones de anclas y scroll tienen regresiones locales; la medición física de FPS y del coste de layout sigue pendiente en el plan 025.
 
 ## Dónde está cada cosa

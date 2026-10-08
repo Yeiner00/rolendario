@@ -118,3 +118,11 @@ Validación posterior: **82/82 pruebas**, compilación Kotlin debug, APK debug, 
 La infraestructura performance que ya estaba pendiente se integra como soporte del benchmark. El archivo histórico ajeno a esta tarea permanece sin incluir. El commit y push solicitados se realizan después de revisar el índice.
 
 ADB volvió a devolver una lista vacía. La ejecución del runner en hardware y las mediciones físicas siguen pendientes en el plan 025; no se presentan FPS como verificados.
+
+## Continuación del 2026-10-07
+
+Las correcciones se guardaron en `48ca006`. El Redmi conectado posteriormente permitió detectar errores de enlace del medidor (`NoSuchMethodError` e `IncompatibleClassChangeError`) causados por copias desugared de las dependencias de pruebas. F03 se completa aislando el runner nativo en `androidTestPerformance`, sin dependencias AndroidX de pruebas ni APIs `java.time`; las pruebas AndroidX de debug se conservan. El runner añade tres regresos desde Configuración y exige éxito explícito de instrumentación.
+
+Validación repetida: **82/82 pruebas**, compileDebugKotlin, assembleDebug, assembleDebugAndroidTest, assemblePerformance y assemblePerformanceAndroidTest correctos. La inspección puntual del APK del medidor confirmó que no define clases AndroidX ni `j$.time`.
+
+La medición física permanece pendiente: el teléfono está dormido y Android rechazó la actualización anterior del APK de pruebas. Los intentos fallidos no prueban rendimiento ni validan el smoke físico. Se mantienen pendientes O01 y el plan 025, sin cambios especulativos de renderizado o precarga.

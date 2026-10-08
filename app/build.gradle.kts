@@ -5,6 +5,8 @@ plugins {
   alias(libs.plugins.roborazzi)
 }
 
+val devicePerformanceTest = providers.gradleProperty("deviceTestBuildType").orNull == "performance"
+
 android {
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 1 } }
@@ -16,7 +18,7 @@ android {
     versionCode = 2
     versionName = "1.1"
 
-    testInstrumentationRunner = if (providers.gradleProperty("deviceTestBuildType").orNull == "performance") {
+    testInstrumentationRunner = if (devicePerformanceTest) {
       "com.example.CalendarGestureInstrumentation"
     } else {
       "androidx.test.runner.AndroidJUnitRunner"
@@ -66,7 +68,17 @@ android {
   testBuildType = providers.gradleProperty("deviceTestBuildType").getOrElse("debug")
   sourceSets {
     getByName("test").java.directories.add("src/sharedTest/java")
-    getByName("androidTest").java.directories.add("src/sharedTest/java")
+    getByName("androidTest").apply {
+      if (devicePerformanceTest) {
+        // The native runner must not package separately shrunk AndroidX/desugar
+        // test dependencies that shadow classes from the optimized app.
+        java.directories.clear()
+        java.directories.addAll(listOf("src/androidTestPerformance/java", "src/sharedTest/java"))
+        kotlin.directories.clear()
+      } else {
+        java.directories.add("src/sharedTest/java")
+      }
+    }
   }
 }
 
@@ -104,11 +116,13 @@ dependencies {
   testImplementation(libs.roborazzi)
   testImplementation(libs.roborazzi.compose)
   testImplementation(libs.roborazzi.junit.rule)
-  androidTestImplementation(platform(libs.androidx.compose.bom))
-  androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-  androidTestImplementation(libs.androidx.espresso.core)
-  androidTestImplementation(libs.androidx.junit)
-  androidTestImplementation(libs.androidx.runner)
+  if (!devicePerformanceTest) {
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.runner)
+  }
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
   "ksp"(libs.androidx.room.compiler)

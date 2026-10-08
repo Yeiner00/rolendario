@@ -14,18 +14,22 @@ import android.os.SystemClock;
 import android.view.FrameMetrics;
 import android.view.MotionEvent;
 import android.view.Window;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
-import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Predicate;
 
 /** Benchmark de la propia ventana; verifica cada gesto antes de publicar métricas. */
 public class CalendarGestureInstrumentation extends Instrumentation {
-    private static final DateTimeFormatter MONTH_LABEL = DateTimeFormatter.ofPattern(
-        "'Calendario de' MMMM 'de' uuuu", new Locale("es", "CR"));
+    // Platform-only APIs: a test APK copy of desugared java.time can shadow the
+    // separately shrunk copy in the app, causing NoSuchMethodError at startup.
+    private static final SimpleDateFormat MONTH_LABEL = new SimpleDateFormat(
+        "'Calendario de' MMMM 'de' yyyy", new Locale("es", "CR"));
 
     @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); start(); }
 
@@ -38,6 +42,7 @@ public class CalendarGestureInstrumentation extends Instrumentation {
             automation.setServiceInfo(serviceInfo);
             measure("horizontal");
             measure("vertical");
+            verifySettingsReturn();
             result.putString("stream", "Verified gestures completed");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable failure) {
@@ -46,10 +51,56 @@ public class CalendarGestureInstrumentation extends Instrumentation {
         }
     }
 
+    private void verifySettingsReturn() throws InterruptedException {
+        Activity activity = startActivitySync(new Intent()
+            .setClassName(getTargetContext().getPackageName(), "com.example.MainActivity")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        runOnMainSync(() -> activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+        try {
+            Scene initial = waitForScene(scene -> scene.month != null && !scene.settings.isEmpty(), "settings entry");
+            swipeMonth(activity, initial, true);
+            Integer expected = initial.month + 1;
+            waitForScene(scene -> expected.equals(scene.month), "month before settings");
+            for (int i = 0; i < 3; i++) {
+                Scene calendar = waitForScene(scene -> !scene.settings.isEmpty(), "settings button");
+                tap(activity, calendar.settings);
+                Scene settings = waitForScene(scene -> !scene.back.isEmpty(), "settings back arrow");
+                tap(activity, settings.back);
+                waitForScene(scene -> expected.equals(scene.month), "settings must preserve month");
+                long deadline = SystemClock.uptimeMillis() + 1500;
+                do {
+                    Scene stable = readScene();
+                    if (stable == null || !expected.equals(stable.month)) {
+                        throw new AssertionError("Month changed after settings return: " + stable);
+                    }
+                    Thread.sleep(100);
+                } while (SystemClock.uptimeMillis() < deadline);
+            }
+            Scene current = waitForScene(scene -> expected.equals(scene.month), "calendar after settings");
+            swipeMonth(activity, current, false);
+            waitForScene(scene -> initial.month.equals(scene.month), "gesture must still work after settings");
+            Bundle result = new Bundle();
+            result.putString("settings_smoke", "verifiedReturns=3 monthStable=true subsequentSwipe=true");
+            sendStatus(0, result);
+        } finally { runOnMainSync(activity::finish); }
+    }
+
+    private void tap(Activity activity, Rect bounds) throws InterruptedException {
+        int[] origin = new int[2];
+        runOnMainSync(() -> activity.getWindow().getDecorView().getLocationOnScreen(origin));
+        long start = SystemClock.uptimeMillis();
+        float x = bounds.exactCenterX() - origin[0], y = bounds.exactCenterY() - origin[1];
+        event(activity, start, MotionEvent.ACTION_DOWN, x, y);
+        Thread.sleep(50);
+        event(activity, start, MotionEvent.ACTION_UP, x, y);
+        Thread.sleep(450);
+    }
+
     private void measure(String name) throws InterruptedException {
         Activity activity = startActivitySync(new Intent()
             .setClassName(getTargetContext().getPackageName(), "com.example.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        runOnMainSync(() -> activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
         GestureFrameStats stats = new GestureFrameStats();
         HandlerThread thread = new HandlerThread("calendar-frame-metrics");
         thread.start();
@@ -86,7 +137,7 @@ public class CalendarGestureInstrumentation extends Instrumentation {
             for (int i = 0; i < 6; i++) {
                 Scene before = waitForScene(scene -> scene.month != null, "month before swipe");
                 swipeMonth(activity, before, true);
-                YearMonth next = before.month.plusMonths(1);
+                Integer next = before.month + 1;
                 Scene after = waitForScene(scene -> next.equals(scene.month), "swipe left must advance one month");
                 verified++;
                 swipeMonth(activity, after, false);
@@ -128,7 +179,9 @@ public class CalendarGestureInstrumentation extends Instrumentation {
         swipe(activity, scene.panel.exactCenterX(), start, scene.panel.exactCenterX(), scene.panel.bottom - 2f);
     }
 
-    private Scene waitForScene(Predicate<Scene> condition, String expectation) throws InterruptedException {
+    private interface SceneCondition { boolean test(Scene scene); }
+
+    private Scene waitForScene(SceneCondition condition, String expectation) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + 5000;
         Scene last = null;
         do {
@@ -158,6 +211,8 @@ public class CalendarGestureInstrumentation extends Instrumentation {
             String id = node.getViewIdResourceName();
             Rect bounds = new Rect();
             node.getBoundsInScreen(bounds);
+            if (matches(id, "settings_button")) scene.settings.set(bounds);
+            if ("Regresar".contentEquals(node.getContentDescription() == null ? "" : node.getContentDescription())) scene.back.set(bounds);
             if (matches(id, "month_pager")) scene.pager.set(bounds);
             if (matches(id, "day_panel")) { scene.panel.set(bounds); scene.hasPanelContainer = true; }
             else if (!scene.hasPanelContainer && (matches(id, "day_panel_handle") || matches(id, "day_detail_panel"))) scene.panel.set(bounds);
@@ -165,8 +220,15 @@ public class CalendarGestureInstrumentation extends Instrumentation {
                 CharSequence label = node.getContentDescription();
                 if (label != null) {
                     try {
-                        scene.month = YearMonth.parse(label, MONTH_LABEL);
-                        scene.gridArea = bounds.width() * bounds.height();
+                        ParsePosition position = new ParsePosition(0);
+                        MONTH_LABEL.setLenient(false);
+                        Date date = MONTH_LABEL.parse(label.toString(), position);
+                        if (date != null && position.getIndex() == label.length()) {
+                            Calendar month = Calendar.getInstance();
+                            month.setTime(date);
+                            scene.month = month.get(Calendar.YEAR) * 12 + month.get(Calendar.MONTH);
+                            scene.gridArea = bounds.width() * bounds.height();
+                        }
                     } catch (RuntimeException invalidLabel) { /* Identidad ambigua: el recorrido no se acepta. */ }
                 }
             }
@@ -211,8 +273,8 @@ public class CalendarGestureInstrumentation extends Instrumentation {
     }
 
     private static final class Scene {
-        final Rect pager = new Rect(), panel = new Rect();
-        YearMonth month;
+        final Rect pager = new Rect(), panel = new Rect(), settings = new Rect(), back = new Rect();
+        Integer month;
         int gridArea;
         boolean hasPanelContainer;
         @Override public String toString() { return "month=" + month + " pager=" + pager + " panel=" + panel; }

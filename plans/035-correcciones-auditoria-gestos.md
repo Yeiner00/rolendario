@@ -7,7 +7,7 @@ Estado: DONE (correcciones y validación local). Autorizado por el usuario el 20
 - `app/src/main/java/com/example/ui/calendar/DayPanelAnchors.kt`.
 - `app/src/main/java/com/example/ui/screens/{MainScreen,DayPanelSection,CalendarPanelLayout,CalendarGrid}.kt`.
 - Regresiones en `app/src/test/java/com/example/ui/{calendar,screens}/` y pruebas del medidor en `app/src/test/java/com/example/`.
-- `app/src/androidTest/java/com/example/CalendarGestureInstrumentation.java` y helper Java puro en `app/src/sharedTest/java/com/example/`.
+- Runner nativo `app/src/androidTestPerformance/java/com/example/CalendarGestureInstrumentation.java` (antes en `androidTest`) y helper Java puro en `app/src/sharedTest/java/com/example/`. Aislar el runner performance de las dependencias AndroidX de pruebas para evitar conflictos de enlace con la app optimizada; conservar las pruebas debug.
 - Infraestructura performance pendiente del plan 025: `app/build.gradle.kts`, `app/proguard-test-rules.pro`, `app/src/performance/AndroidManifest.xml`, `app/src/main/res/xml/{backup_rules,data_extraction_rules}.xml`. Sin cambiar versiones ni agregar dependencias.
 - `README.md`, informe de auditoría, este plan e índice.
 - Conservar la apertura por deslizamiento y accesibilidad; animaciones 150/400 ms, tags y nombres de tests existentes estables. No cambiar base de datos ni Settings.
@@ -42,3 +42,9 @@ Estado: DONE (correcciones y validación local). Autorizado por el usuario el 20
 - ADB no detectó dispositivos. F03 está probado con muestras sintéticas y compilado; su ejecución en hardware y O01 siguen pendientes. No se cambió precarga ni configuración del teléfono.
 - KSP sigue emitiendo una excepción interna AWT en algunas ejecuciones; los checks terminaron con exit 0. Queda fuera del alcance de gestos.
 - El commit y push se ejecutan tras la revisión final del índice. Se excluye el archivo histórico pendiente en `docs/superpowers/`.
+
+### Continuación del 2026-10-07
+
+- Las correcciones F01–F03 quedaron en `48ca006`. La ejecución posterior en el Redmi expuso conflictos entre clases desugared de la app y del APK de pruebas; se corrige F03 con el source set nativo aislado y fechas de plataforma, sin nuevas dependencias ni cambios de renderizado.
+- Validación repetida: 82/82 pruebas ejecutadas; compileDebugKotlin, assembleDebug, assembleDebugAndroidTest, assemblePerformance y assemblePerformanceAndroidTest correctos. El APK de pruebas performance contiene únicamente clases propias del runner/helper y sus lambdas, sin copias AndroidX ni `j$.time` definidas.
+- El teléfono está conectado pero dormido, y la actualización anterior del medidor fue rechazada por Android. La ejecución física sigue pendiente en el plan 025; no se consideran válidas las métricas de esos intentos.

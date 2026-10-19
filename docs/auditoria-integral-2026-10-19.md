@@ -223,3 +223,16 @@ Autorizada mediante «siguiente fase» y continuada tras recuperar la ejecución
 - Builds performance y APK de instrumentación correctos, incluida optimización R8. Sin validación física, capturas, commit ni push de fase 2. No se afirma restauración real del sistema Android, prueba física de cambio de día o mejora medida de FPS.
 
 F04/F06/F07/F08/F12 están corregidos y la fase 2 está completada localmente; evidencia y límites en el [plan 038](C:/Users/usuario/Documents/Codex/Rolendario/plans/038-saneamiento-por-fases.md). F05 sigue parcial; F09/F10/F11 se abordan en fase 3 y F13/F14/F15 en fase 4. La separación completa de formularios y las invariantes de dominio no se consideran resueltas por extraer el borrador.
+
+Entrega posterior autorizada mediante «commit y siguiente fase»: `4e1f867` contiene las correcciones y regresiones de fase 2, `d3c2f3b` su documentación. Sin push.
+
+## Seguimiento de correcciones — fase 3 del plan 038
+
+- F05: pruebas funcionales de rama ancha, diálogo aislado e integrado, acciones accesibles, límites de anclas, anclaje FREE y fechas anteriores al anclaje con expectativas independientes. Los tres tests de utils con presupuestos amplios dejan de tratarse como benchmarks y contrastan resultados completos sin medir tiempo; se conservan nombres y tags históricos.
+- F09: diez fallbacks regenerados desde los vectores vigentes, con script de mantenimiento y modo `--check`. Se decodifican por sharp/libvips y Pillow/libwebp, con dimensiones por densidad y alfa correctos; segunda regeneración idéntica con el mismo runtime. No se modifica el icono adaptativo vectorial.
+- F10: las celdas anuncian día/mes/año, etiqueta personalizada y selección. El panel ofrece cierre y cambio entre anclas alcanzables cuando está visible, y conserva el control por gesto de la pestaña. La prueba ejecuta las acciones y comprueba que una ventana mínima no ofrece destinos inexistentes.
+- F11: leyenda vinculada al mes visible: `Pago 2026` para el año disponible y `Pagos: sin datos` fuera de él, con descripción accesible del alcance. No se amplía ni cambia la tabla salarial.
+- Verificación: 20/20 pruebas enfocadas iniciales y **119/119** en la suite completa final; debug y lint correctos, **0 errores y 12 advertencias**, ninguna nueva. Los tres defectos UI se reprodujeron antes del arreglo; otro fallo de prueba se corrigió esperando a que terminara la animación de la rama ancha.
+- Builds optimizados y APK de instrumentación correctos, incluida optimización R8. Sin validación física de launcher API24/25, TalkBack o FPS; sin commit/push de fase 3. Se conservan DB, dependencias, coordinador del pager, tamaños y animaciones.
+
+F05/F09/F10/F11 quedan corregidos dentro del alcance probado y la fase 3 está completada localmente; evidencia y límites en el [plan 038](C:/Users/usuario/Documents/Codex/Rolendario/plans/038-saneamiento-por-fases.md). F13/F14/F15 permanecen para fase 4. Los límites físicos de fases anteriores siguen vigentes.

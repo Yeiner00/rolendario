@@ -8,11 +8,11 @@ Base: auditoría 037 sobre `d059957`. Este plan sustituye las instrucciones de e
 | Fase | Hallazgos | Trabajo | Salida verificable | Estado |
 |---|---|---|---|---|
 | 1. Integridad y trazabilidad | F01, F02, F03; parte de F05/F12 | Migraciones por reconstrucción, guardados parciales transaccionales, inicialización sin reemplazar datos, pruebas honestas y reconciliación del índice | Regresiones que fallan antes del arreglo y pasan después; datos/esquemas preservados; suite y builds correctos | DONE (entregada hasta 8407ae8; 91/91 y builds correctos) |
-| 2. Guardado y estado | F04, F06, F07, F08; resto de F12 | Resultado de guardado, errores recuperables, borradores restaurables, fecha actual y anclaje ISO | Pruebas de fallo/reintento, restauración, hoy y locales | DONE (local; 109/109, debug/lint y builds optimizados correctos) |
-| 3. Compatibilidad y cobertura | F05, F09, F10, F11 | Rama ancha/diálogo/cálculo, iconos válidos, semántica y alcance anual de pagos | Pruebas funcionales y decodificación; verificaciones físicas documentadas aparte | TODO |
+| 2. Guardado y estado | F04, F06, F07, F08; resto de F12 | Resultado de guardado, errores recuperables, borradores restaurables, fecha actual y anclaje ISO | Pruebas de fallo/reintento, restauración, hoy y locales | DONE (commits 4e1f867/d3c2f3b, sin push; 109/109 y builds correctos) |
+| 3. Compatibilidad y cobertura | F05, F09, F10, F11 | Rama ancha/diálogo/cálculo, iconos válidos, semántica y alcance anual de pagos | Pruebas funcionales y decodificación; verificaciones físicas documentadas aparte | DONE (local; 119/119, diez iconos válidos, debug/lint y builds optimizados correctos) |
 | 4. Poda y estructura | F13, F14, F15 | Eliminar rutas/recursos/plantillas sin uso, separar formularios, consolidar catálogo/helpers/documentación | Búsqueda de consumidores, suite/build/lint; mismas funciones y gestos | TODO |
 
-La primera entrega ejecutó la fase 1 y se publicó por autorización posterior. La fase 2 está completada localmente; las fases 3–4 siguen pendientes. Cada fase registra rutas, verificación y límites antes de cerrarse. No marcar las fases futuras DONE por haber escrito el plan.
+La primera entrega ejecutó la fase 1 y se publicó por autorización posterior. La fase 2 está commiteada sin push; la fase 3 está completada localmente y la fase 4 sigue pendiente. Cada fase registra rutas, verificación y límites antes de cerrarse. No marcar las fases futuras DONE por haber escrito el plan.
 
 ## Alcance de la fase 1
 
@@ -113,3 +113,36 @@ Referencias de las APIs utilizadas: [estado guardado en Compose](https://develop
 **Cierre de fase 2:** F04/F06/F07/F08/F12 corregidos y verificados dentro del alcance anterior. F05 sigue parcial; fases 3–4 pendientes. Se conservan el esquema DB v6, las transacciones parciales, las dependencias y el coordinador de gestos. La restauración probada usa estado guardado bajo Robolectric, y los builds no demuestran fluidez ni comportamiento físico del dispositivo.
 
 Entrega posterior mediante «commit y siguiente fase»: producto y regresiones en `4e1f867`; documentación en commit separado. No se solicita ni realiza push de esta entrega.
+
+## Fase 3 — alcance y ejecución
+
+Autorizada mediante «commit y siguiente fase», después de `d3c2f3b`. Se autoriza editar `CalendarGrid.kt`, `DayPanelSection.kt`, `CalendarLegend.kt`, `MonthYearDialog.kt`; en `MainScreen.kt` únicamente el paso del mes a la leyenda y tags/semántica para comprobar las ramas existentes. También los diez WebP `mipmap-*/ic_launcher[ _round].webp`, pruebas bajo `app/src/test`, scripts de regeneración determinista de iconos y documentación/índice/README. `ShiftCalculator.kt` solo si las nuevas pruebas demuestran un defecto dentro de configuraciones soportadas. Sin cambios DB, dependencias, Gradle, coordinador del pager, medidas, gestos o animaciones; sin añadir tablas salariales ni funciones nuevas.
+
+1. Agregar cobertura real de rama ≥600dp, selección/cancelación y cambio de año del diálogo; cálculo antes/después del anclaje con WORK/FREE, límites del ciclo y equivalencia del grid.
+2. Reproducir semántica incompleta y leyenda fuera de 2026 antes del arreglo; completar fecha/etiqueta personalizada/selección y acciones accesibles de cierre/cambio entre anclas alcanzables. Mantener la pestaña sin acción de tap.
+3. Regenerar fallbacks desde los vectores vigentes, sin inventar otra identidad visual. Validar los diez recursos, dimensiones por densidad y alfa circular; conservar un script reproducible y evidencia de la corrupción previa.
+4. Mostrar alcance 2026 en la leyenda del año disponible; fuera de él comunicar que no hay datos de pagos, sin presentar la ausencia como ausencia de pagos. Mantener la UI compacta y la tabla vigente intacta.
+5. Suite completa forzada excluyendo solo la captura de plantilla, debug/lint y builds performance/runner. Evidencia en `.build-outputs/phase3-2026-10-19/`. Registrar API24/25, TalkBack y fluidez físicos como no verificados si no se ejecutan.
+
+STOP: necesidad de nuevas dependencias, tablas de pagos, cambios en gestos/layout o datos de usuario; conservar evidencia y detener esa parte. No instalar APKs ni modificar dispositivos. Fase 3 queda local hasta nueva solicitud de commit; no push.
+
+## Verificación de fase 3
+
+- Previo al arreglo: 5 pruebas de UI ejecutadas, 1 correcta y 4 fallidas. Tres fallos reproducen F10/F11 (fecha/etiqueta, acciones visibles y alcance anual); el cuarto fue una aserción de rama ancha antes de terminar la animación. Se corrigió la sincronización del test sin modificar el pager. El primer intento anterior no compiló por usar el helper incorrecto para una lista de acciones; no se cuenta como reproducción del producto.
+- Después del arreglo: **20/20 pruebas enfocadas correctas** de calendario y utils. Rama de 900dp con comparación geométrica calendario/detalle, selección y swipe funcionales; diálogo con cambio de año/selección/cancelación; cálculo WORK/FREE con oráculos independientes, offsets negativos, ciclos 1/31, año bisiesto y cambio de configuración en caché.
+- Los tres tests utils con presupuestos wall-clock amplios conservan sus nombres y ahora contrastan listas de resultados esperados en llamadas repetidas. No se presentan como benchmarks ni prueba de fluidez.
+- F09: los diez originales fallan en Pillow/libwebp y sharp/libvips. Los diez regenerados desde los VectorDrawable vigentes se decodifican con ambos; dimensiones 48/72/96/144/192, centro opaco y esquinas transparentes en variantes round. Una segunda regeneración con el mismo runtime produjo hashes idénticos. Inspección visual de un icono derivado, sin generar capturas de pantallas UI ni usar generación de imágenes.
+- Script reproducible: `scripts/regenerate-launcher-icons.cjs`; `--check` solo decodifica/valida, sin escribir. Usa Node y sharp ya disponibles en el runtime, sin cambiar dependencias del proyecto. `ROLENDARIO_SHARP_MODULE` permite indicar la ruta al paquete instalado; sin esa variable busca `sharp` de forma normal. El conversor cubre el subconjunto de vectores vigente, no es una herramienta general de VectorDrawable.
+- El formato WebP lossless con alfa tiene soporte desde API 18 según la [documentación oficial de Android](https://developer.android.google.cn/studio/write/convert-webp?hl=en), anterior a minSdk 24. Esto y la decodificación del host no equivalen a comprobar el launcher en API24/25.
+- Suite completa final: **119/119 correctas**, 0 fallos y 0 omitidas entre las seleccionadas; incluye la selección de mes desde la cabecera hasta el grid y ausencia de acciones hacia anclas inexistentes. `compileDebugKotlin` y `assembleDebug` correctos.
+- `lintDebug`: **0 errores y 12 advertencias**, sin nuevas frente a fase 2. Desaparecen las dos `IconDipSize` de los recursos reparados.
+- `assemblePerformance` y `assemblePerformanceAndroidTest -PdeviceTestBuildType=performance`: correctos, incluida optimización R8 de ambos APKs; Gradle terminó con código 0. Persiste el diagnóstico interno KSP/AWT ya registrado, sin atribuirlo a la app ni declararlo resuelto.
+- Sin instalación, TalkBack físico ni medición de FPS. La tabla de pagos no se modificó ni se certificó legalmente. Sin commit/push de fase 3.
+
+Evidencia local ignorada en `.build-outputs/phase3-2026-10-19/`: `red-final.log`, `green-targeted.log`, `icons-before.txt`, `icons-node-before.txt`, `icons-after.txt`, `icons-repeat.txt`, `icons-pillow-after.txt` y validaciones completas. Mantener la misma exclusión de `GreetingScreenshotTest`.
+
+Reproducción: los dos comandos de fase 1, usando `.build-outputs/phase3-2026-10-19/verify.init.gradle` para suite/lint, más `node scripts/regenerate-launcher-icons.cjs --check` con sharp disponible. Logs finales: `full-validation.log`, `performance-build.log`, `lint-debug.xml`, `icons-final-check.txt` e `icons-sha256.txt` en la carpeta anterior.
+
+**Cierre de fase 3:** F05/F09/F10/F11 corregidos en el alcance automatizado y documentados los límites físicos. No se modificaron cálculo, tabla de pagos, DB, esquemas, dependencias, tamaños, animaciones ni coordinador de gestos. F13/F14/F15 y la consolidación de reduceMotion quedan para fase 4.
+
+Entrega posterior mediante «commit y siguiente fase»: `a7e17e9` (iconos), `5dff0a6` (calendario/accesibilidad) y `e8cb8dd` (pruebas utils); documentación en commit separado. Sin push.

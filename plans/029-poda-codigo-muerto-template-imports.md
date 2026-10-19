@@ -1,5 +1,7 @@
 # Plan 029: Poda de código muerto, restos de plantilla e imports
 
+> Estado vigente (2026-10-19): reabierto tras la auditoría 037. El plan 038 coordina la ejecución y el índice refleja su avance. Las casillas marcadas más abajo son un registro histórico que no demuestra implementación en el árbol integrado.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. On any STOP condition, stop and report. When done, update

@@ -1,12 +1,12 @@
 # Rolendario
 
 Calendario de turnos rotativos para Costa Rica: patrón trabajo/libres + fecha de anclaje, feriados oficiales de CR y etiquetas personalizables.
-Estado: vacaciones, eventos, sincronización y pagos retirados (2026-09).
+Vacaciones, eventos y sincronización retirados (2026-09). Se conservan marcadores de días de pago definidos para 2026; no cubren otros años ni gestionan pagos.
 
 ## Requisitos
 
 - Android Studio con AGP 9.4.0, Gradle 9.6.0 y Kotlin 2.4.10.
-- JDK 17 y dispositivo/emulador con API 24+.
+- Daemon Gradle con JDK JetBrains 21 (declarado en `gradle/gradle-daemon-jvm.properties`), compatibilidad de fuentes Java 17 y dispositivo/emulador con API 24+.
 - Toolchain actual: Compose BOM 2026.08.00, Room 2.8.4, `compileSdk`/`targetSdk` 37, `minSdk` 24.
 
 ## Cómo correr
@@ -30,7 +30,7 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat :app:compileDebugKotlin
 ```
 
-Suite: 87 pruebas verificadas con `:app:testDebugUnitTest` al reforzar el medidor del plan 036 (2026-10-07).
+Suite verificada en la fase 1 del plan 038 (2026-10-19): 91 pruebas correctas, excluyendo expresamente la captura de plantilla `GreetingScreenshotTest` que sobrescribe una imagen versionada. El plan conserva comandos, evidencia y límites; el comando canónico sin filtro también incluye esa captura.
 
 Para repetir las mediciones de gestos en la ventana de la app, sin permisos de inyección sobre otras aplicaciones:
 
@@ -68,8 +68,8 @@ La compilación del benchmark no sustituye su ejecución en un dispositivo. El 2
 | Estado (`MainViewModel` + `Factory`, `referenceType` enum) | `.../ui/viewmodel/MainViewModel.kt` |
 | Cálculo de turnos | `.../utils/ShiftCalculator.kt` |
 | Feriados oficiales de CR | `.../utils/CRHolidayConfig.kt` |
-| Persistencia Room (DB v5, migración 4→5 sin columnas de pago) | `.../data/database/AppDatabase.kt`, `.../data/entity/`, `.../data/dao/` |
+| Persistencia Room (DB v6, migraciones manuales) | `.../data/database/AppDatabase.kt`, `.../data/entity/`, `.../data/dao/` |
 
 ## Deuda conocida
 
-- `plans/` es untracked en `main`: el índice de deuda vive en el árbol principal (ver índice en `plans/README.md`).
+- `plans/` está versionado. La auditoría `docs/auditoria-integral-2026-10-19.md` documenta los hallazgos; el plan `plans/038-saneamiento-por-fases.md` coordina su corrección. Los planes 026–034 se reconciliaron porque sus cierres históricos no correspondían al código integrado.

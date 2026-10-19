@@ -69,7 +69,7 @@ fun MonthYearSelectorDialog(
     onDismiss: () -> Unit,
     onMonthSelected: (YearMonth) -> Unit
 ) {
-    var selectedYear by remember { mutableIntStateOf(initialMonth.year) }
+    var selectedYear by remember(initialMonth) { mutableIntStateOf(initialMonth.year) }
     val monthsShort = listOf(
         "Ene", "Feb", "Mar", "Abr", "May", "Jun",
         "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"

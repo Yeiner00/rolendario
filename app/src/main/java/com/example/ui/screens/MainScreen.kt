@@ -279,7 +279,7 @@ fun MainScreen(
                         )
                     }
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                        CalendarColorLegend(config = config, modifier = Modifier)
+                        CalendarColorLegend(config = config, modifier = Modifier, month = currentMonth)
                         Spacer(modifier = Modifier.height(4.dp))
                         DayDetailPanel(
                             selectedDate = selectedDate,
@@ -311,7 +311,7 @@ fun MainScreen(
                             )
                         }
                     },
-                    legend = { CalendarColorLegend(config = config) },
+                    legend = { CalendarColorLegend(config = config, month = currentMonth) },
                     panel = {
                         DayPanelSection(
                             contentMaxHeight = contentMaxHeight,

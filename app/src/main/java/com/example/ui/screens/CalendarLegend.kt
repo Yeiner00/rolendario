@@ -58,6 +58,7 @@ import com.example.ui.calendar.panelHeightForAnchor
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.CRHolidayConfig
 import com.example.utils.ShiftCalculator
+import com.example.utils.PayDayConfig
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -65,7 +66,7 @@ import java.util.*
 import kotlinx.coroutines.launch
 
 @Composable
-fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier) {
+fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier, month: YearMonth = YearMonth.now()) {
     val workColor = remember(ShiftPalette.WorkBgArgb) { Color(ShiftPalette.WorkBgArgb) }
     val freeColor = remember(ShiftPalette.FreeBgArgb) { Color(ShiftPalette.FreeBgArgb) }
     Row(
@@ -80,7 +81,19 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier) {
         LegendItem(name = config.workLabel, color = workColor)
         LegendItem(name = config.freeLabel, color = freeColor)
         LegendItem(name = "Feriado", color = MaterialTheme.colorScheme.error, ring = false)
-        LegendItem(name = "Día de pago", color = Color(0xFF2E9E57))
+        if (month.year == PayDayConfig.PAY_YEAR) {
+            LegendItem(name = "Pago ${PayDayConfig.PAY_YEAR}", color = Color(0xFF2E9E57))
+        } else {
+            Text(
+                text = "Pagos: sin datos",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics {
+                    contentDescription = "Sin datos de pagos para ${month.year}; disponibles solo para ${PayDayConfig.PAY_YEAR}"
+                }
+            )
+        }
     }
 }
 

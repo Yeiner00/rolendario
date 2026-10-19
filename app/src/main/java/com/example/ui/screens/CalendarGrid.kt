@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,7 +139,7 @@ internal fun CalendarDaysGrid(
                         today = today,
                         bgColor = if (isWork) workBg else freeBg,
                         textColor = if (isWork) workText else freeText,
-                        isWork = isWork,
+                        dayLabel = if (isWork) config.workLabel else config.freeLabel,
                         holidayName = holidayName,
                         payInfo = payInfo,
                         onDayClick = onDayClick,
@@ -159,7 +160,7 @@ private fun RowScope.CalendarDayCell(
     today: LocalDate,
     bgColor: Color,
     textColor: Color,
-    isWork: Boolean,
+    dayLabel: String,
     holidayName: String?,
     payInfo: String?,
     onDayClick: (LocalDate) -> Unit,
@@ -171,6 +172,9 @@ private fun RowScope.CalendarDayCell(
     val finalTextColor = if (isCurrentMonth) textColor else textColor.copy(alpha = 0.5f)
     val hasHolidayDot = holidayName != null
     val hasPayBadge = payInfo != null
+    val fullDate = remember(date) {
+        "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year}"
+    }
     // Border solo cuando hace falta: evita capa de dibujo en las 42 celdas.
     var cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(1.5.dp)
@@ -178,7 +182,8 @@ private fun RowScope.CalendarDayCell(
         .background(finalBgColor)
         .clickable(role = Role.Button, onClickLabel = "Ver detalle del día") { onDayClick(date) }
         .semantics {
-            contentDescription = "Día ${date.dayOfMonth}, ${if (isWork) "trabajo" else "libre"}" +
+            selected = isSelected
+            contentDescription = "$fullDate, $dayLabel" +
                 (holidayName?.let { ", feriado $it" } ?: "") +
                 (payInfo?.let { ", pago $it" } ?: "") +
                 if (isSelected) ", seleccionado" else ""

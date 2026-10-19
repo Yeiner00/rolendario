@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -111,6 +112,9 @@ class DayPanelWindowRegressionTest {
             assertTrue(drag.anchors.positionOf(DayPanelAnchor.Normal).isNaN())
             assertTrue(drag.anchors.positionOf(DayPanelAnchor.Expanded).isNaN())
         }
+        val handle = rule.onNodeWithTag("day_panel_handle")
+        assertTrue(handle.fetchSemanticsNode().config[SemanticsActions.CustomActions].isEmpty())
+        handle.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
     }
 
     @Test fun `window shrink moves the expanded anchor to a reachable height`() {

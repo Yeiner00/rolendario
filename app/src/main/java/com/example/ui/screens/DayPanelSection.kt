@@ -171,28 +171,28 @@ internal fun DayPanelSection(
                     orientation = Orientation.Vertical,
                     reverseDirection = true
                 )
-                .then(
-                    if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
-                        Modifier
-                            .testTag("day_panel_handle")
-                            .semantics {
-                                contentDescription = "Desliza hacia arriba para mostrar el detalle del día"
-                                // Accesible con lector de pantalla, sin convertir
-                                // la pestaña en un botón ni interceptar el tap.
-                                customActions = listOf(CustomAccessibilityAction("Mostrar detalle del día") {
-                                    val target = when {
-                                        !panelDragState.anchors.positionOf(DayPanelAnchor.Normal).isNaN() -> DayPanelAnchor.Normal
-                                        !panelDragState.anchors.positionOf(DayPanelAnchor.Expanded).isNaN() -> DayPanelAnchor.Expanded
-                                        else -> null
-                                    }
-                                    if (target != null) panelScope.launch { panelDragState.animateTo(target) }
-                                    target != null
-                                })
+                .testTag(if (panelDragState.settledValue == DayPanelAnchor.Hidden) "day_panel_handle" else "day_panel_controls")
+                .semantics {
+                    val current = panelDragState.settledValue
+                    contentDescription = if (current == DayPanelAnchor.Hidden) {
+                        "Desliza hacia arriba para mostrar el detalle del día"
+                    } else "Detalle del día"
+                    // Acciones de lector sobre anclas alcanzables; la pestaña
+                    // conserva el gesto y no intercepta el tap.
+                    customActions = DayPanelAnchor.entries
+                        .filter { it != current && !panelDragState.anchors.positionOf(it).isNaN() }
+                        .map { target ->
+                            val label = when (target) {
+                                DayPanelAnchor.Hidden -> "Ocultar detalle del día"
+                                DayPanelAnchor.Normal -> if (current == DayPanelAnchor.Hidden) "Mostrar detalle del día" else "Reducir detalle del día"
+                                DayPanelAnchor.Expanded -> if (current == DayPanelAnchor.Hidden) "Mostrar detalle del día ampliado" else "Ampliar detalle del día"
                             }
-                    } else {
-                        Modifier
-                    }
-                )
+                            CustomAccessibilityAction(label) {
+                                panelScope.launch { panelDragState.animateTo(target) }
+                                true
+                            }
+                        }
+                }
         ) {
             if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
                 // Solo la pestaña: el arrastre lo maneja el contenedor padre.

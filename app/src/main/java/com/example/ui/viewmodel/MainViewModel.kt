@@ -80,33 +80,16 @@ class MainViewModel(
     // Save shift pattern (work/free days + reference anchor)
     fun saveShiftConfig(work: Int, free: Int, refDate: String, refType: ReferenceType) {
         viewModelScope.launch {
-            val base = repository.firstConfigOrDefault()
-            saveConfig(
-                base.copy(
-                    workDays = work,
-                    freeDays = free,
-                    referenceDate = refDate,
-                    referenceType = refType
-                )
-            )
+            val saved = repository.savePattern(work, free, refDate, refType)
+            cacheQuickShiftConfig(saved)
         }
     }
 
     fun saveLabels(workLabel: String, freeLabel: String) {
         viewModelScope.launch {
-            val base = repository.firstConfigOrDefault()
-            saveConfig(
-                base.copy(
-                    workLabel = workLabel.trim().ifEmpty { "Trabajo" },
-                    freeLabel = freeLabel.trim().ifEmpty { "Libre" }
-                )
-            )
+            val saved = repository.saveLabels(workLabel, freeLabel)
+            cacheQuickShiftConfig(saved)
         }
-    }
-
-    private suspend fun saveConfig(config: ShiftConfig) {
-        cacheQuickShiftConfig(config)
-        repository.saveShiftConfig(config)
     }
 
     private fun loadQuickShiftConfig(): ShiftConfig {

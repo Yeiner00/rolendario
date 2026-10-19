@@ -4,7 +4,11 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.database.AppDatabase
+import com.example.data.dao.ShiftConfigDao
 import com.example.data.entity.ReferenceType
+import com.example.data.entity.ShiftConfig
+import com.example.data.repository.ShiftRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -18,6 +22,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -76,12 +81,10 @@ class MainViewModelSaveTest {
         val db = AppDatabase.getDatabase(app())
         val deadline = System.currentTimeMillis() + 5000
         while (System.currentTimeMillis() < deadline) {
-            try {
-                if (db.shiftConfigDao().getShiftConfigSuspended() != null) return
-            } catch (_: Exception) {
-            }
+            if (db.shiftConfigDao().getShiftConfigSuspended() != null) return
             delay(100)
         }
+        fail("La inicialización no creó la fila en Room")
     }
 
     @Test
@@ -134,28 +137,34 @@ class MainViewModelSaveTest {
 
     @Test
     fun `concurrent saves don't clobber`() = runBlocking {
-        val viewModel = createViewModel()
-        val collectJob = launch { viewModel.shiftConfig.collect {} }
-        try {
-            awaitPrepopulate()
-            viewModel.saveShiftConfig(6, 4, "2026-01-05", ReferenceType.FREE)
-            val deadlineConfig = System.currentTimeMillis() + 5000
-            while (System.currentTimeMillis() < deadlineConfig) {
-                val last = viewModel.shiftConfig.value
-                if (last.workDays == 6 && last.freeDays == 4 &&
-                    last.referenceDate == "2026-01-05" && last.referenceType == ReferenceType.FREE
-                ) {
-                    break
+        val dao = AppDatabase.getDatabase(app()).shiftConfigDao()
+        dao.insertOrUpdate(ShiftConfig.DEFAULT)
+        val firstWriteStarted = CompletableDeferred<Unit>()
+        val releaseFirstWrite = CompletableDeferred<Unit>()
+        val pausedDao = object : ShiftConfigDao by dao {
+            var firstWrite = true
+            override suspend fun insertOrUpdate(config: ShiftConfig) {
+                if (firstWrite) {
+                    firstWrite = false
+                    firstWriteStarted.complete(Unit)
+                    releaseFirstWrite.await()
                 }
-                delay(100)
+                dao.insertOrUpdate(config)
             }
+        }
+        val viewModel = MainViewModel(app(), ShiftRepository(pausedDao), app().getSharedPreferences(MainViewModel.PREFS_NAME, 0))
+        try {
+            viewModel.saveShiftConfig(6, 4, "2026-01-05", ReferenceType.FREE)
             viewModel.saveLabels("Noche", "Descanso")
-            val deadlineLabels = System.currentTimeMillis() + 5000
-            var last = viewModel.shiftConfig.value
-            while (System.currentTimeMillis() < deadlineLabels) {
-                last = viewModel.shiftConfig.value
-                if (last.workLabel == "Noche" && last.freeLabel == "Descanso") break
-                delay(100)
+            val deadline = System.currentTimeMillis() + 5000
+            var last = dao.getShiftConfigSuspended()!!
+            while (System.currentTimeMillis() < deadline) {
+                last = dao.getShiftConfigSuspended()!!
+                // Fuerza el intercalado de la implementación antigua sin bloquear
+                // las transacciones parciales de la implementación corregida.
+                if (firstWriteStarted.isCompleted && last.workLabel == "Noche") releaseFirstWrite.complete(Unit)
+                if (last.workDays == 6 && last.workLabel == "Noche" && last.freeLabel == "Descanso") break
+                delay(20)
             }
             assertEquals(6, last.workDays)
             assertEquals(4, last.freeDays)
@@ -164,27 +173,14 @@ class MainViewModelSaveTest {
             assertEquals("Noche", last.workLabel)
             assertEquals("Descanso", last.freeLabel)
         } finally {
-            collectJob.cancelAndJoin()
+            releaseFirstWrite.complete(Unit)
         }
     }
 
     @Test
     fun `checkAndPrepopulate inserts default when empty`() = runBlocking {
-        val viewModel = createViewModel()
-        val collectJob = launch { viewModel.shiftConfig.collect {} }
-        try {
-            val deadline = System.currentTimeMillis() + 5000
-            var last = viewModel.shiftConfig.value
-            while (System.currentTimeMillis() < deadline) {
-                last = viewModel.shiftConfig.value
-                if (last.workDays == 8 && last.freeDays == 8) break
-                delay(100)
-            }
-            assertEquals(8, last.workDays)
-            assertEquals(8, last.freeDays)
-        } finally {
-            collectJob.cancelAndJoin()
-        }
-        assertTrue(true)
+        createViewModel()
+        awaitPrepopulate()
+        assertEquals(ShiftConfig.DEFAULT, AppDatabase.getDatabase(app()).shiftConfigDao().getShiftConfigSuspended())
     }
 }

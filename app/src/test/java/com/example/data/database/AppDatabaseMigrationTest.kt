@@ -1,16 +1,17 @@
 package com.example.data.database
 
 import android.content.Context
+import androidx.room.Room
 import androidx.room.migration.Migration
-import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import org.json.JSONObject
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,15 +21,52 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class AppDatabaseMigrationTest {
 
-    // Las migraciones (private) se obtienen por reflexión mínima con el helper
-    // getMigration(). Los helpers createShiftConfigV* modelan esquemas antiguos
-    // a mano; solo la entidad actual debe coincidir con el esquema exportado en
-    // app/schemas/com.example.data.database.AppDatabase/.
-    @get:Rule
-    val helper = MigrationTestHelper(
-        InstrumentationRegistry.getInstrumentation(),
-        AppDatabase::class.java,
-    )
+    // Los fixtures antiguos son modelos de prueba; los destinos v5/v6 se
+    // contrastan contra sus esquemas exportados reales, sin inventar JSON legacy.
+    private data class Column(val type: String, val notNull: Boolean, val default: String?, val primaryKey: Int)
+
+    private fun columns(db: SupportSQLiteDatabase): Map<String, Column> = buildMap {
+        db.query("PRAGMA table_info(shift_config)").use { cursor ->
+            while (cursor.moveToNext()) {
+                put(cursor.getString(cursor.getColumnIndexOrThrow("name")), Column(
+                    cursor.getString(cursor.getColumnIndexOrThrow("type")),
+                    cursor.getInt(cursor.getColumnIndexOrThrow("notnull")) != 0,
+                    cursor.getString(cursor.getColumnIndexOrThrow("dflt_value")),
+                    cursor.getInt(cursor.getColumnIndexOrThrow("pk"))
+                ))
+            }
+        }
+    }
+
+    private fun exportedCreateSql(version: Int): String {
+        val file = File("schemas/com.example.data.database.AppDatabase/$version.json")
+        check(file.isFile) { "Falta el esquema exportado: ${file.absolutePath}" }
+        return JSONObject(file.readText()).getJSONObject("database")
+            .getJSONArray("entities").getJSONObject(0).getString("createSql")
+            .replace("\${TABLE_NAME}", "shift_config")
+    }
+
+    private fun assertExportedSchema(db: SupportSQLiteDatabase, version: Int) {
+        val expected = createInMemoryDb()
+        try {
+            expected.execSQL(exportedCreateSql(version))
+            assertEquals("Esquema v$version", columns(expected), columns(db))
+            db.query("PRAGMA foreign_key_check").use { assertEquals(0, it.count) }
+            db.query("PRAGMA integrity_check").use { assertTrue(it.moveToFirst()); assertEquals("ok", it.getString(0)) }
+        } finally { expected.close() }
+    }
+
+    // El motor nativo del host puede ser moderno aun usando un SDK antiguo.
+    // Este guard comprueba portabilidad de SQL; no simula un dispositivo antiguo.
+    private fun portableSql(db: SupportSQLiteDatabase): SupportSQLiteDatabase = object : SupportSQLiteDatabase by db {
+        private fun checkSql(sql: String) {
+            require(!Regex("\\bDROP\\s+COLUMN\\b", RegexOption.IGNORE_CASE).containsMatchIn(sql)) {
+                "SQL no disponible en SQLite anterior a 3.35: $sql"
+            }
+        }
+        override fun execSQL(sql: String) { checkSql(sql); db.execSQL(sql) }
+        override fun execSQL(sql: String, bindArgs: Array<out Any?>) { checkSql(sql); db.execSQL(sql, bindArgs) }
+    }
 
     private fun getMigration(name: String): Migration {
         // Los campos son private static final en AppDatabase (ver javap): no están en Companion.
@@ -209,7 +247,8 @@ class AppDatabaseMigrationTest {
                 "VALUES (1, 6, 4, '2026-01-05', 'FREE', 0, 0, 'Trabajo', 'Descanso', 1, 'DOT')",
         )
 
-        getMigration("MIGRATION_4_5").migrate(db)
+        getMigration("MIGRATION_4_5").migrate(portableSql(db))
+        assertExportedSchema(db, 5)
 
         val pragma = db.query("PRAGMA table_info(shift_config)")
         val columns = mutableSetOf<String>()
@@ -251,7 +290,8 @@ class AppDatabaseMigrationTest {
                 "VALUES (1, 6, 4, '2026-01-05', 'FREE', 1, 2, 'Trabajo', 'Descanso')",
         )
 
-        getMigration("MIGRATION_5_6").migrate(db)
+        getMigration("MIGRATION_5_6").migrate(portableSql(db))
+        assertExportedSchema(db, 6)
 
         val pragma = db.query("PRAGMA table_info(shift_config)")
         val columns = mutableSetOf<String>()
@@ -285,5 +325,79 @@ class AppDatabaseMigrationTest {
         assertEquals("Libre", cursor.getString(1))
         cursor.close()
         db.close()
+    }
+
+    @Test
+    fun `modeled legacy chains preserve all current fields through version 6`() {
+        for (startVersion in 1..5) {
+            val db = createInMemoryDb()
+            try {
+                when (startVersion) {
+                    1, 2 -> createShiftConfigV2(db)
+                    3, 4 -> createShiftConfigV3(db)
+                    5 -> db.execSQL(exportedCreateSql(5))
+                }
+                val seededColumns = columns(db).keys
+                val values = mapOf(
+                    "id" to "1", "workDays" to "6", "freeDays" to "4",
+                    "referenceDate" to "'2026-01-05'", "referenceType" to "'FREE'",
+                    "workLabel" to "'Guardia'", "freeLabel" to "'Descanso'",
+                    "workColorArgb" to "123", "freeColorArgb" to "456",
+                    "showPayDates" to "1", "payDateIndicatorStyle" to "'DOT'"
+                )
+                db.execSQL("INSERT INTO shift_config (${seededColumns.joinToString()}) VALUES (${seededColumns.joinToString { values.getValue(it) }})")
+                val migrated = portableSql(db)
+                if (startVersion <= 2) getMigration("MIGRATION_${startVersion}_3").migrate(migrated)
+                if (startVersion <= 3) getMigration("MIGRATION_3_4").migrate(migrated)
+                if (startVersion <= 4) getMigration("MIGRATION_4_5").migrate(migrated)
+                getMigration("MIGRATION_5_6").migrate(migrated)
+                assertExportedSchema(db, 6)
+                db.query("SELECT id, workDays, freeDays, referenceDate, referenceType, workLabel, freeLabel FROM shift_config").use {
+                    assertTrue("Fila preservada desde v$startVersion", it.moveToFirst())
+                    assertEquals(listOf("1", "6", "4", "2026-01-05", "FREE",
+                        if (startVersion <= 2) "Trabajo" else "Guardia",
+                        if (startVersion <= 2) "Libre" else "Descanso"), (0..6).map(it::getString))
+                    assertEquals(1, it.count)
+                }
+            } finally { db.close() }
+        }
+    }
+
+    @Test
+    fun `Room validates migrated version 4 and 5 databases on opening`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        for (version in 4..5) {
+            val name = "migration-test-v$version.db"
+            context.deleteDatabase(name)
+            val legacy = FrameworkSQLiteOpenHelperFactory().create(
+                SupportSQLiteOpenHelper.Configuration.builder(context).name(name)
+                    .callback(object : SupportSQLiteOpenHelper.Callback(version) {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            if (version == 4) createShiftConfigV3(db) else db.execSQL(exportedCreateSql(5))
+                        }
+                        override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                    }).build()
+            )
+            try {
+                val db = legacy.writableDatabase
+                val payColumns = if (version == 4) ", showPayDates, payDateIndicatorStyle" else ""
+                val payValues = if (version == 4) ", 1, 'DOT'" else ""
+                db.execSQL("""
+                    INSERT INTO shift_config
+                        (id, workDays, freeDays, referenceDate, referenceType, workColorArgb, freeColorArgb, workLabel, freeLabel$payColumns)
+                    VALUES (1, 6, 4, '2026-01-05', 'FREE', 123, 456, 'Guardia', 'Descanso'$payValues)
+                """.trimIndent())
+            } finally { legacy.close() }
+            val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
+                .addMigrations(getMigration("MIGRATION_4_5"), getMigration("MIGRATION_5_6")).build()
+            try {
+                val row = room.shiftConfigDao().getShiftConfigSuspended()
+                assertEquals(com.example.data.entity.ShiftConfig(
+                    workDays = 6, freeDays = 4, referenceDate = "2026-01-05",
+                    referenceType = com.example.data.entity.ReferenceType.FREE,
+                    workLabel = "Guardia", freeLabel = "Descanso"
+                ), row)
+            } finally { room.close(); context.deleteDatabase(name) }
+        }
     }
 }

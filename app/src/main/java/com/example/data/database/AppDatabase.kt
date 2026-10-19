@@ -69,15 +69,45 @@ abstract class AppDatabase : RoomDatabase() {
 
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE shift_config DROP COLUMN showPayDates")
-                db.execSQL("ALTER TABLE shift_config DROP COLUMN payDateIndicatorStyle")
+                // Reconstrucción compatible con el SQLite de todas las API soportadas.
+                db.execSQL("""
+                    CREATE TABLE shift_config_new (
+                        id INTEGER NOT NULL PRIMARY KEY,
+                        workDays INTEGER NOT NULL, freeDays INTEGER NOT NULL,
+                        referenceDate TEXT NOT NULL, referenceType TEXT NOT NULL,
+                        workColorArgb INTEGER NOT NULL, freeColorArgb INTEGER NOT NULL,
+                        workLabel TEXT NOT NULL, freeLabel TEXT NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO shift_config_new
+                        (id, workDays, freeDays, referenceDate, referenceType, workColorArgb, freeColorArgb, workLabel, freeLabel)
+                    SELECT id, workDays, freeDays, referenceDate, referenceType, workColorArgb, freeColorArgb, workLabel, freeLabel
+                    FROM shift_config
+                """.trimIndent())
+                db.execSQL("DROP TABLE shift_config")
+                db.execSQL("ALTER TABLE shift_config_new RENAME TO shift_config")
             }
         }
 
         private val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE shift_config DROP COLUMN workColorArgb")
-                db.execSQL("ALTER TABLE shift_config DROP COLUMN freeColorArgb")
+                db.execSQL("""
+                    CREATE TABLE shift_config_new (
+                        id INTEGER NOT NULL PRIMARY KEY,
+                        workDays INTEGER NOT NULL, freeDays INTEGER NOT NULL,
+                        referenceDate TEXT NOT NULL, referenceType TEXT NOT NULL,
+                        workLabel TEXT NOT NULL, freeLabel TEXT NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO shift_config_new
+                        (id, workDays, freeDays, referenceDate, referenceType, workLabel, freeLabel)
+                    SELECT id, workDays, freeDays, referenceDate, referenceType, workLabel, freeLabel
+                    FROM shift_config
+                """.trimIndent())
+                db.execSQL("DROP TABLE shift_config")
+                db.execSQL("ALTER TABLE shift_config_new RENAME TO shift_config")
             }
         }
 

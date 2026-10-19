@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.entity.ReferenceType
 import com.example.ui.anim.rememberReducedMotion
 import com.example.ui.viewmodel.MainViewModel
+import com.example.ui.viewmodel.ConfigSaveState
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
@@ -69,22 +70,58 @@ fun SettingsScreen(
     val context = LocalContext.current
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
 
-    var workDaysInput by remember(config) { mutableStateOf(config.workDays.toString()) }
-    var freeDaysInput by remember(config) { mutableStateOf(config.freeDays.toString()) }
-    var referenceDateInput by remember(config) { mutableStateOf(config.referenceDate) }
-    var referenceTypeInput by remember(config) { mutableStateOf(config.referenceType) }
-    var workLabelInput by remember(config) { mutableStateOf(config.workLabel) }
-    var freeLabelInput by remember(config) { mutableStateOf(config.freeLabel) }
+    var draft by rememberSaveable(viewModel, stateSaver = SettingsDraft.Saver) { mutableStateOf(SettingsDraft.from(config)) }
+    val workDaysInput = draft.workDays
+    val freeDaysInput = draft.freeDays
+    val referenceDateInput = draft.referenceDate
+    val referenceTypeInput = draft.referenceType
+    val workLabelInput = draft.workLabel
+    val freeLabelInput = draft.freeLabel
+    LaunchedEffect(config) { draft = draft.merge(config) }
+    val patternSaveState by viewModel.patternSaveState.collectAsStateWithLifecycle()
+    val labelsSaveState by viewModel.labelsSaveState.collectAsStateWithLifecycle()
+    val patternSaving = patternSaveState == ConfigSaveState.Saving
+    val labelsSaving = labelsSaveState == ConfigSaveState.Saving
 
     val workError = remember(workDaysInput) { validateDayCount(workDaysInput, "Días trabajados") }
     val freeError = remember(freeDaysInput) { validateDayCount(freeDaysInput, "Días libres") }
     val dateError = remember(referenceDateInput) { validateReferenceDate(referenceDateInput) }
 
     // Navigation sub-screen state
-    var currentSubScreen by rememberSaveable { mutableStateOf<SettingsSubCategory?>(null) }
-    val snackbarHostState = remember { SnackbarHostState() }
+    var currentSubScreen by rememberSaveable(viewModel) { mutableStateOf<SettingsSubCategory?>(null) }
+    val snackbarHostState = remember(viewModel) { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val reducedMotion = rememberReducedMotion()
+
+    LaunchedEffect(patternSaveState) {
+        when (val result = patternSaveState) {
+            is ConfigSaveState.Success -> {
+                draft = draft.acceptPattern(result.config)
+                if (currentSubScreen == SettingsSubCategory.SHIFT_CONFIG) currentSubScreen = null
+                scope.launch { snackbarHostState.showSnackbar("Configuración del rol guardada") }
+                viewModel.consumePatternSave(result)
+            }
+            ConfigSaveState.Error -> {
+                scope.launch { snackbarHostState.showSnackbar("No se pudo guardar. Inténtalo de nuevo.", withDismissAction = true) }
+                viewModel.consumePatternSave(patternSaveState)
+            }
+            else -> Unit
+        }
+    }
+    LaunchedEffect(labelsSaveState) {
+        when (val result = labelsSaveState) {
+            is ConfigSaveState.Success -> {
+                draft = draft.acceptLabels(result.config)
+                scope.launch { snackbarHostState.showSnackbar("Etiquetas guardadas") }
+                viewModel.consumeLabelsSave(result)
+            }
+            ConfigSaveState.Error -> {
+                scope.launch { snackbarHostState.showSnackbar("No se pudo guardar. Inténtalo de nuevo.", withDismissAction = true) }
+                viewModel.consumeLabelsSave(labelsSaveState)
+            }
+            else -> Unit
+        }
+    }
 
     // El gesto/botón del sistema retrocede primero dentro de Ajustes.
     BackHandler(enabled = currentSubScreen != null) {
@@ -240,7 +277,8 @@ fun SettingsScreen(
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                                 OutlinedTextField(
                                                     value = workDaysInput,
-                                                    onValueChange = { workDaysInput = it },
+                                                    onValueChange = { draft = draft.copy(workDays = it) },
+                                                    enabled = !patternSaving,
                                                     label = { Text("Días Trabajados") },
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                     modifier = Modifier.weight(1f).testTag("work_days_input"),
@@ -250,7 +288,8 @@ fun SettingsScreen(
                                                 )
                                                 OutlinedTextField(
                                                     value = freeDaysInput,
-                                                    onValueChange = { freeDaysInput = it },
+                                                    onValueChange = { draft = draft.copy(freeDays = it) },
+                                                    enabled = !patternSaving,
                                                     label = { Text("Días Libres") },
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                     modifier = Modifier.weight(1f).testTag("free_days_input"),
@@ -267,7 +306,8 @@ fun SettingsScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .background(MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(8.dp))
-                                                    .clickable {
+                                                    .testTag("reference_date_picker")
+                                                    .clickable(enabled = !patternSaving) {
                                                         val parsed = try {
                                                             LocalDate.parse(referenceDateInput)
                                                         } catch (e: Exception) {
@@ -276,7 +316,7 @@ fun SettingsScreen(
                                                         val dpd = DatePickerDialog(
                                                             context,
                                                             { _, year, month, day ->
-                                                                referenceDateInput = String.format("%04d-%02d-%02d", year, month + 1, day)
+                                                                draft = draft.copy(referenceDate = LocalDate.of(year, month + 1, day).toString())
                                                             },
                                                             parsed.year,
                                                             parsed.monthValue - 1,
@@ -330,11 +370,11 @@ fun SettingsScreen(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(8.dp))
-                                                        .clickable(role = Role.RadioButton) { referenceTypeInput = ReferenceType.WORK }
+                                                        .clickable(enabled = !patternSaving, role = Role.RadioButton) { draft = draft.copy(referenceType = ReferenceType.WORK) }
                                                         .padding(vertical = 8.dp, horizontal = 4.dp)
                                                         .sizeIn(minHeight = 48.dp)
                                                 ) {
-                                                    RadioButton(selected = referenceTypeInput == ReferenceType.WORK, onClick = { referenceTypeInput = ReferenceType.WORK })
+                                                    RadioButton(selected = referenceTypeInput == ReferenceType.WORK, onClick = { draft = draft.copy(referenceType = ReferenceType.WORK) }, enabled = !patternSaving)
                                                     Spacer(modifier = Modifier.width(4.dp))
                                                     Text("Días Trabajados", style = MaterialTheme.typography.bodySmall)
                                                 }
@@ -342,11 +382,11 @@ fun SettingsScreen(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(8.dp))
-                                                        .clickable(role = Role.RadioButton) { referenceTypeInput = ReferenceType.FREE }
+                                                        .clickable(enabled = !patternSaving, role = Role.RadioButton) { draft = draft.copy(referenceType = ReferenceType.FREE) }
                                                         .padding(vertical = 8.dp, horizontal = 4.dp)
                                                         .sizeIn(minHeight = 48.dp)
                                                 ) {
-                                                    RadioButton(selected = referenceTypeInput == ReferenceType.FREE, onClick = { referenceTypeInput = ReferenceType.FREE })
+                                                    RadioButton(selected = referenceTypeInput == ReferenceType.FREE, onClick = { draft = draft.copy(referenceType = ReferenceType.FREE) }, enabled = !patternSaving)
                                                     Spacer(modifier = Modifier.width(4.dp))
                                                     Text("Días Libres", style = MaterialTheme.typography.bodySmall)
                                                 }
@@ -357,6 +397,7 @@ fun SettingsScreen(
                                             // Save Button
                                             Button(
                                                 onClick = {
+                                                    snackbarHostState.currentSnackbarData?.dismiss()
                                                     val workCount = workDaysInput.trim().toInt()
                                                     val freeCount = freeDaysInput.trim().toInt()
                                                     viewModel.saveShiftConfig(
@@ -365,14 +406,12 @@ fun SettingsScreen(
                                                         refDate = referenceDateInput.trim(),
                                                         refType = referenceTypeInput
                                                     )
-                                                    scope.launch { snackbarHostState.showSnackbar("Configuración del rol guardada") }
-                                                    currentSubScreen = null // Go back to options automatically
                                                 },
-                                                enabled = listOf(workError, freeError, dateError).all { it == null },
-                                                modifier = Modifier.fillMaxWidth(),
+                                                enabled = !patternSaving && listOf(workError, freeError, dateError).all { it == null },
+                                                modifier = Modifier.fillMaxWidth().testTag("save_pattern_button"),
                                                 shape = RoundedCornerShape(8.dp)
                                             ) {
-                                                Text("Guardar Cambios de Rol")
+                                                Text(if (patternSaving) "Guardando…" else "Guardar Cambios de Rol")
                                             }
                                         }
                                     }
@@ -396,30 +435,32 @@ fun SettingsScreen(
 
                                             OutlinedTextField(
                                                 value = workLabelInput,
-                                                onValueChange = { workLabelInput = it },
+                                                onValueChange = { draft = draft.copy(workLabel = it) },
+                                                enabled = !labelsSaving,
                                                 label = { Text("Etiqueta para trabajo") },
                                                 singleLine = true,
-                                                modifier = Modifier.fillMaxWidth()
+                                                modifier = Modifier.fillMaxWidth().testTag("work_label_input")
                                             )
                                             Spacer(modifier = Modifier.height(8.dp))
                                             OutlinedTextField(
                                                 value = freeLabelInput,
-                                                onValueChange = { freeLabelInput = it },
+                                                onValueChange = { draft = draft.copy(freeLabel = it) },
+                                                enabled = !labelsSaving,
                                                 label = { Text("Etiqueta para libres") },
                                                 singleLine = true,
-                                                modifier = Modifier.fillMaxWidth()
+                                                modifier = Modifier.fillMaxWidth().testTag("free_label_input")
                                             )
                                             Spacer(modifier = Modifier.height(8.dp))
                                             Button(
                                                 onClick = {
+                                                    snackbarHostState.currentSnackbarData?.dismiss()
                                                     viewModel.saveLabels(workLabelInput, freeLabelInput)
-                                                    scope.launch { snackbarHostState.showSnackbar("Etiquetas guardadas") }
                                                 },
-                                                enabled = workLabelInput.isNotBlank() && freeLabelInput.isNotBlank(),
+                                                enabled = !labelsSaving && workLabelInput.isNotBlank() && freeLabelInput.isNotBlank(),
                                                 shape = RoundedCornerShape(8.dp),
-                                                modifier = Modifier.fillMaxWidth()
+                                                modifier = Modifier.fillMaxWidth().testTag("save_labels_button")
                                             ) {
-                                                Text("Guardar etiquetas")
+                                                Text(if (labelsSaving) "Guardando…" else "Guardar etiquetas")
                                             }
                                         }
                                     }

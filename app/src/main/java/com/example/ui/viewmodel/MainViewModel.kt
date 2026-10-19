@@ -11,13 +11,25 @@ import com.example.data.entity.ShiftConfig
 import com.example.data.repository.ShiftRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZonedDateTime
+
+sealed interface ConfigSaveState {
+    data object Idle : ConfigSaveState
+    data object Saving : ConfigSaveState
+    data class Success(val config: ShiftConfig) : ConfigSaveState
+    data object Error : ConfigSaveState
+}
 
 class MainViewModel(
     application: Application,
     private val repository: ShiftRepository,
-    private val prefs: SharedPreferences
+    private val prefs: SharedPreferences,
+    private val clockProvider: () -> Clock = { Clock.systemDefaultZone() }
 ) : AndroidViewModel(application) {
 
     constructor(application: Application) : this(
@@ -37,18 +49,29 @@ class MainViewModel(
     }
 
     private val initialShiftConfig = loadInitialShiftConfig()
+    private var lastCachedConfig: ShiftConfig? = null
+
+    private val _today = MutableStateFlow(LocalDate.now(clockProvider()))
+    val today: StateFlow<LocalDate> = _today.asStateFlow()
+    private val _patternSaveState = MutableStateFlow<ConfigSaveState>(ConfigSaveState.Idle)
+    val patternSaveState: StateFlow<ConfigSaveState> = _patternSaveState.asStateFlow()
+    private val _labelsSaveState = MutableStateFlow<ConfigSaveState>(ConfigSaveState.Idle)
+    val labelsSaveState: StateFlow<ConfigSaveState> = _labelsSaveState.asStateFlow()
 
     // Calendar navigation states
-    private val _currentMonth = MutableStateFlow(YearMonth.now())
+    private val _currentMonth = MutableStateFlow(YearMonth.from(_today.value))
     val currentMonth: StateFlow<YearMonth> = _currentMonth.asStateFlow()
 
-    private val _selectedDate = MutableStateFlow(LocalDate.now())
+    private val _selectedDate = MutableStateFlow(_today.value)
     val selectedDate: StateFlow<LocalDate> = _selectedDate.asStateFlow()
 
     // Config & Preferences
     val shiftConfig: StateFlow<ShiftConfig> = repository.shiftConfig
-        .map { it?.also(::cacheQuickShiftConfig) ?: initialShiftConfig }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialShiftConfig)
+        .filterNotNull()
+        .distinctUntilChanged()
+        // Un solo escritor observa Room incluso si no hay una pantalla suscrita.
+        .onEach(::cacheQuickShiftConfig)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialShiftConfig)
 
     init {
         viewModelScope.launch {
@@ -73,22 +96,44 @@ class MainViewModel(
     }
 
     fun goToToday() {
-        _currentMonth.value = YearMonth.now()
-        _selectedDate.value = LocalDate.now()
+        refreshToday()
+        val date = _today.value
+        _currentMonth.value = YearMonth.from(date)
+        _selectedDate.value = date
+    }
+
+    fun refreshToday() { _today.value = LocalDate.now(clockProvider()) }
+
+    internal fun millisUntilNextDay(): Long {
+        val now = ZonedDateTime.now(clockProvider())
+        val nextDay = _today.value.plusDays(1).atStartOfDay(now.zone)
+        return Duration.between(now, nextDay).toMillis().coerceAtLeast(1L)
     }
 
     // Save shift pattern (work/free days + reference anchor)
     fun saveShiftConfig(work: Int, free: Int, refDate: String, refType: ReferenceType) {
-        viewModelScope.launch {
-            val saved = repository.savePattern(work, free, refDate, refType)
-            cacheQuickShiftConfig(saved)
-        }
+        launchSave(_patternSaveState) { repository.savePattern(work, free, refDate, refType) }
     }
 
     fun saveLabels(workLabel: String, freeLabel: String) {
+        launchSave(_labelsSaveState) { repository.saveLabels(workLabel, freeLabel) }
+    }
+
+    fun consumePatternSave(result: ConfigSaveState) { _patternSaveState.compareAndSet(result, ConfigSaveState.Idle) }
+    fun consumeLabelsSave(result: ConfigSaveState) { _labelsSaveState.compareAndSet(result, ConfigSaveState.Idle) }
+
+    private fun launchSave(state: MutableStateFlow<ConfigSaveState>, save: suspend () -> ShiftConfig) {
+        val previous = state.value
+        if (previous == ConfigSaveState.Saving || !state.compareAndSet(previous, ConfigSaveState.Saving)) return
         viewModelScope.launch {
-            val saved = repository.saveLabels(workLabel, freeLabel)
-            cacheQuickShiftConfig(saved)
+            try {
+                state.value = ConfigSaveState.Success(save())
+            } catch (cancelled: CancellationException) {
+                state.value = ConfigSaveState.Idle
+                throw cancelled
+            } catch (_: Exception) {
+                state.value = ConfigSaveState.Error
+            }
         }
     }
 
@@ -109,6 +154,7 @@ class MainViewModel(
     }
 
     private fun cacheQuickShiftConfig(config: ShiftConfig) {
+        if (lastCachedConfig == config) return
         prefs.edit()
             .putInt(KEY_WORK_DAYS, config.workDays)
             .putInt(KEY_FREE_DAYS, config.freeDays)
@@ -117,6 +163,7 @@ class MainViewModel(
             .putString(KEY_WORK_LABEL, config.workLabel)
             .putString(KEY_FREE_LABEL, config.freeLabel)
             .apply()
+        lastCachedConfig = config
     }
 }
 

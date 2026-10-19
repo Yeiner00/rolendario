@@ -1,4 +1,4 @@
-﻿package com.example.ui.screens
+package com.example.ui.screens
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -79,6 +79,8 @@ fun MainScreen(
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
+    ObserveToday(viewModel)
 
     var showMonthSelectorDialog by remember(viewModel) { mutableStateOf(false) }
     // Callback estable: misma instancia entre recomposiciones -> el grid
@@ -216,7 +218,7 @@ fun MainScreen(
                                 onClick = {
                                     viewModel.goToToday()
                                 },
-                                enabled = currentMonth != YearMonth.now(),
+                                enabled = currentMonth != YearMonth.from(today) || selectedDate != today,
                                 colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.testTag("today_button")
                             ) {
@@ -270,6 +272,7 @@ fun MainScreen(
                             currentMonth = month,
                             selectedDate = selectedDate,
                             config = config,
+                            today = today,
                             isExpanded = true,
                             onDayClick = onDayClick,
                             modifier = Modifier.fillMaxSize()
@@ -301,6 +304,7 @@ fun MainScreen(
                                 currentMonth = month,
                                 selectedDate = selectedDate,
                                 config = config,
+                                today = today,
                                 isExpanded = true,
                                 onDayClick = onDayClick,
                                 modifier = Modifier.fillMaxSize()

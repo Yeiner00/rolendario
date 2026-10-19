@@ -7,12 +7,12 @@ Base: auditoría 037 sobre `d059957`. Este plan sustituye las instrucciones de e
 
 | Fase | Hallazgos | Trabajo | Salida verificable | Estado |
 |---|---|---|---|---|
-| 1. Integridad y trazabilidad | F01, F02, F03; parte de F05/F12 | Migraciones por reconstrucción, guardados parciales transaccionales, inicialización sin reemplazar datos, pruebas honestas y reconciliación del índice | Regresiones que fallan antes del arreglo y pasan después; datos/esquemas preservados; suite y builds correctos | DONE (local; 91/91 y builds correctos) |
-| 2. Guardado y estado | F04, F06, F07, F08; resto de F12 | Resultado de guardado, errores recuperables, borradores restaurables, fecha actual y anclaje ISO | Pruebas de fallo/reintento, restauración, hoy y locales | TODO |
+| 1. Integridad y trazabilidad | F01, F02, F03; parte de F05/F12 | Migraciones por reconstrucción, guardados parciales transaccionales, inicialización sin reemplazar datos, pruebas honestas y reconciliación del índice | Regresiones que fallan antes del arreglo y pasan después; datos/esquemas preservados; suite y builds correctos | DONE (entregada hasta 8407ae8; 91/91 y builds correctos) |
+| 2. Guardado y estado | F04, F06, F07, F08; resto de F12 | Resultado de guardado, errores recuperables, borradores restaurables, fecha actual y anclaje ISO | Pruebas de fallo/reintento, restauración, hoy y locales | DONE (local; 109/109, debug/lint y builds optimizados correctos) |
 | 3. Compatibilidad y cobertura | F05, F09, F10, F11 | Rama ancha/diálogo/cálculo, iconos válidos, semántica y alcance anual de pagos | Pruebas funcionales y decodificación; verificaciones físicas documentadas aparte | TODO |
 | 4. Poda y estructura | F13, F14, F15 | Eliminar rutas/recursos/plantillas sin uso, separar formularios, consolidar catálogo/helpers/documentación | Búsqueda de consumidores, suite/build/lint; mismas funciones y gestos | TODO |
 
-Esta primera entrega ejecuta la fase 1. Cada fase registra rutas, verificación y límites antes de cerrarse. No marcar las fases futuras DONE por haber escrito el plan.
+La primera entrega ejecutó la fase 1 y se publicó por autorización posterior. La fase 2 está completada localmente; las fases 3–4 siguen pendientes. Cada fase registra rutas, verificación y límites antes de cerrarse. No marcar las fases futuras DONE por haber escrito el plan.
 
 ## Alcance de la fase 1
 
@@ -78,3 +78,38 @@ La serialización de las operaciones compuestas la proporciona `@Transaction` en
 
 La solicitud posterior del usuario «commit y push» autoriza esta entrega en `main`.
 Commits de producto: `7d3412e` (migraciones y regresiones) y `809b295` (guardado concurrente y pruebas). Documentación, auditoría y planes se entregan en un commit separado. Se excluyen los diagnósticos ignorados y el archivo histórico ajeno en `docs/superpowers/`. La verificación del SHA remoto se realiza después del push.
+
+## Fase 2 — alcance y ejecución
+
+Autorizada mediante «siguiente fase», sobre `8407ae8`, preservando el archivo histórico ajeno. Se autoriza editar `MainViewModel.kt`, `SettingsScreen.kt`, nuevos helpers de borrador/fecha actual bajo `ui/screens`, y únicamente el paso de `today`/activación de Hoy en `MainScreen.kt` y `CalendarGrid.kt`. También pruebas bajo `ui/screens` y `ui/viewmodel`, README, este plan, índice e informe. Sin cambios de DB, DAO, entidades, dependencias o Gradle, sin alterar el coordinador del pager, gestos, tamaños o animaciones.
+
+1. Reproducir pérdida de borrador y éxito anticipado con regresiones UI antes de corregir producción.
+2. Publicar estado de guardado por formulario desde el ViewModel: pendiente, éxito o error recuperable; bloquear duplicados mientras está pendiente y preservar cancelación. Confirmar/navegar solo tras éxito. Usar el snackbar existente para errores y progreso en el botón, sin filas de layout adicionales.
+3. Conservar los seis campos y su baseline mediante estado guardado; las emisiones de Room actualizan solo campos sin editar. Probar ambos formularios, restauración y cambios externos.
+4. Mantener un único escritor de caché desde el flujo Room, con deduplicación y observación durante la vida del ViewModel; nunca copiar un resultado antiguo de guardado sobre una emisión nueva.
+5. Inyectar reloj para pruebas, exponer `today` y refrescarlo con ciclo de vida, medianoche y cambios de hora/zona mientras el calendario es visible. Conservar mes/día seleccionados hasta una acción explícita del usuario. Pasar hoy al grid y habilitar su botón según mes y selección.
+6. Construir el anclaje con `LocalDate.of(...).toString()`. Comprobar el selector real en locale con dígitos localizados.
+7. Regresiones de fallos/reintentos, progreso, doble envío, restauración, caché y reloj; suite completa, debug/lint y variante optimizada/runner. Excluir únicamente la captura de plantilla. Evidencia en `.build-outputs/phase2-2026-10-19/`.
+
+STOP: si el cambio requiere esquema/dependencias nuevas, cambiar gestos/layout o invadir fases 3–4, detener esa parte y reportar. Preservar cambios concurrentes y no instalar ni cambiar un dispositivo. Esta fase queda local hasta nueva solicitud de commit/push.
+
+## Verificación de fase 2
+
+- Antes del arreglo: **4/4 regresiones fallan** al comprobar restauración de borrador, emisión de Room durante edición, navegación prematura y botón Hoy dentro del mes actual.
+- Tras corregir: **18/18 pruebas enfocadas correctas**, 0 omitidas. Cubren ambos formularios, fallo/reintento, restauración durante un guardado pendiente, normalización después del éxito, bloqueo de duplicados, cancelación, caché sin observador UI y resultado tardío frente a una configuración más reciente.
+- Fecha actual: reloj inyectado, conservación de selección/mes, retraso hasta medianoche en un día de 23 horas, broadcast de hora, pausa/reanudación de observación por lifecycle y cambio del énfasis de hoy en el grid.
+- El selector nativo se ejecuta bajo Robolectric con locale de formato árabe; el anclaje mostrado y persistido sigue siendo ISO. No equivale a probar un teléfono configurado en árabe.
+- El reintento de patrón detectó un aviso que podía cubrir el botón. Los avisos de error incluyen cierre explícito; la prueba lo cierra antes de reintentar y comprueba el cambio persistido.
+- Suite completa: **109/109 correctas**, 0 fallos y 0 omitidas entre las seleccionadas. Se excluye únicamente `GreetingScreenshotTest`, que sobrescribe un PNG versionado. `compileDebugKotlin` y `assembleDebug` correctos.
+- `lintDebug`: **0 errores, 14 advertencias**, sin advertencias nuevas frente a fase 1. Desaparece `DefaultLocale` del selector de anclaje; los avisos restantes corresponden a deuda ya registrada.
+- `assemblePerformance` y `assemblePerformanceAndroidTest -PdeviceTestBuildType=performance`: correctos, incluida optimización R8 de ambos APKs; ejecución de Gradle terminada con código 0. No hubo instalación ni ejecución física, capturas, commit o push de esta fase.
+
+Evidencia local ignorada: `.build-outputs/phase2-2026-10-19/{red,green-targeted,extended-targeted,extended-final,full-validation,performance-build}.log` y `lint-debug.xml`. El primer intento de repetir la prueba final no llegó a ejecutar Gradle por un límite del servicio de aprobación automática; la repetición posterior sí terminó correctamente.
+
+Para repetir la validación, usar los mismos dos comandos de fase 1 sustituyendo el init script por `.build-outputs/phase2-2026-10-19/verify.init.gradle`. Los tests se fuerzan aunque Gradle conserve resultados anteriores. La NPE interna AWT de KSP y los avisos de APIs obsoletas siguen siendo diagnósticos del entorno/toolchain; no se declaran resueltos.
+
+Referencias de las APIs utilizadas: [estado guardado en Compose](https://developer.android.com/develop/ui/compose/state-saving) y [repeatOnLifecycle](https://developer.android.com/reference/androidx/lifecycle/RepeatOnLifecycleKt).
+
+**Cierre de fase 2:** F04/F06/F07/F08/F12 corregidos y verificados dentro del alcance anterior. F05 sigue parcial; fases 3–4 pendientes. Se conservan el esquema DB v6, las transacciones parciales, las dependencias y el coordinador de gestos. La restauración probada usa estado guardado bajo Robolectric, y los builds no demuestran fluidez ni comportamiento físico del dispositivo.
+
+Entrega posterior mediante «commit y siguiente fase»: producto y regresiones en `4e1f867`; documentación en commit separado. No se solicita ni realiza push de esta entrega.

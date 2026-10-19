@@ -209,3 +209,17 @@ Después del diagnóstico, el usuario autorizó crear el plan por fases y empeza
 El detalle reproducible y las limitaciones están en el [plan 038](C:/Users/usuario/Documents/Codex/Rolendario/plans/038-saneamiento-por-fases.md). Los apartados anteriores conservan el estado auditado original.
 
 Entrega posterior autorizada por el usuario mediante «commit y push»: `7d3412e` contiene las migraciones y `809b295` el guardado concurrente. El informe y los planes se entregan aparte. La ausencia de commit/push indicada en los apartados anteriores corresponde al cierre de validación previo a esa autorización.
+
+## Seguimiento de correcciones — fase 2 del plan 038
+
+Autorizada mediante «siguiente fase» y continuada tras recuperar la ejecución del servicio de aprobación:
+
+- F04: estado independiente de guardado por formulario; progreso y bloqueo de duplicados mientras persiste; éxito/navegación después de DB; error recuperable con aviso descartable y borrador conservado. La cancelación no se representa como fallo.
+- F06: los seis campos y su baseline sobreviven a restauración de estado guardado; las emisiones de Room actualizan los campos sin editar. La confirmación del guardado normaliza solo el formulario correspondiente.
+- F07: `today` compartido desde un reloj inyectable; refresco al iniciar/reanudar la pantalla, temporizador hasta medianoche y broadcasts de fecha/hora/zona. El refresco conserva selección y mes; Hoy funciona también con otro día seleccionado en el mes actual.
+- F08: el selector construye `LocalDate` y persiste ISO; probado con el diálogo nativo bajo Robolectric y locale de formato árabe.
+- F12: un único escritor de prefs observa Room durante la vida del ViewModel y deduplica configuraciones; el resultado tardío de un guardado no puede sobreescribir la caché más reciente. Las transacciones parciales de fase 1 permanecen intactas.
+- Verificación: **4 fallos esperados antes del arreglo**, **18/18** pruebas enfocadas finales y **109/109** en la suite completa seleccionada; debug correcto y lint con **0 errores, 14 advertencias**, ninguna nueva. Se excluye la misma captura de plantilla.
+- Builds performance y APK de instrumentación correctos, incluida optimización R8. Sin validación física, capturas, commit ni push de fase 2. No se afirma restauración real del sistema Android, prueba física de cambio de día o mejora medida de FPS.
+
+F04/F06/F07/F08/F12 están corregidos y la fase 2 está completada localmente; evidencia y límites en el [plan 038](C:/Users/usuario/Documents/Codex/Rolendario/plans/038-saneamiento-por-fases.md). F05 sigue parcial; F09/F10/F11 se abordan en fase 3 y F13/F14/F15 en fase 4. La separación completa de formularios y las invariantes de dominio no se consideran resueltas por extraer el borrador.

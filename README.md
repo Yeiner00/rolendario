@@ -30,7 +30,7 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat :app:compileDebugKotlin
 ```
 
-Suite verificada en la fase 1 del plan 038 (2026-10-19): 91 pruebas correctas, excluyendo expresamente la captura de plantilla `GreetingScreenshotTest` que sobrescribe una imagen versionada. El plan conserva comandos, evidencia y límites; el comando canónico sin filtro también incluye esa captura.
+Suite verificada en la fase 2 del plan 038 (2026-10-19): 109 pruebas correctas, excluyendo expresamente la captura de plantilla `GreetingScreenshotTest` que sobrescribe una imagen versionada. Incluye errores/reintentos de guardado, borradores restaurables, caché y fecha actual. El plan conserva comandos, evidencia y límites; el comando canónico sin filtro también incluye esa captura.
 
 Para repetir las mediciones de gestos en la ventana de la app, sin permisos de inyección sobre otras aplicaciones:
 
@@ -64,7 +64,8 @@ La compilación del benchmark no sustituye su ejecución en un dispositivo. El 2
 | Pieza | Ruta |
 |---|---|
 | Pantalla principal + split (`CalendarGrid`, `DayDetailPanel`, `DayPanelSection`, `CalendarLegend`, `MonthYearDialog`) | `app/src/main/java/com/example/ui/screens/` |
-| Pantalla de ajustes (validación inline) | `.../ui/screens/SettingsScreen.kt` |
+| Ajustes (validación, resultado del guardado y borrador restaurable) | `.../ui/screens/SettingsScreen.kt`, `SettingsDraft.kt` |
+| Fecha actual compartida, medianoche y cambios del reloj al estar visible | `.../ui/screens/TodayObserver.kt` + `MainViewModel.today` |
 | Estado (`MainViewModel` + `Factory`, `referenceType` enum) | `.../ui/viewmodel/MainViewModel.kt` |
 | Cálculo de turnos | `.../utils/ShiftCalculator.kt` |
 | Feriados oficiales de CR | `.../utils/CRHolidayConfig.kt` |

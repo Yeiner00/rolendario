@@ -44,15 +44,15 @@ neutro o positivo (cero regresión de fluidez). Ver “Fuera del batch” abajo.
 | 027 | Tests que hoy no pueden fallar cuando importan | P1 | S-M | — (026 paralelo) | IN PROGRESS (guardado/migración en 038; resto pendiente) |
 | 028 | Cobertura layout ≥600.dp y diálogo mes/año | P2 | S-M | 027 opcional | TODO (reabierto; fase 3 de 038) |
 | 029 | Poda código muerto, template, imports | P2 | S-M | 027 si comparten tests | TODO (reabierto; fase 4 de 038) |
-| 030 | Micro UI: today, reduceMotion, leyenda pago + README | P2 | S | 029 si tocan Legend | TODO (reabierto; fases 2–4 de 038) |
-| 031 | Sync docs DB v6 + suite ≥N + índice 023/025/026–034 | P2 | S | mejor al final del batch | DONE (reconciliado en fase 1 de 038; suite seleccionada 91/91) |
+| 030 | Micro UI: today, reduceMotion, leyenda pago + README | P2 | S | 029 si tocan Legend | IN PROGRESS (today corregido en fase 2 de 038; leyenda/reduceMotion pendientes) |
+| 031 | Sync docs DB v6 + suite ≥N + índice 023/025/026–034 | P2 | S | mejor al final del batch | DONE (reconciliado en 038; suite seleccionada actual 109/109) |
 | 032 | Catálogo sin claves de versión duplicadas | P3 | S | — | TODO (reabierto; fase 4 de 038) |
-| 033 | Guardado Settings sin doble escritura/SELECT | P3 | S-M | 027 | IN PROGRESS (UPDATE parcial y caché tras DB; dedupe en fase 2 de 038) |
+| 033 | Guardado Settings sin doble escritura/SELECT | P3 | S-M | 027 | DONE (UPDATE parcial en fase 1; escritor único y dedupe de caché probados en fase 2 de 038) |
 | 034 | Extraer subscreens de SettingsScreen | P3 | M | 027–030 verdes | TODO (reabierto; fase 4 de 038) |
 | 035 | Corregir anclas, scroll del panel y benchmark de gestos (F01–F03) | P2 | M | auditoría 2026-10-05 | DONE (validación física en 025) |
 | 036 | Medidor fiable y primera visita a meses distintos | P1 | M | 025/035 | DONE |
 | 037 | Auditoría integral antes de nuevas funciones | P1 | M | — | DONE (diagnóstico; 15 hallazgos en docs/auditoria-integral-2026-10-19.md) |
-| 038 | Saneamiento por fases de la auditoría integral | P1 | M | 037 | IN PROGRESS (fase 1 DONE; fases 2–4 pendientes) |
+| 038 | Saneamiento por fases de la auditoría integral | P1 | M | 037 | IN PROGRESS (fases 1–2 DONE; fase 2 local con 109/109, debug/lint y optimizado correctos; fases 3–4 TODO) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

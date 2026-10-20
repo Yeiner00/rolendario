@@ -1,5 +1,6 @@
 package com.example.utils
 
+import com.example.data.ShiftConfigRules
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 import java.time.LocalDate
@@ -7,6 +8,7 @@ import java.time.temporal.ChronoUnit
 
 object ShiftCalculator {
     private data class ResolvedConfig(
+        val source: ShiftConfig,
         val anchor: LocalDate,
         val work: Int,
         val free: Int,
@@ -15,32 +17,25 @@ object ShiftCalculator {
     )
 
     @Volatile
-    private var cachedSource: ShiftConfig? = null
-
-    @Volatile
     private var cachedResolved: ResolvedConfig? = null
 
     private fun resolve(config: ShiftConfig): ResolvedConfig {
         val hit = cachedResolved
-        if (hit != null && config == cachedSource) return hit
+        if (hit != null && config == hit.source) return hit
         synchronized(this) {
             val hit2 = cachedResolved
-            if (hit2 != null && config == cachedSource) return hit2
-            val anchor = try {
-                LocalDate.parse(config.referenceDate)
-            } catch (e: Exception) {
-                LocalDate.of(2026, 5, 19)
-            }
-            val work = config.workDays.coerceAtLeast(1)
-            val free = config.freeDays.coerceAtLeast(1)
+            if (hit2 != null && config == hit2.source) return hit2
+            val anchor = ShiftConfigRules.parseReferenceDate(config.referenceDate) ?: ShiftConfigRules.defaultAnchor
+            val work = config.workDays.coerceIn(ShiftConfigRules.dayRange)
+            val free = config.freeDays.coerceIn(ShiftConfigRules.dayRange)
             val resolved = ResolvedConfig(
+                source = config,
                 anchor = anchor,
                 work = work,
                 free = free,
                 cycle = work + free,
                 referenceType = config.referenceType
             )
-            cachedSource = config
             cachedResolved = resolved
             return resolved
         }

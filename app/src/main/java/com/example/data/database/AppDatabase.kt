@@ -8,6 +8,7 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.data.ShiftConfigRules
 import com.example.data.dao.ShiftConfigDao
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
@@ -17,11 +18,7 @@ class Converters {
     fun fromRef(v: ReferenceType): String = v.name
 
     @TypeConverter
-    fun toRef(s: String?): ReferenceType = try {
-        ReferenceType.valueOf(s ?: "WORK")
-    } catch (_: Exception) {
-        ReferenceType.WORK
-    }
+    fun toRef(s: String?): ReferenceType = ShiftConfigRules.parseReferenceType(s)
 }
 
 @Database(entities = [ShiftConfig::class], version = 6, exportSchema = true)

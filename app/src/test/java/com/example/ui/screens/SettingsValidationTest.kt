@@ -2,7 +2,7 @@ package com.example.ui.screens
 
 import com.example.data.database.Converters
 import com.example.data.entity.ReferenceType
-import com.example.ui.viewmodel.parseReferenceType
+import com.example.data.ShiftConfigRules.parseReferenceType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

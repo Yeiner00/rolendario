@@ -1,77 +1,37 @@
-﻿package com.example.ui.screens
+package com.example.ui.screens
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.AnchoredDraggableState
-import androidx.compose.foundation.gestures.DraggableAnchors
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.anchoredDraggable
-import androidx.compose.foundation.gestures.animateTo
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.unit.Dp
-import kotlinx.coroutines.CoroutineScope
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.entity.ShiftConfig
-import com.example.ui.calendar.CENTER_PAGE
-import com.example.ui.calendar.DayPanelAnchor
-import com.example.ui.calendar.TOTAL_MONTH_PAGES
-import com.example.ui.calendar.monthForPage
-import com.example.ui.calendar.pagesBetween
-import com.example.ui.calendar.panelHeightForAnchor
 import com.example.ui.theme.ShiftPalette
-import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.CRHolidayConfig
 import com.example.utils.PayDayConfig
 import com.example.utils.ShiftCalculator
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.format.TextStyle
-import java.util.*
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun DayDetailPanel(
     selectedDate: LocalDate,
     config: ShiftConfig,
-    onRequestClose: () -> Unit,
     modifier: Modifier = Modifier.height(320.dp),
-    enableSwipeToClose: Boolean = true,
     scrollEnabled: Boolean = true
 ) {
     val dayOfWeekName = remember(selectedDate) {
@@ -90,35 +50,12 @@ internal fun DayDetailPanel(
 
     val holidayName = remember(selectedDate) { CRHolidayConfig.getHolidayForDate(selectedDate) }
     val payInfo = remember(selectedDate) { PayDayConfig.getPayInfo(selectedDate) }
-    var totalDragAmount by remember { mutableFloatStateOf(0f) }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .testTag("day_detail_panel")
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .then(
-                if (enableSwipeToClose) {
-                    Modifier.pointerInput(Unit) {
-                        detectVerticalDragGestures(
-                            onDragStart = { totalDragAmount = 0f },
-                            onDragCancel = { totalDragAmount = 0f },
-                            onDragEnd = {
-                                if (totalDragAmount > 80f) {
-                                    onRequestClose()
-                                }
-                                totalDragAmount = 0f
-                            },
-                            onVerticalDrag = { change, dragAmount ->
-                                if (dragAmount > 0f) change.consume()
-                                totalDragAmount += dragAmount
-                            }
-                        )
-                    }
-                } else {
-                    Modifier
-                }
-            ),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),

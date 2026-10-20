@@ -1,4 +1,4 @@
-﻿package com.example.ui.screens
+package com.example.ui.screens
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -46,7 +46,6 @@ class MainScreenCalendarStabilityTest {
                 DayDetailPanel(
                     selectedDate = if (showHoliday.value) holidayDate else plainDate,
                     config = fakeConfig(),
-                    onRequestClose = {}
                 )
             }
         }

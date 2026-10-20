@@ -1,5 +1,6 @@
 package com.example.ui.calendar
 import java.time.YearMonth
+
 // Pager finito: 200 años centrados. Evita Int.MAX_VALUE (overflow, preload infinito)
 // y reduce creación de páginas durante el swipe.
 const val TOTAL_MONTH_PAGES: Int = 2400

@@ -46,58 +46,6 @@ object CRHolidayConfig {
         return null
     }
 
-    fun getMandatoryPaidHolidayForDate(date: LocalDate): String? {
-        val month = date.month
-        val day = date.dayOfMonth
-
-        val isFixedMandatory = when {
-            month == Month.JANUARY && day == 1 -> true
-            month == Month.APRIL && day == 11 -> true
-            month == Month.MAY && day == 1 -> true
-            month == Month.JULY && day == 25 -> true
-            month == Month.AUGUST && day == 15 -> true
-            month == Month.SEPTEMBER && day == 15 -> true
-            month == Month.DECEMBER && day == 25 -> true
-            else -> false
-        }
-        if (isFixedMandatory) return getHolidayForDate(date)
-        // Movibles solo Mar/Abr
-        if (month == Month.MARCH || month == Month.APRIL) {
-            val easterSunday = easterSundayCached(date.year)
-            if (date == easterSunday.minusDays(3) || date == easterSunday.minusDays(2)) {
-                return getHolidayForDate(date)
-            }
-        }
-        return null
-    }
-
-    fun get2026Holidays(): List<Pair<String, LocalDate>> {
-        return getHolidaysForYear(2026)
-    }
-
-    fun getHolidaysForYear(year: Int): List<Pair<String, LocalDate>> {
-        val easterSunday = easterSundayCached(year)
-        return listOf(
-            "Año Nuevo" to LocalDate.of(year, 1, 1),
-            "Jueves Santo" to easterSunday.minusDays(3),
-            "Viernes Santo" to easterSunday.minusDays(2),
-            "Día de Juan Santamaría" to LocalDate.of(year, 4, 11),
-            "Día del Trabajo" to LocalDate.of(year, 5, 1),
-            "Anexión del Partido de Nicoya" to LocalDate.of(year, 7, 25),
-            "Virgen de los Ángeles" to LocalDate.of(year, 8, 2),
-            "Día de la Madre" to LocalDate.of(year, 8, 15),
-            "Día de la Persona Negra y la Cultura Afrocostarricense" to LocalDate.of(year, 8, 31),
-            "Independencia de Costa Rica" to LocalDate.of(year, 9, 15),
-            "Abolición del Ejército" to LocalDate.of(year, 12, 1),
-            "Navidad" to LocalDate.of(year, 12, 25)
-        ).sortedBy { it.second }
-    }
-
-    fun getMandatoryPaidHolidaysForYear(year: Int): List<Pair<String, LocalDate>> {
-        return getHolidaysForYear(year)
-            .filter { (_, date) -> getMandatoryPaidHolidayForDate(date) != null }
-    }
-
     private fun calculateEasterSunday(year: Int): LocalDate {
         val a = year % 19
         val b = year / 100

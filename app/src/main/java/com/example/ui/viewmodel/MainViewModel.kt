@@ -3,20 +3,22 @@ package com.example.ui.viewmodel
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.ShiftConfigRules
 import com.example.data.database.AppDatabase
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 import com.example.data.repository.ShiftRepository
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZonedDateTime
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 
 sealed interface ConfigSaveState {
     data object Idle : ConfigSaveState
@@ -48,7 +50,7 @@ class MainViewModel(
         const val KEY_FREE_LABEL = "quick_free_label"
     }
 
-    private val initialShiftConfig = loadInitialShiftConfig()
+    private val initialShiftConfig = loadQuickShiftConfig()
     private var lastCachedConfig: ShiftConfig? = null
 
     private val _today = MutableStateFlow(LocalDate.now(clockProvider()))
@@ -81,14 +83,6 @@ class MainViewModel(
 
     fun selectDate(date: LocalDate) {
         _selectedDate.value = date
-    }
-
-    fun nextMonth() {
-        _currentMonth.value = _currentMonth.value.plusMonths(1)
-    }
-
-    fun prevMonth() {
-        _currentMonth.value = _currentMonth.value.minusMonths(1)
     }
 
     fun selectMonth(yearMonth: YearMonth) {
@@ -143,33 +137,22 @@ class MainViewModel(
             workDays = prefs.getInt(KEY_WORK_DAYS, d.workDays),
             freeDays = prefs.getInt(KEY_FREE_DAYS, d.freeDays),
             referenceDate = prefs.getString(KEY_REFERENCE_DATE, d.referenceDate) ?: d.referenceDate,
-            referenceType = parseReferenceType(prefs.getString(KEY_REFERENCE_TYPE, d.referenceType.name)),
+            referenceType = ShiftConfigRules.parseReferenceType(prefs.getString(KEY_REFERENCE_TYPE, d.referenceType.name)),
             workLabel = prefs.getString(KEY_WORK_LABEL, d.workLabel) ?: d.workLabel,
             freeLabel = prefs.getString(KEY_FREE_LABEL, d.freeLabel) ?: d.freeLabel
         )
     }
 
-    private fun loadInitialShiftConfig(): ShiftConfig {
-        return loadQuickShiftConfig()
-    }
-
     private fun cacheQuickShiftConfig(config: ShiftConfig) {
         if (lastCachedConfig == config) return
-        prefs.edit()
-            .putInt(KEY_WORK_DAYS, config.workDays)
-            .putInt(KEY_FREE_DAYS, config.freeDays)
-            .putString(KEY_REFERENCE_DATE, config.referenceDate)
-            .putString(KEY_REFERENCE_TYPE, config.referenceType.name)
-            .putString(KEY_WORK_LABEL, config.workLabel)
-            .putString(KEY_FREE_LABEL, config.freeLabel)
-            .apply()
+        prefs.edit {
+            putInt(KEY_WORK_DAYS, config.workDays)
+            putInt(KEY_FREE_DAYS, config.freeDays)
+            putString(KEY_REFERENCE_DATE, config.referenceDate)
+            putString(KEY_REFERENCE_TYPE, config.referenceType.name)
+            putString(KEY_WORK_LABEL, config.workLabel)
+            putString(KEY_FREE_LABEL, config.freeLabel)
+        }
         lastCachedConfig = config
     }
-}
-
-// valueOf tolerante para prefs legacy/corruptas: nunca crashea, cae a WORK.
-internal fun parseReferenceType(s: String?): ReferenceType = try {
-    ReferenceType.valueOf(s ?: "WORK")
-} catch (_: Exception) {
-    ReferenceType.WORK
 }

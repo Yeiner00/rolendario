@@ -86,7 +86,7 @@ class CalendarGestureRegressionTest {
         rule.setContent { MyApplicationTheme { MainScreen(vm, onNavigateToSettings = {}) } }
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
-        rule.runOnUiThread { vm.nextMonth() }
+        rule.runOnUiThread { vm.selectMonth(vm.currentMonth.value.plusMonths(1)) }
         rule.mainClock.advanceTimeBy(96)
         rule.onNodeWithTag("month_pager").performTouchInput { swipeRight() }
         rule.mainClock.autoAdvance = true
@@ -105,7 +105,7 @@ class CalendarGestureRegressionTest {
         rule.setContent { MyApplicationTheme { MainScreen(vm, onNavigateToSettings = {}) } }
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
-        rule.runOnUiThread { vm.nextMonth() }
+        rule.runOnUiThread { vm.selectMonth(vm.currentMonth.value.plusMonths(1)) }
         rule.mainClock.advanceTimeBy(64)
         val target = YearMonth.now().plusMonths(8)
         rule.runOnUiThread { vm.selectMonth(target) }

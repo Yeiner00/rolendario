@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.runtime.saveable.listSaver
+import com.example.data.ShiftConfigRules
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 
@@ -45,9 +46,9 @@ internal data class SettingsDraft(
                 it.baseline.workDays, it.baseline.freeDays, it.baseline.referenceDate, it.baseline.referenceType.name,
                 it.baseline.workLabel, it.baseline.freeLabel) },
             restore = { SettingsDraft(it[0] as String, it[1] as String, it[2] as String,
-                ReferenceType.valueOf(it[3] as String), it[4] as String, it[5] as String,
+                ShiftConfigRules.parseReferenceType(it[3] as String), it[4] as String, it[5] as String,
                 ShiftConfig(workDays = it[6] as Int, freeDays = it[7] as Int, referenceDate = it[8] as String,
-                    referenceType = ReferenceType.valueOf(it[9] as String), workLabel = it[10] as String, freeLabel = it[11] as String)) }
+                    referenceType = ShiftConfigRules.parseReferenceType(it[9] as String), workLabel = it[10] as String, freeLabel = it[11] as String)) }
         )
     }
 }

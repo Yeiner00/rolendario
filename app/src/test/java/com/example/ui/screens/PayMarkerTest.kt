@@ -69,7 +69,6 @@ class PayMarkerTest {
                 DayDetailPanel(
                     selectedDate = LocalDate.of(2026, 1, 13),
                     config = fakeConfig(),
-                    onRequestClose = {}
                 )
             }
         }
@@ -85,7 +84,6 @@ class PayMarkerTest {
                 DayDetailPanel(
                     selectedDate = LocalDate.of(2026, 9, 7),
                     config = fakeConfig(),
-                    onRequestClose = {}
                 )
             }
         }

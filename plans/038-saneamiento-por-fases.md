@@ -9,10 +9,10 @@ Base: auditoría 037 sobre `d059957`. Este plan sustituye las instrucciones de e
 |---|---|---|---|---|
 | 1. Integridad y trazabilidad | F01, F02, F03; parte de F05/F12 | Migraciones por reconstrucción, guardados parciales transaccionales, inicialización sin reemplazar datos, pruebas honestas y reconciliación del índice | Regresiones que fallan antes del arreglo y pasan después; datos/esquemas preservados; suite y builds correctos | DONE (entregada hasta 8407ae8; 91/91 y builds correctos) |
 | 2. Guardado y estado | F04, F06, F07, F08; resto de F12 | Resultado de guardado, errores recuperables, borradores restaurables, fecha actual y anclaje ISO | Pruebas de fallo/reintento, restauración, hoy y locales | DONE (commits 4e1f867/d3c2f3b, sin push; 109/109 y builds correctos) |
-| 3. Compatibilidad y cobertura | F05, F09, F10, F11 | Rama ancha/diálogo/cálculo, iconos válidos, semántica y alcance anual de pagos | Pruebas funcionales y decodificación; verificaciones físicas documentadas aparte | DONE (local; 119/119, diez iconos válidos, debug/lint y builds optimizados correctos) |
-| 4. Poda y estructura | F13, F14, F15 | Eliminar rutas/recursos/plantillas sin uso, separar formularios, consolidar catálogo/helpers/documentación | Búsqueda de consumidores, suite/build/lint; mismas funciones y gestos | TODO |
+| 3. Compatibilidad y cobertura | F05, F09, F10, F11 | Rama ancha/diálogo/cálculo, iconos válidos, semántica y alcance anual de pagos | Pruebas funcionales y decodificación; verificaciones físicas documentadas aparte | DONE (commits hasta d4cf1d5, sin push; 119/119 y builds correctos) |
+| 4. Poda y estructura | F13, F14, F15 | Eliminar rutas/recursos/plantillas sin uso, separar formularios, consolidar catálogo/helpers/documentación | Búsqueda de consumidores, suite/build/lint; mismas funciones y gestos | DONE (commits 3b92ada/6a7c488/ae3b12d; 121/121 sin exclusiones, debug/lint y ambos APKs optimizados correctos) |
 
-La primera entrega ejecutó la fase 1 y se publicó por autorización posterior. La fase 2 está commiteada sin push; la fase 3 está completada localmente y la fase 4 sigue pendiente. Cada fase registra rutas, verificación y límites antes de cerrarse. No marcar las fases futuras DONE por haber escrito el plan.
+Las cuatro fases están completadas en el alcance documentado y sus correcciones están commiteadas. Tras 039, la solicitud posterior «commit y push» autoriza publicar las fases pendientes. Los cierres se apoyan en pruebas/builds actuales; los límites físicos y los diagnósticos de toolchain se conservan como pendientes separados.
 
 ## Alcance de la fase 1
 
@@ -146,3 +146,49 @@ Reproducción: los dos comandos de fase 1, usando `.build-outputs/phase3-2026-10
 **Cierre de fase 3:** F05/F09/F10/F11 corregidos en el alcance automatizado y documentados los límites físicos. No se modificaron cálculo, tabla de pagos, DB, esquemas, dependencias, tamaños, animaciones ni coordinador de gestos. F13/F14/F15 y la consolidación de reduceMotion quedan para fase 4.
 
 Entrega posterior mediante «commit y siguiente fase»: `a7e17e9` (iconos), `5dff0a6` (calendario/accesibilidad) y `e8cb8dd` (pruebas utils); documentación en commit separado. Sin push.
+
+## Fase 4 — alcance y ejecución
+
+Autorizada mediante «commit y siguiente fase» sobre `d4cf1d5`. Se autoriza:
+
+- Poda e imports de Kotlin de producción bajo `app/src/main/java/com/example/`, limitada a consumidores verificados: `targetAnchor`, detector alternativo de `DayDetailPanel`, APIs anuales/obligatorias de feriados y métodos de navegación sin consumidor productivo. Adaptar sus llamadas/pruebas; conservar el algoritmo de gestos vivo, sus anclas, offset en layout, identidad de celdas y todos sus tags funcionales.
+- Extraer opciones, formulario de patrón, etiquetas y validadores desde `SettingsScreen.kt` a helpers bajo `ui/screens`. Mantener el borrador guardado y el resultado de persistencia en el contenedor; conservar árbol de layout, medidas, textos, tags y animaciones.
+- Añadir reglas compartidas en `data/ShiftConfigRules.kt`: rango 1..31, parseo de fecha/ReferenceType y ancla por defecto derivada de `ShiftConfig.DEFAULT`. Validar los nuevos guardados en el repositorio antes del DAO; limitar defensivamente el cálculo de valores legacy fuera de rango sin reescribir datos. En `AppDatabase.kt` solo delegar el converter a ese parser; no cambiar entidad, migraciones, SQL, versión ni esquemas.
+- Consolidar reducedMotion en navegación con el helper existente y keys explícitas. Sin hacer reactivo el ajuste del sistema en caliente ni cambiar duraciones.
+- Retirar pruebas de plantilla `Example*`/`GreetingScreenshotTest`, su PNG, colores sin uso y dependencias/plugin de Roborazzi exclusivos. Se autoriza editar `app/build.gradle.kts`, `build.gradle.kts` y `gradle/libs.versions.toml` para esa poda, desactivar BuildConfig sin consumidores y compartir una versión por familia Lifecycle/Room/Coroutines; no actualizar versiones ni añadir dependencias.
+- Crear una verificación local reproducible en `scripts/`, conservando conteo real, logs y lint bajo `.build-outputs/phase4-2026-10-19/`; actualizar README/AGENTS/índice/informe y este plan. Sin workflows CI nuevos ni instalación en dispositivos.
+
+Orden: búsqueda de usos; regresiones de entrada inválida antes del arreglo; podas/extracciones acotadas; pruebas enfocadas y suite completa sin exclusiones tras retirar la captura; debug/lint y builds optimizados/runner; revisar diff de esquema/versiones y registrar deuda restante. No commitear esta fase hasta nueva solicitud; no push.
+
+STOP: necesidad de modificar entidad/esquema/DB, añadir dependencias o funciones, rediseñar layout/gestos/animaciones o tocar cambios ajenos. La retirada de rutas muertas autorizadas arriba no modifica la interacción productiva; si una ruta tiene un consumidor real no previsto, conservarla y revisar su alcance antes de eliminarla. No atribuir ni intentar resolver la NPE interna de KSP mediante un cambio especulativo de toolchain.
+
+Nota de resolución de pruebas: al retirar Roborazzi, Compose vuelve a solicitar transitivamente Espresso 3.5.0 (no cacheado). Se declara para tests JVM el mismo `libs.androidx.espresso.core` 3.7.0 ya presente en el catálogo y usado por androidTest. No se incorpora una biblioteca ni versión nueva al proyecto; se hace explícito el componente de prueba existente para eliminar la dependencia accidental del plugin retirado.
+
+Revisión de invariantes del cálculo: la caché publica `cachedSource` y `cachedResolved` en campos separados; el fast path puede comparar la clave de una configuración con un resultado leído antes del cambio. Se autoriza consolidar ambos en el mismo snapshot inmutable, conservando una sola entrada y la misma estrategia de cálculo. Agregar un contraste concurrente con dos ciclos de resultados independientes; no usarlo como benchmark.
+
+## Verificación de fase 4
+
+- Búsqueda de consumidores antes de podar: `targetAnchor` solo tenía dos tests propios; los dos callers productivos de `DayDetailPanel` desactivaban el detector alternativo; las APIs anuales/obligatorias de feriados no tenían consumidores externos al objeto. Se retiraron esas rutas, callbacks y métodos de navegación sin uso productivo; los dos tests de animación llaman ahora a `selectMonth` y conservan sus nombres/tags.
+- Fuera del conteo real se retiró la captura de plantilla y su PNG, y también la prueba Android de plantilla. De la suite seleccionada se eliminaron dos ejemplos triviales y los dos tests del algoritmo `targetAnchor` retirado. Se conservan las regresiones funcionales de calendario, Room, restauración, gestos y semántica.
+- Antes de corregir las reglas: **5 pruebas ejecutadas, 1 correcta y 4 fallos esperados** (conteos, fecha inválida, canonicalización ISO y overflow del ciclo). Después de las extracciones/poda/reglas: **44/44 pruebas enfocadas correctas**, sin exclusiones del init script nuevo.
+- `SettingsScreen.kt` pasó de **486 a 170 líneas**, manteniendo estado guardado, resultados de guardado y navegación. Opciones, patrón, etiquetas y validadores tienen componentes separados; los campos, tags, medidas y duraciones se conservan. Se retiraron los bloques de imports copiados sin referencias y se ordenaron los restantes.
+- Parser de ReferenceType y reglas de días/fecha compartidos por UI, repositorio, prefs, saver, converter Room y cálculo. Los nuevos guardados se validan antes del DAO; la defensa legacy limita días a 1..31 y deriva el ancla de `ShiftConfig.DEFAULT`, sin modificar filas existentes.
+- La revisión de coherencia agrupó fuente/resultado de la caché en un snapshot. El contraste concurrente **también pasó antes del cambio**: no se declara reproducción determinista del intercalado, sino revisión de la publicación de dos campos y comprobación de resultados bajo concurrencia.
+- Catálogo: comparación de coordenadas y versiones efectivas antes/después sin cambios para todas las bibliotecas/plugins conservados; solo se retiran Roborazzi y sus tres artefactos. Espresso de tests JVM usa la misma entrada 3.7.0 ya existente; no se descargó ni incorporó otra versión. BuildConfig sin consumidores retirado y reducedMotion compartido con keys explícitas.
+- `scripts/Validate-Project.ps1` + `scripts/validation.init.gradle` fuerzan ejecución real, cuentan la suite sin filtros y conservan logs/lint. Se comprobó que el script rechaza salidas fuera de `.build-outputs/`. La primera lectura anticipada del parámetro de evidencia se corrigió antes de ejecutar la validación; el fallo de resolución de Espresso quedó corregido al declarar su uso directo.
+- Suite completa final: **121/121 correctas, sin exclusiones**, 0 fallos y 0 omitidas. Reconciliación: 119 anteriores − 2 ejemplos triviales − 2 tests de algoritmo retirado + 6 pruebas de reglas/caché = 121. La captura ya excluida y el ejemplo Android retirados no formaban parte de aquellas 119.
+- `compileDebugKotlin`, `assembleDebug` y `lintDebug`: correctos. Lint: **0 errores, 4 advertencias**, ninguna nueva; desaparecen siete colores sin uso y `UseKtx`. Restan `RedundantLabel`, dos avisos de nuevas versiones de AndroidX Test y `ModifierParameter` en el panel con altura por defecto de 320dp. No se actualiza la toolchain ni se cambia esa medida para perseguir avisos cosméticos.
+- Revisado el diff: sin cambios en entidad, esquemas, DAO ni runner físico; en `AppDatabase.kt` solo se delega el converter y se importa el helper. Sin instalación física, capturas UI, commit ni push de esta fase.
+- `assemblePerformance` y `assemblePerformanceAndroidTest -PdeviceTestBuildType=performance`: correctos, incluida optimización R8 de ambos APKs. El script versionado ejecutó de principio a fin suite/debug/lint y optimizados, terminó con código **0** y conservó la evidencia en la ruta solicitada.
+
+Evidencia local ignorada: `.build-outputs/phase4-2026-10-19/{red,green-targeted-resolved,cache-red,runner,full-validation,performance-build}.log`, `versions-before.toml` y los reportes de lint. `cache-red.log` conserva un resultado correcto previo y no debe presentarse como fallo reproducido.
+
+Reproducción completa:
+
+```powershell
+.\scripts\Validate-Project.ps1 -Offline -IncludePerformance -OutputDirectory '.build-outputs/phase4-2026-10-19'
+```
+
+**Cierre de fase 4 y del plan 038:** F13/F14/F15 saneados dentro de las correcciones autorizadas. F01–F15 tienen seguimiento de implementación y evidencia; no se afirma cero deuda futura ni cero avisos. Siguen aparte la validación física de migraciones antiguas/launcher/TalkBack/restauración del sistema, el perfil y comparación de fluidez de 025, cuatro avisos no bloqueantes de lint y los diagnósticos KSP/APIs obsoletas. No se instalaron APKs, no se añadieron funciones ni hubo commit/push de fase 4.
+
+Entrega posterior autorizada mediante «commit y push», tras la validación física 039: `3b92ada` (reglas y caché), `6a7c488` (simplificación/poda de pantallas) y `ae3b12d` (plantillas, dependencias y validación reproducible). La documentación se entrega aparte. Las fuentes coinciden por SHA256 con el árbol validado; no se repite la suite por crear commits. La publicación incluye también los commits anteriores de fases 2–3 aún pendientes en el remoto, sin reescribir historia ni incorporar archivos históricos ajenos.

@@ -10,9 +10,10 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat :app:testDebugUnitTest
 .\gradlew.bat :app:compileDebugKotlin
 .\gradlew.bat :app:assembleDebug
+.\scripts\Validate-Project.ps1 -Offline -IncludePerformance
 ```
 
-Suite: conteo medido y exclusiones en `plans/038-saneamiento-por-fases.md`.
+Suite: conteo medido en `plans/038-saneamiento-por-fases.md`; sin exclusiones tras la poda de fase 4. El script fuerza los tests y conserva logs/lint en `.build-outputs/`; omitir `-Offline` si hace falta resolver artefactos no cacheados.
 No hay `push`; el reviewer integra.
 
 ## Convenciones

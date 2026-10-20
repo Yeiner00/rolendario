@@ -30,7 +30,15 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat :app:compileDebugKotlin
 ```
 
-Suite verificada en la fase 3 del plan 038 (2026-10-19): 119 pruebas correctas, excluyendo expresamente la captura de plantilla `GreetingScreenshotTest` que sobrescribe una imagen versionada. Incluye guardado/restauración, caché y fecha actual, rama ancha, diálogo mes/año, semántica accesible y límites del cálculo WORK/FREE. Los tests de utils con nombres históricos de rendimiento comprueban resultados repetibles; no miden FPS. El plan conserva comandos, evidencia y límites; el comando canónico sin filtro también incluye esa captura.
+Suite verificada en la fase 4 del plan 038 (2026-10-19): **121 pruebas correctas, sin exclusiones**. Se retiraron ejemplos/captura de plantilla y tests de un algoritmo sin uso; se añadieron casos de validación de dominio y coherencia de la caché. Incluye guardado/restauración, fecha actual, rama ancha, diálogo mes/año, semántica accesible y límites WORK/FREE. Los tests de utils con nombres históricos de rendimiento comprueban resultados repetibles; no miden FPS.
+
+Para forzar toda la suite, generar debug/lint y comprobar los APKs optimizados:
+
+```powershell
+.\scripts\Validate-Project.ps1 -Offline -IncludePerformance
+```
+
+El script imprime la carpeta de evidencia bajo `.build-outputs/` y conserva logs, conteo real y reportes de lint. Omitir `-Offline` si faltan artefactos en la caché; no instala APKs. No hay que excluir capturas: la plantilla y Roborazzi se retiraron.
 
 Los fallbacks del launcher se derivan de los VectorDrawable existentes mediante `scripts/regenerate-launcher-icons.cjs`. Con Node y sharp ya disponibles, `node scripts/regenerate-launcher-icons.cjs --check` decodifica y valida los diez recursos sin escribir; sin `--check` los regenera. `ROLENDARIO_SHARP_MODULE` permite indicar la ruta a un sharp instalado. El script es una herramienta de mantenimiento y no añade dependencias a la app.
 
@@ -66,7 +74,9 @@ La compilación del benchmark no sustituye su ejecución en un dispositivo. El 2
 | Pieza | Ruta |
 |---|---|
 | Pantalla principal + split (`CalendarGrid`, `DayDetailPanel`, `DayPanelSection`, `CalendarLegend`, `MonthYearDialog`) | `app/src/main/java/com/example/ui/screens/` |
-| Ajustes (validación, resultado del guardado y borrador restaurable) | `.../ui/screens/SettingsScreen.kt`, `SettingsDraft.kt` |
+| Ajustes (estado y navegación) | `.../ui/screens/SettingsScreen.kt`, `SettingsDraft.kt` |
+| Formularios y opciones de ajustes | `.../ui/screens/ShiftPatternSettings.kt`, `LabelSettings.kt`, `SettingsOptions.kt` |
+| Reglas compartidas de configuración y mensajes UI | `.../data/ShiftConfigRules.kt`, `.../ui/screens/SettingsValidation.kt` |
 | Fecha actual compartida, medianoche y cambios del reloj al estar visible | `.../ui/screens/TodayObserver.kt` + `MainViewModel.today` |
 | Estado (`MainViewModel` + `Factory`, `referenceType` enum) | `.../ui/viewmodel/MainViewModel.kt` |
 | Cálculo de turnos | `.../utils/ShiftCalculator.kt` |
@@ -76,3 +86,4 @@ La compilación del benchmark no sustituye su ejecución en un dispositivo. El 2
 ## Deuda conocida
 
 - `plans/` está versionado. La auditoría `docs/auditoria-integral-2026-10-19.md` documenta los hallazgos; el plan `plans/038-saneamiento-por-fases.md` coordina su corrección. Los planes 026–034 se reconciliaron porque sus cierres históricos no correspondían al código integrado.
+- Las cuatro fases de 038 se completaron con 121/121 pruebas, builds debug/optimizados correctos y lint sin errores (4 avisos no bloqueantes). Siguen aparte el diagnóstico KSP/APIs obsoletas y las verificaciones físicas indicadas en el plan; no se afirma una mejora de FPS sin medirla.

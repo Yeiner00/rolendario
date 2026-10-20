@@ -19,7 +19,6 @@ import androidx.compose.ui.res.painterResource
 import com.example.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -115,17 +114,9 @@ fun MainScreen(
 
     // El offset continuo se lee en layout dentro del panel. Aquí solo se
     // observan anclas, para no recomponer la pantalla por cada píxel.
-    val density = LocalDensity.current
     val panelScope = rememberCoroutineScope()
-    val panelDragState = remember(density, reducedMotion) {
-        AnchoredDraggableState(
-            initialValue = DayPanelAnchor.Normal,
-            positionalThreshold = { distance -> distance * 0.5f },
-            velocityThreshold = { with(density) { 100.dp.toPx() } },
-            snapAnimationSpec = if (reducedMotion) tween(durationMillis = 0) else tween(durationMillis = 150),
-            decayAnimationSpec = exponentialDecay(),
-            confirmValueChange = { true }
-        )
+    val panelDragState = remember(viewModel) {
+        AnchoredDraggableState(initialValue = DayPanelAnchor.Normal)
     }
     // Activar scroll interior después del snap, sin cambiar el detector
     // de gestos mientras el dedo todavía está arrastrando el panel.

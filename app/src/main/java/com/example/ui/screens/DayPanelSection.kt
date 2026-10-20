@@ -2,9 +2,13 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.*
@@ -31,6 +35,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.ShiftConfig
+import com.example.ui.anim.rememberReducedMotion
 import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.calendar.heightForOffset
 import com.example.ui.calendar.panelHeightForAnchor
@@ -49,6 +54,14 @@ internal fun DayPanelSection(
     config: ShiftConfig,
     isPanelExpanded: Boolean
 ) {
+    val reducedMotion = rememberReducedMotion()
+    val snapSpec = remember(reducedMotion) { tween<Float>(if (reducedMotion) 0 else 150) }
+    // Official fling uses a 50% positional threshold and a fixed 125dp/s velocity threshold.
+    val flingBehavior = AnchoredDraggableDefaults.flingBehavior(
+        state = panelDragState,
+        positionalThreshold = { distance -> distance * 0.5f },
+        animationSpec = snapSpec
+    )
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().testTag("day_panel")) {
         val density = LocalDensity.current
         // Panel discreto: Hidden (48dp) / Normal (320dp) / Expanded (70%).
@@ -79,7 +92,7 @@ internal fun DayPanelSection(
                 anchors, newTarget = target
             )
         }
-        val nestedScrollConnection = remember(panelDragState, expandedPx) {
+        val nestedScrollConnection = remember(panelDragState, expandedPx, flingBehavior) {
             object : NestedScrollConnection {
                 fun consumePanelDelta(delta: Float): Offset {
                     if (panelDragState.offset.isNaN()) return Offset.Zero
@@ -97,15 +110,14 @@ internal fun DayPanelSection(
                     return if (source == NestedScrollSource.UserInput) consumePanelDelta(available.y) else Offset.Zero
                 }
 
-                @Suppress("DEPRECATION")
                 override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                     if (panelDragState.offset.isNaN()) return Velocity.Zero
-                    return Velocity(0f, -panelDragState.settle(-available.y))
+                    return Velocity(0f, -panelDragState.consumeFling(flingBehavior, -available.y))
                 }
             }
         }
         // Altura pilotada por el offset del gesto (follow-finger 1:1).
-        // El settle lo anima AnchoredDraggableState.snapAnimationSpec (150ms);
+        // El snap usa el mismo FlingBehavior del arrastre y del nested scroll (150ms);
         // NADA de animateDpAsState aquí (doble tween = salto/torpeza).
         Box(
             modifier = Modifier
@@ -130,7 +142,8 @@ internal fun DayPanelSection(
                 .anchoredDraggable(
                     state = panelDragState,
                     orientation = Orientation.Vertical,
-                    reverseDirection = true
+                    reverseDirection = true,
+                    flingBehavior = flingBehavior
                 )
                 .testTag(if (panelDragState.settledValue == DayPanelAnchor.Hidden) "day_panel_handle" else "day_panel_controls")
                 .semantics {
@@ -149,7 +162,7 @@ internal fun DayPanelSection(
                                 DayPanelAnchor.Expanded -> if (current == DayPanelAnchor.Hidden) "Mostrar detalle del día ampliado" else "Ampliar detalle del día"
                             }
                             CustomAccessibilityAction(label) {
-                                panelScope.launch { panelDragState.animateTo(target) }
+                                panelScope.launch { panelDragState.animateTo(target, snapSpec) }
                                 true
                             }
                         }
@@ -178,4 +191,26 @@ internal fun DayPanelSection(
             }
         }
     }
+}
+
+/** Run nested-scroll flings under the same mutation lock as direct panel drags. */
+private suspend fun AnchoredDraggableState<DayPanelAnchor>.consumeFling(
+    behavior: FlingBehavior,
+    velocity: Float
+): Float {
+    var remaining = velocity
+    anchoredDrag { anchors ->
+        val dragScope = this
+        val scrollScope = object : ScrollScope {
+            override fun scrollBy(pixels: Float): Float {
+                val before = requireOffset()
+                val after = (before + pixels).coerceIn(anchors.minPosition(), anchors.maxPosition())
+                dragScope.dragTo(after)
+                return after - before
+            }
+        }
+        remaining = with(behavior) { scrollScope.performFling(velocity) }
+    }
+    // performFling returns the velocity left over; nested scroll reports the consumed part.
+    return velocity - remaining
 }

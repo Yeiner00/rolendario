@@ -1,7 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.core.exponentialDecay
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -45,7 +43,7 @@ class DayPanelWindowRegressionTest {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
                 MyApplicationTheme {
                     drag = remember(initial) {
-                        AnchoredDraggableState(initial, { it * .5f }, { 100f }, tween(150), exponentialDecay())
+                        AnchoredDraggableState(initial)
                     }
                     Box(Modifier.width(width.dp).height(height.dp)) {
                         DayPanelSection(height.dp, drag, rememberCoroutineScope(),
@@ -123,7 +121,7 @@ class DayPanelWindowRegressionTest {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 MyApplicationTheme {
                     drag = remember(Unit) {
-                        AnchoredDraggableState(DayPanelAnchor.Expanded, { it * .5f }, { 100f }, tween(150), exponentialDecay())
+                        AnchoredDraggableState(DayPanelAnchor.Expanded)
                     }
                     Box(Modifier.width(360.dp).height(height.value)) {
                         DayPanelSection(height.value, drag, rememberCoroutineScope(),
@@ -147,7 +145,7 @@ class DayPanelWindowRegressionTest {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 MyApplicationTheme {
                     drag = remember(Unit) {
-                        AnchoredDraggableState(DayPanelAnchor.Expanded, { it * .5f }, { 100f }, tween(150), exponentialDecay())
+                        AnchoredDraggableState(DayPanelAnchor.Expanded)
                     }
                     CalendarPanelLayout(
                         modifier = Modifier.width(360.dp).height(300.dp),

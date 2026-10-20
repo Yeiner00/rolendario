@@ -1,0 +1,152 @@
+package com.example.ui.screens
+
+import android.app.Application
+import android.Manifest
+import android.app.TimePickerDialog
+import android.content.DialogInterface
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.database.AppDatabase
+import com.example.data.entity.DayNote
+import com.example.data.repository.DayNoteRepository
+import com.example.data.repository.NoteReminderScheduler
+import com.example.data.repository.ShiftRepository
+import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.viewmodel.ControlledShiftConfigDao
+import com.example.ui.viewmodel.MainViewModel
+import com.example.ui.viewmodel.NoteSaveState
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.Shadows.shadowOf
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+class DayNoteEditorTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun `draft survives recreation and retry keeps typed text after failure`() {
+        val restoration = StateRestorationTester(rule)
+        val state = mutableStateOf<NoteSaveState>(NoteSaveState.Idle)
+        var savedText: String? = null
+        var savedTime: LocalTime? = LocalTime.NOON
+        restoration.setContent { MyApplicationTheme {
+            DayNoteEditor(LocalDate.of(2020, 1, 2), null, "", null, state.value,
+                { text, time -> savedText = text; savedTime = time }, {}, {})
+        } }
+        rule.onNodeWithTag("note_save").assertIsNotEnabled()
+        rule.onNodeWithTag("note_text").performTextInput("Lavamos la lancha")
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithTag("note_text").assertTextContains("Lavamos la lancha")
+        rule.runOnIdle { state.value = NoteSaveState.Error("No se pudo guardar") }
+        rule.onNodeWithTag("note_error").assertTextContains("No se pudo guardar")
+        rule.onNodeWithTag("note_save").performClick()
+        assertEquals("Lavamos la lancha", savedText)
+        assertNull(savedTime)
+    }
+
+    @Test fun `past reminder is rejected while saving as plain note remains available`() {
+        var calls = 0
+        rule.setContent { MyApplicationTheme {
+            DayNoteEditor(LocalDate.of(2020, 1, 2), null, "Patrullaje", null,
+                NoteSaveState.Idle, { _, _ -> calls++ }, {}, {})
+        } }
+        rule.onNodeWithTag("note_reminder").performClick()
+        rule.onNodeWithTag("note_time").assertExists()
+        rule.onNodeWithTag("note_save").performClick()
+        assertEquals(0, calls)
+        rule.onNodeWithTag("note_error").assertTextContains("Elige una hora futura para el aviso.")
+        rule.onNodeWithTag("note_reminder").performClick()
+        rule.onNodeWithTag("note_save").performClick()
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `future note uses the hour selected in the system time picker`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        var savedTime: LocalTime? = null
+        rule.setContent { MyApplicationTheme {
+            DayNoteEditor(LocalDate.now().plusDays(2), null, "Revisar motor", null,
+                NoteSaveState.Idle, { _, time -> savedTime = time }, {}, {})
+        } }
+        rule.onNodeWithTag("note_reminder").performClick()
+        rule.onNodeWithTag("note_time").performClick()
+        rule.runOnIdle {
+            val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
+            picker.updateTime(14, 35)
+            picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        }
+        rule.onNodeWithTag("note_time").assertTextContains("Hora: 14:35")
+        rule.onNodeWithTag("note_save").performClick()
+        assertEquals(LocalTime.of(14, 35), savedTime)
+    }
+
+    @Test fun `pending write blocks duplicate submit and delete requires confirmation`() {
+        val state = mutableStateOf<NoteSaveState>(NoteSaveState.Saving)
+        var deleted = false
+        rule.setContent { MyApplicationTheme {
+            DayNoteEditor(LocalDate.of(2020, 1, 2), "existing", "Mantenimiento", null,
+                state.value, { _, _ -> fail("duplicate write") }, { deleted = true }, {})
+        } }
+        rule.onNodeWithTag("note_save").assertIsNotEnabled()
+        rule.onNodeWithTag("note_text").assertIsNotEnabled()
+        rule.runOnIdle { state.value = NoteSaveState.Idle }
+        rule.onNodeWithText("Eliminar detalle").performScrollTo().performClick()
+        assertFalse(deleted)
+        rule.onNodeWithText("Eliminar", substring = false).performClick()
+        assertTrue(deleted)
+    }
+
+    @Test fun `calendar add save switch date edit and delete reach real Room storage`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
+        val repository = DayNoteRepository(db, object : NoteReminderScheduler {
+            override fun schedule(note: DayNote) = Unit
+            override fun cancel(id: String) = Unit
+        })
+        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
+            app.getSharedPreferences("notes-test", 0), noteRepository = repository)
+        val date = LocalDate.of(2026, 5, 19)
+        vm.selectMonth(YearMonth.from(date)); vm.selectDate(date)
+        try {
+            rule.setContent { MyApplicationTheme { MainScreen(vm, {}) } }
+            rule.onNodeWithTag("add_day_note").performClick()
+            rule.onNodeWithTag("note_text").performTextInput("Mantenimiento")
+            rule.onNodeWithTag("note_save").performClick()
+            rule.waitUntil(10000) { vm.notes.save.value == NoteSaveState.Success ||
+                rule.onAllNodesWithTag("note_text").fetchSemanticsNodes().isEmpty() }
+            rule.waitUntil(10000) { rule.onAllNodesWithText("Mantenimiento").fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil(10000) { rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+            val note = runBlocking { repository.observe(date).first().single() }
+            rule.runOnIdle { vm.selectDate(date.plusDays(1)) }
+            rule.onNodeWithText("Mantenimiento").assertDoesNotExist()
+            rule.runOnIdle { vm.selectDate(date) }
+            rule.waitUntil(10000) { rule.onAllNodesWithTag("note_${note.id}").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithTag("note_${note.id}").performClick()
+            rule.onNodeWithTag("note_text").assertTextContains("Mantenimiento")
+            rule.onNodeWithTag("note_text").performTextReplacement("Mantenimiento del motor")
+            rule.onNodeWithTag("note_text").assertTextContains("Mantenimiento del motor")
+            rule.onNodeWithTag("note_save").performClick()
+            rule.waitUntil(10000) { rule.onAllNodesWithTag("note_text").fetchSemanticsNodes().isEmpty() }
+            assertEquals("Mantenimiento del motor", runBlocking { db.dayNoteDao().find(note.id)!!.text })
+            rule.onNodeWithTag("note_${note.id}").performClick()
+            rule.onNodeWithText("Eliminar detalle").performScrollTo().performClick()
+            rule.onNodeWithText("Eliminar", substring = false).performClick()
+            rule.waitUntil(10000) { runBlocking { db.dayNoteDao().find(note.id) == null } }
+            rule.waitUntil(10000) { rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
+        } finally { db.close() }
+    }
+}

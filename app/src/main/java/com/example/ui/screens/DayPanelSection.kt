@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.ShiftConfig
+import com.example.data.entity.DayNote
 import com.example.ui.anim.rememberReducedMotion
 import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.calendar.heightForOffset
@@ -52,7 +53,13 @@ internal fun DayPanelSection(
     panelScope: CoroutineScope,
     selectedDate: LocalDate,
     config: ShiftConfig,
-    isPanelExpanded: Boolean
+    isPanelExpanded: Boolean,
+    notes: List<DayNote> = emptyList(),
+    notesLoading: Boolean = false,
+    notesError: Boolean = false,
+    onAddNote: () -> Unit = {},
+    onEditNote: (DayNote) -> Unit = {},
+    onRetryNotes: () -> Unit = {}
 ) {
     val reducedMotion = rememberReducedMotion()
     val snapSpec = remember(reducedMotion) { tween<Float>(if (reducedMotion) 0 else 150) }
@@ -195,7 +202,9 @@ internal fun DayPanelSection(
                     selectedDate = selectedDate,
                     config = config,
                     modifier = Modifier.fillMaxSize(),
-                    scrollEnabled = isPanelExpanded
+                    scrollEnabled = isPanelExpanded,
+                    notes = notes, notesLoading = notesLoading, notesError = notesError,
+                    onAddNote = onAddNote, onEditNote = onEditNote, onRetryNotes = onRetryNotes
                 )
             }
         }

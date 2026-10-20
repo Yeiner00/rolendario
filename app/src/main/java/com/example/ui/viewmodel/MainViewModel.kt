@@ -11,6 +11,8 @@ import com.example.data.database.AppDatabase
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 import com.example.data.repository.ShiftRepository
+import com.example.data.repository.DayNoteRepository
+import com.example.notifications.DayNoteReminders
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -31,7 +33,8 @@ class MainViewModel(
     application: Application,
     private val repository: ShiftRepository,
     private val prefs: SharedPreferences,
-    private val clockProvider: () -> Clock = { Clock.systemDefaultZone() }
+    private val clockProvider: () -> Clock = { Clock.systemDefaultZone() },
+    private val noteRepository: DayNoteRepository? = null
 ) : AndroidViewModel(application) {
 
     constructor(application: Application) : this(
@@ -66,6 +69,20 @@ class MainViewModel(
 
     private val _selectedDate = MutableStateFlow(_today.value)
     val selectedDate: StateFlow<LocalDate> = _selectedDate.asStateFlow()
+
+    val notes by lazy { DayNotesState(noteRepository ?: DayNoteReminders.repository(application), viewModelScope, selectedDate) }
+    private val _noteOpenRequest = MutableStateFlow<LocalDate?>(null)
+    val noteOpenRequest = _noteOpenRequest.asStateFlow()
+    private val _noteOpenSequence = MutableStateFlow(0)
+    val noteOpenSequence = _noteOpenSequence.asStateFlow()
+
+    fun openNoteDate(date: LocalDate) {
+        selectMonth(YearMonth.from(date))
+        selectDate(date)
+        _noteOpenRequest.value = date
+        _noteOpenSequence.value++
+    }
+    fun consumeNoteOpenRequest() { _noteOpenRequest.value = null }
 
     // Config & Preferences
     val shiftConfig: StateFlow<ShiftConfig> = repository.shiftConfig

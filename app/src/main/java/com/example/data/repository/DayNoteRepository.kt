@@ -1,0 +1,78 @@
+package com.example.data.repository
+
+import androidx.room.withTransaction
+import com.example.data.database.AppDatabase
+import com.example.data.entity.DayNote
+import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.util.UUID
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+interface NoteReminderScheduler {
+    fun schedule(note: DayNote)
+    fun cancel(id: String)
+}
+
+class DayNoteRepository(
+    private val database: AppDatabase,
+    private val scheduler: NoteReminderScheduler,
+    private val clock: () -> Clock = { Clock.systemDefaultZone() }
+) {
+    private val dao = database.dayNoteDao()
+    fun observe(date: LocalDate) = dao.observeDate(date.toString())
+    fun observeDates() = dao.observeDates()
+        .map { dates -> dates.map(LocalDate::parse).toSet() }
+        .distinctUntilChanged()
+
+    suspend fun save(date: LocalDate, text: String, time: LocalTime?, id: String? = null): DayNote = operations.withLock {
+        val normalized = text.trim()
+        require(normalized.isNotEmpty() && normalized.length <= MAX_TEXT_LENGTH) { "Escribe un detalle de hasta $MAX_TEXT_LENGTH caracteres." }
+        val reminder = time?.withSecond(0)?.withNano(0)
+        require(reminder == null || LocalDateTime.of(date, reminder).isAfter(LocalDateTime.now(clock()))) {
+            "Elige una hora futura para el aviso."
+        }
+        val previous = id?.let { dao.find(it) }
+        check(id == null || previous?.date == date.toString()) { "Este detalle ya no está disponible. Vuelve a abrir el día." }
+        val note = DayNote(id ?: UUID.randomUUID().toString(), date.toString(), normalized,
+            reminder?.toString(), reminder?.let { UUID.randomUUID().toString() })
+        // Schedule inside the DB transaction: if the platform rejects the alarm,
+        // preserve the original note and restore its previous alarm below.
+        try {
+            database.withTransaction {
+                dao.save(note)
+                if (reminder != null) scheduler.schedule(note) else scheduler.cancel(note.id)
+            }
+        } catch (failure: Exception) {
+            runCatching {
+                if (previous?.reminderTime != null && !previous.delivered) scheduler.schedule(previous)
+                else scheduler.cancel(note.id)
+            }
+            throw failure
+        }
+        note
+    }
+
+    suspend fun delete(note: DayNote) = operations.withLock {
+        database.withTransaction {
+            dao.delete(note.id, note.date)
+            scheduler.cancel(note.id)
+        }
+    }
+
+    suspend fun reschedule() = operations.withLock {
+        // A device may have been switched off at the requested time. Deliver
+        // overdue pending reminders once rather than silently discarding them.
+        dao.pendingReminders().forEach(scheduler::schedule)
+    }
+
+    companion object {
+        const val MAX_TEXT_LENGTH = 4000
+        // Serialize app and broadcast operations even with different repository instances.
+        internal val operations = Mutex()
+    }
+}

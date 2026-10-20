@@ -1,0 +1,148 @@
+package com.example.notifications
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.example.MainActivity
+import com.example.R
+import com.example.data.database.AppDatabase
+import com.example.data.entity.DayNote
+import com.example.data.repository.DayNoteRepository
+import com.example.data.repository.NoteReminderScheduler
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+
+class DayNoteReminders(private val context: Context) : NoteReminderScheduler {
+    private val alarms = context.getSystemService(AlarmManager::class.java)
+
+    override fun schedule(note: DayNote) {
+        val time = note.reminderTime ?: return
+        if (note.delivered) return
+        val millis = LocalDate.parse(note.date).atTime(LocalTime.parse(time))
+            .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis.coerceAtLeast(System.currentTimeMillis()),
+            pendingIntent(note.id, note.reminderToken))
+    }
+
+    override fun cancel(id: String) {
+        alarms.cancel(pendingIntent(id, null))
+        NotificationManagerCompat.from(context).cancel(id, 0)
+    }
+
+    private fun pendingIntent(id: String, token: String?): PendingIntent = PendingIntent.getBroadcast(
+        context, 0, Intent(context, DayNoteAlarmReceiver::class.java).apply {
+            data = Uri.Builder().scheme("rolendario").authority("note").appendPath(id).build()
+            putExtra("id", id)
+            putExtra("token", token)
+        }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    fun ensureChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, "Avisos de notas", NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+    }
+
+    fun notificationsEnabled(): Boolean {
+        ensureChannel()
+        return (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context,
+            Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+            (Build.VERSION.SDK_INT < 26 || context.getSystemService(NotificationManager::class.java)
+                .getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
+    }
+
+    companion object {
+        const val CHANNEL = "day_note_reminders"
+        const val EXTRA_DATE = "note_date"
+        fun repository(context: Context) = DayNoteRepository(AppDatabase.getDatabase(context), DayNoteReminders(context))
+    }
+}
+
+class DayNoteAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getStringExtra("id") ?: return
+        val token = intent.getStringExtra("token") ?: return
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                deliver(context, id, token, AppDatabase.getDatabase(context))
+            } catch (failure: Exception) {
+                Log.e("DayNotes", "No se pudo entregar un aviso", failure)
+            } finally { pending.finish() }
+        }
+    }
+
+    internal suspend fun deliver(context: Context, id: String, token: String, database: AppDatabase) {
+        DayNoteRepository.operations.withLock {
+            val dao = database.dayNoteDao()
+            val note = dao.find(id) ?: return@withLock
+            if (note.delivered || note.reminderToken != token || note.reminderTime == null) return@withLock
+            val reminder = DayNoteReminders(context)
+            val due = LocalDate.parse(note.date).atTime(LocalTime.parse(note.reminderTime))
+                .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            if (due > System.currentTimeMillis()) {
+                reminder.schedule(note)
+                return@withLock
+            }
+            if (!reminder.notificationsEnabled()) return@withLock
+            val openDay = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                data = Uri.Builder().scheme("rolendario").authority("day").appendPath(note.id).build()
+                putExtra(DayNoteReminders.EXTRA_DATE, note.date)
+            }
+            val open = PendingIntent.getActivity(context, 0, openDay,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val notification = NotificationCompat.Builder(context, DayNoteReminders.CHANNEL)
+                .setSmallIcon(R.drawable.symbol_edit)
+                .setContentTitle("Detalle del ${LocalDate.parse(note.date).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))}")
+                .setContentText(note.text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(note.text))
+                .setContentIntent(open).setAutoCancel(true).build()
+            // Guarded by the runtime permission check above; revocation is caught below.
+            if (dao.markDelivered(id, token) == 1) {
+                try {
+                    @Suppress("MissingPermission")
+                    NotificationManagerCompat.from(context).notify(id, 0, notification)
+                } catch (failure: SecurityException) {
+                    // Preserve a pending reminder if permission changed during delivery.
+                    dao.save(note)
+                    throw failure
+                }
+            }
+        }
+    }
+}
+
+class DayNoteRestoreReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED,
+                Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED)) return
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try { DayNoteReminders.repository(context).reschedule() }
+            catch (failure: Exception) { Log.e("DayNotes", "No se pudieron restaurar los avisos", failure) }
+            finally { pending.finish() }
+        }
+    }
+}

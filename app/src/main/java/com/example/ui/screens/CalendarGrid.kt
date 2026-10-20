@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.ShiftConfig
 import com.example.ui.theme.ShiftPalette
+import com.example.ui.theme.DayNotePalette
 import com.example.utils.CRHolidayConfig
 import com.example.utils.PayDayConfig
 import com.example.utils.ShiftCalculator
@@ -37,7 +38,8 @@ internal fun CalendarDaysGrid(
     isExpanded: Boolean,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
-    today: LocalDate = LocalDate.now()
+    today: LocalDate = LocalDate.now(),
+    notedDates: Set<LocalDate> = emptySet()
 ) {
     val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     // Base costosa (turno + feriado) solo depende de mes+config.
@@ -107,6 +109,7 @@ internal fun CalendarDaysGrid(
                         dayLabel = if (isWork) config.workLabel else config.freeLabel,
                         holidayName = holidayName,
                         payInfo = payInfo,
+                        hasNote = date in notedDates,
                         onDayClick = onDayClick,
                         isExpanded = isExpanded
                     )
@@ -128,6 +131,7 @@ private fun RowScope.CalendarDayCell(
     dayLabel: String,
     holidayName: String?,
     payInfo: String?,
+    hasNote: Boolean,
     onDayClick: (LocalDate) -> Unit,
     isExpanded: Boolean
 ) {
@@ -151,6 +155,7 @@ private fun RowScope.CalendarDayCell(
             contentDescription = "$fullDate, $dayLabel" +
                 (holidayName?.let { ", feriado $it" } ?: "") +
                 (payInfo?.let { ", pago $it" } ?: "") +
+                (if (hasNote) ", con notas" else "") +
                 if (isSelected) ", seleccionado" else ""
         }
     if (isSelected) {
@@ -162,6 +167,19 @@ private fun RowScope.CalendarDayCell(
     Box(
         modifier = cellMod
     ) {
+        if (hasNote) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 3.dp, start = 4.dp)
+                    .testTag("note_marker")
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(Color(DayNotePalette.AccentArgb))
+                    // Outline remains visible over both work and free-day colors.
+                    .border(0.75.dp, textColor, CircleShape)
+            )
+        }
         if (hasPayBadge) {
             Box(
                 modifier = Modifier

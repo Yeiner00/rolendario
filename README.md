@@ -3,6 +3,16 @@
 Calendario de turnos rotativos para Costa Rica: patrón trabajo/libres + fecha de anclaje, feriados oficiales de CR y etiquetas personalizables.
 Vacaciones, eventos y sincronización retirados (2026-09). Se conservan marcadores de días de pago definidos para 2026; no cubren otros años ni gestionan pagos.
 
+El detalle de cada día permite agregar varias notas locales con «+ Agregar»;
+toca una nota para editarla o eliminarla. Sirve para registrar días pasados y dejar
+notas futuras. «Avisarme» permite elegir una hora futura para una notificación,
+con permiso solicitado al guardar. Android puede retrasar estos avisos según sus
+restricciones de batería; no son alarmas exactas. Los avisos pendientes se recuperan
+tras reiniciar, actualizar o volver a abrir la app, incluidos los vencidos mientras
+el teléfono estaba apagado. La migración Room 6→7 conserva el patrón y las etiquetas.
+Los días con notas muestran un punto violeta en la esquina superior izquierda;
+comparte color con «Agregar» y desaparece al eliminar la última nota de esa fecha.
+
 ## Requisitos
 
 - Android Studio con AGP 9.4.0, Gradle 9.6.0 y Kotlin 2.4.10.
@@ -85,7 +95,8 @@ La compilación del benchmark no sustituye su ejecución en un dispositivo. El 2
 | Estado (`MainViewModel` + `Factory`, `referenceType` enum) | `.../ui/viewmodel/MainViewModel.kt` |
 | Cálculo de turnos | `.../utils/ShiftCalculator.kt` |
 | Feriados oficiales de CR | `.../utils/CRHolidayConfig.kt` |
-| Persistencia Room (DB v6, migraciones manuales) | `.../data/database/AppDatabase.kt`, `.../data/entity/`, `.../data/dao/` |
+| Persistencia Room (DB v7, migraciones manuales) | `.../data/database/AppDatabase.kt`, `.../data/entity/`, `.../data/dao/` |
+| Notas por fecha y avisos opcionales | `.../data/repository/DayNoteRepository.kt`, `.../ui/screens/DayNoteEditor.kt`, `.../notifications/DayNoteReminders.kt` |
 
 ## Deuda conocida
 

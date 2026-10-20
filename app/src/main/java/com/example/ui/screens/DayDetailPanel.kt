@@ -1,10 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -20,10 +18,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.ShiftConfig
-import com.example.ui.theme.ShiftPalette
 import com.example.utils.CRHolidayConfig
 import com.example.utils.PayDayConfig
-import com.example.utils.ShiftCalculator
+import com.example.data.entity.DayNote
+import com.example.ui.theme.DayNotePalette
 import java.time.LocalDate
 import java.time.format.TextStyle
 
@@ -32,7 +30,13 @@ internal fun DayDetailPanel(
     selectedDate: LocalDate,
     config: ShiftConfig,
     modifier: Modifier = Modifier.height(320.dp),
-    scrollEnabled: Boolean = true
+    scrollEnabled: Boolean = true,
+    notes: List<DayNote> = emptyList(),
+    notesLoading: Boolean = false,
+    notesError: Boolean = false,
+    onAddNote: () -> Unit = {},
+    onEditNote: (DayNote) -> Unit = {},
+    onRetryNotes: () -> Unit = {}
 ) {
     val dayOfWeekName = remember(selectedDate) {
         selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
@@ -42,10 +46,6 @@ internal fun DayDetailPanel(
         "$dayOfWeekName, ${selectedDate.dayOfMonth} de ${
             selectedDate.month.getDisplayName(TextStyle.FULL, localeCR)
         } ${selectedDate.year}"
-    }
-
-    val isWork = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType) {
-        ShiftCalculator.isWorkDay(selectedDate, config)
     }
 
     val holidayName = remember(selectedDate) { CRHolidayConfig.getHolidayForDate(selectedDate) }
@@ -107,33 +107,18 @@ internal fun DayDetailPanel(
                     .then(scrollMod),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Rota turn status: sin border (capa extra de dibujo por frame).
-                val badgeColor = remember(isWork) {
-                    if (isWork) Color(ShiftPalette.WorkBgArgb) else Color(ShiftPalette.FreeBgArgb)
+                FilledTonalButton(onClick = onAddNote,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = Color(DayNotePalette.AccentArgb),
+                        contentColor = Color(DayNotePalette.OnAccentArgb)
+                    ),
+                    modifier = Modifier.fillMaxWidth().testTag("add_day_note")) {
+                    Text("+", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Agregar")
                 }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(badgeColor.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp))
-                        .padding(10.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(12.dp)
-                                .clip(CircleShape)
-                                .background(badgeColor)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (isWork) config.workLabel.uppercase(localeCR) else config.freeLabel.uppercase(localeCR),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
+                DayNotesList(notes, notesLoading, notesError, onRetryNotes, onEditNote)
 
                 // Costa Rica Holidays trigger (sin BorderStroke: capta GPU por tarjeta).
                 if (holidayName != null) {

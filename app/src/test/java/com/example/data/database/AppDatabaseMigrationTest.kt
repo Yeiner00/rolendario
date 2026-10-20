@@ -389,7 +389,7 @@ class AppDatabaseMigrationTest {
                 """.trimIndent())
             } finally { legacy.close() }
             val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(getMigration("MIGRATION_4_5"), getMigration("MIGRATION_5_6")).build()
+                .addMigrations(getMigration("MIGRATION_4_5"), getMigration("MIGRATION_5_6"), getMigration("MIGRATION_6_7")).build()
             try {
                 val row = room.shiftConfigDao().getShiftConfigSuspended()
                 assertEquals(com.example.data.entity.ShiftConfig(
@@ -399,5 +399,35 @@ class AppDatabaseMigrationTest {
                 ), row)
             } finally { room.close(); context.deleteDatabase(name) }
         }
+    }
+
+    @Test
+    fun `version 6 migrates to 7 without changing shift configuration and notes survive reopening`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "migration-notes-v6.db"
+        context.deleteDatabase(name)
+        val legacy = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context).name(name)
+                .callback(object : SupportSQLiteOpenHelper.Callback(6) {
+                    override fun onCreate(db: SupportSQLiteDatabase) { db.execSQL(exportedCreateSql(6)) }
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                }).build()
+        )
+        legacy.writableDatabase.execSQL("INSERT INTO shift_config VALUES (1, 6, 4, '2026-01-05', 'FREE', 'Guardia', 'Descanso')")
+        legacy.close()
+        fun open() = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(getMigration("MIGRATION_6_7")).build()
+        val note = com.example.data.entity.DayNote("note-1", "2026-10-19", "Lavamos la lancha")
+        val first = open()
+        try {
+            assertEquals("Guardia", first.shiftConfigDao().getShiftConfigSuspended()!!.workLabel)
+            assertEquals(6, first.shiftConfigDao().getShiftConfigSuspended()!!.workDays)
+            first.dayNoteDao().save(note)
+        } finally { first.close() }
+        val reopened = open()
+        try {
+            assertEquals(note, reopened.dayNoteDao().find(note.id))
+            assertEquals("Descanso", reopened.shiftConfigDao().getShiftConfigSuspended()!!.freeLabel)
+        } finally { reopened.close(); context.deleteDatabase(name) }
     }
 }

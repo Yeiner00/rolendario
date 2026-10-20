@@ -4,6 +4,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -35,6 +36,8 @@ import com.example.ui.calendar.TOTAL_MONTH_PAGES
 import com.example.ui.calendar.monthForPage
 import com.example.ui.calendar.pagesBetween
 import com.example.ui.viewmodel.MainViewModel
+import com.example.ui.viewmodel.NoteSaveState
+import com.example.data.entity.DayNote
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -42,6 +45,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -54,6 +58,31 @@ fun MainScreen(
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
+    val notesController = viewModel.notes
+    val noteList by notesController.list.collectAsStateWithLifecycle()
+    val noteSave by notesController.save.collectAsStateWithLifecycle()
+    val notedDates by notesController.markedDates.collectAsStateWithLifecycle()
+    var editorDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
+    var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
+    var editorText by rememberSaveable(viewModel) { mutableStateOf("") }
+    var editorTime by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
+    val notesForDate = if (noteList.date == selectedDate) noteList.notes else emptyList()
+    val notesLoading = noteList.date != selectedDate || noteList.loading
+    val addNote: () -> Unit = {
+        notesController.reset()
+        editorId = null; editorText = ""; editorTime = null; editorDate = selectedDate.toString()
+    }
+    val editNote: (DayNote) -> Unit = { note ->
+        notesController.reset()
+        editorId = note.id; editorText = note.text; editorTime = note.reminderTime; editorDate = note.date
+    }
+    LaunchedEffect(noteSave) {
+        if (noteSave == NoteSaveState.Success) { editorDate = null; notesController.reset() }
+    }
+    androidx.lifecycle.compose.LifecycleResumeEffect(notesController) {
+        notesController.restoreReminders()
+        onPauseOrDispose { }
+    }
     ObserveToday(viewModel)
 
     var showMonthSelectorDialog by remember(viewModel) { mutableStateOf(false) }
@@ -117,6 +146,15 @@ fun MainScreen(
     val panelScope = rememberCoroutineScope()
     val panelDragState = remember(viewModel) {
         AnchoredDraggableState(initialValue = DayPanelAnchor.Normal)
+    }
+    val noteOpenSequence by viewModel.noteOpenSequence.collectAsStateWithLifecycle()
+    LaunchedEffect(noteOpenSequence) {
+        if (noteOpenSequence > 0) {
+            editorDate = null
+            snapshotFlow { panelDragState.anchors.positionOf(DayPanelAnchor.Normal) }
+                .first { !it.isNaN() }
+            panelDragState.animateTo(DayPanelAnchor.Normal, tween(if (reducedMotion) 0 else 150))
+        }
     }
     // Activar scroll interior después del snap, sin cambiar el detector
     // de gestos mientras el dedo todavía está arrastrando el panel.
@@ -239,6 +277,7 @@ fun MainScreen(
                             selectedDate = selectedDate,
                             config = config,
                             today = today,
+                            notedDates = notedDates,
                             isExpanded = true,
                             onDayClick = onDayClick,
                             modifier = Modifier.fillMaxSize()
@@ -250,6 +289,9 @@ fun MainScreen(
                         DayDetailPanel(
                             selectedDate = selectedDate,
                             config = config,
+                            notes = notesForDate, notesLoading = notesLoading,
+                            notesError = noteList.date == selectedDate && noteList.error,
+                            onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,
                         )
                     }
                 }
@@ -269,6 +311,7 @@ fun MainScreen(
                                 selectedDate = selectedDate,
                                 config = config,
                                 today = today,
+                                notedDates = notedDates,
                                 isExpanded = true,
                                 onDayClick = onDayClick,
                                 modifier = Modifier.fillMaxSize()
@@ -283,13 +326,25 @@ fun MainScreen(
                             panelScope = panelScope,
                             selectedDate = selectedDate,
                             config = config,
-                            isPanelExpanded = isPanelExpanded
+                            isPanelExpanded = isPanelExpanded,
+                            notes = notesForDate, notesLoading = notesLoading,
+                            notesError = noteList.date == selectedDate && noteList.error,
+                            onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry
                         )
                     }
                 )
             }
         }
 
+        editorDate?.let { date ->
+            DayNoteEditor(
+                date = LocalDate.parse(date), id = editorId, initialText = editorText,
+                initialTime = editorTime, state = noteSave,
+                onSave = { text, time -> notesController.save(LocalDate.parse(date), text, time, editorId) },
+                onDelete = { editorId?.let { notesController.delete(DayNote(it, date, editorText)) } },
+                onDismiss = { editorDate = null; notesController.reset() }
+            )
+        }
         if (showMonthSelectorDialog) {
             MonthYearSelectorDialog(
                 initialMonth = currentMonth,

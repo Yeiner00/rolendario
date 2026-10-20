@@ -22,7 +22,7 @@ No hay `push`; el reviewer integra.
 - Tests con nombres/tags estables; no renombrar tags para "arreglar" un fallo.
 - Animación: tween 150 ms en panel, 400 ms en navegación.
 - `remember` siempre con keys explícitas.
-- Room: migraciones manuales + test de migración; DB actual v6.
+- Room: migraciones manuales + test de migración; DB actual v7.
 - Sin Hilt/Koin (`MainViewModel.Factory` manual).
 - Sin resucitar dependencias podadas: Retrofit, Moshi, OkHttp, Firebase.
 - Planes de trabajo en `plans/` con STOP conditions; ante un STOP, parar y reportar.

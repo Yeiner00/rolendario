@@ -10,6 +10,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.ShiftConfigRules
 import com.example.data.dao.ShiftConfigDao
+import com.example.data.dao.DayNoteDao
+import com.example.data.entity.DayNote
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 
@@ -21,10 +23,11 @@ class Converters {
     fun toRef(s: String?): ReferenceType = ShiftConfigRules.parseReferenceType(s)
 }
 
-@Database(entities = [ShiftConfig::class], version = 6, exportSchema = true)
+@Database(entities = [ShiftConfig::class, DayNote::class], version = 7, exportSchema = true)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun shiftConfigDao(): ShiftConfigDao
+    abstract fun dayNoteDao(): DayNoteDao
 
     companion object {
         @Volatile
@@ -37,10 +40,22 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "turnosync_database"
                 )
-                .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
                 INSTANCE = instance
                 instance
+            }
+        }
+
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS day_notes (
+                        id TEXT NOT NULL PRIMARY KEY, date TEXT NOT NULL, text TEXT NOT NULL,
+                        reminderTime TEXT, reminderToken TEXT, delivered INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_day_notes_date ON day_notes (date)")
             }
         }
 

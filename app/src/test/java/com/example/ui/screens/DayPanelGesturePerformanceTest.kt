@@ -77,7 +77,8 @@ class DayPanelGesturePerformanceTest {
             assertTrue(drag.offset > drag.anchors.positionOf(DayPanelAnchor.Hidden))
         }
         rule.onNodeWithText(dateText, substring = true).assertIsDisplayed()
-        rule.onNodeWithText(status).assertIsDisplayed()
+        rule.onNodeWithTag("add_day_note").assertIsDisplayed()
+        rule.onNodeWithText(status).assertDoesNotExist()
         handle.performTouchInput {
             moveBy(Offset(0f, -100f), 800)
             advanceEventTime(200)
@@ -86,7 +87,8 @@ class DayPanelGesturePerformanceTest {
         rule.waitForIdle()
         rule.runOnIdle { assertEquals(DayPanelAnchor.Normal, drag.settledValue) }
         rule.onNodeWithText(dateText, substring = true).assertIsDisplayed()
-        rule.onNodeWithText(status).assertIsDisplayed()
+        rule.onNodeWithTag("add_day_note").assertIsDisplayed()
+        rule.onNodeWithText(status).assertDoesNotExist()
     }
 
     @Test

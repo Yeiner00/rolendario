@@ -2,6 +2,7 @@ package com.example
 
 import android.app.Application
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
@@ -19,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
@@ -28,6 +31,8 @@ import com.example.ui.screens.MainScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.MainViewModel
+import com.example.notifications.DayNoteReminders
+import java.time.LocalDate
 
 enum class AppScreen {
     MAIN,
@@ -41,17 +46,17 @@ private val ScreenStackSaver = listSaver<SnapshotStateList<AppScreen>, String>(
 )
 
 class MainActivity : ComponentActivity() {
+    private lateinit var mainViewModel: MainViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application
+        mainViewModel = ViewModelProvider(this, MainViewModelFactory(app))[MainViewModel::class.java]
+        if (savedInstanceState == null) openNoteIntent(intent)
         setContent {
             MyApplicationTheme {
                 // Single activity-scoped instance shared by all destinations (same as before).
-                val mainViewModel: MainViewModel = viewModel(
-                    factory = MainViewModelFactory(app)
-                )
-
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -60,6 +65,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openNoteIntent(intent)
+    }
+
+    private fun openNoteIntent(intent: Intent) {
+        val date = intent.getStringExtra(DayNoteReminders.EXTRA_DATE) ?: return
+        runCatching { LocalDate.parse(date) }.getOrNull()?.let(mainViewModel::openNoteDate)
+        intent.removeExtra(DayNoteReminders.EXTRA_DATE)
     }
 }
 
@@ -76,6 +93,14 @@ private class MainViewModelFactory(
 internal fun AppNavHost(mainViewModel: MainViewModel) {
     val backStack = rememberSaveable(AppScreen.MAIN, saver = ScreenStackSaver) {
         mutableStateListOf(AppScreen.MAIN)
+    }
+    val noteRequest by mainViewModel.noteOpenRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(noteRequest) {
+        if (noteRequest != null) {
+            backStack.clear()
+            backStack.add(AppScreen.MAIN)
+            mainViewModel.consumeNoteOpenRequest()
+        }
     }
     // Honor system "Remove animations": crossfade only when animator scale is 0.
     val reduceMotion = rememberReducedMotion()

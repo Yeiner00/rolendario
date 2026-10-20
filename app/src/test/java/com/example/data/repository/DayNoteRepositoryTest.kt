@@ -1,0 +1,137 @@
+package com.example.data.repository
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.database.AppDatabase
+import com.example.data.entity.DayNote
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class DayNoteRepositoryTest {
+    private lateinit var db: AppDatabase
+    private lateinit var repository: DayNoteRepository
+    private val scheduled = mutableMapOf<String, DayNote>()
+    private var failScheduling = false
+    private val date = LocalDate.of(2026, 10, 20)
+    private val clock = Clock.fixed(Instant.parse("2026-10-20T12:00:00Z"), ZoneOffset.UTC)
+
+    @Before fun setup() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java).build()
+        repository = DayNoteRepository(db, object : NoteReminderScheduler {
+            override fun schedule(note: DayNote) {
+                if (failScheduling) throw IllegalStateException("platform failure")
+                scheduled[note.id] = note
+            }
+            override fun cancel(id: String) { scheduled.remove(id) }
+        }, { clock })
+    }
+    @After fun close() { db.close() }
+
+    @Test fun `past and future notes stay on their own dates with multiple details`() = runBlocking {
+        val past = date.minusDays(4)
+        val first = repository.save(past, "  Mantenimiento  ", null)
+        val second = repository.save(past, "Lavamos la lancha", null)
+        repository.save(date.plusDays(2), "Revisar motor", null)
+        assertEquals(listOf(first, second), repository.observe(past).first())
+        assertEquals("Mantenimiento", first.text)
+        assertTrue(repository.observe(date).first().isEmpty())
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test fun `editing reminder replaces its token and deleting cancels it`() = runBlocking {
+        val note = repository.save(date, "Patrullaje", LocalTime.of(13, 30))
+        val edited = repository.save(date, "Patrullaje y revisión", LocalTime.of(14, 0), note.id)
+        assertEquals(1, scheduled.size)
+        assertEquals(edited, scheduled[note.id])
+        assertNotEquals(note.reminderToken, edited.reminderToken)
+        assertEquals(0, db.dayNoteDao().markDelivered(note.id, note.reminderToken!!))
+        repository.delete(edited)
+        assertNull(db.dayNoteDao().find(note.id))
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test fun `turning reminder off preserves text and removes the alarm`() = runBlocking {
+        val note = repository.save(date, "Mantenimiento", LocalTime.of(14, 0))
+        val saved = repository.save(date, "Solo nota", null, note.id)
+        assertNull(saved.reminderTime)
+        assertNull(saved.reminderToken)
+        assertEquals("Solo nota", db.dayNoteDao().find(note.id)!!.text)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test fun `past reminders and blank or oversized text fail without persisting`() = runBlocking {
+        suspend fun invalid(text: String, whenDate: LocalDate, time: LocalTime?) {
+            try { repository.save(whenDate, text, time); fail("Expected validation failure") }
+            catch (_: IllegalArgumentException) { }
+        }
+        invalid(" ", date, null)
+        invalid("x".repeat(4001), date, null)
+        invalid("Pasado", date.minusDays(1), LocalTime.NOON)
+        invalid("Ahora", date, LocalTime.NOON)
+        assertTrue(repository.observe(date).first().isEmpty())
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test fun `alarm failure rolls back note and leaves original text available`() = runBlocking {
+        val original = repository.save(date, "Original", null)
+        failScheduling = true
+        try { repository.save(date, "Cambio", LocalTime.of(14, 0), original.id); fail("Expected platform failure") }
+        catch (_: IllegalStateException) { }
+        assertEquals(original, db.dayNoteDao().find(original.id))
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test fun `restoration excludes delivered reminders and recovers missed notices`() = runBlocking {
+        val yesterday = DayNote("old", date.minusDays(1).toString(), "Viejo", "08:00", "old-token")
+        db.dayNoteDao().save(yesterday)
+        val delivered = repository.save(date, "Enviado", LocalTime.of(14, 0))
+        db.dayNoteDao().markDelivered(delivered.id, delivered.reminderToken!!)
+        val pending = repository.save(date.plusDays(1), "Pendiente", LocalTime.of(8, 0))
+        scheduled.clear()
+        repository.reschedule()
+        assertEquals(setOf(pending.id, yesterday.id), scheduled.keys)
+        assertFalse(db.dayNoteDao().find("old")!!.delivered)
+    }
+
+    @Test fun `editing a deleted note never resurrects it`() = runBlocking {
+        val note = repository.save(date, "Original", null)
+        repository.delete(note)
+        try { repository.save(date, "Borrador viejo", null, note.id); fail("Expected stale note rejection") }
+        catch (_: IllegalStateException) { }
+        assertNull(db.dayNoteDao().find(note.id))
+    }
+
+    @Test fun `marked dates persist until the last note is deleted and survive repository recreation`() = runBlocking {
+        val otherDate = date.plusDays(2)
+        val first = repository.save(date, "Primera nota", null)
+        val second = repository.save(date, "Segunda nota", null)
+        val other = repository.save(otherDate, "Otra fecha", null)
+        assertEquals(setOf(date, otherDate), repository.observeDates().first())
+        repository.delete(first)
+        assertEquals(setOf(date, otherDate), repository.observeDates().first())
+        repository.delete(second)
+        assertEquals(setOf(otherDate), repository.observeDates().first())
+        val recreated = DayNoteRepository(db, object : NoteReminderScheduler {
+            override fun schedule(note: DayNote) = Unit
+            override fun cancel(id: String) = Unit
+        })
+        assertEquals(setOf(otherDate), recreated.observeDates().first())
+        recreated.delete(other)
+        assertTrue(repository.observeDates().first().isEmpty())
+    }
+}

@@ -8,6 +8,7 @@ Vacaciones, eventos y sincronización retirados (2026-09). Se conservan marcador
 - Android Studio con AGP 9.4.0, Gradle 9.6.0 y Kotlin 2.4.10.
 - Daemon Gradle con JDK JetBrains 21 (declarado en `gradle/gradle-daemon-jvm.properties`), compatibilidad de fuentes Java 17 y dispositivo/emulador con API 24+.
 - Toolchain actual: Compose BOM 2026.08.00, Room 2.8.4, `compileSdk`/`targetSdk` 37, `minSdk` 24.
+- Navegación Compose con Navigation 3 1.2.0 y pila guardable; símbolos Material locales con [procedencia y licencia](docs/material-symbols.md). El panel usa `AnchoredDraggableDefaults.flingBehavior`, snap de 150 ms y umbral de velocidad oficial de 125 dp/s.
 
 ## Cómo correr
 
@@ -31,6 +32,9 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 ```
 
 Suite verificada en la fase 4 del plan 038 (2026-10-19): **121 pruebas correctas, sin exclusiones**. Se retiraron ejemplos/captura de plantilla y tests de un algoritmo sin uso; se añadieron casos de validación de dominio y coherencia de la caché. Incluye guardado/restauración, fecha actual, rama ancha, diálogo mes/año, semántica accesible y límites WORK/FREE. Los tests de utils con nombres históricos de rendimiento comprueban resultados repetibles; no miden FPS.
+
+Validación posterior del [plan 040](plans/040-modernizacion-simbolos-navegacion-panel.md): **126/126 pruebas correctas, sin exclusiones**, con tres regresiones nuevas de navegación/restauración y dos de arrastre/movimiento reducido; debug y lint correctos (0 errores, los mismos cuatro avisos no bloqueantes).
+Ambos APKs optimizados compilan con R8. La versión nueva se instaló conservando datos: dos ejecuciones físicas verificaron 60 gestos y seis regresos desde Configuración, con FrameTimeline completo. Los recuentos de presentación varían ampliamente; no se afirma mejora de FPS. El perfil causal continúa en 025.
 
 Para forzar toda la suite, generar debug/lint y comprobar los APKs optimizados:
 

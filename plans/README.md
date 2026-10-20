@@ -57,6 +57,7 @@ registrada aparte en 025 y en los límites de cada fase.
 | 037 | Auditoría integral antes de nuevas funciones | P1 | M | — | DONE (diagnóstico; 15 hallazgos en docs/auditoria-integral-2026-10-19.md) |
 | 038 | Saneamiento por fases de la auditoría integral | P1 | M | 037 | DONE (cuatro fases verificadas y commiteadas; 121/121 sin exclusiones, debug/lint y ambos APKs optimizados correctos; límites físicos aparte) |
 | 039 | Validación física de la base saneada | P1 | M | 038; continúa 025 | DONE (tres ejecuciones: 90 gestos y nueve regresos verificados; FrameTimeline completo; perfil causal sigue en 025) |
+| 040 | Material Symbols locales, Navigation 3 y API actual de arrastre | P1 | M | 038/039 | DONE (126/126, debug/lint y optimizados correctos; versión instalada, 60 gestos y seis regresos verificados; sin conclusión de mejora de FPS) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

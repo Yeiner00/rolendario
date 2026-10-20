@@ -9,6 +9,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.click
@@ -38,7 +40,12 @@ class DayPanelGesturePerformanceTest {
     @get:Rule val rule = createComposeRule()
     private lateinit var drag: AnchoredDraggableState<DayPanelAnchor>
 
-    private fun showPanel(density: Float, height: Int, initial: DayPanelAnchor = DayPanelAnchor.Normal) {
+    private fun showPanel(
+        density: Float,
+        height: Int,
+        initial: DayPanelAnchor = DayPanelAnchor.Normal,
+        selectedDate: LocalDate = LocalDate.of(2026, 9, 10)
+    ) {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density)) {
                 MyApplicationTheme {
@@ -46,11 +53,93 @@ class DayPanelGesturePerformanceTest {
                         AnchoredDraggableState(initial)
                     }
                     DayPanelSection(height.dp, drag, rememberCoroutineScope(),
-                        LocalDate.of(2026, 9, 10), ShiftConfig.DEFAULT, false)
+                        selectedDate, ShiftConfig.DEFAULT, false)
                 }
             }
         }
         rule.waitForIdle()
+    }
+
+    private fun assertDetailsDuringOpening(date: LocalDate, dateText: String, status: String) {
+        showPanel(1f, 800, DayPanelAnchor.Hidden, date)
+        rule.onNodeWithTag("day_detail_panel").assertDoesNotExist()
+        val handle = rule.onNodeWithTag("day_panel_handle")
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -140f), 800)
+        }
+        rule.waitForIdle()
+        rule.runOnIdle {
+            assertEquals("The finger has not been released", DayPanelAnchor.Hidden, drag.settledValue)
+            val midpoint = (drag.anchors.positionOf(DayPanelAnchor.Hidden) +
+                drag.anchors.positionOf(DayPanelAnchor.Normal)) / 2f
+            assertTrue("Content must appear before the snap threshold", drag.offset < midpoint)
+            assertTrue(drag.offset > drag.anchors.positionOf(DayPanelAnchor.Hidden))
+        }
+        rule.onNodeWithText(dateText, substring = true).assertIsDisplayed()
+        rule.onNodeWithText(status).assertIsDisplayed()
+        handle.performTouchInput {
+            moveBy(Offset(0f, -100f), 800)
+            advanceEventTime(200)
+            up()
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { assertEquals(DayPanelAnchor.Normal, drag.settledValue) }
+        rule.onNodeWithText(dateText, substring = true).assertIsDisplayed()
+        rule.onNodeWithText(status).assertIsDisplayed()
+    }
+
+    @Test
+    fun `work date and badge appear while opening with the finger still down`() {
+        assertDetailsDuringOpening(LocalDate.of(2026, 5, 19), "19 de mayo 2026", "TRABAJO")
+    }
+
+    @Test
+    fun `free date and badge appear while opening with the finger still down`() {
+        assertDetailsDuringOpening(LocalDate.of(2026, 5, 27), "27 de mayo 2026", "LIBRE")
+    }
+
+    @Test
+    fun `opening from hidden only recomposes when content becomes visible`() {
+        showPanel(1f, 800, DayPanelAnchor.Hidden)
+        rule.runOnIdle { drag.dispatchRawDelta(120f) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
+        val recomposer = Recomposer.runningRecomposers.value.single()
+        val beforeCompositions = recomposer.changeCount
+        val beforeHeight = rule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
+        repeat(6) {
+            rule.runOnIdle { drag.dispatchRawDelta(5f) }
+            rule.waitForIdle()
+        }
+        assertEquals(beforeHeight + 30f,
+            rule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height, 1f)
+        assertEquals("Opening frames must require layout only", beforeCompositions, recomposer.changeCount)
+    }
+
+    @Test
+    fun `returning to hidden removes details before the finger is released`() {
+        showPanel(1f, 800)
+        val controls = rule.onNodeWithTag("day_panel_controls")
+        controls.performTouchInput {
+            down(Offset(centerX, 20f))
+            moveBy(Offset(0f, 160f), 800)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
+        controls.performTouchInput { moveBy(Offset(0f, 200f), 800) }
+        rule.waitForIdle()
+        rule.runOnIdle {
+            assertEquals(DayPanelAnchor.Normal, drag.settledValue)
+            assertEquals(drag.anchors.positionOf(DayPanelAnchor.Hidden), drag.offset, .01f)
+        }
+        rule.onNodeWithTag("day_detail_panel").assertDoesNotExist()
+        controls.performTouchInput {
+            advanceEventTime(200)
+            up()
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("day_panel_handle").assertHasNoClickAction()
     }
 
     @Test

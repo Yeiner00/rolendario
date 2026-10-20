@@ -77,6 +77,15 @@ internal fun DayPanelSection(
         val hiddenPx = heightFor(DayPanelAnchor.Hidden)
         val normalPx = heightFor(DayPanelAnchor.Normal)
         val expandedPx = heightFor(DayPanelAnchor.Expanded)
+        // settledValue sigue en Hidden mientras el dedo abre el panel.
+        // Observar solo el cruce de la pestaña: el resto del arrastre sigue en layout.
+        val showDetails by remember(panelDragState, hiddenPx) {
+            derivedStateOf {
+                val offset = panelDragState.offset
+                if (offset.isNaN()) panelDragState.targetValue != DayPanelAnchor.Hidden
+                else offset > hiddenPx
+            }
+        }
         LaunchedEffect(panelDragState, hiddenPx, normalPx, expandedPx) {
             val anchors = DraggableAnchors {
                 DayPanelAnchor.Hidden at hiddenPx
@@ -168,7 +177,7 @@ internal fun DayPanelSection(
                         }
                 }
         ) {
-            if (panelDragState.settledValue == DayPanelAnchor.Hidden) {
+            if (!showDetails) {
                 // Solo la pestaña: el arrastre lo maneja el contenedor padre.
                 Box(
                     modifier = Modifier.fillMaxSize(),

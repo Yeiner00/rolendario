@@ -5,12 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -54,7 +53,7 @@ fun MonthYearSelectorDialog(
                 ) {
                     IconButton(onClick = { selectedYear-- }) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            painter = painterResource(R.drawable.symbol_keyboard_arrow_left),
                             contentDescription = "Año Anterior"
                         )
                     }
@@ -66,7 +65,7 @@ fun MonthYearSelectorDialog(
                     )
                     IconButton(onClick = { selectedYear++ }) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            painter = painterResource(R.drawable.symbol_keyboard_arrow_right),
                             contentDescription = "Año Siguiente"
                         )
                     }

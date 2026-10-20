@@ -10,13 +10,13 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
@@ -180,7 +180,7 @@ fun MainScreen(
                             }
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
-                                imageVector = Icons.Filled.ArrowDropDown,
+                                painter = painterResource(R.drawable.symbol_arrow_drop_down),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -198,7 +198,7 @@ fun MainScreen(
                                 modifier = Modifier.testTag("today_button")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Today,
+                                    painter = painterResource(R.drawable.symbol_today),
                                     contentDescription = "Volver al día de hoy"
                                 )
                             }
@@ -211,7 +211,7 @@ fun MainScreen(
                         modifier = Modifier.testTag("settings_button")
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Settings,
+                            painter = painterResource(R.drawable.symbol_settings),
                             contentDescription = "Ajustes",
                             tint = MaterialTheme.colorScheme.primary
                         )

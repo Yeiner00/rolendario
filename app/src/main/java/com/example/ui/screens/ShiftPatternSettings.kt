@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -46,7 +46,7 @@ internal fun ShiftPatternSettings(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(painterResource(R.drawable.symbol_calendar_month), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(text = "Racha de Ciclo de Turnos", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             }
@@ -120,7 +120,7 @@ internal fun ShiftPatternSettings(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                Icon(Icons.Filled.Edit, contentDescription = "Elegir Fecha Anclaje")
+                Icon(painterResource(R.drawable.symbol_edit), contentDescription = "Elegir Fecha Anclaje")
             }
 
             if (dateError != null) {

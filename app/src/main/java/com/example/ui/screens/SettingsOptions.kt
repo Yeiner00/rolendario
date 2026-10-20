@@ -6,15 +6,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -22,17 +21,17 @@ import androidx.compose.ui.unit.dp
 enum class SettingsSubCategory(
     val title: String,
     val description: String,
-    val icon: ImageVector
+    @get:DrawableRes val icon: Int
 ) {
     SHIFT_CONFIG(
         title = "Configuración del Rol",
         description = "Ajusta tus días de trabajo, días libres, la fecha de referencia y tipo de anclaje de tu ciclo de turnos.",
-        icon = Icons.Filled.DateRange
+        icon = R.drawable.symbol_calendar_month
     ),
     LABELS(
         title = "Etiquetas",
         description = "Personaliza los nombres de tus días laborados y días de descanso.",
-        icon = Icons.Filled.Edit
+        icon = R.drawable.symbol_edit
     )
 }
 
@@ -73,7 +72,7 @@ internal fun SettingsOptions(onSelect: (SettingsSubCategory) -> Unit) {
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = category.icon,
+                                painter = painterResource(category.icon),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -97,7 +96,7 @@ internal fun SettingsOptions(onSelect: (SettingsSubCategory) -> Unit) {
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        painter = painterResource(R.drawable.symbol_arrow_forward),
                         contentDescription = "Configurar",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)

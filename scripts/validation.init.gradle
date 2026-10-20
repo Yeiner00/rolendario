@@ -1,0 +1,24 @@
+allprojects {
+    plugins.withId('com.android.application') {
+        def evidence = providers.gradleProperty('validationOutputDir').orNull
+        if (!evidence) throw new GradleException('Falta -PvalidationOutputDir; usar scripts/Validate-Project.ps1')
+        android.lint {
+            xmlReport = true
+            xmlOutput = rootProject.file("${evidence}/lint-debug.xml")
+            htmlOutput = rootProject.file("${evidence}/lint-debug.html")
+            sarifOutput = rootProject.file("${evidence}/lint-debug.sarif")
+        }
+    }
+    tasks.withType(Test).configureEach {
+        outputs.upToDateWhen { false }
+        afterSuite { descriptor, result ->
+            if (descriptor.parent == null) {
+                println "AUDIT_TEST_SUMMARY tests=${result.testCount} passed=${result.successfulTestCount} failed=${result.failedTestCount} skipped=${result.skippedTestCount}"
+            }
+        }
+        testLogging {
+            events 'failed'
+            exceptionFormat 'full'
+        }
+    }
+}

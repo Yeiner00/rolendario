@@ -1,0 +1,95 @@
+package com.example
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.repository.ShiftRepository
+import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.viewmodel.ControlledShiftConfigDao
+import com.example.ui.viewmodel.MainViewModel
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class NavigationRegressionTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun viewModel(): MainViewModel {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = app.getSharedPreferences("navigation-regression", 0)
+        prefs.edit().clear().commit()
+        return MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs)
+    }
+
+    private fun systemBack() {
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    @Test fun `restoration retains settings destination draft and nested system back order`() {
+        val vm = viewModel()
+        val selected = LocalDate.of(2026, 5, 19)
+        vm.selectMonth(java.time.YearMonth.from(selected))
+        vm.selectDate(selected)
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent { MyApplicationTheme { AppNavHost(vm) } }
+        rule.onNodeWithTag("settings_button").performClick()
+        rule.onNodeWithTag("config_card_shift_config").performClick()
+        rule.onNodeWithTag("work_days_input").performTextReplacement("9")
+
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithTag("work_days_input").assertTextContains("9")
+        systemBack()
+        rule.onNodeWithTag("config_card_shift_config").assertIsDisplayed()
+        systemBack()
+        rule.onNodeWithTag("month_pager").assertIsDisplayed()
+        rule.onNodeWithTag("back_button").assertDoesNotExist()
+        assertEquals(java.time.YearMonth.from(selected), vm.currentMonth.value)
+        assertEquals(selected, vm.selectedDate.value)
+    }
+
+    @Test fun `arrow return removes settings state and keeps the selected month`() {
+        val vm = viewModel()
+        val month = vm.currentMonth.value.plusMonths(3)
+        vm.selectMonth(month)
+        rule.setContent { MyApplicationTheme { AppNavHost(vm) } }
+        repeat(2) {
+            rule.onNodeWithTag("settings_button").performClick()
+            rule.onNodeWithTag("config_card_shift_config").assertIsDisplayed()
+            rule.onNodeWithTag("config_card_shift_config").performClick()
+            rule.onNodeWithTag("work_days_input").assertTextContains("8")
+            rule.onNodeWithTag("work_days_input").performTextReplacement("9")
+            rule.onNodeWithTag("back_button").performClick()
+            rule.onNodeWithTag("back_button").performClick()
+            rule.onNodeWithTag("month_pager").assertIsDisplayed()
+            assertEquals(month, vm.currentMonth.value)
+        }
+    }
+
+    @Test fun `repeated settings taps create only one destination`() {
+        val vm = viewModel()
+        rule.setContent { MyApplicationTheme { AppNavHost(vm) } }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithTag("settings_button").performClick()
+        rule.onNodeWithTag("settings_button").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag("back_button").performClick()
+        rule.onNodeWithTag("month_pager").assertIsDisplayed()
+        rule.onNodeWithTag("back_button").assertDoesNotExist()
+    }
+}

@@ -60,18 +60,17 @@ class DayNoteEditorTest {
 
     @Test fun `past reminder is rejected while saving as plain note remains available`() {
         var calls = 0
+        var savedTime: LocalTime? = LocalTime.NOON
         rule.setContent { MyApplicationTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), null, "Patrullaje", null,
-                NoteSaveState.Idle, { _, _ -> calls++ }, {}, {})
+                NoteSaveState.Idle, { _, time -> calls++; savedTime = time }, {}, {})
         } }
-        rule.onNodeWithTag("note_reminder").performClick()
-        rule.onNodeWithTag("note_time").assertExists()
-        rule.onNodeWithTag("note_save").performClick()
-        assertEquals(0, calls)
-        rule.onNodeWithTag("note_error").assertTextContains("Elige una hora futura para el aviso.")
-        rule.onNodeWithTag("note_reminder").performClick()
+        rule.onNodeWithText("Avisarme").assertDoesNotExist()
+        rule.onNodeWithTag("note_reminder").assertDoesNotExist()
+        rule.onNodeWithTag("note_time").assertDoesNotExist()
         rule.onNodeWithTag("note_save").performClick()
         assertEquals(1, calls)
+        assertNull(savedTime)
     }
 
     @Test
@@ -92,6 +91,44 @@ class DayNoteEditorTest {
         rule.onNodeWithTag("note_time").assertTextContains("Hora: 14:35")
         rule.onNodeWithTag("note_save").performClick()
         assertEquals(LocalTime.of(14, 35), savedTime)
+    }
+
+    @Test fun `today offers reminders but rejects a time that has already passed`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        var calls = 0
+        rule.setContent { MyApplicationTheme {
+            DayNoteEditor(LocalDate.now(), null, "Revisión", null,
+                NoteSaveState.Idle, { _, _ -> calls++ }, {}, {})
+        } }
+        rule.onNodeWithTag("note_reminder").performClick()
+        rule.onNodeWithTag("note_time").performClick()
+        rule.runOnIdle {
+            val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
+            picker.updateTime(0, 0)
+            picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        }
+        rule.onNodeWithTag("note_save").performClick()
+        rule.onNodeWithTag("note_error").assertTextContains("Elige una hora futura para el aviso.")
+        assertEquals(0, calls)
+    }
+
+    @Test fun `restored reminder is hidden and saved without alarm after its day passes`() {
+        val date = LocalDate.now().plusDays(1)
+        val today = mutableStateOf(date)
+        val restoration = StateRestorationTester(rule)
+        var savedTime: LocalTime? = LocalTime.NOON
+        restoration.setContent { MyApplicationTheme {
+            DayNoteEditor(date, "existing", "Patrullaje", "23:59",
+                NoteSaveState.Idle, { _, time -> savedTime = time }, {}, {}, today = today.value)
+        } }
+        rule.onNodeWithTag("note_reminder").assertIsOn()
+        restoration.emulateSavedInstanceStateRestore()
+        rule.runOnIdle { today.value = date.plusDays(1) }
+        rule.onNodeWithText("Avisarme").assertDoesNotExist()
+        rule.onNodeWithTag("note_reminder").assertDoesNotExist()
+        rule.onNodeWithTag("note_time").assertDoesNotExist()
+        rule.onNodeWithTag("note_save").performClick()
+        assertNull(savedTime)
     }
 
     @Test fun `pending write blocks duplicate submit and delete requires confirmation`() {

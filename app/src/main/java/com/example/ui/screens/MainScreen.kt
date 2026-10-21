@@ -378,7 +378,7 @@ fun MainScreen(
         editorDate?.let { date ->
             DayNoteEditor(
                 date = LocalDate.parse(date), id = editorId, initialText = editorText,
-                initialTime = editorTime, state = noteSave,
+                initialTime = editorTime, state = noteSave, today = today,
                 onSave = { text, time -> notesController.save(LocalDate.parse(date), text, time, editorId) },
                 onDelete = { editorId?.let { notesController.delete(DayNote(it, date, editorText)) } },
                 onDismiss = { editorDate = null; notesController.reset() }

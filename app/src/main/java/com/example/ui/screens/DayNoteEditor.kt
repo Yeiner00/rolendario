@@ -40,7 +40,8 @@ internal fun DayNoteEditor(
     state: NoteSaveState,
     onSave: (String, LocalTime?) -> Unit,
     onDelete: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    today: LocalDate = LocalDate.now()
 ) {
     val context = LocalContext.current
     var text by rememberSaveable(date, id) { mutableStateOf(initialText) }
@@ -48,6 +49,8 @@ internal fun DayNoteEditor(
         initialTime?.let { LocalDateTime.of(date, LocalTime.parse(it)).isAfter(LocalDateTime.now()) } == true
     }
     var reminder by rememberSaveable(date, id) { mutableStateOf(initialReminder) }
+    val canRemind = !date.isBefore(today)
+    val hasReminder = canRemind && reminder
     var time by rememberSaveable(date, id) { mutableStateOf(initialTime ?: "08:00") }
     var localError by rememberSaveable(date, id) { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable(date, id) { mutableStateOf(false) }
@@ -56,10 +59,10 @@ internal fun DayNoteEditor(
     val scheduler = remember(context) { DayNoteReminders(context) }
 
     fun submit() {
-        val selectedTime = if (reminder) LocalTime.parse(time) else null
+        val selectedTime = if (hasReminder) LocalTime.parse(time) else null
         if (selectedTime != null && !LocalDateTime.of(date, selectedTime).isAfter(LocalDateTime.now())) {
             localError = "Elige una hora futura para el aviso."
-        } else if (reminder && !scheduler.notificationsEnabled()) {
+        } else if (hasReminder && !scheduler.notificationsEnabled()) {
             localError = "Las notificaciones están desactivadas. Habilítalas en los ajustes del teléfono o desactiva «Avisarme» para guardar solo la nota."
         } else {
             localError = null
@@ -72,7 +75,7 @@ internal fun DayNoteEditor(
     }
     fun dismiss() {
         if (busy) return
-        if (text != initialText || reminder != initialReminder || (reminder && time != initialTime)) confirmDiscard = true
+        if (text != initialText || hasReminder != initialReminder || (hasReminder && time != initialTime)) confirmDiscard = true
         else onDismiss()
     }
 
@@ -92,12 +95,14 @@ internal fun DayNoteEditor(
                     minLines = 3, maxLines = 7, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().testTag("note_text")
                 )
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Avisarme", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                    Switch(checked = reminder, enabled = !busy,
-                        onCheckedChange = { reminder = it; localError = null }, modifier = Modifier.testTag("note_reminder"))
+                if (canRemind) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Avisarme", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                        Switch(checked = hasReminder, enabled = !busy,
+                            onCheckedChange = { reminder = it; localError = null }, modifier = Modifier.testTag("note_reminder"))
+                    }
                 }
-                if (reminder) {
+                if (hasReminder) {
                     OutlinedButton(onClick = {
                         val current = LocalTime.parse(time)
                         TimePickerDialog(context, { _, hour, minute ->
@@ -114,9 +119,9 @@ internal fun DayNoteEditor(
         },
         confirmButton = {
             TextButton(enabled = !busy && text.isNotBlank(), onClick = {
-                if (reminder && !LocalDateTime.of(date, LocalTime.parse(time)).isAfter(LocalDateTime.now())) {
+                if (hasReminder && !LocalDateTime.of(date, LocalTime.parse(time)).isAfter(LocalDateTime.now())) {
                     localError = "Elige una hora futura para el aviso."
-                } else if (reminder && Build.VERSION.SDK_INT >= 33 &&
+                } else if (hasReminder && Build.VERSION.SDK_INT >= 33 &&
                     androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                     android.content.pm.PackageManager.PERMISSION_GRANTED) {
                     scheduler.ensureChannel()

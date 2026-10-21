@@ -58,8 +58,8 @@ class MainScreenCalendarStabilityTest {
             .fetchSemanticsNode().boundsInRoot.height
 
         for ((fixedDate, fixedTitle) in listOf(
-            holidayDate to "Feriado Oficial de Costa Rica",
-            LocalDate.of(2026, 1, 13) to "Pago de salario"
+            holidayDate to "Día del Trabajo",
+            LocalDate.of(2026, 1, 13) to "Primera quincena"
         )) {
             composeTestRule.runOnUiThread { date.value = fixedDate }
             composeTestRule.waitForIdle()

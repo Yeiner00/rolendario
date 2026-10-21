@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
@@ -73,7 +74,7 @@ class PayMarkerTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Pago de salario").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Pago de salario").assertIsDisplayed()
         composeTestRule.onNodeWithText("Primera quincena").assertIsDisplayed()
     }
 

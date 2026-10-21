@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -20,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -27,8 +31,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import com.example.data.entity.ShiftConfig
 import com.example.ui.calendar.DayPanelAnchor
+import com.example.ui.anim.rememberReducedMotion
 import com.example.ui.theme.LocalCalendarAppearance
 import com.example.ui.theme.DayNotePalette
+import com.example.ui.theme.shiftBlockColor
 import com.example.utils.CRHolidayConfig
 import com.example.utils.PayDayConfig
 import com.example.utils.ShiftCalculator
@@ -65,6 +71,10 @@ internal fun CalendarDaysGrid(
     }
     // Paleta compartida por tema; el cambio no invalida el cálculo de turnos.
     val appearance = LocalCalendarAppearance.current
+    val reducedMotion = rememberReducedMotion()
+    val selectedBlock = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType) {
+        ShiftCalculator.blockContaining(selectedDate, config)
+    }
     val selectedRow = remember(baseDays, selectedDate, currentMonth) {
         // También conserva la semana al tocar un día adyacente al mes.
         val date = if (selectedDate >= baseDays.first().date && selectedDate <= baseDays.last().date) {
@@ -116,6 +126,8 @@ internal fun CalendarDaysGrid(
                                 date = date,
                                 currentMonth = currentMonth,
                                 isSelected = isSelected,
+                                isInSelectedBlock = date in selectedBlock,
+                                reducedMotion = reducedMotion,
                                 today = today,
                                 bgColor = if (isWork) appearance.work else appearance.free,
                                 textColor = if (isWork) appearance.workText else appearance.freeText,
@@ -178,6 +190,8 @@ private fun RowScope.CalendarDayCell(
     date: LocalDate,
     currentMonth: YearMonth,
     isSelected: Boolean,
+    isInSelectedBlock: Boolean,
+    reducedMotion: Boolean,
     today: LocalDate,
     bgColor: Color,
     textColor: Color,
@@ -196,6 +210,12 @@ private fun RowScope.CalendarDayCell(
     val finalTextColor = if (isCurrentMonth) textColor else appearance.outsideMonthText
     val hasHolidayDot = holidayName != null
     val hasPayBadge = payInfo != null
+    val blockEmphasis = animateFloatAsState(
+        targetValue = if (isInSelectedBlock) 1f else 0f,
+        animationSpec = tween(if (reducedMotion) 0 else 150),
+        label = "shiftBlockEmphasis"
+    )
+    val baseColor = if (isCurrentMonth) bgColor else appearance.outsideMonth
     val fullDate = remember(date) {
         "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year}"
     }
@@ -203,10 +223,12 @@ private fun RowScope.CalendarDayCell(
     var cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(1.5.dp)
         .clip(RoundedCornerShape(4.dp))
-        .background(if (isCurrentMonth) bgColor else appearance.outsideMonth)
+        // El valor animado se lee solo al dibujar: no recompone ni mide las celdas por frame.
+        .drawBehind { drawRect(shiftBlockColor(baseColor, blockEmphasis.value)) }
         .clickable(role = Role.Button, onClickLabel = "Ver detalle del día") { onDayClick(date) }
         .semantics {
             selected = isSelected
+            if (isInSelectedBlock) stateDescription = "En el bloque seleccionado"
             contentDescription = "$fullDate, $dayLabel" +
                 (holidayName?.let { ", feriado $it" } ?: "") +
                 (payInfo?.let { ", pago $it" } ?: "") +

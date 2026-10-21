@@ -61,4 +61,15 @@ object ShiftCalculator {
             if (isWorkRef) rem < r.work else rem >= r.free
         }
     }
+
+    /** Solo el bloque continuo de trabajo o libres; no los demás del mismo tipo. */
+    fun blockContaining(date: LocalDate, config: ShiftConfig): ClosedRange<LocalDate> {
+        val r = resolve(config)
+        val position = Math.floorMod(ChronoUnit.DAYS.between(r.anchor, date), r.cycle.toLong()).toInt()
+        val firstLength = if (r.referenceType == ReferenceType.WORK) r.work else r.free
+        val inFirstBlock = position < firstLength
+        val offset = if (inFirstBlock) position else position - firstLength
+        val length = if (inFirstBlock) firstLength else r.cycle - firstLength
+        return date.minusDays(offset.toLong())..date.plusDays((length - offset - 1).toLong())
+    }
 }

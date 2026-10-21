@@ -6,6 +6,8 @@ Vacaciones, eventos y sincronización retirados (2026-09). Se conservan marcador
 En teléfono, al subir el panel del nivel medio al superior, el mes se recoge
 hasta mostrar solo la semana del día seleccionado. Al bajarlo reaparece el mes
 completo; la transición sigue el dedo y conserva los colores y marcadores.
+Al seleccionar un día, su bloque continuo de trabajo o libres recibe un brillo
+suave; el borde sigue identificando únicamente el día tocado.
 
 El detalle de cada día permite agregar varias notas locales con «+ Agregar»;
 toca una nota para editarla o eliminarla. Sirve para registrar días pasados y dejar

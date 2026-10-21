@@ -72,6 +72,7 @@ registrada aparte en 025 y en los límites de cada fase.
 | 053 | Icono carbón y dorado | P2 | S | 052 | DONE (167/167, debug/lint y optimizados correctos; diez iconos válidos; APK instalado y abierto conservando datos, SHA-256 verificado) |
 | 054 | Iconos y continuidad del menú de opciones | P2 | S | 052 | DONE (menú sin separador, etiqueta y paleta oficiales; 167/167, debug/lint y optimizados correctos; sin instalación) |
 | 055 | Textos simples para notas y recordatorios | P2 | S | 054 | DONE (título explícito y campo «Escribe»; 20/20 pruebas de notas/avisos y APK debug correctos; sin instalación) |
+| 056 | Resaltado suave del bloque seleccionado | P2 | M | 055 | DONE (brillo del bloque continuo trabajo/libres; 173/173, debug/lint y optimizados correctos; sin instalación) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

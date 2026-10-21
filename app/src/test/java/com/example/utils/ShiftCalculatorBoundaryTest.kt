@@ -47,4 +47,36 @@ class ShiftCalculatorBoundaryTest {
             assertFalse(ShiftCalculator.isWorkDay(anchor.plusDays(2), work))
         }
     }
+
+    @Test fun `block boundaries are exact for asymmetric patterns before and after either anchor type`() {
+        for (type in ReferenceType.entries) {
+            for ((work, free) in listOf(8 to 8, 3 to 2, 1 to 31, 31 to 1)) {
+                val config = ShiftConfig.DEFAULT.copy(workDays = work, freeDays = free,
+                    referenceDate = anchor.toString(), referenceType = type)
+                val firstLength = if (type == ReferenceType.WORK) work else free
+                for (cycle in -3L..3L) {
+                    val start = anchor.plusDays(cycle * (work + free))
+                    val second = start.plusDays(firstLength.toLong())
+                    val end = start.plusDays((work + free - 1).toLong())
+                    for (date in listOf(start, second.minusDays(1))) {
+                        assertEquals(start..second.minusDays(1), ShiftCalculator.blockContaining(date, config))
+                    }
+                    for (date in listOf(second, end)) {
+                        assertEquals(second..end, ShiftCalculator.blockContaining(date, config))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun `blocks cross leap month and year boundaries without including the next block`() {
+        val leap = ShiftConfig.DEFAULT.copy(workDays = 3, freeDays = 2, referenceDate = "2028-02-28")
+        val expectedLeap = LocalDate.of(2028, 2, 28)..LocalDate.of(2028, 3, 1)
+        assertEquals(expectedLeap, ShiftCalculator.blockContaining(LocalDate.of(2028, 2, 29), leap))
+        val year = leap.copy(referenceDate = "2026-12-31", referenceType = ReferenceType.FREE)
+        assertEquals(LocalDate.of(2026, 12, 31)..LocalDate.of(2027, 1, 1),
+            ShiftCalculator.blockContaining(LocalDate.of(2027, 1, 1), year))
+        assertEquals(LocalDate.of(2027, 1, 2)..LocalDate.of(2027, 1, 4),
+            ShiftCalculator.blockContaining(LocalDate.of(2027, 1, 2), year))
+    }
 }

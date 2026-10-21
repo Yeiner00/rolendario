@@ -1,25 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Centered calendar outline visual core strictly within 66dp zone -->
+    <!-- Calendario de la referencia elegida, sin margen ni máscara horneados. -->
     <path
-        android:fillColor="#E0F2F1"
-        android:pathData="M31,27h46c2.2,0 4,1.8 4,4v46c0,2.2 -1.8,4 -4,4H31c-2.2,0 -4,-1.8 -4,-4V31C27,28.8 28.8,27 31,27z" />
+        android:fillColor="#FBF3E2"
+        android:pathData="M34,30H38V33C38,38.5 46,38.5 46,33V30H62V33C62,38.5 70,38.5 70,33V30H74C79,30 82,33 82,38V73C82,78 79,81 74,81H34C29,81 26,78 26,73V38C26,33 29,30 34,30ZM34,39C32,39 31,40 31,42V73C31,75 32,76 34,76H74C76,76 77,75 77,73V42C77,40 76,39 74,39Z" />
+    <!-- Anillas y tres días alternados con el mismo relleno dorado. -->
+    <path android:pathData="M42,24C44,24 45,25.5 45,27V33C45,35 44,36 42,36C40,36 39,35 39,33V27C39,25.5 40,24 42,24ZM66,24C68,24 69,25.5 69,27V33C69,35 68,36 66,36C64,36 63,35 63,33V27C63,25.5 64,24 66,24ZM51,42H57C59,42 60,43.5 60,45V51C60,53 59,54 57,54H51C49,54 48,53 48,51V45C48,43.5 49,42 51,42ZM35,58H41C43,58 44,59.5 44,61V67C44,69 43,70 41,70H35C33,70 32,69 32,67V61C32,59.5 33,58 35,58ZM67,58H73C75,58 76,59.5 76,61V67C76,69 75,70 73,70H67C65,70 64,69 64,67V61C64,59.5 65,58 67,58Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="38"
+                android:startY="24"
+                android:endX="72"
+                android:endY="70"
+                android:type="linear">
+                <item android:color="#F0C365" android:offset="0.0" />
+                <item android:color="#E8B44E" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
     <path
-        android:fillColor="#00796B"
-        android:pathData="M27,38h54v6H27z" />
-    <!-- Binding rings -->
-    <path
-        android:fillColor="#FF5722"
-        android:pathData="M38,22h4v8h-4z" />
-    <path
-        android:fillColor="#FF5722"
-        android:pathData="M66,22h4v8h-4z" />
-    <!-- Sync-arrow circle inside calendar -->
-    <path
-        android:fillColor="#004D40"
-        android:pathData="M54,65c-4.9,0 -9,-4.1 -9,-9c0,-4.9 4.1,-9 9,-9v3l5,-4l-5,-4v3c-6.6,0 -12,5.4 -12,12s5.4,12 12,12c6.6,0 12,-5.4 12,-12h-3c0,4.1 -4.1,8 -9,8z" />
+        android:fillColor="#FBF3E2"
+        android:pathData="M35,42H41C43,42 44,43.5 44,45V51C44,53 43,54 41,54H35C33,54 32,53 32,51V45C32,43.5 33,42 35,42ZM67,42H73C75,42 76,43.5 76,45V51C76,53 75,54 73,54H67C65,54 64,53 64,51V45C64,43.5 65,42 67,42ZM51,58H57C59,58 60,59.5 60,61V67C60,69 59,70 57,70H51C49,70 48,69 48,67V61C48,59.5 49,58 51,58Z" />
 </vector>

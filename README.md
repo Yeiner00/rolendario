@@ -71,6 +71,10 @@ Para forzar toda la suite, generar debug/lint y comprobar los APKs optimizados:
 
 El script imprime la carpeta de evidencia bajo `.build-outputs/` y conserva logs, conteo real y reportes de lint. Omitir `-Offline` si faltan artefactos en la caché; no instala APKs. No hay que excluir capturas: la plantilla y Roborazzi se retiraron.
 
+El icono del launcher es el calendario carbón, marfil y dorado elegido en el
+plan 053, con seis casillas alternadas. Las capas vectoriales separan el fondo
+del símbolo para las máscaras adaptativas y el icono monocromo de Android.
+
 Los fallbacks del launcher se derivan de los VectorDrawable existentes mediante `scripts/regenerate-launcher-icons.cjs`. Con Node y sharp ya disponibles, `node scripts/regenerate-launcher-icons.cjs --check` decodifica y valida los diez recursos sin escribir; sin `--check` los regenera. `ROLENDARIO_SHARP_MODULE` permite indicar la ruta a un sharp instalado. El script es una herramienta de mantenimiento y no añade dependencias a la app.
 
 Para repetir las mediciones de gestos en la ventana de la app, sin permisos de inyección sobre otras aplicaciones:

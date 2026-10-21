@@ -69,6 +69,7 @@ registrada aparte en 025 y en los límites de cada fase.
 | 050 | Semana visible con el detalle ampliado | P1 | M | 048 | DONE (167/167; debug/lint y optimizados correctos; sin recomposición por píxel en regresión; sin instalación) |
 | 051 | Altura de avisos y recordatorios en fechas pasadas | P1 | S | 048 | DONE (157/157 en copia aislada; debug/lint y optimizados correctos; sin instalación) |
 | 052 | Configuración directa en ventanas | P1 | M | 048 | DONE (161/161 en copia exacta; debug/lint y optimizados correctos; sin instalación) |
+| 053 | Icono carbón y dorado | P2 | S | 052 | DONE (167/167, debug/lint y optimizados correctos; diez iconos válidos; APK instalado y abierto conservando datos, SHA-256 verificado) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

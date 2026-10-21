@@ -126,6 +126,8 @@ class CalendarGestureRegressionTest {
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread { vm.selectMonth(target) }
         rule.mainClock.advanceTimeBy(32)
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.mainClock.advanceTimeBy(32)
         rule.onNodeWithTag("settings_button").performClick()
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithTag("back_button").performClick()
@@ -139,6 +141,7 @@ class CalendarGestureRegressionTest {
             rule.onNodeWithTag("month_pager").performTouchInput { swipeRight() }
             rule.waitForIdle()
             assertEquals(target.minusMonths(it + 1L), vm.currentMonth.value)
+            rule.onNodeWithTag("more_options_button").performClick()
             rule.onNodeWithTag("settings_button").performClick()
             rule.onNodeWithTag("back_button").performClick()
             rule.waitForIdle()

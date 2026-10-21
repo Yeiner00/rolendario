@@ -12,7 +12,6 @@ import androidx.compose.ui.res.painterResource
 import com.example.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -21,7 +20,7 @@ import com.example.data.entity.ShiftConfig
 import com.example.utils.CRHolidayConfig
 import com.example.utils.PayDayConfig
 import com.example.data.entity.DayNote
-import com.example.ui.theme.DayNotePalette
+import com.example.ui.theme.LocalCalendarAppearance
 import java.time.LocalDate
 import java.time.format.TextStyle
 
@@ -38,6 +37,7 @@ internal fun DayDetailPanel(
     onEditNote: (DayNote) -> Unit = {},
     onRetryNotes: () -> Unit = {}
 ) {
+    val appearance = LocalCalendarAppearance.current
     val dayOfWeekName = remember(selectedDate) {
         selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
             .replaceFirstChar { it.titlecase() }
@@ -110,8 +110,8 @@ internal fun DayDetailPanel(
                 FilledTonalButton(onClick = onAddNote,
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = Color(DayNotePalette.AccentArgb),
-                        contentColor = Color(DayNotePalette.OnAccentArgb)
+                        containerColor = appearance.add,
+                        contentColor = appearance.onAdd
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("add_day_note")) {
                     Text("+", style = MaterialTheme.typography.titleLarge)

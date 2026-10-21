@@ -61,6 +61,10 @@ registrada aparte en 025 y en los límites de cada fase.
 | 041 | Detalle del día visible mientras se abre el panel | P1 | S | 040 | DONE (130/130, debug/lint y optimizados correctos; gesto mantenido probado en Robolectric; APK instalado y abierto para comprobación del usuario) |
 | 042 | Notas del día y avisos opcionales | P1 | M | 041 | DONE (147/147, debug/lint y optimizados correctos; APK instalado y botón comprobado en teléfono; formulario y aviso físicos pendientes de prueba manual) |
 | 043 | Ajuste visual de notas y marca en calendario | P1 | S | 042 | DONE (149/149, debug/lint y optimizados correctos; botón Agregar, marca violeta reactiva y textos genéricos) |
+| 044 | Marcador cuadrado y menú de opciones | P1 | S | 043 | DONE (150/150, debug/lint y optimizados correctos; instalación pendiente de teléfono conectado) |
+| 045 | Selector de tema claro y oscuro | P1 | S | 044 | DONE (154/154, debug/lint y optimizados correctos; paleta clara de colores planos, elección persistente y APK instalado conservando datos) |
+| 046 | Tema oscuro carbón y oro | P1 | S | 045 | DONE (propuesta 2 con colores planos; 154/154, debug/lint y optimizados correctos; APK instalado conservando datos) |
+| 047 | Catálogo de siete temas | P1 | M | 046 | DONE (Marino y oro predeterminado y seis alternativas; 155/155, debug/lint y optimizados correctos; APK instalado conservando datos) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

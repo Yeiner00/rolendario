@@ -1,0 +1,78 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.dp
+import com.example.ui.theme.ThemeMode
+import com.example.ui.theme.themeDefinition
+
+@Composable
+internal fun ThemePickerDialog(
+    selectedTheme: ThemeMode,
+    onSelected: (ThemeMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Temas") },
+        text = {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp)
+                    .selectableGroup().testTag("theme_choices"),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                items(ThemeMode.entries, key = { it.name }) { theme ->
+                    val selected = theme == selectedTheme
+                    val definition = themeDefinition(theme)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelected(theme) })
+                            .testTag(theme.testTag).padding(horizontal = 8.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RadioButton(selected = selected, onClick = null)
+                        Row(
+                            modifier = Modifier.size(width = 42.dp, height = 28.dp)
+                                .background(definition.colors.background, RoundedCornerShape(5.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(5.dp))
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.work, RoundedCornerShape(2.dp)))
+                            Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.free, RoundedCornerShape(2.dp)))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(theme.displayName, style = MaterialTheme.typography.bodyMedium)
+                            val brightness = if (theme.isDark) "Oscuro" else "Claro"
+                            Text(
+                                if (theme == ThemeMode.DEFAULT) "$brightness · Predeterminado" else brightness,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("close_theme_picker")) { Text("Cerrar") } },
+        modifier = Modifier.testTag("theme_picker").semantics { testTagsAsResourceId = true }
+    )
+}

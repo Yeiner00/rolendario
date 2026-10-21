@@ -1,10 +1,10 @@
 package com.example.ui.theme
 
 object ShiftPalette {
-    const val WorkBgArgb = 0xFF0D47A1.toInt()
-    const val FreeBgArgb = 0xFFFFF176.toInt()
-    const val WorkTextArgb = 0xFFFFFFFF.toInt()
-    const val FreeTextArgb = 0xFF1A1A1A.toInt()
+    const val WorkBgArgb = 0xFF3D392C.toInt()
+    const val FreeBgArgb = 0xFFD2AB61.toInt()
+    const val WorkTextArgb = 0xFFF4EEDF.toInt()
+    const val FreeTextArgb = 0xFF17150E.toInt()
 
     private fun linearize(c: Double): Double =
         if (c <= 0.04045) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)

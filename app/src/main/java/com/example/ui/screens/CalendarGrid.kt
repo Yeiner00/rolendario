@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.ShiftConfig
-import com.example.ui.theme.ShiftPalette
+import com.example.ui.theme.LocalCalendarAppearance
 import com.example.ui.theme.DayNotePalette
 import com.example.utils.CRHolidayConfig
 import com.example.utils.PayDayConfig
@@ -55,11 +55,8 @@ internal fun CalendarDaysGrid(
             DayCellData(d, isWorkList[i], CRHolidayConfig.getHolidayForDate(d), PayDayConfig.getPayInfo(d))
         }
     }
-    // Paleta fija (ShiftPalette): sin 42×luminance por frame.
-    val workBg = remember(ShiftPalette.WorkBgArgb) { Color(ShiftPalette.WorkBgArgb) }
-    val freeBg = remember(ShiftPalette.FreeBgArgb) { Color(ShiftPalette.FreeBgArgb) }
-    val workText: Color = remember(ShiftPalette.WorkTextArgb) { Color(ShiftPalette.WorkTextArgb) }
-    val freeText: Color = remember(ShiftPalette.FreeTextArgb) { Color(ShiftPalette.FreeTextArgb) }
+    // Paleta compartida por tema; el cambio no invalida el cálculo de turnos.
+    val appearance = LocalCalendarAppearance.current
 
     Column(
         modifier = modifier
@@ -78,7 +75,7 @@ internal fun CalendarDaysGrid(
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (appearance.isDark) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -104,8 +101,9 @@ internal fun CalendarDaysGrid(
                         currentMonth = currentMonth,
                         isSelected = isSelected,
                         today = today,
-                        bgColor = if (isWork) workBg else freeBg,
-                        textColor = if (isWork) workText else freeText,
+                        bgColor = if (isWork) appearance.work else appearance.free,
+                        textColor = if (isWork) appearance.workText else appearance.freeText,
+                        selectionColor = if (isWork) appearance.selection else appearance.selectionOnFree,
                         dayLabel = if (isWork) config.workLabel else config.freeLabel,
                         holidayName = holidayName,
                         payInfo = payInfo,
@@ -128,6 +126,7 @@ private fun RowScope.CalendarDayCell(
     today: LocalDate,
     bgColor: Color,
     textColor: Color,
+    selectionColor: Color,
     dayLabel: String,
     holidayName: String?,
     payInfo: String?,
@@ -135,10 +134,11 @@ private fun RowScope.CalendarDayCell(
     onDayClick: (LocalDate) -> Unit,
     isExpanded: Boolean
 ) {
+    val appearance = LocalCalendarAppearance.current
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
     val isToday = date == today
-    val finalBgColor = if (isCurrentMonth) bgColor else bgColor.copy(alpha = 0.35f)
-    val finalTextColor = if (isCurrentMonth) textColor else textColor.copy(alpha = 0.5f)
+    val borderColor = if (isCurrentMonth) selectionColor else appearance.selection
+    val finalTextColor = if (isCurrentMonth) textColor else appearance.outsideMonthText
     val hasHolidayDot = holidayName != null
     val hasPayBadge = payInfo != null
     val fullDate = remember(date) {
@@ -148,7 +148,7 @@ private fun RowScope.CalendarDayCell(
     var cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(1.5.dp)
         .clip(RoundedCornerShape(4.dp))
-        .background(finalBgColor)
+        .background(if (isCurrentMonth) bgColor else appearance.outsideMonth)
         .clickable(role = Role.Button, onClickLabel = "Ver detalle del día") { onDayClick(date) }
         .semantics {
             selected = isSelected
@@ -159,9 +159,9 @@ private fun RowScope.CalendarDayCell(
                 if (isSelected) ", seleccionado" else ""
         }
     if (isSelected) {
-        cellMod = cellMod.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
+        cellMod = cellMod.border(3.dp, borderColor, RoundedCornerShape(4.dp))
     } else if (isToday) {
-        cellMod = cellMod.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
+        cellMod = cellMod.border(2.dp, borderColor, RoundedCornerShape(4.dp))
     }
 
     Box(
@@ -174,10 +174,8 @@ private fun RowScope.CalendarDayCell(
                     .padding(top = 3.dp, start = 4.dp)
                     .testTag("note_marker")
                     .size(6.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(1.dp))
                     .background(Color(DayNotePalette.AccentArgb))
-                    // Outline remains visible over both work and free-day colors.
-                    .border(0.75.dp, textColor, CircleShape)
             )
         }
         if (hasPayBadge) {
@@ -188,7 +186,7 @@ private fun RowScope.CalendarDayCell(
                     .testTag("pay_marker")
                     .size(6.dp)
                     .clip(RoundedCornerShape(1.dp))
-                    .background(Color(0xFF2E9E57))
+                    .background(appearance.pay)
             )
         }
         Column(
@@ -228,7 +226,7 @@ private fun HolidayMarker() {
             .size(6.dp)
             .testTag("holiday_marker")
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.error)
+            .background(LocalCalendarAppearance.current.holiday)
     )
 }
 

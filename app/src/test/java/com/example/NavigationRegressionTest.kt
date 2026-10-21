@@ -9,6 +9,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.repository.ShiftRepository
 import com.example.ui.theme.MyApplicationTheme
@@ -46,6 +48,7 @@ class NavigationRegressionTest {
         vm.selectDate(selected)
         val restoration = StateRestorationTester(rule)
         restoration.setContent { MyApplicationTheme { AppNavHost(vm) } }
+        rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("settings_button").performClick()
         rule.onNodeWithTag("config_card_shift_config").performClick()
         rule.onNodeWithTag("work_days_input").performTextReplacement("9")
@@ -67,6 +70,7 @@ class NavigationRegressionTest {
         vm.selectMonth(month)
         rule.setContent { MyApplicationTheme { AppNavHost(vm) } }
         repeat(2) {
+            rule.onNodeWithTag("more_options_button").performClick()
             rule.onNodeWithTag("settings_button").performClick()
             rule.onNodeWithTag("config_card_shift_config").assertIsDisplayed()
             rule.onNodeWithTag("config_card_shift_config").performClick()
@@ -75,6 +79,7 @@ class NavigationRegressionTest {
             rule.onNodeWithTag("back_button").performClick()
             rule.onNodeWithTag("back_button").performClick()
             rule.onNodeWithTag("month_pager").assertIsDisplayed()
+            rule.onNodeWithTag("options_menu").assertDoesNotExist()
             assertEquals(month, vm.currentMonth.value)
         }
     }
@@ -83,13 +88,31 @@ class NavigationRegressionTest {
         val vm = viewModel()
         rule.setContent { MyApplicationTheme { AppNavHost(vm) } }
         rule.waitForIdle()
+        rule.onNodeWithTag("settings_button").assertDoesNotExist()
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("settings_button").assertIsDisplayed()
+        rule.onNodeWithTag("month_pager").assertIsDisplayed()
+        val click = rule.onNodeWithTag("settings_button").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithTag("settings_button").performClick()
-        rule.onNodeWithTag("settings_button").performClick()
+        rule.runOnUiThread { click(); click() }
         rule.mainClock.advanceTimeBy(500)
         rule.mainClock.autoAdvance = true
         rule.onNodeWithTag("back_button").performClick()
         rule.onNodeWithTag("month_pager").assertIsDisplayed()
         rule.onNodeWithTag("back_button").assertDoesNotExist()
+    }
+
+    @Test fun `back dismisses options without leaving the calendar`() {
+        val vm = viewModel()
+        val selected = vm.selectedDate.value
+        rule.setContent { MyApplicationTheme { AppNavHost(vm) } }
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("settings_button").assertIsDisplayed()
+        Espresso.pressBack()
+        rule.waitForIdle()
+        rule.onNodeWithTag("options_menu").assertDoesNotExist()
+        rule.onNodeWithTag("month_pager").assertIsDisplayed()
+        rule.onNodeWithTag("more_options_button").assertIsDisplayed()
+        assertEquals(selected, vm.selectedDate.value)
     }
 }

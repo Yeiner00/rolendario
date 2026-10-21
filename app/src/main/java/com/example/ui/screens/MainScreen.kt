@@ -54,6 +54,7 @@ fun MainScreen(
     onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
@@ -86,6 +87,8 @@ fun MainScreen(
     ObserveToday(viewModel)
 
     var showMonthSelectorDialog by remember(viewModel) { mutableStateOf(false) }
+    var showOptionsMenu by remember(viewModel) { mutableStateOf(false) }
+    var showThemePicker by rememberSaveable(viewModel) { mutableStateOf(false) }
     // Callback estable: misma instancia entre recomposiciones -> el grid
     // puede skipear cuando sus otros params no cambian.
     val onDayClick = remember(viewModel) { { date: LocalDate -> viewModel.selectDate(date) } }
@@ -235,15 +238,41 @@ fun MainScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = onNavigateToSettings,
-                        modifier = Modifier.testTag("settings_button")
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.symbol_settings),
-                            contentDescription = "Ajustes",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                    Box {
+                        IconButton(
+                            onClick = { showOptionsMenu = true },
+                            modifier = Modifier.testTag("more_options_button")
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.symbol_more_vert),
+                                contentDescription = "Más opciones",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showOptionsMenu,
+                            onDismissRequest = { showOptionsMenu = false },
+                            modifier = Modifier.testTag("options_menu").semantics { testTagsAsResourceId = true }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Configuración") },
+                                leadingIcon = {
+                                    Icon(painterResource(R.drawable.symbol_settings), contentDescription = null)
+                                },
+                                onClick = {
+                                    showOptionsMenu = false
+                                    onNavigateToSettings()
+                                },
+                                modifier = Modifier.testTag("settings_button")
+                            )
+                            HorizontalDivider()
+                            ThemeMenuItems(
+                                onOpenThemes = {
+                                    showOptionsMenu = false
+                                    showThemePicker = true
+                                }
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -336,6 +365,16 @@ fun MainScreen(
             }
         }
 
+        if (showThemePicker) {
+            ThemePickerDialog(
+                selectedTheme = themeMode,
+                onSelected = { theme ->
+                    viewModel.setThemeMode(theme)
+                    showThemePicker = false
+                },
+                onDismiss = { showThemePicker = false }
+            )
+        }
         editorDate?.let { date ->
             DayNoteEditor(
                 date = LocalDate.parse(date), id = editorId, initialText = editorText,

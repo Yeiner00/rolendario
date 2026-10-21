@@ -1,0 +1,157 @@
+package com.example
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.repository.ShiftRepository
+import com.example.ui.theme.CalendarAppearance
+import com.example.ui.theme.LocalCalendarAppearance
+import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.ThemeMode
+import com.example.ui.theme.themeDefinition
+import com.example.ui.viewmodel.ControlledShiftConfigDao
+import com.example.ui.viewmodel.MainViewModel
+import kotlinx.coroutines.cancel
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import androidx.test.espresso.Espresso
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ThemeMenuTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun openThemes() {
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("themes_button").performClick()
+        rule.onNodeWithTag("options_menu").assertDoesNotExist()
+        rule.onNodeWithTag("theme_picker").assertIsDisplayed()
+    }
+
+    private fun choose(theme: ThemeMode) {
+        openThemes()
+        rule.onNodeWithTag("theme_choices").performScrollToNode(hasTestTag(theme.testTag))
+        rule.onNodeWithTag(theme.testTag).performClick()
+        rule.onNodeWithTag("theme_picker").assertDoesNotExist()
+    }
+
+    @Test fun `menu changes whole theme closes and preserves calendar through navigation and restoration`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = app.getSharedPreferences("theme-menu", 0)
+        prefs.edit().clear().commit()
+        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs)
+        val selected = java.time.LocalDate.of(2026, 10, 22)
+        vm.selectDate(selected)
+        vm.selectMonth(java.time.YearMonth.from(selected))
+        lateinit var scheme: ColorScheme
+        lateinit var appearance: CalendarAppearance
+        val restoration = StateRestorationTester(rule)
+        try {
+            restoration.setContent {
+                val mode by vm.themeMode.collectAsStateWithLifecycle()
+                MyApplicationTheme(theme = mode) {
+                    val currentScheme = MaterialTheme.colorScheme
+                    val currentAppearance = LocalCalendarAppearance.current
+                    SideEffect { scheme = currentScheme; appearance = currentAppearance }
+                    AppNavHost(vm)
+                }
+            }
+            rule.runOnIdle {
+                assertEquals(ThemeMode.NAVY_GOLD, vm.themeMode.value)
+                assertEquals(Color(0xFF071526), scheme.background)
+            }
+            choose(ThemeMode.LIGHT)
+            rule.runOnIdle {
+                assertEquals(ThemeMode.LIGHT, vm.themeMode.value)
+                assertEquals(Color(0xFFF3EADD), scheme.background)
+                assertFalse(appearance.isDark)
+                assertEquals(Color(0xFF70502B), appearance.work)
+            }
+            openThemes()
+            rule.onNodeWithTag("theme_choices").performScrollToNode(hasTestTag("theme_light"))
+            rule.onNodeWithTag("theme_light").assertIsSelected()
+            rule.onNodeWithTag("close_theme_picker").performClick()
+            rule.onNodeWithTag("more_options_button").performClick()
+            rule.onNodeWithTag("settings_button").performClick()
+            rule.onNodeWithTag("config_card_shift_config").assertIsDisplayed()
+            restoration.emulateSavedInstanceStateRestore()
+            rule.onNodeWithTag("config_card_shift_config").assertIsDisplayed()
+            rule.runOnIdle { assertEquals(Color(0xFFF3EADD), scheme.background) }
+            rule.onNodeWithTag("back_button").performClick()
+            choose(ThemeMode.DARK)
+            rule.onNodeWithTag("month_pager").assertIsDisplayed()
+            rule.runOnIdle {
+                assertEquals(ThemeMode.DARK, vm.themeMode.value)
+                assertEquals(Color(0xFF141513), scheme.background)
+                assertTrue(appearance.isDark)
+                assertEquals(selected, vm.selectedDate.value)
+                assertEquals(java.time.YearMonth.from(selected), vm.currentMonth.value)
+            }
+            val shownBackgrounds = mutableSetOf<Color>()
+            for (theme in ThemeMode.entries) {
+                choose(theme)
+                rule.runOnIdle {
+                    assertEquals(theme, vm.themeMode.value)
+                    assertEquals(theme.isDark, appearance.isDark)
+                    assertEquals(themeDefinition(theme).colors.background, scheme.background)
+                    shownBackgrounds.add(scheme.background)
+                    assertEquals(selected, vm.selectedDate.value)
+                    assertEquals(java.time.YearMonth.from(selected), vm.currentMonth.value)
+                }
+                openThemes()
+                rule.onNodeWithTag("theme_choices").performScrollToNode(hasTestTag(theme.testTag))
+                rule.onNodeWithTag(theme.testTag).assertIsSelected()
+                rule.onNodeWithTag("close_theme_picker").performClick()
+            }
+            assertEquals(7, shownBackgrounds.size)
+        } finally {
+            vm.viewModelScope.cancel()
+        }
+    }
+
+    @Test fun `restored picker dismisses without changing the current theme`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = app.getSharedPreferences("theme-picker-dismiss", 0)
+        prefs.edit().clear().commit()
+        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs)
+        val restoration = StateRestorationTester(rule)
+        try {
+            restoration.setContent {
+                val theme by vm.themeMode.collectAsStateWithLifecycle()
+                MyApplicationTheme(theme = theme) { AppNavHost(vm) }
+            }
+            openThemes()
+            restoration.emulateSavedInstanceStateRestore()
+            rule.onNodeWithTag("theme_picker").assertIsDisplayed()
+            rule.onNodeWithTag(ThemeMode.DEFAULT.testTag).assertIsSelected()
+            Espresso.pressBack()
+            rule.waitForIdle()
+            rule.onNodeWithTag("theme_picker").assertDoesNotExist()
+            rule.runOnIdle {
+                assertEquals(ThemeMode.DEFAULT, vm.themeMode.value)
+                assertNull(prefs.getString(MainViewModel.KEY_THEME_MODE, null))
+            }
+        } finally {
+            vm.viewModelScope.cancel()
+        }
+    }
+}

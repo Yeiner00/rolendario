@@ -63,13 +63,15 @@ public class CalendarGestureInstrumentation extends Instrumentation {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         runOnMainSync(() -> activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
         try {
-            Scene initial = waitForScene(scene -> scene.month != null && !scene.settings.isEmpty(), "settings entry");
+            Scene initial = waitForScene(scene -> scene.month != null && !scene.options.isEmpty(), "options entry");
             swipeMonth(activity, initial, true);
             Integer expected = initial.month + 1;
             waitForScene(scene -> expected.equals(scene.month), "month before settings");
             for (int i = 0; i < 3; i++) {
-                Scene calendar = waitForScene(scene -> !scene.settings.isEmpty(), "settings button");
-                tap(activity, calendar.settings);
+                Scene calendar = waitForScene(scene -> !scene.options.isEmpty(), "options button");
+                tap(activity, calendar.options);
+                waitForScene(scene -> !scene.settings.isEmpty(), "settings menu option");
+                clickPopupOption("settings_button");
                 Scene settings = waitForScene(scene -> !scene.back.isEmpty(), "settings back arrow");
                 tap(activity, settings.back);
                 waitForScene(scene -> expected.equals(scene.month), "settings must preserve month");
@@ -100,6 +102,33 @@ public class CalendarGestureInstrumentation extends Instrumentation {
         Thread.sleep(50);
         event(activity, start, MotionEvent.ACTION_UP, x, y);
         Thread.sleep(450);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void clickPopupOption(String tag) {
+        // The dropdown has its own window, so activity.dispatchTouchEvent cannot
+        // reach it. Use its real accessibility action outside measured windows.
+        AccessibilityNodeInfo root = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).getRootInActiveWindow();
+        if (root == null) throw new AssertionError("Missing popup window: " + tag);
+        try {
+            if (!getTargetContext().getPackageName().contentEquals(root.getPackageName() == null ? "" : root.getPackageName()) ||
+                !clickTagged(root, tag)) throw new AssertionError("Cannot click popup option: " + tag);
+        } finally { root.recycle(); }
+    }
+
+    @SuppressWarnings("deprecation")
+    private boolean clickTagged(AccessibilityNodeInfo node, String tag) {
+        if (node.isVisibleToUser() && matches(node.getViewIdResourceName(), tag)) {
+            return node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) {
+                try { if (clickTagged(child, tag)) return true; }
+                finally { child.recycle(); }
+            }
+        }
+        return false;
     }
 
     private void measure(String name) throws InterruptedException {
@@ -265,6 +294,7 @@ public class CalendarGestureInstrumentation extends Instrumentation {
             Rect bounds = new Rect();
             node.getBoundsInScreen(bounds);
             if (matches(id, "settings_button")) scene.settings.set(bounds);
+            if (matches(id, "more_options_button")) scene.options.set(bounds);
             if ("Regresar".contentEquals(node.getContentDescription() == null ? "" : node.getContentDescription())) scene.back.set(bounds);
             if (matches(id, "month_pager")) scene.pager.set(bounds);
             if (matches(id, "day_panel")) { scene.panel.set(bounds); scene.hasPanelContainer = true; }
@@ -326,7 +356,7 @@ public class CalendarGestureInstrumentation extends Instrumentation {
     }
 
     private static final class Scene {
-        final Rect pager = new Rect(), panel = new Rect(), settings = new Rect(), back = new Rect();
+        final Rect pager = new Rect(), panel = new Rect(), settings = new Rect(), options = new Rect(), back = new Rect();
         Integer month;
         int gridArea;
         boolean hasPanelContainer;

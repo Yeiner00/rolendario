@@ -13,6 +13,7 @@ import com.example.data.entity.ShiftConfig
 import com.example.data.repository.ShiftRepository
 import com.example.data.repository.DayNoteRepository
 import com.example.notifications.DayNoteReminders
+import com.example.ui.theme.ThemeMode
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -51,10 +52,20 @@ class MainViewModel(
         const val KEY_REFERENCE_TYPE = "quick_reference_type"
         const val KEY_WORK_LABEL = "quick_work_label"
         const val KEY_FREE_LABEL = "quick_free_label"
+        const val KEY_THEME_MODE = "app_theme"
     }
 
     private val initialShiftConfig = loadQuickShiftConfig()
     private var lastCachedConfig: ShiftConfig? = null
+
+    private val _themeMode = MutableStateFlow(ThemeMode.fromPreference(prefs.getString(KEY_THEME_MODE, null)))
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
+    fun setThemeMode(mode: ThemeMode) {
+        if (_themeMode.value == mode && prefs.getString(KEY_THEME_MODE, null) == mode.name) return
+        prefs.edit { putString(KEY_THEME_MODE, mode.name) }
+        _themeMode.value = mode
+    }
 
     private val _today = MutableStateFlow(LocalDate.now(clockProvider()))
     val today: StateFlow<LocalDate> = _today.asStateFlow()

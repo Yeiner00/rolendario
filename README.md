@@ -10,8 +10,15 @@ con permiso solicitado al guardar. Android puede retrasar estos avisos según su
 restricciones de batería; no son alarmas exactas. Los avisos pendientes se recuperan
 tras reiniciar, actualizar o volver a abrir la app, incluidos los vencidos mientras
 el teléfono estaba apagado. La migración Room 6→7 conserva el patrón y las etiquetas.
-Los días con notas muestran un punto violeta en la esquina superior izquierda;
-comparte color con «Agregar» y desaparece al eliminar la última nota de esa fecha.
+Los días con notas muestran un cuadrado violeta sin borde en la esquina superior izquierda;
+desaparece al eliminar la última nota de esa fecha.
+El botón de tres puntos verticales abre el menú «Más opciones»; desde
+«Configuración» se accede a los ajustes del calendario.
+«Temas» abre un selector con muestras de color y siete estilos: Marino y oro
+(predeterminado), Azul y plata, Rojo y plata, Blanco naval, Perla y dorado,
+Crema y dorado y Carbón y oro. La actualización empieza con Marino y oro;
+después recuerda el tema que elijas al volver a abrir la app. Todos usan colores
+planos, sin imágenes ni ondas, también en ajustes y diálogos.
 
 ## Requisitos
 

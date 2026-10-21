@@ -15,14 +15,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.ShiftConfig
-import com.example.ui.theme.ShiftPalette
+import com.example.ui.theme.LocalCalendarAppearance
 import com.example.utils.PayDayConfig
 import java.time.YearMonth
 
 @Composable
 fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier, month: YearMonth = YearMonth.now()) {
-    val workColor = remember(ShiftPalette.WorkBgArgb) { Color(ShiftPalette.WorkBgArgb) }
-    val freeColor = remember(ShiftPalette.FreeBgArgb) { Color(ShiftPalette.FreeBgArgb) }
+    val appearance = LocalCalendarAppearance.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -32,11 +31,11 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier, mont
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LegendItem(name = config.workLabel, color = workColor)
-        LegendItem(name = config.freeLabel, color = freeColor)
-        LegendItem(name = "Feriado", color = MaterialTheme.colorScheme.error, ring = false)
+        LegendItem(name = config.workLabel, color = appearance.work)
+        LegendItem(name = config.freeLabel, color = appearance.free)
+        LegendItem(name = "Feriado", color = appearance.holiday, ring = false)
         if (month.year == PayDayConfig.PAY_YEAR) {
-            LegendItem(name = "Pago ${PayDayConfig.PAY_YEAR}", color = Color(0xFF2E9E57))
+            LegendItem(name = "Pago ${PayDayConfig.PAY_YEAR}", color = appearance.pay)
         } else {
             Text(
                 text = "Pagos: sin datos",

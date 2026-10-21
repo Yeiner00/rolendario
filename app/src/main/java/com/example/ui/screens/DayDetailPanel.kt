@@ -118,8 +118,6 @@ internal fun DayDetailPanel(
                     Spacer(Modifier.width(8.dp))
                     Text("Agregar")
                 }
-                DayNotesList(notes, notesLoading, notesError, onRetryNotes, onEditNote)
-
                 // Costa Rica Holidays trigger (sin BorderStroke: capta GPU por tarjeta).
                 if (holidayName != null) {
                     Card(
@@ -193,6 +191,7 @@ internal fun DayDetailPanel(
                         }
                     }
                 }
+                DayNotesList(notes, notesLoading, notesError, onRetryNotes, onEditNote)
             }
         }
     }

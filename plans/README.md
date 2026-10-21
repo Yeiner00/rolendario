@@ -65,6 +65,7 @@ registrada aparte en 025 y en los límites de cada fase.
 | 045 | Selector de tema claro y oscuro | P1 | S | 044 | DONE (154/154, debug/lint y optimizados correctos; paleta clara de colores planos, elección persistente y APK instalado conservando datos) |
 | 046 | Tema oscuro carbón y oro | P1 | S | 045 | DONE (propuesta 2 con colores planos; 154/154, debug/lint y optimizados correctos; APK instalado conservando datos) |
 | 047 | Catálogo de siete temas | P1 | M | 046 | DONE (Marino y oro predeterminado y seis alternativas; 155/155, debug/lint y optimizados correctos; APK instalado conservando datos) |
+| 048 | Esquinas y orden del detalle del día | P1 | S | 047 | DONE (notas con radio de 8 dp y debajo de avisos fijos; 155/155, debug/lint y optimizados correctos; APK instalado conservando datos) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

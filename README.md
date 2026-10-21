@@ -5,7 +5,9 @@ Vacaciones, eventos y sincronización retirados (2026-09). Se conservan marcador
 
 El detalle de cada día permite agregar varias notas locales con «+ Agregar»;
 toca una nota para editarla o eliminarla. Sirve para registrar días pasados y dejar
-notas futuras. «Avisarme» permite elegir una hora futura para una notificación,
+notas futuras. Los avisos fijos de feriado y salario aparecen antes de tus notas;
+sus tarjetas y el botón Agregar comparten el mismo redondeado.
+«Avisarme» permite elegir una hora futura para una notificación,
 con permiso solicitado al guardar. Android puede retrasar estos avisos según sus
 restricciones de batería; no son alarmas exactas. Los avisos pendientes se recuperan
 tras reiniciar, actualizar o volver a abrir la app, incluidos los vencidos mientras

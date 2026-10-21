@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -178,7 +179,8 @@ internal fun DayNotesList(notes: List<DayNote>, loading: Boolean, error: Boolean
         notes.isEmpty() -> Unit
         else -> notes.forEach { note ->
             key(note.id) {
-                OutlinedCard(onClick = { onEdit(note) }, modifier = Modifier.fillMaxWidth().testTag("note_${note.id}")) {
+                OutlinedCard(onClick = { onEdit(note) }, shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("note_${note.id}")) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(note.text, style = MaterialTheme.typography.bodyMedium)
                         note.reminderTime?.let { Text(if (note.delivered) "Aviso enviado · $it" else "Aviso · $it",

@@ -3,12 +3,14 @@ package com.example.ui.screens
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import com.example.data.entity.ReferenceType
+import com.example.data.entity.DayNote
 import com.example.data.entity.ShiftConfig
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
@@ -37,15 +39,16 @@ class MainScreenCalendarStabilityTest {
 
     @Test
     fun `day detail panel height does not change with different content`() {
-        // Con y sin tarjeta de feriado: misma composición, recomposición.
+        // Los avisos fijos preceden a las notas sin variar la altura del panel.
         val plainDate = LocalDate.of(2026, 9, 7)
         val holidayDate = LocalDate.of(2026, 5, 1) // Día del Trabajo
-        val showHoliday = androidx.compose.runtime.mutableStateOf(false)
+        val date = androidx.compose.runtime.mutableStateOf(plainDate)
         composeTestRule.setContent {
             MyApplicationTheme {
                 DayDetailPanel(
-                    selectedDate = if (showHoliday.value) holidayDate else plainDate,
+                    selectedDate = date.value,
                     config = fakeConfig(),
+                    notes = listOf(DayNote("custom", date.value.toString(), "Nota personal", reminderTime = "08:00")),
                 )
             }
         }
@@ -54,15 +57,19 @@ class MainScreenCalendarStabilityTest {
             .onNodeWithTag("day_detail_panel")
             .fetchSemanticsNode().boundsInRoot.height
 
-        // Tarjeta con feriado (misma composición, recomposición).
-        composeTestRule.runOnUiThread { showHoliday.value = true }
-        composeTestRule.waitForIdle()
-        val fullHeight = composeTestRule
-            .onNodeWithTag("day_detail_panel")
-            .fetchSemanticsNode().boundsInRoot.height
-
-        // Altura fija: el scroll interno absorbe la diferencia, el calendario no brinca.
-        assertEquals(emptyHeight, fullHeight, 1f)
+        for ((fixedDate, fixedTitle) in listOf(
+            holidayDate to "Feriado Oficial de Costa Rica",
+            LocalDate.of(2026, 1, 13) to "Pago de salario"
+        )) {
+            composeTestRule.runOnUiThread { date.value = fixedDate }
+            composeTestRule.waitForIdle()
+            val fullHeight = composeTestRule.onNodeWithTag("day_detail_panel")
+                .fetchSemanticsNode().boundsInRoot.height
+            assertEquals(emptyHeight, fullHeight, 1f)
+            val fixedBounds = composeTestRule.onNodeWithText(fixedTitle).fetchSemanticsNode().boundsInRoot
+            val noteBounds = composeTestRule.onNodeWithTag("note_custom").fetchSemanticsNode().boundsInRoot
+            assertTrue("El aviso fijo debe aparecer encima de la nota", fixedBounds.bottom <= noteBounds.top)
+        }
     }
 
     @Test

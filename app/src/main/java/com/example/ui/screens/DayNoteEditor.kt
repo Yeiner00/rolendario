@@ -82,7 +82,7 @@ internal fun DayNoteEditor(
     NoteDialog(
         onDismissRequest = { dismiss() },
         title = { Column {
-            Text(if (id == null) "Agregar detalle" else "Editar detalle")
+            Text(if (id == null) "Agregar nota o recordatorio" else "Editar nota o recordatorio")
             Text(date.format(DateTimeFormatter.ofPattern("d 'de' MMMM yyyy", localeCR)),
                 style = MaterialTheme.typography.bodyMedium)
         } },
@@ -90,8 +90,7 @@ internal fun DayNoteEditor(
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = text, onValueChange = { if (it.length <= DayNoteRepository.MAX_TEXT_LENGTH) text = it },
-                    label = { Text("Detalle del día") },
-                    placeholder = { Text("Escribe una nota…") },
+                    label = { Text("Escribe") },
                     minLines = 3, maxLines = 7, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().testTag("note_text")
                 )

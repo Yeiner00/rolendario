@@ -27,7 +27,7 @@ class HeaderStabilityTest {
             .edit().clear().commit()
         val viewModel = com.example.ui.viewmodel.MainViewModel(application)
         composeTestRule.setContent {
-            MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}) }
+            MyApplicationTheme { MainScreen(viewModel = viewModel) }
         }
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
             try { composeTestRule.onNodeWithTag("month_pager").fetchSemanticsNode(); true }

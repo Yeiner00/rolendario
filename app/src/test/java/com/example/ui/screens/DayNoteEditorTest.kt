@@ -159,7 +159,7 @@ class DayNoteEditorTest {
         val date = LocalDate.of(2026, 5, 19)
         vm.selectMonth(YearMonth.from(date)); vm.selectDate(date)
         try {
-            rule.setContent { MyApplicationTheme { MainScreen(vm, {}) } }
+            rule.setContent { MyApplicationTheme { MainScreen(vm) } }
             rule.onNodeWithTag("add_day_note").performClick()
             rule.onNodeWithTag("note_text").performTextInput("Mantenimiento")
             rule.onNodeWithTag("note_save").performClick()

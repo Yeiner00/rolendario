@@ -38,7 +38,7 @@ class TodayStateRegressionTest {
 
     @Test fun `time broadcast refreshes today without changing the selected month or day`() {
         val vm = vm()
-        rule.setContent { MyApplicationTheme { MainScreen(vm, {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         rule.waitForIdle()
         rule.runOnUiThread {
             clock = Clock.fixed(Instant.parse("2026-11-01T00:00:01Z"), ZoneOffset.UTC)
@@ -59,7 +59,7 @@ class TodayStateRegressionTest {
         rule.runOnUiThread { owner.registry.currentState = Lifecycle.State.CREATED }
         rule.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
-                MyApplicationTheme { MainScreen(vm, {}) }
+                MyApplicationTheme { MainScreen(vm) }
             }
         }
         rule.runOnUiThread {

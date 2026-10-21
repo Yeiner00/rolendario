@@ -51,7 +51,6 @@ import kotlinx.coroutines.flow.first
 @Composable
 fun MainScreen(
     viewModel: MainViewModel,
-    onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -89,6 +88,14 @@ fun MainScreen(
     var showMonthSelectorDialog by remember(viewModel) { mutableStateOf(false) }
     var showOptionsMenu by remember(viewModel) { mutableStateOf(false) }
     var showThemePicker by rememberSaveable(viewModel) { mutableStateOf(false) }
+    var settingsSection by rememberSaveable(viewModel) { mutableStateOf<SettingsSection?>(null) }
+    val noteOpenRequest by viewModel.noteOpenRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(noteOpenRequest) {
+        if (noteOpenRequest != null) {
+            settingsSection = null; showThemePicker = false; showOptionsMenu = false
+            viewModel.consumeNoteOpenRequest()
+        }
+    }
     // Callback estable: misma instancia entre recomposiciones -> el grid
     // puede skipear cuando sus otros params no cambian.
     val onDayClick = remember(viewModel) { { date: LocalDate -> viewModel.selectDate(date) } }
@@ -255,15 +262,21 @@ fun MainScreen(
                             modifier = Modifier.testTag("options_menu").semantics { testTagsAsResourceId = true }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Configuración") },
+                                text = { Text("Rol") },
                                 leadingIcon = {
-                                    Icon(painterResource(R.drawable.symbol_settings), contentDescription = null)
+                                    Icon(painterResource(R.drawable.symbol_calendar_month), contentDescription = null)
                                 },
                                 onClick = {
                                     showOptionsMenu = false
-                                    onNavigateToSettings()
+                                    settingsSection = SettingsSection.ROL
                                 },
                                 modifier = Modifier.testTag("settings_button")
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Etiquetas") },
+                                leadingIcon = { Icon(painterResource(R.drawable.symbol_edit), contentDescription = null) },
+                                onClick = { showOptionsMenu = false; settingsSection = SettingsSection.LABELS },
+                                modifier = Modifier.testTag("labels_button")
                             )
                             HorizontalDivider()
                             ThemeMenuItems(
@@ -365,6 +378,9 @@ fun MainScreen(
             }
         }
 
+        settingsSection?.let { section ->
+            SettingsDialog(viewModel, section, onDismiss = { settingsSection = null })
+        }
         if (showThemePicker) {
             ThemePickerDialog(
                 selectedTheme = themeMode,

@@ -52,7 +52,7 @@ class CalendarCompatibilityTest {
 
     @Test fun `visible panel exposes close and reachable size actions without a tap action`() {
         val vm = vm()
-        rule.setContent { MyApplicationTheme { MainScreen(vm, {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         fun action(label: String) {
             val matcher = SemanticsMatcher("action $label") {
                 it.config.getOrElse(SemanticsActions.CustomActions) { emptyList() }.any { action -> action.label == label }
@@ -73,7 +73,7 @@ class CalendarCompatibilityTest {
     @Test fun `legend follows the displayed year and distinguishes missing payment data`() {
         val vm = vm()
         vm.selectMonth(YearMonth.of(2026, 12))
-        rule.setContent { MyApplicationTheme { MainScreen(vm, {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         rule.onNodeWithText("Pago 2026").assertExists()
         rule.runOnIdle { vm.selectMonth(YearMonth.of(2027, 2)) }
         rule.onNodeWithText("Pagos: sin datos").assertExists()
@@ -87,7 +87,7 @@ class CalendarCompatibilityTest {
     fun `wide layout shows calendar beside details and selection remains functional`() {
         val vm = vm()
         vm.selectMonth(YearMonth.of(2026, 9))
-        rule.setContent { MyApplicationTheme { MainScreen(vm, {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         val grid = rule.onNodeWithTag("calendar_grid").fetchSemanticsNode().boundsInRoot
         val detail = rule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot
         assertTrue("Must exercise the wide branch", grid.right <= detail.left)
@@ -124,7 +124,7 @@ class CalendarCompatibilityTest {
     @Test fun `dialog selection reaches the displayed grid and cancel leaves it unchanged`() {
         val vm = vm()
         vm.selectMonth(YearMonth.of(2026, 9))
-        rule.setContent { MyApplicationTheme { MainScreen(vm, {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         rule.onNodeWithContentDescription("Seleccionar mes y año actual").performClick()
         rule.onNodeWithContentDescription("Año Siguiente").performClick()
         rule.onNodeWithText("Feb").performClick()

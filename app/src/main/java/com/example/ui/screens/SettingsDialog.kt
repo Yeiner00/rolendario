@@ -1,0 +1,77 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.entity.ReferenceType
+import com.example.ui.viewmodel.ConfigSaveState
+import com.example.ui.viewmodel.MainViewModel
+
+internal enum class SettingsSection(val title: String) { ROL("Rol"), LABELS("Etiquetas") }
+
+@Composable
+internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, onDismiss: () -> Unit) {
+    val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
+    // Fijar el día al abrir evita que medianoche borre un borrador.
+    val openedOn by rememberSaveable(viewModel, section) { mutableStateOf(viewModel.today.value.toString()) }
+    val today = remember(openedOn) { java.time.LocalDate.parse(openedOn) }
+    var draft by rememberSaveable(viewModel, section, stateSaver = SettingsDraft.Saver) {
+        mutableStateOf(SettingsDraft.from(config, today))
+    }
+    LaunchedEffect(config) { draft = draft.merge(config, today) }
+    val patternState by viewModel.patternSaveState.collectAsStateWithLifecycle()
+    val labelsState by viewModel.labelsSaveState.collectAsStateWithLifecycle()
+    val state = if (section == SettingsSection.ROL) patternState else labelsState
+    val saving = state == ConfigSaveState.Saving
+    val consume: (ConfigSaveState) -> Unit = {
+        if (section == SettingsSection.ROL) viewModel.consumePatternSave(it) else viewModel.consumeLabelsSave(it)
+    }
+    LaunchedEffect(state) {
+        if (state is ConfigSaveState.Success) { consume(state); onDismiss() }
+    }
+    val changeDraft: (SettingsDraft) -> Unit = { draft = it; if (state == ConfigSaveState.Error) consume(state) }
+    val cancel: () -> Unit = { if (!saving) { consume(state); onDismiss() } }
+    val valid = if (section == SettingsSection.ROL) {
+        validateDayCount(draft.workDays, "Días trabajados") == null &&
+            validateDayCount(draft.freeDays, "Días libres") == null && validateReferenceDate(draft.referenceDate) == null
+    } else draft.workLabel.isNotBlank() && draft.freeLabel.isNotBlank()
+    AlertDialog(
+        onDismissRequest = cancel,
+        properties = DialogProperties(dismissOnBackPress = !saving, dismissOnClickOutside = !saving),
+        title = { Text(section.title) },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (section == SettingsSection.ROL) ShiftPatternSettings(draft, changeDraft, saving)
+                else LabelSettings(draft, changeDraft, saving)
+                if (state == ConfigSaveState.Error) Text(
+                    "No se pudo guardar. Inténtalo de nuevo.", color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("settings_save_error")
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (section == SettingsSection.ROL) viewModel.saveShiftConfig(
+                        draft.workDays.trim().toInt(), draft.freeDays.trim().toInt(), draft.referenceDate, ReferenceType.WORK
+                    ) else viewModel.saveLabels(draft.workLabel, draft.freeLabel)
+                }, enabled = valid && !saving,
+                modifier = Modifier.testTag(if (section == SettingsSection.ROL) "save_pattern_button" else "save_labels_button")
+            ) { Text(if (saving) "Guardando…" else "Guardar") }
+        },
+        dismissButton = {
+            TextButton(onClick = cancel, enabled = !saving, modifier = Modifier.testTag("cancel_settings_button")) { Text("Cancelar") }
+        },
+        modifier = Modifier.testTag("settings_dialog").semantics { testTagsAsResourceId = true }
+    )
+}

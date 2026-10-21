@@ -15,7 +15,11 @@ el teléfono estaba apagado. La migración Room 6→7 conserva el patrón y las 
 Los días con notas muestran un cuadrado violeta sin borde en la esquina superior izquierda;
 desaparece al eliminar la última nota de esa fecha.
 El botón de tres puntos verticales abre el menú «Más opciones»; desde
-«Configuración» se accede a los ajustes del calendario.
+«Rol», «Etiquetas» y «Temas» se abren ventanas independientes. Cada ventana
+permite Guardar o Cancelar; atrás y tocar fuera descartan los cambios pendientes.
+Rol pide días trabajados, días libres y el próximo inicio de trabajo: el primer
+día de un bloque trabajado, suficiente para cualquier ciclo regular trabajo/libres.
+Los patrones existentes conservan sus fechas al convertir el anclaje al abrir.
 «Temas» abre un selector con muestras de color y siete estilos: Marino y oro
 (predeterminado), Azul y plata, Rojo y plata, Blanco naval, Perla y dorado,
 Crema y dorado y Carbón y oro. La actualización empieza con Marino y oro;
@@ -27,7 +31,7 @@ planos, sin imágenes ni ondas, también en ajustes y diálogos.
 - Android Studio con AGP 9.4.0, Gradle 9.6.0 y Kotlin 2.4.10.
 - Daemon Gradle con JDK JetBrains 21 (declarado en `gradle/gradle-daemon-jvm.properties`), compatibilidad de fuentes Java 17 y dispositivo/emulador con API 24+.
 - Toolchain actual: Compose BOM 2026.08.00, Room 2.8.4, `compileSdk`/`targetSdk` 37, `minSdk` 24.
-- Navegación Compose con Navigation 3 1.2.0 y pila guardable; símbolos Material locales con [procedencia y licencia](docs/material-symbols.md). El panel usa `AnchoredDraggableDefaults.flingBehavior`, snap de 150 ms y umbral de velocidad oficial de 125 dp/s.
+- Calendario único con ajustes en diálogos y borradores guardables; símbolos Material locales con [procedencia y licencia](docs/material-symbols.md). El panel usa `AnchoredDraggableDefaults.flingBehavior`, snap de 150 ms y umbral de velocidad oficial de 125 dp/s.
 
 ## Cómo correr
 
@@ -76,7 +80,7 @@ adb shell am instrument -w -r com.aistudio.turnosync.kxtunv.test/com.example.Cal
 
 La prueba calienta y verifica cada recorrido mediante el mes y la altura visibles; un gesto sin efecto hace fallar la ejecución. Emite `gesture_metrics` con `verifiedGestures`, percentiles de duración/layout, `overrunP95`, `deadlineMisses`, `budgetSource`, refresco observado y `droppedReports` (muestras perdidas). En API 31+ compara con el plazo real del fotograma; en API 24–30 declara el fallback por tasa de refresco. Mantener el teléfono desbloqueado, en disposición móvil, y no tocarlo durante la prueba. El panel se abre y se cierra deslizando; tocar la pestaña no lo abre.
 
-El runner nativo vive en `app/src/androidTestPerformance/java`, separado de las pruebas AndroidX de debug. No usa `java.time` ni incluye las dependencias AndroidX de pruebas: las copias desugared y reducidas por separado pueden ocultar clases de la app y provocar errores de enlace al iniciar. Además verifica tres regresos por la flecha de Configuración (`settings_smoke`) y mantiene encendida únicamente su ventana mientras se ejecuta. Una ejecución válida debe terminar con `Verified gestures completed` y `INSTRUMENTATION_CODE: -1`; el código de salida del comando ADB por sí solo no demuestra éxito.
+El runner nativo vive en `app/src/androidTestPerformance/java`, separado de las pruebas AndroidX de debug. No usa `java.time` ni incluye las dependencias AndroidX de pruebas: las copias desugared y reducidas por separado pueden ocultar clases de la app y provocar errores de enlace al iniciar. Además verifica tres cierres de Rol con Cancelar (`settings_smoke`) y mantiene encendida únicamente su ventana mientras se ejecuta. Una ejecución válida debe terminar con `Verified gestures completed` y `INSTRUMENTATION_CODE: -1`; el código de salida del comando ADB por sí solo no demuestra éxito.
 
 Primero mide `horizontal_new_months`: seis meses consecutivos distintos, sin calentamiento previo de esos destinos, en el proceso nuevo de instrumentación. Restaura el mes inicial fuera de la medición. Después mide `horizontal_repeated` (12 gestos sobre meses visitados, con calentamiento) y `vertical` (12 gestos, con calentamiento). Primera visita no significa caché del sistema vacía. Cada resumen registra meses verificados, distribución cruda de plazos y diagnósticos acotados de timestamps.
 
@@ -97,8 +101,8 @@ La compilación del benchmark no sustituye su ejecución en un dispositivo. El 2
 | Pieza | Ruta |
 |---|---|
 | Pantalla principal + split (`CalendarGrid`, `DayDetailPanel`, `DayPanelSection`, `CalendarLegend`, `MonthYearDialog`) | `app/src/main/java/com/example/ui/screens/` |
-| Ajustes (estado y navegación) | `.../ui/screens/SettingsScreen.kt`, `SettingsDraft.kt` |
-| Formularios y opciones de ajustes | `.../ui/screens/ShiftPatternSettings.kt`, `LabelSettings.kt`, `SettingsOptions.kt` |
+| Ajustes (diálogos y borradores) | `.../ui/screens/SettingsDialog.kt`, `SettingsDraft.kt` |
+| Formularios de ajustes | `.../ui/screens/ShiftPatternSettings.kt`, `LabelSettings.kt` |
 | Reglas compartidas de configuración y mensajes UI | `.../data/ShiftConfigRules.kt`, `.../ui/screens/SettingsValidation.kt` |
 | Fecha actual compartida, medianoche y cambios del reloj al estar visible | `.../ui/screens/TodayObserver.kt` + `MainViewModel.today` |
 | Estado (`MainViewModel` + `Factory`, `referenceType` enum) | `.../ui/viewmodel/MainViewModel.kt` |

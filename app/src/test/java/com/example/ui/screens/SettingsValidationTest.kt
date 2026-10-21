@@ -56,4 +56,26 @@ class SettingsValidationTest {
         assertEquals(ReferenceType.WORK, converters.toRef("bogus"))
         assertEquals(ReferenceType.WORK, converters.toRef(null))
     }
+
+    @Test fun `next work start preserves every supported regular cycle and legacy anchor`() {
+        val today = java.time.LocalDate.of(2026, 10, 20)
+        for (work in 1..31) for (free in 1..31) for (type in ReferenceType.entries) {
+            for (offset in listOf(-800, -1, 0, 1, 800)) {
+                val original = com.example.data.entity.ShiftConfig(workDays = work, freeDays = free,
+                    referenceDate = today.plusDays(offset.toLong()).toString(), referenceType = type)
+                val start = nextWorkStart(original, today)
+                org.junit.Assert.assertFalse(start.isBefore(today))
+                org.junit.Assert.assertTrue(start.isBefore(today.plusDays((work + free).toLong())))
+                val simplified = original.copy(referenceDate = start.toString(), referenceType = ReferenceType.WORK)
+                for (delta in -65..65) {
+                    val date = today.plusDays(delta.toLong())
+                    assertEquals("$work/$free $type $offset $delta",
+                        com.example.utils.ShiftCalculator.isWorkDay(date, original),
+                        com.example.utils.ShiftCalculator.isWorkDay(date, simplified))
+                }
+                org.junit.Assert.assertTrue(com.example.utils.ShiftCalculator.isWorkDay(start, simplified))
+                org.junit.Assert.assertFalse(com.example.utils.ShiftCalculator.isWorkDay(start.minusDays(1), simplified))
+            }
+        }
+    }
 }

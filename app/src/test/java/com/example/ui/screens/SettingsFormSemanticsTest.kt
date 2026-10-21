@@ -32,18 +32,11 @@ class SettingsFormSemanticsTest {
         val viewModel = MainViewModel(application)
         composeTestRule.setContent {
             MyApplicationTheme {
-                SettingsScreen(viewModel = viewModel, onNavigateBack = {})
+                MainScreen(viewModel = viewModel)
             }
         }
-        composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            try {
-                composeTestRule.onNodeWithTag("config_card_shift_config").fetchSemanticsNode()
-                true
-            } catch (e: AssertionError) {
-                false
-            }
-        }
-        composeTestRule.onNodeWithTag("config_card_shift_config").performClick()
+        composeTestRule.onNodeWithTag("more_options_button").performClick()
+        composeTestRule.onNodeWithTag("settings_button").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("work_days_input").performTextClearance()
         composeTestRule.onNodeWithTag("work_days_input").performTextInput("0")

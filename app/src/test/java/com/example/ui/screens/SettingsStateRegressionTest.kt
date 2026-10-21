@@ -6,7 +6,6 @@ import android.content.DialogInterface
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
@@ -37,14 +36,15 @@ class SettingsStateRegressionTest {
         return MainViewModel(app, ShiftRepository(dao), prefs)
     }
     private fun openPattern() {
-        rule.onNodeWithTag("config_card_shift_config").performClick()
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("settings_button").performClick()
         rule.onNodeWithTag("work_days_input").performTextReplacement("9")
     }
 
     @Test fun `pattern draft survives saved state restoration`() {
         val vm = viewModel()
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { SettingsScreen(vm, {}) } }
+        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
         openPattern()
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("work_days_input").assertTextContains("9")
@@ -52,7 +52,7 @@ class SettingsStateRegressionTest {
 
     @Test fun `persisted label emission does not erase a pattern draft`() {
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { SettingsScreen(vm, {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         openPattern()
         rule.runOnIdle { dao.row.value = dao.row.value!!.copy(workLabel = "Guardia") }
         rule.waitForIdle()
@@ -64,10 +64,10 @@ class SettingsStateRegressionTest {
         val gate = CompletableDeferred<Unit>()
         dao.gate = gate
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { SettingsScreen(vm, {}) } }
+        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
         openPattern()
         try {
-            rule.onNodeWithText("Guardar Cambios de Rol").performScrollTo().performClick()
+            rule.onNodeWithTag("save_pattern_button").performClick()
             rule.onNodeWithTag("work_days_input").assertExists()
             rule.onNodeWithTag("save_pattern_button").assertIsNotEnabled()
             restoration.emulateSavedInstanceStateRestore()
@@ -77,7 +77,7 @@ class SettingsStateRegressionTest {
             assertEquals(0, dao.writes)
         } finally { gate.complete(Unit) }
         rule.waitUntil(5_000) { dao.writes == 1 }
-        rule.onNodeWithTag("config_card_shift_config").assertExists()
+        rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
         assertEquals(9, dao.row.value!!.workDays)
     }
 
@@ -85,7 +85,7 @@ class SettingsStateRegressionTest {
         val vm = viewModel()
         val today = LocalDate.now()
         vm.selectDate(today.withDayOfMonth(if (today.dayOfMonth == 1) 2 else 1))
-        rule.setContent { MyApplicationTheme { MainScreen(vm, {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         rule.onNodeWithTag("today_button").assertIsEnabled().performClick()
         assertEquals(today, vm.selectedDate.value)
         rule.onNodeWithTag("today_button").assertIsNotEnabled()
@@ -94,52 +94,52 @@ class SettingsStateRegressionTest {
     @Test fun `failed pattern save keeps its draft and retry succeeds`() {
         val vm = viewModel()
         dao.failWrites = true
-        rule.setContent { MyApplicationTheme { SettingsScreen(vm, {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         openPattern()
-        rule.onNodeWithTag("save_pattern_button").performScrollTo().performClick()
+        rule.onNodeWithTag("save_pattern_button").performClick()
         rule.onNodeWithTag("work_days_input").assertTextContains("9")
         rule.onNodeWithText("No se pudo guardar. Inténtalo de nuevo.").assertExists()
         rule.onNodeWithText("Configuración del rol guardada").assertDoesNotExist()
         assertEquals(8, dao.row.value!!.workDays)
-        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
-            .performSemanticsAction(SemanticsActions.Dismiss) { it() }
-        rule.waitForIdle()
         rule.runOnIdle { dao.failWrites = false }
-        rule.onNodeWithTag("save_pattern_button").performScrollTo().performClick()
+        rule.onNodeWithTag("save_pattern_button").performClick()
         rule.waitUntil(5_000) { dao.row.value!!.workDays == 9 }
-        rule.onNodeWithTag("config_card_shift_config").assertExists()
+        rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
     }
 
     @Test fun `labels survive restoration and an unrelated Room emission`() {
         val vm = viewModel()
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { SettingsScreen(vm, {}) } }
-        rule.onNodeWithTag("config_card_labels").performClick()
+        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("labels_button").performClick()
         rule.onNodeWithTag("work_label_input").performTextReplacement("Guardia")
         rule.runOnIdle { dao.row.value = dao.row.value!!.copy(workDays = 6) }
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("work_label_input").assertTextContains("Guardia")
-        rule.onNodeWithTag("back_button").performClick()
-        rule.onNodeWithTag("config_card_shift_config").performClick()
+        rule.onNodeWithTag("cancel_settings_button").performClick()
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("settings_button").performClick()
         rule.onNodeWithTag("work_days_input").assertTextContains("6")
     }
 
     @Test fun `labels report failure preserve input and normalize only after successful retry`() {
         val vm = viewModel()
         dao.failWrites = true
-        rule.setContent { MyApplicationTheme { SettingsScreen(vm, {}) } }
-        rule.onNodeWithTag("config_card_labels").performClick()
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("labels_button").performClick()
         rule.onNodeWithTag("work_label_input").performTextReplacement("  Guardia  ")
-        rule.onNodeWithTag("save_labels_button").performScrollTo().performClick()
+        rule.onNodeWithTag("save_labels_button").performClick()
         rule.onNodeWithText("No se pudo guardar. Inténtalo de nuevo.").assertExists()
         rule.onNodeWithTag("work_label_input").assertTextContains("  Guardia  ")
         assertEquals("Trabajo", dao.row.value!!.workLabel)
-        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
-            .performSemanticsAction(SemanticsActions.Dismiss) { it() }
-        rule.waitForIdle()
         rule.runOnIdle { dao.failWrites = false }
-        rule.onNodeWithTag("save_labels_button").performScrollTo().performClick()
+        rule.onNodeWithTag("save_labels_button").performClick()
         rule.waitUntil(5_000) { dao.row.value!!.workLabel == "Guardia" }
+        rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("labels_button").performClick()
         rule.onNodeWithTag("work_label_input").assert(SemanticsMatcher.expectValue(
             SemanticsProperties.EditableText, AnnotatedString("Guardia")))
     }
@@ -147,22 +147,45 @@ class SettingsStateRegressionTest {
     @Test fun `native date picker produces an ISO anchor with localized digits enabled`() {
         val vm = viewModel()
         val previous = Locale.getDefault(Locale.Category.FORMAT)
-        rule.setContent { MyApplicationTheme { SettingsScreen(vm, {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         openPattern()
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("ar"))
-            rule.onNodeWithTag("reference_date_picker").performScrollTo().performClick()
+            rule.onNodeWithTag("reference_date_picker").performClick()
             val dialog = ShadowDialog.getLatestDialog() as DatePickerDialog
             rule.runOnUiThread {
                 dialog.datePicker.updateDate(2027, 0, 2)
                 dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             }
             rule.onNodeWithText("2027-01-02").assertExists()
-            rule.onNodeWithTag("save_pattern_button").performScrollTo().performClick()
+            rule.onNodeWithTag("save_pattern_button").performClick()
             rule.waitUntil(5_000) { dao.row.value!!.referenceDate == "2027-01-02" }
         } finally {
             Locale.setDefault(Locale.Category.FORMAT, previous)
             ShadowDialog.getLatestDialog()?.dismiss()
         }
     }
+    @Test fun `saving a legacy free anchor preserves the calendar and labels`() {
+        val original = dao.row.value!!.copy(workDays = 5, freeDays = 2,
+            referenceType = com.example.data.entity.ReferenceType.FREE, workLabel = "Guardia")
+        dao.row.value = original
+        val vm = viewModel()
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("settings_button").performClick()
+        assertEquals(original, dao.row.value)
+        assertEquals(0, dao.writes)
+        rule.onNodeWithTag("save_pattern_button").performClick()
+        rule.waitUntil(5_000) { dao.writes == 1 }
+        rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
+        val saved = dao.row.value!!
+        assertEquals(com.example.data.entity.ReferenceType.WORK, saved.referenceType)
+        assertEquals("Guardia", saved.workLabel)
+        for (delta in -100..100) {
+            val date = LocalDate.now().plusDays(delta.toLong())
+            assertEquals(com.example.utils.ShiftCalculator.isWorkDay(date, original),
+                com.example.utils.ShiftCalculator.isWorkDay(date, saved))
+        }
+    }
+
 }

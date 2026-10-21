@@ -37,7 +37,7 @@ class CalendarGestureRegressionTest {
             val holder = rememberSaveableStateHolder()
             MyApplicationTheme {
                 if (visible.value) holder.SaveableStateProvider("calendar") {
-                    MainScreen(vm, onNavigateToSettings = {})
+                    MainScreen(vm)
                 }
             }
         }
@@ -62,7 +62,7 @@ class CalendarGestureRegressionTest {
     @Test
     fun `month requested during a finger drag is applied after release`() {
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { MainScreen(vm, onNavigateToSettings = {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         rule.waitForIdle()
         val target = YearMonth.now().plusMonths(6)
         rule.onNodeWithTag("month_pager").performTouchInput {
@@ -83,7 +83,7 @@ class CalendarGestureRegressionTest {
     @Test
     fun `finger interruption of programmatic animation keeps synchronization alive`() {
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { MainScreen(vm, onNavigateToSettings = {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread { vm.selectMonth(vm.currentMonth.value.plusMonths(1)) }
@@ -102,7 +102,7 @@ class CalendarGestureRegressionTest {
     @Test
     fun `latest month request wins while a previous animation is running`() {
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { MainScreen(vm, onNavigateToSettings = {}) } }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread { vm.selectMonth(vm.currentMonth.value.plusMonths(1)) }
@@ -130,7 +130,7 @@ class CalendarGestureRegressionTest {
         rule.mainClock.advanceTimeBy(32)
         rule.onNodeWithTag("settings_button").performClick()
         rule.mainClock.advanceTimeBy(500)
-        rule.onNodeWithTag("back_button").performClick()
+        rule.onNodeWithTag("cancel_settings_button").performClick()
         rule.mainClock.advanceTimeBy(800)
         repeat(6) {
             rule.mainClock.advanceTimeBy(100)
@@ -143,7 +143,7 @@ class CalendarGestureRegressionTest {
             assertEquals(target.minusMonths(it + 1L), vm.currentMonth.value)
             rule.onNodeWithTag("more_options_button").performClick()
             rule.onNodeWithTag("settings_button").performClick()
-            rule.onNodeWithTag("back_button").performClick()
+            rule.onNodeWithTag("cancel_settings_button").performClick()
             rule.waitForIdle()
             assertEquals(target.minusMonths(it + 1L), vm.currentMonth.value)
         }

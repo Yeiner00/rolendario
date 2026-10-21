@@ -9,7 +9,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +29,7 @@ internal fun ThemePickerDialog(
     onSelected: (ThemeMode) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var draftTheme by rememberSaveable(selectedTheme) { mutableStateOf(selectedTheme) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Temas") },
@@ -38,12 +40,12 @@ internal fun ThemePickerDialog(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 items(ThemeMode.entries, key = { it.name }) { theme ->
-                    val selected = theme == selectedTheme
+                    val selected = theme == draftTheme
                     val definition = themeDefinition(theme)
                     Row(
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                             .background(if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
-                            .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelected(theme) })
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { draftTheme = theme })
                             .testTag(theme.testTag).padding(horizontal = 8.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -72,7 +74,8 @@ internal fun ThemePickerDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("close_theme_picker")) { Text("Cerrar") } },
+        confirmButton = { TextButton(onClick = { onSelected(draftTheme) }, modifier = Modifier.testTag("save_theme_button")) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("close_theme_picker")) { Text("Cancelar") } },
         modifier = Modifier.testTag("theme_picker").semantics { testTagsAsResourceId = true }
     )
 }

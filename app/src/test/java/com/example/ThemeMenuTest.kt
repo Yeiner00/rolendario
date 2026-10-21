@@ -51,6 +51,8 @@ class ThemeMenuTest {
         openThemes()
         rule.onNodeWithTag("theme_choices").performScrollToNode(hasTestTag(theme.testTag))
         rule.onNodeWithTag(theme.testTag).performClick()
+        rule.onNodeWithTag("theme_picker").assertIsDisplayed()
+        rule.onNodeWithTag("save_theme_button").performClick()
         rule.onNodeWithTag("theme_picker").assertDoesNotExist()
     }
 
@@ -92,11 +94,11 @@ class ThemeMenuTest {
             rule.onNodeWithTag("close_theme_picker").performClick()
             rule.onNodeWithTag("more_options_button").performClick()
             rule.onNodeWithTag("settings_button").performClick()
-            rule.onNodeWithTag("config_card_shift_config").assertIsDisplayed()
+            rule.onNodeWithTag("settings_dialog").assertIsDisplayed()
             restoration.emulateSavedInstanceStateRestore()
-            rule.onNodeWithTag("config_card_shift_config").assertIsDisplayed()
+            rule.onNodeWithTag("settings_dialog").assertIsDisplayed()
             rule.runOnIdle { assertEquals(Color(0xFFF3EADD), scheme.background) }
-            rule.onNodeWithTag("back_button").performClick()
+            rule.onNodeWithTag("cancel_settings_button").performClick()
             choose(ThemeMode.DARK)
             rule.onNodeWithTag("month_pager").assertIsDisplayed()
             rule.runOnIdle {
@@ -140,9 +142,13 @@ class ThemeMenuTest {
                 MyApplicationTheme(theme = theme) { AppNavHost(vm) }
             }
             openThemes()
+            rule.onNodeWithTag("theme_choices").performScrollToNode(hasTestTag(ThemeMode.LIGHT.testTag))
+            rule.onNodeWithTag(ThemeMode.LIGHT.testTag).performClick()
+            rule.runOnIdle { assertEquals(ThemeMode.DEFAULT, vm.themeMode.value) }
             restoration.emulateSavedInstanceStateRestore()
             rule.onNodeWithTag("theme_picker").assertIsDisplayed()
-            rule.onNodeWithTag(ThemeMode.DEFAULT.testTag).assertIsSelected()
+            rule.onNodeWithTag("theme_choices").performScrollToNode(hasTestTag(ThemeMode.LIGHT.testTag))
+            rule.onNodeWithTag(ThemeMode.LIGHT.testTag).assertIsSelected()
             Espresso.pressBack()
             rule.waitForIdle()
             rule.onNodeWithTag("theme_picker").assertDoesNotExist()

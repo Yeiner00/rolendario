@@ -72,8 +72,8 @@ public class CalendarGestureInstrumentation extends Instrumentation {
                 tap(activity, calendar.options);
                 waitForScene(scene -> !scene.settings.isEmpty(), "settings menu option");
                 clickPopupOption("settings_button");
-                Scene settings = waitForScene(scene -> !scene.back.isEmpty(), "settings back arrow");
-                tap(activity, settings.back);
+                waitForScene(scene -> !scene.back.isEmpty(), "settings cancel button");
+                clickPopupOption("cancel_settings_button");
                 waitForScene(scene -> expected.equals(scene.month), "settings must preserve month");
                 long deadline = SystemClock.uptimeMillis() + 1500;
                 do {
@@ -295,7 +295,7 @@ public class CalendarGestureInstrumentation extends Instrumentation {
             node.getBoundsInScreen(bounds);
             if (matches(id, "settings_button")) scene.settings.set(bounds);
             if (matches(id, "more_options_button")) scene.options.set(bounds);
-            if ("Regresar".contentEquals(node.getContentDescription() == null ? "" : node.getContentDescription())) scene.back.set(bounds);
+            if (matches(id, "cancel_settings_button")) scene.back.set(bounds);
             if (matches(id, "month_pager")) scene.pager.set(bounds);
             if (matches(id, "day_panel")) { scene.panel.set(bounds); scene.hasPanelContainer = true; }
             else if (!scene.hasPanelContainer && (matches(id, "day_panel_handle") || matches(id, "day_detail_panel"))) scene.panel.set(bounds);

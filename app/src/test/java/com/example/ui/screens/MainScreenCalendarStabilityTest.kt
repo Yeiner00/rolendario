@@ -86,8 +86,7 @@ class MainScreenCalendarStabilityTest {
         composeTestRule.setContent {
             MyApplicationTheme {
                 MainScreen(
-                    viewModel = viewModel,
-                    onNavigateToSettings = {}
+                    viewModel = viewModel
                 )
             }
         }
@@ -116,7 +115,7 @@ class MainScreenCalendarStabilityTest {
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = com.example.ui.viewmodel.MainViewModel(application)
         val start = viewModel.currentMonth.value
-        composeTestRule.setContent { com.example.ui.theme.MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}) } }
+        composeTestRule.setContent { com.example.ui.theme.MyApplicationTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("month_pager").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.onNodeWithTag("month_pager").performTouchInput { swipeLeft() }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { viewModel.currentMonth.value == start.plusMonths(1) }
@@ -127,7 +126,7 @@ class MainScreenCalendarStabilityTest {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = com.example.ui.viewmodel.MainViewModel(application)
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}) } }
+        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.waitForIdle()
         val startH = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
@@ -145,7 +144,7 @@ class MainScreenCalendarStabilityTest {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = com.example.ui.viewmodel.MainViewModel(application)
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}) } }
+        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.onNodeWithTag("day_detail_panel").performTouchInput { swipeDown(startY = centerY, endY = bottom, durationMillis = 500) }
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
@@ -164,7 +163,7 @@ class MainScreenCalendarStabilityTest {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = com.example.ui.viewmodel.MainViewModel(application)
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel, onNavigateToSettings = {}) } }
+        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         val h1 = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
         viewModel.selectDate(LocalDate.now().plusDays(3))

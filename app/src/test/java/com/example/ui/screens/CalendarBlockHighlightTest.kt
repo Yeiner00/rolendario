@@ -104,7 +104,7 @@ class CalendarBlockHighlightTest {
         val changes = recomposer.changeCount
         rule.mainClock.advanceTimeBy(64)
         rule.waitForIdle()
-        assertEquals("El brillo debe avanzar solo en dibujo", changes, recomposer.changeCount)
+        assertEquals("El contorno y la presión deben avanzar solo en dibujo/capa", changes, recomposer.changeCount)
         rule.mainClock.advanceTimeBy(200)
         rule.waitForIdle()
         assertBlock(LocalDate.of(2026, 1, 9), LocalDate.of(2026, 1, 16))

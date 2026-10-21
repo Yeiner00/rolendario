@@ -3,7 +3,6 @@ package com.example.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 
 @Immutable
 data class CalendarAppearance(
@@ -56,6 +55,9 @@ val DarkCalendarAppearance = CalendarAppearance(
 
 val LocalCalendarAppearance = staticCompositionLocalOf { themeDefinition(ThemeMode.DEFAULT).calendar }
 
-/** Brillo leve que conserva el color de turno y la legibilidad de sus números. */
-internal fun shiftBlockColor(background: Color, emphasis: Float): Color =
-    lerp(background, Color.White, 0.08f * emphasis.coerceIn(0f, 1f))
+@Immutable
+internal data class ShiftMarkerColors(val background: Color, val content: Color)
+
+/** Usar la paleta completa del otro período conserva también el contraste del número. */
+internal fun CalendarAppearance.oppositeShiftColors(isWork: Boolean): ShiftMarkerColors =
+    if (isWork) ShiftMarkerColors(free, freeText) else ShiftMarkerColors(work, workText)

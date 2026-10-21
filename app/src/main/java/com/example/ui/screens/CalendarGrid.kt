@@ -3,7 +3,6 @@ package com.example.ui.screens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.*
@@ -16,9 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -34,7 +41,8 @@ import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.anim.rememberReducedMotion
 import com.example.ui.theme.LocalCalendarAppearance
 import com.example.ui.theme.DayNotePalette
-import com.example.ui.theme.shiftBlockColor
+import com.example.ui.theme.ShiftMarkerColors
+import com.example.ui.theme.oppositeShiftColors
 import com.example.utils.CRHolidayConfig
 import com.example.utils.PayDayConfig
 import com.example.utils.ShiftCalculator
@@ -71,6 +79,8 @@ internal fun CalendarDaysGrid(
     }
     // Paleta compartida por tema; el cambio no invalida el cálculo de turnos.
     val appearance = LocalCalendarAppearance.current
+    val workMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = true) }
+    val freeMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = false) }
     val reducedMotion = rememberReducedMotion()
     val selectedBlock = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType) {
         ShiftCalculator.blockContaining(selectedDate, config)
@@ -131,7 +141,7 @@ internal fun CalendarDaysGrid(
                                 today = today,
                                 bgColor = if (isWork) appearance.work else appearance.free,
                                 textColor = if (isWork) appearance.workText else appearance.freeText,
-                                selectionColor = if (isWork) appearance.selection else appearance.selectionOnFree,
+                                markerColors = if (isWork) workMarkers else freeMarkers,
                                 dayLabel = if (isWork) config.workLabel else config.freeLabel,
                                 holidayName = holidayName,
                                 payInfo = payInfo,
@@ -195,7 +205,7 @@ private fun RowScope.CalendarDayCell(
     today: LocalDate,
     bgColor: Color,
     textColor: Color,
-    selectionColor: Color,
+    markerColors: ShiftMarkerColors,
     dayLabel: String,
     holidayName: String?,
     payInfo: String?,
@@ -206,7 +216,6 @@ private fun RowScope.CalendarDayCell(
     val appearance = LocalCalendarAppearance.current
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
     val isToday = date == today
-    val borderColor = if (isCurrentMonth) selectionColor else appearance.selection
     val finalTextColor = if (isCurrentMonth) textColor else appearance.outsideMonthText
     val hasHolidayDot = holidayName != null
     val hasPayBadge = payInfo != null
@@ -215,82 +224,116 @@ private fun RowScope.CalendarDayCell(
         animationSpec = tween(if (reducedMotion) 0 else 150),
         label = "shiftBlockEmphasis"
     )
+    val selectionScale = animateFloatAsState(
+        targetValue = if (isSelected) 0.96f else 1f,
+        animationSpec = tween(if (reducedMotion) 0 else 150),
+        label = "daySelectionPress"
+    )
     val baseColor = if (isCurrentMonth) bgColor else appearance.outsideMonth
+    val numberStyle = MaterialTheme.typography.bodyMedium
+    val circleSize = with(LocalDensity.current) { (numberStyle.lineHeight.toDp() + 6.dp).coerceAtLeast(26.dp) }
     val fullDate = remember(date) {
         "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year}"
     }
-    // Border solo cuando hace falta: evita capa de dibujo en las 42 celdas.
-    var cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
+    // Caja y toque completos; solo la superficie interior cambia de escala.
+    val cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(1.5.dp)
         .clip(RoundedCornerShape(4.dp))
-        // El valor animado se lee solo al dibujar: no recompone ni mide las celdas por frame.
-        .drawBehind { drawRect(shiftBlockColor(baseColor, blockEmphasis.value)) }
         .clickable(role = Role.Button, onClickLabel = "Ver detalle del día") { onDayClick(date) }
         .semantics {
             selected = isSelected
             if (isInSelectedBlock) stateDescription = "En el bloque seleccionado"
             contentDescription = "$fullDate, $dayLabel" +
+                (if (isToday) ", hoy" else "") +
                 (holidayName?.let { ", feriado $it" } ?: "") +
                 (payInfo?.let { ", pago $it" } ?: "") +
                 (if (hasNote) ", con notas" else "") +
                 if (isSelected) ", seleccionado" else ""
         }
-    if (isSelected) {
-        cellMod = cellMod.border(3.dp, borderColor, RoundedCornerShape(4.dp))
-    } else if (isToday) {
-        cellMod = cellMod.border(2.dp, borderColor, RoundedCornerShape(4.dp))
-    }
-
-    Box(
-        modifier = cellMod
-    ) {
-        if (hasNote) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(top = 3.dp, start = 4.dp)
-                    .testTag("note_marker")
-                    .size(6.dp)
-                    .clip(RoundedCornerShape(1.dp))
-                    .background(Color(DayNotePalette.AccentArgb))
-            )
-        }
-        if (hasPayBadge) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 3.dp, end = 4.dp)
-                    .testTag("pay_marker")
-                    .size(6.dp)
-                    .clip(RoundedCornerShape(1.dp))
-                    .background(appearance.pay)
-            )
-        }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxSize()
-                .padding(vertical = 4.dp)
+    Box(modifier = cellMod) {
+        Box(
+            modifier = Modifier.fillMaxSize()
+                .graphicsLayer {
+                    scaleX = selectionScale.value
+                    scaleY = selectionScale.value
+                }
+                .testTag("day_surface")
+                .drawWithCache {
+                    val radius = CornerRadius(4.dp.toPx())
+                    val stroke = 1.dp.toPx()
+                    val inset = 2.dp.toPx() + stroke / 2f
+                    val shadowDepth = minOf(4.dp.toPx(), size.minDimension / 4f).coerceAtLeast(0.1f)
+                    val topShade = Brush.verticalGradient(
+                        listOf(Color.Black.copy(alpha = 0.24f), Color.Transparent), endY = shadowDepth
+                    )
+                    val sideShade = Brush.horizontalGradient(
+                        listOf(Color.Black.copy(alpha = 0.12f), Color.Transparent), endX = shadowDepth
+                    )
+                    onDrawBehind {
+                        drawRoundRect(baseColor, cornerRadius = radius)
+                        val pressed = ((1f - selectionScale.value) / 0.04f).coerceIn(0f, 1f)
+                        if (pressed > 0f) {
+                            // Sombra solo en los bordes: el centro conserva el contraste del texto.
+                            drawRoundRect(topShade, cornerRadius = radius, alpha = pressed)
+                            drawRoundRect(sideShade, cornerRadius = radius, alpha = pressed)
+                        }
+                        if (blockEmphasis.value > 0f && size.minDimension > inset * 2f) {
+                            drawRoundRect(
+                                color = markerColors.background.copy(alpha = blockEmphasis.value),
+                                topLeft = Offset(inset, inset),
+                                size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                                cornerRadius = CornerRadius((radius.x - inset).coerceAtLeast(0f)),
+                                style = Stroke(stroke)
+                            )
+                        }
+                    }
+                }
         ) {
-            Text(
-                text = date.dayOfMonth.toString(),
-                fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
-                color = finalTextColor,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-
-            // Grid minimalista: dot de feriado con borde (forma, no solo color).
+            Box(
+                modifier = Modifier.align(Alignment.Center).padding(bottom = if (hasHolidayDot) 10.dp else 0.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val todayModifier = if (isToday) Modifier
+                    .defaultMinSize(minWidth = circleSize, minHeight = circleSize)
+                    .drawBehind { drawCircle(markerColors.background) }
+                    .testTag("today_marker") else Modifier
+                Box(modifier = todayModifier, contentAlignment = Alignment.Center) {
+                    Text(
+                        text = date.dayOfMonth.toString(),
+                        fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        color = if (isToday) markerColors.content else finalTextColor,
+                        style = numberStyle,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
+                }
+            }
             if (hasHolidayDot) {
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)) {
                     HolidayMarker()
                 }
+            }
+            if (hasNote) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(top = 3.dp, start = 4.dp)
+                        .testTag("note_marker")
+                        .size(6.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(Color(DayNotePalette.AccentArgb))
+                )
+            }
+            if (hasPayBadge) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 3.dp, end = 4.dp)
+                        .testTag("pay_marker")
+                        .size(6.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(appearance.pay)
+                )
             }
         }
     }

@@ -18,8 +18,20 @@ class CalendarAppearanceTest {
                     ShiftPalette.contrastRatio(background.toArgb(), markers.background.toArgb()) >= 3.0)
                 assertTrue("${theme.name}: today number",
                     ShiftPalette.contrastRatio(markers.background.toArgb(), markers.content.toArgb()) >= 4.5)
+                assertTrue("${theme.name}: period outline on adjacent month gray",
+                    ShiftPalette.contrastRatio(palette.outsideMonth.toArgb(), markers.outsideMonthOutline.toArgb()) >= 3.0)
             }
         }
+    }
+
+    @Test fun `rest block stays visible over adjacent month gray in the reported navy theme`() {
+        val palette = themeDefinition(ThemeMode.NAVY_GOLD).calendar
+        val markers = palette.oppositeShiftColors(isWork = false)
+        assertTrue("El borde azul de la captura se pierde sobre el gris",
+            ShiftPalette.contrastRatio(palette.outsideMonth.toArgb(), palette.work.toArgb()) < 3.0)
+        assertEquals("Fuera del mes se conserva un color del tema que contraste", palette.free, markers.outsideMonthOutline)
+        assertEquals("El círculo de hoy mantiene el color contrario", palette.work, markers.background)
+        assertEquals("El número de hoy mantiene su texto emparejado", palette.workText, markers.content)
     }
 
     @Test fun `shift numbers and add action keep readable contrast in both themes`() {

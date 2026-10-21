@@ -230,6 +230,7 @@ private fun RowScope.CalendarDayCell(
         label = "daySelectionPress"
     )
     val baseColor = if (isCurrentMonth) bgColor else appearance.outsideMonth
+    val periodOutline = if (isCurrentMonth) markerColors.background else markerColors.outsideMonthOutline
     val numberStyle = MaterialTheme.typography.bodyMedium
     val circleSize = with(LocalDensity.current) { (numberStyle.lineHeight.toDp() + 6.dp).coerceAtLeast(26.dp) }
     val fullDate = remember(date) {
@@ -260,7 +261,7 @@ private fun RowScope.CalendarDayCell(
                 .testTag("day_surface")
                 .drawWithCache {
                     val radius = CornerRadius(4.dp.toPx())
-                    val stroke = 1.dp.toPx()
+                    val stroke = 0.75.dp.toPx()
                     val inset = 2.dp.toPx() + stroke / 2f
                     val shadowDepth = minOf(4.dp.toPx(), size.minDimension / 4f).coerceAtLeast(0.1f)
                     val topShade = Brush.verticalGradient(
@@ -279,7 +280,7 @@ private fun RowScope.CalendarDayCell(
                         }
                         if (blockEmphasis.value > 0f && size.minDimension > inset * 2f) {
                             drawRoundRect(
-                                color = markerColors.background.copy(alpha = blockEmphasis.value),
+                                color = periodOutline.copy(alpha = blockEmphasis.value),
                                 topLeft = Offset(inset, inset),
                                 size = Size(size.width - inset * 2f, size.height - inset * 2f),
                                 cornerRadius = CornerRadius((radius.x - inset).coerceAtLeast(0f)),

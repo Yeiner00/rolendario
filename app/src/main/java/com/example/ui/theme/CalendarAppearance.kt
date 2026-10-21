@@ -3,6 +3,7 @@ package com.example.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 
 @Immutable
 data class CalendarAppearance(
@@ -56,8 +57,19 @@ val DarkCalendarAppearance = CalendarAppearance(
 val LocalCalendarAppearance = staticCompositionLocalOf { themeDefinition(ThemeMode.DEFAULT).calendar }
 
 @Immutable
-internal data class ShiftMarkerColors(val background: Color, val content: Color)
+internal data class ShiftMarkerColors(
+    val background: Color,
+    val content: Color,
+    val outsideMonthOutline: Color
+)
 
 /** Usar la paleta completa del otro período conserva también el contraste del número. */
-internal fun CalendarAppearance.oppositeShiftColors(isWork: Boolean): ShiftMarkerColors =
-    if (isWork) ShiftMarkerColors(free, freeText) else ShiftMarkerColors(work, workText)
+internal fun CalendarAppearance.oppositeShiftColors(isWork: Boolean): ShiftMarkerColors {
+    val oppositeBackground = if (isWork) free else work
+    val oppositeContent = if (isWork) freeText else workText
+    // Fuera del mes el fondo es gris: el color contrario puede dejar de contrastar.
+    val outsideOutline = if (
+        ShiftPalette.contrastRatio(outsideMonth.toArgb(), oppositeBackground.toArgb()) >= 3.0
+    ) oppositeBackground else if (isWork) work else free
+    return ShiftMarkerColors(oppositeBackground, oppositeContent, outsideOutline)
+}

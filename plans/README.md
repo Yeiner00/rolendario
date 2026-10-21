@@ -74,6 +74,7 @@ registrada aparte en 025 y en los límites de cada fase.
 | 055 | Textos simples para notas y recordatorios | P2 | S | 054 | DONE (título explícito y campo «Escribe»; 20/20 pruebas de notas/avisos y APK debug correctos; sin instalación) |
 | 056 | Resaltado suave del bloque seleccionado | P2 | M | 055 | DONE (brillo del bloque continuo trabajo/libres; 173/173, debug/lint y optimizados correctos; sin instalación) |
 | 057 | Hoy circular, selección presionada y contorno del período | P2 | M | 056 | DONE (colores opuestos en siete temas, toque estable; 176/176, debug/lint y optimizados correctos; sin instalación) |
+| 058 | Contorno fino y visible en meses adyacentes | P2 | S | 057 | DONE (0,75 dp y contraste en siete temas; 177/177, debug/lint y optimizados correctos; teléfono pendiente de conexión) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

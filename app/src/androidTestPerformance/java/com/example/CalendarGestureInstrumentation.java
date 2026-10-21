@@ -238,11 +238,12 @@ public class CalendarGestureInstrumentation extends Instrumentation {
                 float x = before.panel.exactCenterX();
                 swipe(activity, x, before.panel.exactCenterY(), x, before.pager.top + 2f);
                 Scene after = waitForScene(scene -> !scene.panel.isEmpty() &&
-                    scene.panel.height() > before.panel.height() + 8f, "swipe up must increase panel height");
+                    scene.panel.height() > before.panel.height() + 8f && scene.visibleDays == 7,
+                    "swipe up must expand the panel and leave exactly one week");
                 verified++;
                 collapse(activity, after);
-                waitForScene(scene -> !scene.panel.isEmpty() && scene.panel.height() <= hiddenHeight + 2f,
-                    "swipe down must hide panel");
+                waitForScene(scene -> !scene.panel.isEmpty() && scene.panel.height() <= hiddenHeight + 2f &&
+                    scene.visibleDays == 42, "swipe down must hide panel and restore six weeks");
                 verified++;
             }
         }
@@ -290,6 +291,8 @@ public class CalendarGestureInstrumentation extends Instrumentation {
     @SuppressWarnings("deprecation")
     private void collect(AccessibilityNodeInfo node, Scene scene) {
         if (node.isVisibleToUser()) {
+            CharSequence dayDescription = node.getContentDescription();
+            if (dayDescription != null && dayDescription.toString().startsWith("Día ")) scene.visibleDays++;
             String id = node.getViewIdResourceName();
             Rect bounds = new Rect();
             node.getBoundsInScreen(bounds);
@@ -358,8 +361,8 @@ public class CalendarGestureInstrumentation extends Instrumentation {
     private static final class Scene {
         final Rect pager = new Rect(), panel = new Rect(), settings = new Rect(), options = new Rect(), back = new Rect();
         Integer month;
-        int gridArea;
+        int gridArea, visibleDays;
         boolean hasPanelContainer;
-        @Override public String toString() { return "month=" + month + " pager=" + pager + " panel=" + panel; }
+        @Override public String toString() { return "month=" + month + " pager=" + pager + " panel=" + panel + " visibleDays=" + visibleDays; }
     }
 }

@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,6 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -20,7 +23,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
 import com.example.data.entity.ShiftConfig
+import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.theme.LocalCalendarAppearance
 import com.example.ui.theme.DayNotePalette
 import com.example.utils.CRHolidayConfig
@@ -29,6 +35,7 @@ import com.example.utils.ShiftCalculator
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
+import kotlin.math.roundToInt
 
 @Composable
 internal fun CalendarDaysGrid(
@@ -39,7 +46,8 @@ internal fun CalendarDaysGrid(
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
-    notedDates: Set<LocalDate> = emptySet()
+    notedDates: Set<LocalDate> = emptySet(),
+    panelDragState: AnchoredDraggableState<DayPanelAnchor>? = null
 ) {
     val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     // Base costosa (turno + feriado) solo depende de mes+config.
@@ -57,6 +65,13 @@ internal fun CalendarDaysGrid(
     }
     // Paleta compartida por tema; el cambio no invalida el cálculo de turnos.
     val appearance = LocalCalendarAppearance.current
+    val selectedRow = remember(baseDays, selectedDate, currentMonth) {
+        // También conserva la semana al tocar un día adyacente al mes.
+        val date = if (selectedDate >= baseDays.first().date && selectedDate <= baseDays.last().date) {
+            selectedDate
+        } else currentMonth.atDay(minOf(selectedDate.dayOfMonth, currentMonth.lengthOfMonth()))
+        baseDays.indexOfFirst { it.date == date } / 7
+    }
 
     Column(
         modifier = modifier
@@ -82,37 +97,77 @@ internal fun CalendarDaysGrid(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        for (row in 0 until 6) {
-            val rowModifier = if (isExpanded) {
-                Modifier.weight(1f).fillMaxWidth()
-            } else {
-                Modifier.fillMaxWidth()
-            }
-            Row(modifier = rowModifier) {
-                for (col in 0 until 7) {
-                    val idx = row * 7 + col
-                    val (date, isWork, holidayName, payInfo) = baseDays[idx]
-                    val isSelected = date == selectedDate
-                    // Selección y colores actualizan el nodo; no deben destruirlo
-                    // (se perdían foco, interacción y nodos de layout en cada tap).
-                    key(date) {
-                    CalendarDayCell(
-                        date = date,
-                        currentMonth = currentMonth,
-                        isSelected = isSelected,
-                        today = today,
-                        bgColor = if (isWork) appearance.work else appearance.free,
-                        textColor = if (isWork) appearance.workText else appearance.freeText,
-                        selectionColor = if (isWork) appearance.selection else appearance.selectionOnFree,
-                        dayLabel = if (isWork) config.workLabel else config.freeLabel,
-                        holidayName = holidayName,
-                        payInfo = payInfo,
-                        hasNote = date in notedDates,
-                        onDayClick = onDayClick,
-                        isExpanded = isExpanded
-                    )
+        CalendarWeekRows(
+            selectedRow = selectedRow,
+            panelDragState = panelDragState,
+            isExpanded = isExpanded,
+            modifier = if (isExpanded) Modifier.weight(1f) else Modifier,
+        ) {
+            for (row in 0 until 6) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    for (col in 0 until 7) {
+                        val idx = row * 7 + col
+                        val (date, isWork, holidayName, payInfo) = baseDays[idx]
+                        val isSelected = date == selectedDate
+                        // Selección y colores actualizan el nodo; no deben destruirlo
+                        // (se perdían foco, interacción y nodos de layout en cada tap).
+                        key(date) {
+                            CalendarDayCell(
+                                date = date,
+                                currentMonth = currentMonth,
+                                isSelected = isSelected,
+                                today = today,
+                                bgColor = if (isWork) appearance.work else appearance.free,
+                                textColor = if (isWork) appearance.workText else appearance.freeText,
+                                selectionColor = if (isWork) appearance.selection else appearance.selectionOnFree,
+                                dayLabel = if (isWork) config.workLabel else config.freeLabel,
+                                holidayName = holidayName,
+                                payInfo = payInfo,
+                                hasNote = date in notedDates,
+                                onDayClick = onDayClick,
+                                isExpanded = isExpanded
+                            )
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Recoge las mismas filas hacia la selección: sin reconstruir celdas ni animación extra. */
+@Composable
+private fun CalendarWeekRows(
+    selectedRow: Int,
+    panelDragState: AnchoredDraggableState<DayPanelAnchor>?,
+    isExpanded: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Layout(content = content, modifier = modifier.clipToBounds()) { rows, constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.constrainHeight(if (isExpanded) constraints.maxHeight else width * 6 / 7)
+        // Offset leído en medición: arrastrar no recompone el grid ni sus 42 celdas.
+        val normal = panelDragState?.anchors?.positionOf(DayPanelAnchor.Normal) ?: Float.NaN
+        val expanded = panelDragState?.anchors?.positionOf(DayPanelAnchor.Expanded) ?: Float.NaN
+        val offset = panelDragState?.offset ?: Float.NaN
+        val extra = if (normal.isFinite() && expanded > normal && offset.isFinite()) {
+            (offset - normal).coerceIn(0f, expanded - normal)
+        } else 0f
+        val progress = if (expanded > normal) extra / (expanded - normal) else 0f
+        val monthRowHeight = (height + extra) / 6f
+        val weekHeight = (height + extra - (expanded - normal)).coerceAtLeast(0f)
+        val targetRowHeight = if (progress > 0f) weekHeight else monthRowHeight
+        val rowHeight = (monthRowHeight + (targetRowHeight - monthRowHeight) * progress).roundToInt().coerceAtLeast(0)
+        val placeables = rows.map { it.measure(Constraints.fixed(width, rowHeight)) }
+        // La fila seleccionada permanece entera dentro del recorte incluso
+        // si es la última semana: interpolar su posición desde el mes hasta 0.
+        val shift = (selectedRow * (rowHeight - monthRowHeight.roundToInt() * (1f - progress))).roundToInt()
+        layout(width, height) {
+            placeables.forEachIndexed { row, placeable ->
+                val y = row * rowHeight - shift
+                // Las filas fuera del recorte tampoco reciben toques/foco accesible.
+                if (y < height && y + rowHeight > 0) placeable.placeRelative(0, y)
             }
         }
     }

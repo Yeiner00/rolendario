@@ -59,7 +59,8 @@ internal fun DayPanelSection(
     notesError: Boolean = false,
     onAddNote: () -> Unit = {},
     onEditNote: (DayNote) -> Unit = {},
-    onRetryNotes: () -> Unit = {}
+    onRetryNotes: () -> Unit = {},
+    compactWeek: Boolean = false
 ) {
     val reducedMotion = rememberReducedMotion()
     val snapSpec = remember(reducedMotion) { tween<Float>(if (reducedMotion) 0 else 150) }
@@ -71,7 +72,8 @@ internal fun DayPanelSection(
     )
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().testTag("day_panel")) {
         val density = LocalDensity.current
-        // Panel discreto: Hidden (48dp) / Normal (320dp) / Expanded (70%).
+        // Hidden (48dp), Normal (320dp) y Expanded; con semana compacta,
+        // Expanded ocupa el espacio restante después del calendario y leyenda.
         // La animación del snap vive AQUÍ: MainScreen no se recompone por frame.
         val availablePx = with(density) { minOf(maxHeight, contentMaxHeight).toPx() }
         fun heightFor(anchor: DayPanelAnchor) = panelHeightForAnchor(
@@ -79,7 +81,8 @@ internal fun DayPanelSection(
             hiddenPx = with(density) { 48.dp.toPx() },
             normalPx = with(density) { 320.dp.toPx() },
             expandedExtraPx = with(density) { 64.dp.toPx() },
-            expansionReferenceHeightPx = with(density) { contentMaxHeight.toPx() }
+            expandedFraction = if (compactWeek) 1f else 0.7f,
+            expansionReferenceHeightPx = if (compactWeek) availablePx else with(density) { contentMaxHeight.toPx() }
         )
         val hiddenPx = heightFor(DayPanelAnchor.Hidden)
         val normalPx = heightFor(DayPanelAnchor.Normal)

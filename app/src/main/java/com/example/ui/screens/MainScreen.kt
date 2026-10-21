@@ -340,6 +340,7 @@ fun MainScreen(
             } else {
                 CalendarPanelLayout(
                     modifier = Modifier.fillMaxSize(),
+                    compactWeek = true,
                     calendar = {
                         HorizontalPager(
                             state = pagerState,
@@ -354,6 +355,7 @@ fun MainScreen(
                                 config = config,
                                 today = today,
                                 notedDates = notedDates,
+                                panelDragState = panelDragState,
                                 isExpanded = true,
                                 onDayClick = onDayClick,
                                 modifier = Modifier.fillMaxSize()
@@ -369,6 +371,7 @@ fun MainScreen(
                             selectedDate = selectedDate,
                             config = config,
                             isPanelExpanded = isPanelExpanded,
+                            compactWeek = true,
                             notes = notesForDate, notesLoading = notesLoading,
                             notesError = noteList.date == selectedDate && noteList.error,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry

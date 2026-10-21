@@ -3,6 +3,10 @@
 Calendario de turnos rotativos para Costa Rica: patrón trabajo/libres + fecha de anclaje, feriados oficiales de CR y etiquetas personalizables.
 Vacaciones, eventos y sincronización retirados (2026-09). Se conservan marcadores de días de pago definidos para 2026; no cubren otros años ni gestionan pagos.
 
+En teléfono, al subir el panel del nivel medio al superior, el mes se recoge
+hasta mostrar solo la semana del día seleccionado. Al bajarlo reaparece el mes
+completo; la transición sigue el dedo y conserva los colores y marcadores.
+
 El detalle de cada día permite agregar varias notas locales con «+ Agregar»;
 toca una nota para editarla o eliminarla. Sirve para registrar días pasados y dejar
 notas futuras. Los avisos fijos de feriado y salario aparecen antes de tus notas;

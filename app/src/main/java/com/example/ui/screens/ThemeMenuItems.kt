@@ -13,7 +13,7 @@ import com.example.R
 internal fun ThemeMenuItems(onOpenThemes: () -> Unit) {
     DropdownMenuItem(
         text = { Text("Temas") },
-        leadingIcon = { Icon(painterResource(R.drawable.symbol_edit), contentDescription = null) },
+        leadingIcon = { Icon(painterResource(R.drawable.symbol_palette), contentDescription = null) },
         onClick = onOpenThemes,
         modifier = Modifier.testTag("themes_button")
     )

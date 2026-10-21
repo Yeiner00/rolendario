@@ -274,11 +274,10 @@ fun MainScreen(
                             )
                             DropdownMenuItem(
                                 text = { Text("Etiquetas") },
-                                leadingIcon = { Icon(painterResource(R.drawable.symbol_edit), contentDescription = null) },
+                                leadingIcon = { Icon(painterResource(R.drawable.symbol_label), contentDescription = null) },
                                 onClick = { showOptionsMenu = false; settingsSection = SettingsSection.LABELS },
                                 modifier = Modifier.testTag("labels_button")
                             )
-                            HorizontalDivider()
                             ThemeMenuItems(
                                 onOpenThemes = {
                                     showOptionsMenu = false

@@ -5,6 +5,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
 import com.example.ui.theme.MyApplicationTheme
@@ -70,6 +73,7 @@ class PayMarkerTest {
                 DayDetailPanel(
                     selectedDate = LocalDate.of(2026, 1, 13),
                     config = fakeConfig(),
+                    modifier = Modifier.height(320.dp),
                 )
             }
         }
@@ -85,6 +89,7 @@ class PayMarkerTest {
                 DayDetailPanel(
                     selectedDate = LocalDate.of(2026, 9, 7),
                     config = fakeConfig(),
+                    modifier = Modifier.height(320.dp),
                 )
             }
         }

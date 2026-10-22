@@ -72,8 +72,9 @@ class DayDetailHeaderTest {
         val dateNode = rule.onNodeWithTag("day_detail_date", useUnmergedTree = true)
         val add = rule.onNodeWithTag("add_day_note")
         dateNode.assertTextEquals("Miércoles, 30 de septiembre")
+        // El fondo compacto puede ser menor; los toques conservan su área mínima.
         add.assertIsDisplayed().assertIsEnabled().assertTextContains("Agregar")
-            .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp).assertTouchHeightIsEqualTo(48.dp)
 
         val layouts = mutableListOf<TextLayoutResult>()
         dateNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
@@ -112,8 +113,8 @@ class DayDetailHeaderTest {
 
         rule.onNodeWithTag("day_notes_content").performTouchInput { swipeUp() }
         rule.waitForIdle()
-        val firstNoteAfter = rule.onNodeWithTag("note_detail_0").fetchSemanticsNode().boundsInRoot
-        assertTrue("La lista debe haberse desplazado", firstNoteAfter.top < firstNoteBefore.top)
+        val firstNoteAfter = rule.onAllNodesWithTag("note_detail_0").fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        assertTrue("La lista debe haberse desplazado", firstNoteAfter == null || firstNoteAfter.top < firstNoteBefore.top)
         assertEquals(headerBefore, header.fetchSemanticsNode().boundsInRoot)
         assertEquals(addBefore, add.fetchSemanticsNode().boundsInRoot)
         add.assertIsDisplayed().performClick()
@@ -121,7 +122,8 @@ class DayDetailHeaderTest {
 
         // Llevar la última nota a la vista también comprueba que no se pierda
         // el scroll al mantener fija la nueva cabecera.
-        rule.onNodeWithTag("note_detail_19").performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithTag("day_notes_content").performScrollToNode(hasTestTag("note_detail_19"))
+        rule.onNodeWithTag("note_detail_19").assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(notes.last(), edited) }
         header.assertIsDisplayed()
         add.assertIsDisplayed()

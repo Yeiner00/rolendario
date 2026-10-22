@@ -6,6 +6,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -176,27 +178,30 @@ private fun NoteDialog(
     }
 }
 
+internal fun LazyListScope.dayNotesItems(notes: List<DayNote>, loading: Boolean, error: Boolean, onRetry: () -> Unit, onEdit: (DayNote) -> Unit) {
+    when {
+        error -> item(key = "notes_error", contentType = "status") {
+            TextButton(onClick = onRetry) { Text("No se pudieron cargar los detalles. Reintentar") }
+        }
+        loading -> item(key = "notes_loading", contentType = "status") {
+            Text("Cargando detalles…", style = MaterialTheme.typography.bodySmall)
+        }
+        else -> items(notes, key = { "note_${it.id}" }, contentType = { "note" }) { note -> DayNoteCard(note, onEdit) }
+    }
+}
+
 @Composable
-internal fun DayNotesList(notes: List<DayNote>, loading: Boolean, error: Boolean, onRetry: () -> Unit, onEdit: (DayNote) -> Unit) {
+private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val noteBackground = colors.onSurface.copy(alpha = if (LocalCalendarAppearance.current.isDark) 0.08f else 0.04f)
-    when {
-        error -> TextButton(onClick = onRetry) { Text("No se pudieron cargar los detalles. Reintentar") }
-        loading -> Text("Cargando detalles…", style = MaterialTheme.typography.bodySmall)
-        notes.isEmpty() -> Unit
-        else -> notes.forEach { note ->
-            key(note.id) {
-                Card(onClick = { onEdit(note) }, shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(containerColor = noteBackground, contentColor = colors.onSurface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("note_${note.id}")) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(note.text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-                        note.reminderTime?.let { Text(if (note.delivered) "Aviso enviado · $it" else "Aviso · $it",
-                            style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant) }
-                    }
-                }
-            }
+    Card(onClick = { onEdit(note) }, shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = noteBackground, contentColor = colors.onSurface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier.fillMaxWidth().testTag("note_${note.id}")) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(note.text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+            note.reminderTime?.let { Text(if (note.delivered) "Aviso enviado · $it" else "Aviso · $it",
+                style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant) }
         }
     }
 }

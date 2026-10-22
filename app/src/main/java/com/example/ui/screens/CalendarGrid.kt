@@ -157,7 +157,7 @@ internal fun CalendarDaysGrid(
 
 /** Recoge las mismas filas hacia la selección: sin reconstruir celdas ni animación extra. */
 @Composable
-private fun CalendarWeekRows(
+internal fun CalendarWeekRows(
     selectedRow: Int,
     panelDragState: AnchoredDraggableState<DayPanelAnchor>?,
     isExpanded: Boolean,
@@ -179,16 +179,20 @@ private fun CalendarWeekRows(
         val weekHeight = (height + extra - (expanded - normal)).coerceAtLeast(0f)
         val targetRowHeight = if (progress > 0f) weekHeight else monthRowHeight
         val rowHeight = (monthRowHeight + (targetRowHeight - monthRowHeight) * progress).roundToInt().coerceAtLeast(0)
-        val placeables = rows.map { it.measure(Constraints.fixed(width, rowHeight)) }
         // La fila seleccionada permanece entera dentro del recorte incluso
         // si es la última semana: interpolar su posición desde el mes hasta 0.
         val shift = (selectedRow * (rowHeight - monthRowHeight.roundToInt() * (1f - progress))).roundToInt()
+        // Conservar las seis filas compuestas y sus keys; medir solo las que
+        // se van a colocar dentro del recorte. Al invertir el gesto vuelven a
+        // medirse con sus restricciones actuales, sin recrear las celdas.
+        val placeables = rows.mapIndexedNotNull { row, measurable ->
+            val y = row * rowHeight - shift
+            if (y < height && y + rowHeight > 0) {
+                y to measurable.measure(Constraints.fixed(width, rowHeight))
+            } else null
+        }
         layout(width, height) {
-            placeables.forEachIndexed { row, placeable ->
-                val y = row * rowHeight - shift
-                // Las filas fuera del recorte tampoco reciben toques/foco accesible.
-                if (y < height && y + rowHeight > 0) placeable.placeRelative(0, y)
-            }
+            placeables.forEach { (y, placeable) -> placeable.placeRelative(0, y) }
         }
     }
 }
@@ -250,7 +254,7 @@ private fun RowScope.CalendarDayCell(
                 .testTag("day_surface")
                 .drawWithCache {
                     val radius = CornerRadius(4.dp.toPx())
-                    val stroke = 0.55.dp.toPx()
+                    val stroke = 0.45.dp.toPx()
                     val inset = 2.dp.toPx() + stroke / 2f
                     onDrawBehind {
                         drawRoundRect(baseColor, cornerRadius = radius)

@@ -194,4 +194,20 @@ class CalendarWeekTransitionTest {
         day(12).assertIsNotDisplayed()
         day(20).assertIsNotDisplayed()
     }
+
+    @Test fun `dragging an empty day content still collapses the panel and restores the month`() {
+        selected.value = LocalDate.of(2026, 9, 16)
+        show(initial = DayPanelAnchor.Expanded)
+        day(16).assertIsDisplayed()
+        day(1).assertIsNotDisplayed()
+        rule.onNodeWithTag("day_notes_content").performTouchInput {
+            swipeDown(startY = height * 0.1f, endY = height * 0.9f, durationMillis = 500)
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { assertNotEquals(DayPanelAnchor.Expanded, drag.settledValue) }
+        day(1).assertIsDisplayed()
+        day(30).assertIsDisplayed()
+        day(16).assertIsSelected()
+        assertEquals(LocalDate.of(2026, 9, 16), selected.value)
+    }
 }

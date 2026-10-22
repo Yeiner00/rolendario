@@ -6,7 +6,7 @@ Vacaciones, eventos y sincronización retirados (2026-09). Se conservan marcador
 En teléfono, al subir el panel del nivel medio al superior, el mes se recoge
 hasta mostrar solo la semana del día seleccionado. Al bajarlo reaparece el mes
 completo; la transición sigue el dedo y conserva los colores y marcadores.
-El bloque continuo de trabajo o libres seleccionado recibe un contorno de 0,55 dp
+El bloque continuo de trabajo o libres seleccionado recibe un contorno de 0,45 dp
 hacia dentro, con el color del otro período del tema. En días fuera del mes se usa
 el color del período que contraste con su fondo gris. Hoy y selección recuperan
 los marcos originales del tema: 2 dp para hoy y 3 dp para el día seleccionado,

@@ -2,9 +2,9 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,7 +28,7 @@ import java.time.format.TextStyle
 internal fun DayDetailPanel(
     selectedDate: LocalDate,
     config: ShiftConfig,
-    modifier: Modifier = Modifier.height(320.dp),
+    modifier: Modifier = Modifier,
     scrollEnabled: Boolean = true,
     notes: List<DayNote> = emptyList(),
     notesLoading: Boolean = false,
@@ -102,10 +102,10 @@ internal fun DayDetailPanel(
                         containerColor = appearance.add,
                         contentColor = appearance.onAdd
                     ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("add_day_note")
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.heightIn(min = 36.dp).testTag("add_day_note")
                 ) {
-                    Text("+", style = MaterialTheme.typography.titleLarge)
+                    Text("+", style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.width(6.dp))
                     Text("Agregar")
                 }
@@ -113,76 +113,82 @@ internal fun DayDetailPanel(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
 
-            val scrollState = rememberScrollState()
-            val scrollMod = if (scrollEnabled) Modifier.verticalScroll(scrollState) else Modifier
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .testTag("day_notes_content")
-                    .then(scrollMod),
+            val scrollState = rememberLazyListState()
+            val contentModifier = Modifier.fillMaxWidth().weight(1f).testTag("day_notes_content")
+            if (holidayName == null && payInfo == null && notes.isEmpty() && !notesLoading && !notesError) {
+                // Un dia vacio conserva el espacio y el arrastre del panel,
+                // sin medir/subcomponer una lista vacia en cada pixel.
+                Spacer(contentModifier)
+            } else LazyColumn(
+                state = scrollState,
+                userScrollEnabled = scrollEnabled,
+                modifier = contentModifier,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 // Costa Rica Holidays trigger (sin BorderStroke: capta GPU por tarjeta).
                 if (holidayName != null) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                        shape = RoundedCornerShape(8.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    item(key = "holiday", contentType = "notice") {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                            shape = RoundedCornerShape(8.dp),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.symbol_star),
-                                contentDescription = "Feriado Oficial CR",
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = holidayName,
-                                fontWeight = FontWeight.ExtraBold,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.symbol_star),
+                                    contentDescription = "Feriado Oficial CR",
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = holidayName,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
                 if (payInfo != null) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                        shape = RoundedCornerShape(8.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("pay_card")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    item(key = "pay", contentType = "notice") {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                            shape = RoundedCornerShape(8.dp),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("pay_card")
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.symbol_payments),
-                                contentDescription = "Pago de salario",
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = payInfo,
-                                fontWeight = FontWeight.ExtraBold,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.symbol_payments),
+                                    contentDescription = "Pago de salario",
+                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = payInfo,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
-                DayNotesList(notes, notesLoading, notesError, onRetryNotes, onEditNote)
+                dayNotesItems(notes, notesLoading, notesError, onRetryNotes, onEditNote)
             }
         }
     }

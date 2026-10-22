@@ -29,6 +29,7 @@ import com.example.ui.calendar.TOTAL_MONTH_PAGES
 import com.example.ui.calendar.monthForPage
 import com.example.ui.calendar.pagesBetween
 import com.example.ui.viewmodel.MainViewModel
+import com.example.ui.viewmodel.ConfigLoadState
 import com.example.ui.viewmodel.NoteSaveState
 import com.example.data.entity.DayNote
 import java.time.LocalDate
@@ -49,6 +50,7 @@ fun MainScreen(
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
+    val configLoadState by viewModel.configLoadState.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
     val notesController = viewModel.notes
     val noteList by notesController.list.collectAsStateWithLifecycle()
@@ -147,11 +149,14 @@ fun MainScreen(
     // observan anclas, para no recomponer la pantalla por cada píxel.
     val panelScope = rememberCoroutineScope()
     val panelDragState = remember(viewModel) {
-        AnchoredDraggableState(initialValue = DayPanelAnchor.Normal)
+        AnchoredDraggableState(initialValue = viewModel.restoredPanelAnchor)
+    }
+    LaunchedEffect(viewModel, panelDragState) {
+        snapshotFlow { panelDragState.settledValue }.collect(viewModel::rememberPanelAnchor)
     }
     val noteOpenSequence by viewModel.noteOpenSequence.collectAsStateWithLifecycle()
     LaunchedEffect(noteOpenSequence) {
-        if (noteOpenSequence > 0) {
+        if (viewModel.consumeNoteOpenSequence(noteOpenSequence)) {
             editorDate = null
             snapshotFlow { panelDragState.anchors.positionOf(DayPanelAnchor.Normal) }
                 .first { !it.isNaN() }
@@ -223,6 +228,17 @@ fun MainScreen(
                 )
             )
         },
+        bottomBar = {
+            if (configLoadState == ConfigLoadState.Error) {
+                Surface(color = MaterialTheme.colorScheme.errorContainer) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("No se pudo leer la configuración. Reintenta para confirmar el rol.",
+                            modifier = Modifier.weight(1f).testTag("config_load_error"))
+                        TextButton(onClick = viewModel::retryConfigLoad, modifier = Modifier.testTag("retry_config_load")) { Text("Reintentar") }
+                    }
+                }
+            }
+        },
         modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true }
     ) { innerPadding ->
         BoxWithConstraints(
@@ -261,6 +277,7 @@ fun MainScreen(
                         DayDetailPanel(
                             selectedDate = selectedDate,
                             config = config,
+                            modifier = Modifier.height(320.dp),
                             notes = notesForDate, notesLoading = notesLoading,
                             notesError = noteList.date == selectedDate && noteList.error,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,

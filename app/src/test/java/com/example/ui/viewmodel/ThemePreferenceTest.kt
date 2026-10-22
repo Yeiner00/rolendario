@@ -36,16 +36,16 @@ class ThemePreferenceTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val prefs = app.getSharedPreferences("theme-default", 0)
         prefs.edit().clear().commit()
-        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs).also(models::add)
+        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
         assertEquals(ThemeMode.NAVY_GOLD, vm.themeMode.value)
         assertTrue(vm.themeMode.value.isDark)
         for (legacy in listOf("LIGHT", "DARK", "SYSTEM")) {
             prefs.edit().putString("theme_mode", legacy).commit()
-            val migrated = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs).also(models::add)
+            val migrated = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
             assertEquals(ThemeMode.NAVY_GOLD, migrated.themeMode.value)
         }
         prefs.edit().putString(MainViewModel.KEY_THEME_MODE, "unknown").commit()
-        val restored = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs).also(models::add)
+        val restored = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
         assertEquals(ThemeMode.NAVY_GOLD, restored.themeMode.value)
     }
 
@@ -54,7 +54,7 @@ class ThemePreferenceTest {
         val prefs = app.getSharedPreferences("theme-persistence", 0)
         prefs.edit().clear().commit()
         val dao = ControlledShiftConfigDao()
-        val vm = MainViewModel(app, ShiftRepository(dao), prefs).also(models::add)
+        val vm = MainViewModel(app, ShiftRepository(dao), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
         runCurrent()
         val date = vm.selectedDate.value.plusMonths(2)
         vm.selectDate(date)
@@ -65,7 +65,7 @@ class ThemePreferenceTest {
             vm.saveLabels("Guardia", "Descanso")
             runCurrent()
             assertEquals(mode.name, prefs.getString(MainViewModel.KEY_THEME_MODE, null))
-            val restored = MainViewModel(app, ShiftRepository(dao), prefs).also(models::add)
+            val restored = MainViewModel(app, ShiftRepository(dao), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
             assertEquals(mode, restored.themeMode.value)
             assertEquals(mode.isDark, restored.themeMode.value.isDark)
             assertEquals(date, vm.selectedDate.value)

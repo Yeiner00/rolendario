@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.data.ShiftConfigRules
 import com.example.data.database.AppDatabase
@@ -14,12 +15,14 @@ import com.example.data.repository.ShiftRepository
 import com.example.data.repository.DayNoteRepository
 import com.example.notifications.DayNoteReminders
 import com.example.ui.theme.ThemeMode
+import com.example.ui.calendar.DayPanelAnchor
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -30,18 +33,23 @@ sealed interface ConfigSaveState {
     data object Error : ConfigSaveState
 }
 
+enum class ConfigLoadState { Loading, Ready, Error }
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(
     application: Application,
     private val repository: ShiftRepository,
     private val prefs: SharedPreferences,
     private val clockProvider: () -> Clock = { Clock.systemDefaultZone() },
-    private val noteRepository: DayNoteRepository? = null
+    private val noteRepository: DayNoteRepository? = null,
+    private val savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
 
-    constructor(application: Application) : this(
+    constructor(application: Application, savedStateHandle: SavedStateHandle) : this(
         application,
         ShiftRepository(AppDatabase.getDatabase(application).shiftConfigDao()),
-        application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
+        savedStateHandle = savedStateHandle
     )
 
     companion object {
@@ -53,6 +61,11 @@ class MainViewModel(
         const val KEY_WORK_LABEL = "quick_work_label"
         const val KEY_FREE_LABEL = "quick_free_label"
         const val KEY_THEME_MODE = "app_theme"
+        private const val STATE_MONTH = "calendar_month"
+        private const val STATE_DATE = "calendar_date"
+        private const val STATE_PANEL = "calendar_panel"
+        private const val STATE_NOTE_SEQUENCE = "note_open_sequence"
+        private const val STATE_NOTE_HANDLED = "note_open_handled"
     }
 
     private val initialShiftConfig = loadQuickShiftConfig()
@@ -75,16 +88,27 @@ class MainViewModel(
     val labelsSaveState: StateFlow<ConfigSaveState> = _labelsSaveState.asStateFlow()
 
     // Calendar navigation states
-    private val _currentMonth = MutableStateFlow(YearMonth.from(_today.value))
+    private val _currentMonth = MutableStateFlow(
+        runCatching { YearMonth.parse(savedStateHandle.get<String>(STATE_MONTH)) }.getOrNull() ?: YearMonth.from(_today.value)
+    )
     val currentMonth: StateFlow<YearMonth> = _currentMonth.asStateFlow()
 
-    private val _selectedDate = MutableStateFlow(_today.value)
+    private val _selectedDate = MutableStateFlow(
+        runCatching { LocalDate.parse(savedStateHandle.get<String>(STATE_DATE)) }.getOrNull() ?: _today.value
+    )
     val selectedDate: StateFlow<LocalDate> = _selectedDate.asStateFlow()
+
+    val restoredPanelAnchor: DayPanelAnchor
+        get() = savedStateHandle.get<String>(STATE_PANEL)?.let { name ->
+            DayPanelAnchor.entries.firstOrNull { it.name == name }
+        } ?: DayPanelAnchor.Normal
+
+    fun rememberPanelAnchor(anchor: DayPanelAnchor) { savedStateHandle[STATE_PANEL] = anchor.name }
 
     val notes by lazy { DayNotesState(noteRepository ?: DayNoteReminders.repository(application), viewModelScope, selectedDate) }
     private val _noteOpenRequest = MutableStateFlow<LocalDate?>(null)
     val noteOpenRequest = _noteOpenRequest.asStateFlow()
-    private val _noteOpenSequence = MutableStateFlow(0)
+    private val _noteOpenSequence = MutableStateFlow(savedStateHandle.get<Int>(STATE_NOTE_SEQUENCE) ?: 0)
     val noteOpenSequence = _noteOpenSequence.asStateFlow()
 
     fun openNoteDate(date: LocalDate) {
@@ -92,36 +116,53 @@ class MainViewModel(
         selectDate(date)
         _noteOpenRequest.value = date
         _noteOpenSequence.value++
+        savedStateHandle[STATE_NOTE_SEQUENCE] = _noteOpenSequence.value
     }
     fun consumeNoteOpenRequest() { _noteOpenRequest.value = null }
 
-    // Config & Preferences
-    val shiftConfig: StateFlow<ShiftConfig> = repository.shiftConfig
-        .filterNotNull()
-        .distinctUntilChanged()
-        // Un solo escritor observa Room incluso si no hay una pantalla suscrita.
-        .onEach(::cacheQuickShiftConfig)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialShiftConfig)
-
-    init {
-        viewModelScope.launch {
-            repository.checkAndPrepopulate()
-        }
+    fun consumeNoteOpenSequence(sequence: Int): Boolean {
+        if (sequence == 0 || sequence == savedStateHandle.get<Int>(STATE_NOTE_HANDLED)) return false
+        savedStateHandle[STATE_NOTE_HANDLED] = sequence
+        return true
     }
 
+    // Config & Preferences
+    private val configReload = MutableStateFlow(0)
+    private val _configLoadState = MutableStateFlow(ConfigLoadState.Loading)
+    val configLoadState = _configLoadState.asStateFlow()
+    val shiftConfig: StateFlow<ShiftConfig> = configReload.flatMapLatest {
+        flow {
+            _configLoadState.value = ConfigLoadState.Loading
+            repository.checkAndPrepopulate()
+            emitAll(repository.shiftConfig.filterNotNull())
+        }.distinctUntilChanged().onEach { config ->
+            // Cache only confirmed Room values; failure must never publish defaults.
+            cacheQuickShiftConfig(config)
+            _configLoadState.value = ConfigLoadState.Ready
+        }.catch { failure ->
+            if (failure is CancellationException) throw failure
+            _configLoadState.value = ConfigLoadState.Error
+        }
+    }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialShiftConfig)
+
+    fun retryConfigLoad() { if (_configLoadState.value == ConfigLoadState.Error) configReload.value++ }
+
     fun selectDate(date: LocalDate) {
+        savedStateHandle[STATE_DATE] = date.toString()
         _selectedDate.value = date
     }
 
     fun selectMonth(yearMonth: YearMonth) {
+        savedStateHandle[STATE_MONTH] = yearMonth.toString()
         _currentMonth.value = yearMonth
     }
 
     fun goToToday() {
         refreshToday()
         val date = _today.value
-        _currentMonth.value = YearMonth.from(date)
-        _selectedDate.value = date
+        selectMonth(YearMonth.from(date))
+        selectDate(date)
     }
 
     fun refreshToday() { _today.value = LocalDate.now(clockProvider()) }
@@ -145,6 +186,7 @@ class MainViewModel(
     fun consumeLabelsSave(result: ConfigSaveState) { _labelsSaveState.compareAndSet(result, ConfigSaveState.Idle) }
 
     private fun launchSave(state: MutableStateFlow<ConfigSaveState>, save: suspend () -> ShiftConfig) {
+        if (_configLoadState.value == ConfigLoadState.Error) { state.value = ConfigSaveState.Error; return }
         val previous = state.value
         if (previous == ConfigSaveState.Saving || !state.compareAndSet(previous, ConfigSaveState.Saving)) return
         viewModelScope.launch {

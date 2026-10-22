@@ -74,7 +74,7 @@ class MainViewModelSaveTest {
 
     private fun createViewModel(): MainViewModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        return MainViewModel(context.applicationContext as Application)
+        return MainViewModel(context.applicationContext as Application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
     }
 
     private suspend fun awaitPrepopulate() {
@@ -152,7 +152,7 @@ class MainViewModelSaveTest {
                 dao.insertOrUpdate(config)
             }
         }
-        val viewModel = MainViewModel(app(), ShiftRepository(pausedDao), app().getSharedPreferences(MainViewModel.PREFS_NAME, 0))
+        val viewModel = MainViewModel(app(), ShiftRepository(pausedDao), app().getSharedPreferences(MainViewModel.PREFS_NAME, 0), savedStateHandle = androidx.lifecycle.SavedStateHandle())
         try {
             viewModel.saveShiftConfig(6, 4, "2026-01-05", ReferenceType.FREE)
             viewModel.saveLabels("Noche", "Descanso")

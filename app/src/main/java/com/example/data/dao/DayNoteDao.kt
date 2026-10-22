@@ -1,8 +1,7 @@
 package com.example.data.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
+import androidx.room.Upsert
 import androidx.room.Query
 import com.example.data.entity.DayNote
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +20,7 @@ interface DayNoteDao {
     @Query("SELECT * FROM day_notes WHERE reminderTime IS NOT NULL AND delivered = 0")
     suspend fun pendingReminders(): List<DayNote>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun save(note: DayNote)
 
     @Query("DELETE FROM day_notes WHERE id = :id AND date = :date")

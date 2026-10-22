@@ -29,7 +29,7 @@ class SettingsFormSemanticsTest {
             .edit()
             .clear()
             .commit()
-        val viewModel = MainViewModel(application)
+        val viewModel = MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         composeTestRule.setContent {
             MyApplicationTheme {
                 MainScreen(viewModel = viewModel)

@@ -60,7 +60,7 @@ class ThemeMenuTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("theme-menu", 0)
         prefs.edit().clear().commit()
-        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs)
+        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         val selected = java.time.LocalDate.of(2026, 10, 22)
         vm.selectDate(selected)
         vm.selectMonth(java.time.YearMonth.from(selected))
@@ -134,7 +134,7 @@ class ThemeMenuTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("theme-picker-dismiss", 0)
         prefs.edit().clear().commit()
-        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs)
+        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         val restoration = StateRestorationTester(rule)
         try {
             restoration.setContent {

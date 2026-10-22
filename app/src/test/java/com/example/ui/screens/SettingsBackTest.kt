@@ -27,7 +27,7 @@ class SettingsBackTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("settings-cancel", 0)
         prefs.edit().clear().commit()
-        return MainViewModel(app, ShiftRepository(dao), prefs)
+        return MainViewModel(app, ShiftRepository(dao), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
     }
     private fun open(tag: String) {
         composeTestRule.onNodeWithTag("more_options_button").performClick()

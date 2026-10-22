@@ -15,6 +15,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.entity.ReferenceType
 import com.example.ui.viewmodel.ConfigSaveState
+import com.example.ui.viewmodel.ConfigLoadState
 import com.example.ui.viewmodel.MainViewModel
 
 internal enum class SettingsSection(val title: String) { ROL("Rol"), LABELS("Etiquetas") }
@@ -22,6 +23,7 @@ internal enum class SettingsSection(val title: String) { ROL("Rol"), LABELS("Eti
 @Composable
 internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, onDismiss: () -> Unit) {
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
+    val configLoadState by viewModel.configLoadState.collectAsStateWithLifecycle()
     // Fijar el día al abrir evita que medianoche borre un borrador.
     val openedOn by rememberSaveable(viewModel, section) { mutableStateOf(viewModel.today.value.toString()) }
     val today = remember(openedOn) { java.time.LocalDate.parse(openedOn) }
@@ -53,6 +55,10 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (section == SettingsSection.ROL) ShiftPatternSettings(draft, changeDraft, saving)
                 else LabelSettings(draft, changeDraft, saving)
+                if (configLoadState == ConfigLoadState.Error) {
+                    Text("No se pudo leer la configuración. Reintenta antes de guardar.", color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = viewModel::retryConfigLoad) { Text("Reintentar") }
+                }
                 if (state == ConfigSaveState.Error) Text(
                     "No se pudo guardar. Inténtalo de nuevo.", color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.testTag("settings_save_error")
@@ -65,7 +71,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
                     if (section == SettingsSection.ROL) viewModel.saveShiftConfig(
                         draft.workDays.trim().toInt(), draft.freeDays.trim().toInt(), draft.referenceDate, ReferenceType.WORK
                     ) else viewModel.saveLabels(draft.workLabel, draft.freeLabel)
-                }, enabled = valid && !saving,
+                }, enabled = valid && !saving && configLoadState == ConfigLoadState.Ready,
                 modifier = Modifier.testTag(if (section == SettingsSection.ROL) "save_pattern_button" else "save_labels_button")
             ) { Text(if (saving) "Guardando…" else "Guardar") }
         },

@@ -42,7 +42,7 @@ class HeaderStabilityTest {
         val application = ApplicationProvider.getApplicationContext<Application>()
         val prefs = application.getSharedPreferences("header-stability", 0)
         prefs.edit().clear().commit()
-        val viewModel = MainViewModel(application, ShiftRepository(ControlledShiftConfigDao()), prefs, { clock })
+        val viewModel = MainViewModel(application, ShiftRepository(ControlledShiftConfigDao()), prefs, { clock }, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         initialMonth?.let(viewModel::selectMonth)
         composeTestRule.setContent {
             val density = LocalDensity.current

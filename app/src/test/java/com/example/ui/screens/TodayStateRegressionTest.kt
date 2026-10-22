@@ -34,7 +34,7 @@ class TodayStateRegressionTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
     private var clock: Clock = Clock.fixed(Instant.parse("2026-10-31T23:59:59Z"), ZoneOffset.UTC)
     private fun vm() = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
-        app.getSharedPreferences("phase2-today", 0), { clock })
+        app.getSharedPreferences("phase2-today", 0), { clock }, savedStateHandle = androidx.lifecycle.SavedStateHandle())
 
     @Test fun `time broadcast refreshes today without changing the selected month or day`() {
         val vm = vm()

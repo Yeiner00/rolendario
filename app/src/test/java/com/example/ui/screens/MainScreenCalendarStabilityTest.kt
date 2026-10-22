@@ -9,6 +9,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.DayNote
 import com.example.data.entity.ShiftConfig
@@ -48,6 +51,7 @@ class MainScreenCalendarStabilityTest {
                 DayDetailPanel(
                     selectedDate = date.value,
                     config = fakeConfig(),
+                    modifier = Modifier.height(320.dp),
                     notes = listOf(DayNote("custom", date.value.toString(), "Nota personal", reminderTime = "08:00")),
                 )
             }
@@ -81,7 +85,7 @@ class MainScreenCalendarStabilityTest {
             .edit()
             .clear()
             .commit()
-        val viewModel = com.example.ui.viewmodel.MainViewModel(application)
+        val viewModel = com.example.ui.viewmodel.MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
 
         composeTestRule.setContent {
             MyApplicationTheme {
@@ -113,7 +117,7 @@ class MainScreenCalendarStabilityTest {
     fun `swipe left advances one month`() {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
-        val viewModel = com.example.ui.viewmodel.MainViewModel(application)
+        val viewModel = com.example.ui.viewmodel.MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         val start = viewModel.currentMonth.value
         composeTestRule.setContent { com.example.ui.theme.MyApplicationTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("month_pager").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
@@ -125,7 +129,7 @@ class MainScreenCalendarStabilityTest {
     fun `drag panel up expands it`() {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
-        val viewModel = com.example.ui.viewmodel.MainViewModel(application)
+        val viewModel = com.example.ui.viewmodel.MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.waitForIdle()
@@ -143,7 +147,7 @@ class MainScreenCalendarStabilityTest {
     fun `hidden panel shows only pull tab`() {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
-        val viewModel = com.example.ui.viewmodel.MainViewModel(application)
+        val viewModel = com.example.ui.viewmodel.MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.onNodeWithTag("day_detail_panel").performTouchInput { swipeDown(startY = centerY, endY = bottom, durationMillis = 500) }
@@ -162,7 +166,7 @@ class MainScreenCalendarStabilityTest {
     fun `tap day keeps panel height stable`() {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
-        val viewModel = com.example.ui.viewmodel.MainViewModel(application)
+        val viewModel = com.example.ui.viewmodel.MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         val h1 = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height

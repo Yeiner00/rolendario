@@ -28,7 +28,7 @@ class MainViewModelStateTest {
     private fun create(dao: ShiftConfigDao, prefs: SharedPreferences = app.getSharedPreferences("phase2-vm", 0),
                        clock: () -> Clock = { Clock.systemUTC() }): MainViewModel {
         prefs.edit().clear().commit()
-        return MainViewModel(app, ShiftRepository(dao), prefs, clock).also { models.add(it) }
+        return MainViewModel(app, ShiftRepository(dao), prefs, clock, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also { models.add(it) }
     }
 
     @After fun cleanUp() {

@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel
 
+import android.util.Log
 import com.example.data.entity.DayNote
 import com.example.data.repository.DayNoteRepository
 import java.time.LocalDate
@@ -7,6 +8,7 @@ import java.time.LocalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -39,7 +41,15 @@ class DayNotesState(private val repository: DayNoteRepository, private val scope
         repository.save(date, text, time, id)
     }
     fun delete(note: DayNote) = mutate { repository.delete(note) }
-    fun restoreReminders() { scope.launch { runCatching { repository.reschedule() } } }
+    private var restoreRemindersJob: Job? = null
+    fun restoreReminders(): Job {
+        restoreRemindersJob?.takeIf { it.isActive }?.let { return it }
+        return scope.launch {
+            try { repository.reschedule() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { Log.e("DayNotes", "No se pudieron restaurar los avisos", failure) }
+        }.also { restoreRemindersJob = it }
+    }
 
     private fun mutate(operation: suspend () -> Any?) {
         val previous = _save.value

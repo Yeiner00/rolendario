@@ -17,7 +17,7 @@ class MainViewModelTest {
 
     private fun createViewModel(): MainViewModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        return MainViewModel(context.applicationContext as Application)
+        return MainViewModel(context.applicationContext as Application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
     }
 
     @Test

@@ -37,7 +37,7 @@ class SettingsStateRegressionTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("phase2-settings", 0)
         prefs.edit().clear().commit()
-        return MainViewModel(app, ShiftRepository(dao), prefs, { clock })
+        return MainViewModel(app, ShiftRepository(dao), prefs, { clock }, savedStateHandle = androidx.lifecycle.SavedStateHandle())
     }
     private fun openPattern() {
         rule.onNodeWithTag("more_options_button").performClick()

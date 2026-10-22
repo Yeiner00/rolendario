@@ -155,7 +155,7 @@ class DayNoteEditorTest {
             override fun cancel(id: String) = Unit
         })
         val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
-            app.getSharedPreferences("notes-test", 0), noteRepository = repository)
+            app.getSharedPreferences("notes-test", 0), noteRepository = repository, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         val date = LocalDate.of(2026, 5, 19)
         vm.selectMonth(YearMonth.from(date)); vm.selectDate(date)
         try {

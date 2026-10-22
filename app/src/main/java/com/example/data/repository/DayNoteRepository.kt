@@ -9,6 +9,9 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.UUID
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -21,7 +24,8 @@ interface NoteReminderScheduler {
 class DayNoteRepository(
     private val database: AppDatabase,
     private val scheduler: NoteReminderScheduler,
-    private val clock: () -> Clock = { Clock.systemDefaultZone() }
+    private val clock: () -> Clock = { Clock.systemDefaultZone() },
+    private val reminderDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     private val dao = database.dayNoteDao()
     fun observe(date: LocalDate) = dao.observeDate(date.toString())
@@ -64,10 +68,12 @@ class DayNoteRepository(
         }
     }
 
-    suspend fun reschedule() = operations.withLock {
-        // A device may have been switched off at the requested time. Deliver
-        // overdue pending reminders once rather than silently discarding them.
-        dao.pendingReminders().forEach(scheduler::schedule)
+    suspend fun reschedule() = withContext(reminderDispatcher) {
+        operations.withLock {
+            // AlarmManager/PendingIntent calls must not block the caller's UI thread.
+            // Recover overdue reminders too, including time spent switched off.
+            dao.pendingReminders().forEach(scheduler::schedule)
+        }
     }
 
     companion object {

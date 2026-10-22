@@ -68,12 +68,18 @@ class CalendarDayIndicatorsTest {
         assertEquals(expected.height, actual.height, 0.01f)
     }
 
+    // Los nombres de prueba se conservan; las aserciones siguen el diseño restaurado.
     @Test fun `today keeps its circle independently of selection and coexists with note and pay markers`() {
         show()
         day(initialSelection).assertIsSelected()
         day(today).assertIsNotSelected()
             .assert(hasContentDescription(", hoy", substring = true))
         rule.onAllNodesWithTag("today_marker", useUnmergedTree = true).assertCountEquals(1)
+        rule.onAllNodesWithTag("selection_marker", useUnmergedTree = true).assertCountEquals(1)
+        assertSameBounds(day(today).fetchSemanticsNode().boundsInRoot,
+            marker("today_marker", today).fetchSemanticsNode().boundsInRoot)
+        assertSameBounds(day(initialSelection).fetchSemanticsNode().boundsInRoot,
+            marker("selection_marker", initialSelection).fetchSemanticsNode().boundsInRoot)
 
         val markerIds = listOf("today_marker", "note_marker", "pay_marker").associateWith { tag ->
             marker(tag, today).assertIsDisplayed().fetchSemanticsNode().id
@@ -82,6 +88,11 @@ class CalendarDayIndicatorsTest {
         day(today).performClick().assertIsSelected()
         day(initialSelection).assertIsNotSelected()
         rule.onAllNodes(isSelected()).assertCountEquals(1)
+        // Hoy seleccionado usa un único marco con la prioridad de selección.
+        rule.onAllNodesWithTag("today_marker", useUnmergedTree = true).assertCountEquals(1)
+        rule.onAllNodesWithTag("selection_marker", useUnmergedTree = true).assertCountEquals(0)
+        assertSameBounds(day(today).fetchSemanticsNode().boundsInRoot,
+            marker("today_marker", today).fetchSemanticsNode().boundsInRoot)
         for ((tag, id) in markerIds) {
             assertEquals("El marcador $tag debe sobrevivir a seleccionar hoy", id,
                 marker(tag, today).assertIsDisplayed().fetchSemanticsNode().id)
@@ -97,16 +108,20 @@ class CalendarDayIndicatorsTest {
         val neighborBounds = day(neighbor).fetchSemanticsNode().boundsInRoot
         val initialBounds = day(initialSelection).fetchSemanticsNode().boundsInRoot
         val unselectedSurface = surface(target).fetchSemanticsNode().boundsInRoot
+        assertSameBounds(targetBounds, unselectedSurface)
+        assertSameBounds(initialBounds, surface(initialSelection).fetchSemanticsNode().boundsInRoot)
 
         day(target).performClick().assertIsSelected()
         val selectedSurface = surface(target).fetchSemanticsNode().boundsInRoot
-        assertEquals(unselectedSurface.width * 0.96f, selectedSurface.width, 0.15f)
-        assertEquals(unselectedSurface.height * 0.96f, selectedSurface.height, 0.15f)
+        assertSameBounds(unselectedSurface, selectedSurface)
+        assertSameBounds(targetBounds, marker("selection_marker", target).fetchSemanticsNode().boundsInRoot)
+        marker("selection_marker", initialSelection).assertDoesNotExist()
         assertSameBounds(targetBounds, day(target).fetchSemanticsNode().boundsInRoot)
         assertSameBounds(neighborBounds, day(neighbor).fetchSemanticsNode().boundsInRoot)
         assertSameBounds(initialBounds, day(initialSelection).fetchSemanticsNode().boundsInRoot)
+        assertSameBounds(initialBounds, surface(initialSelection).fetchSemanticsNode().boundsInRoot)
 
-        // El borde de la caja conserva su toque aunque la superficie se reduzca.
+        // El marco exterior conserva el toque completo de la celda.
         // Usar el centro del lado evita las esquinas redondeadas de la celda.
         val previousTaps = taps.size
         day(target).performTouchInput { click(Offset(0.5f, centerY)) }
@@ -127,6 +142,8 @@ class CalendarDayIndicatorsTest {
             show()
             val target = LocalDate.of(2026, 1, 10)
             val unselectedSurface = surface(target).fetchSemanticsNode().boundsInRoot
+            val neighbor = target.plusDays(1)
+            val neighborBounds = day(neighbor).fetchSemanticsNode().boundsInRoot
             rule.mainClock.autoAdvance = false
             day(target).performClick()
             rule.runOnIdle {
@@ -138,8 +155,11 @@ class CalendarDayIndicatorsTest {
             rule.waitForIdle()
             day(target).assertIsSelected()
             val selectedSurface = surface(target).fetchSemanticsNode().boundsInRoot
-            assertEquals(unselectedSurface.width * 0.96f, selectedSurface.width, 0.15f)
-            assertEquals(unselectedSurface.height * 0.96f, selectedSurface.height, 0.15f)
+            assertSameBounds(unselectedSurface, selectedSurface)
+            assertSameBounds(unselectedSurface,
+                marker("selection_marker", target).assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+            marker("selection_marker", initialSelection).assertDoesNotExist()
+            assertSameBounds(neighborBounds, day(neighbor).fetchSemanticsNode().boundsInRoot)
         } finally {
             rule.mainClock.autoAdvance = true
             Settings.Global.putString(resolver, setting, previousScale)

@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.*
@@ -14,18 +15,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -141,6 +138,7 @@ internal fun CalendarDaysGrid(
                                 today = today,
                                 bgColor = if (isWork) appearance.work else appearance.free,
                                 textColor = if (isWork) appearance.workText else appearance.freeText,
+                                selectionColor = if (isWork) appearance.selection else appearance.selectionOnFree,
                                 markerColors = if (isWork) workMarkers else freeMarkers,
                                 dayLabel = if (isWork) config.workLabel else config.freeLabel,
                                 holidayName = holidayName,
@@ -205,6 +203,7 @@ private fun RowScope.CalendarDayCell(
     today: LocalDate,
     bgColor: Color,
     textColor: Color,
+    selectionColor: Color,
     markerColors: ShiftMarkerColors,
     dayLabel: String,
     holidayName: String?,
@@ -216,6 +215,7 @@ private fun RowScope.CalendarDayCell(
     val appearance = LocalCalendarAppearance.current
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
     val isToday = date == today
+    val borderColor = if (isCurrentMonth) selectionColor else appearance.selection
     val finalTextColor = if (isCurrentMonth) textColor else appearance.outsideMonthText
     val hasHolidayDot = holidayName != null
     val hasPayBadge = payInfo != null
@@ -224,19 +224,12 @@ private fun RowScope.CalendarDayCell(
         animationSpec = tween(if (reducedMotion) 0 else 150),
         label = "shiftBlockEmphasis"
     )
-    val selectionScale = animateFloatAsState(
-        targetValue = if (isSelected) 0.96f else 1f,
-        animationSpec = tween(if (reducedMotion) 0 else 150),
-        label = "daySelectionPress"
-    )
     val baseColor = if (isCurrentMonth) bgColor else appearance.outsideMonth
     val periodOutline = if (isCurrentMonth) markerColors.background else markerColors.outsideMonthOutline
-    val numberStyle = MaterialTheme.typography.bodyMedium
-    val circleSize = with(LocalDensity.current) { (numberStyle.lineHeight.toDp() + 6.dp).coerceAtLeast(26.dp) }
     val fullDate = remember(date) {
         "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year}"
     }
-    // Caja y toque completos; solo la superficie interior cambia de escala.
+    // Marcos sin cambiar la caja, el tamaño del número ni el área de toque.
     val cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(1.5.dp)
         .clip(RoundedCornerShape(4.dp))
@@ -254,30 +247,13 @@ private fun RowScope.CalendarDayCell(
     Box(modifier = cellMod) {
         Box(
             modifier = Modifier.fillMaxSize()
-                .graphicsLayer {
-                    scaleX = selectionScale.value
-                    scaleY = selectionScale.value
-                }
                 .testTag("day_surface")
                 .drawWithCache {
                     val radius = CornerRadius(4.dp.toPx())
-                    val stroke = 0.75.dp.toPx()
+                    val stroke = 0.65.dp.toPx()
                     val inset = 2.dp.toPx() + stroke / 2f
-                    val shadowDepth = minOf(4.dp.toPx(), size.minDimension / 4f).coerceAtLeast(0.1f)
-                    val topShade = Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.24f), Color.Transparent), endY = shadowDepth
-                    )
-                    val sideShade = Brush.horizontalGradient(
-                        listOf(Color.Black.copy(alpha = 0.12f), Color.Transparent), endX = shadowDepth
-                    )
                     onDrawBehind {
                         drawRoundRect(baseColor, cornerRadius = radius)
-                        val pressed = ((1f - selectionScale.value) / 0.04f).coerceIn(0f, 1f)
-                        if (pressed > 0f) {
-                            // Sombra solo en los bordes: el centro conserva el contraste del texto.
-                            drawRoundRect(topShade, cornerRadius = radius, alpha = pressed)
-                            drawRoundRect(sideShade, cornerRadius = radius, alpha = pressed)
-                        }
                         if (blockEmphasis.value > 0f && size.minDimension > inset * 2f) {
                             drawRoundRect(
                                 color = periodOutline.copy(alpha = blockEmphasis.value),
@@ -290,30 +266,6 @@ private fun RowScope.CalendarDayCell(
                     }
                 }
         ) {
-            Box(
-                modifier = Modifier.align(Alignment.Center).padding(bottom = if (hasHolidayDot) 10.dp else 0.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                val todayModifier = if (isToday) Modifier
-                    .defaultMinSize(minWidth = circleSize, minHeight = circleSize)
-                    .drawBehind { drawCircle(markerColors.background) }
-                    .testTag("today_marker") else Modifier
-                Box(modifier = todayModifier, contentAlignment = Alignment.Center) {
-                    Text(
-                        text = date.dayOfMonth.toString(),
-                        fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
-                        color = if (isToday) markerColors.content else finalTextColor,
-                        style = numberStyle,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1
-                    )
-                }
-            }
-            if (hasHolidayDot) {
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)) {
-                    HolidayMarker()
-                }
-            }
             if (hasNote) {
                 Box(
                     modifier = Modifier
@@ -336,6 +288,36 @@ private fun RowScope.CalendarDayCell(
                         .background(appearance.pay)
                 )
             }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.align(Alignment.Center).fillMaxSize().padding(vertical = 4.dp)
+            ) {
+                Text(
+                    text = date.dayOfMonth.toString(),
+                    fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    color = finalTextColor,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+                if (hasHolidayDot) {
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        HolidayMarker()
+                    }
+                }
+            }
+        }
+        if (isSelected || isToday) {
+            // Mismo marco que en 620f61b: selección prima y se dibuja por encima del período.
+            Box(
+                Modifier.matchParentSize()
+                    .testTag(if (isToday) "today_marker" else "selection_marker")
+                    .border(if (isSelected) 3.dp else 2.dp, borderColor, RoundedCornerShape(4.dp))
+            )
         }
     }
 }

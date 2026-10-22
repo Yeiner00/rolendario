@@ -59,17 +59,15 @@ val LocalCalendarAppearance = staticCompositionLocalOf { themeDefinition(ThemeMo
 @Immutable
 internal data class ShiftMarkerColors(
     val background: Color,
-    val content: Color,
     val outsideMonthOutline: Color
 )
 
-/** Usar la paleta completa del otro período conserva también el contraste del número. */
+/** Contorno del período contrario, con alternativa legible sobre el gris fuera del mes. */
 internal fun CalendarAppearance.oppositeShiftColors(isWork: Boolean): ShiftMarkerColors {
     val oppositeBackground = if (isWork) free else work
-    val oppositeContent = if (isWork) freeText else workText
     // Fuera del mes el fondo es gris: el color contrario puede dejar de contrastar.
     val outsideOutline = if (
         ShiftPalette.contrastRatio(outsideMonth.toArgb(), oppositeBackground.toArgb()) >= 3.0
     ) oppositeBackground else if (isWork) work else free
-    return ShiftMarkerColors(oppositeBackground, oppositeContent, outsideOutline)
+    return ShiftMarkerColors(oppositeBackground, outsideOutline)
 }

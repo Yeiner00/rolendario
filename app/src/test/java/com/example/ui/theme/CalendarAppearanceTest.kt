@@ -12,12 +12,12 @@ class CalendarAppearanceTest {
             for (isWork in listOf(true, false)) {
                 val markers = palette.oppositeShiftColors(isWork)
                 val background = if (isWork) palette.work else palette.free
+                val text = if (isWork) palette.workText else palette.freeText
                 assertEquals(if (isWork) palette.free else palette.work, markers.background)
-                assertEquals(if (isWork) palette.freeText else palette.workText, markers.content)
-                assertTrue("${theme.name}: period and today marker",
+                assertTrue("${theme.name}: period outline",
                     ShiftPalette.contrastRatio(background.toArgb(), markers.background.toArgb()) >= 3.0)
-                assertTrue("${theme.name}: today number",
-                    ShiftPalette.contrastRatio(markers.background.toArgb(), markers.content.toArgb()) >= 4.5)
+                assertTrue("${theme.name}: unaltered day number",
+                    ShiftPalette.contrastRatio(background.toArgb(), text.toArgb()) >= 4.5)
                 assertTrue("${theme.name}: period outline on adjacent month gray",
                     ShiftPalette.contrastRatio(palette.outsideMonth.toArgb(), markers.outsideMonthOutline.toArgb()) >= 3.0)
             }
@@ -30,8 +30,7 @@ class CalendarAppearanceTest {
         assertTrue("El borde azul de la captura se pierde sobre el gris",
             ShiftPalette.contrastRatio(palette.outsideMonth.toArgb(), palette.work.toArgb()) < 3.0)
         assertEquals("Fuera del mes se conserva un color del tema que contraste", palette.free, markers.outsideMonthOutline)
-        assertEquals("El círculo de hoy mantiene el color contrario", palette.work, markers.background)
-        assertEquals("El número de hoy mantiene su texto emparejado", palette.workText, markers.content)
+        assertEquals("En el mes visible el período libre conserva el contorno contrario", palette.work, markers.background)
     }
 
     @Test fun `shift numbers and add action keep readable contrast in both themes`() {

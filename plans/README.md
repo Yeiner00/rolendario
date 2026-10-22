@@ -75,6 +75,7 @@ registrada aparte en 025 y en los límites de cada fase.
 | 056 | Resaltado suave del bloque seleccionado | P2 | M | 055 | DONE (brillo del bloque continuo trabajo/libres; 173/173, debug/lint y optimizados correctos; sin instalación) |
 | 057 | Hoy circular, selección presionada y contorno del período | P2 | M | 056 | DONE (colores opuestos en siete temas, toque estable; 176/176, debug/lint y optimizados correctos; sin instalación) |
 | 058 | Contorno fino y visible en meses adyacentes | P2 | S | 057 | DONE (0,75 dp y contraste en siete temas; 177/177, debug/lint y optimizados correctos; teléfono pendiente de conexión) |
+| 059 | Marcos originales y período de 0,65 dp | P2 | S | 058 | DONE (marcos de 2/3 dp y período de 0,65 dp; 177/177, debug/lint y optimizados correctos) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

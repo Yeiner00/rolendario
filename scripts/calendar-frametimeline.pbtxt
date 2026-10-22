@@ -1,8 +1,11 @@
 # Local diagnostic capture. Keep traces private and out of Git.
 # Includes warmup/restoration; analyze only calendar_bench_* slices.
-buffers { size_kb: 32768 fill_policy: DISCARD }
-buffers { size_kb: 32768 fill_policy: DISCARD }
+buffers { size_kb: 32768 fill_policy: RING_BUFFER }
+buffers { size_kb: 65536 fill_policy: RING_BUFFER }
 duration_ms: 240000
+write_into_file: true
+file_write_period_ms: 5000
+flush_period_ms: 5000
 unique_session_name: "rolendario_bench036"
 data_sources { config { name: "android.surfaceflinger.frametimeline" target_buffer: 0 } }
 data_sources {
@@ -10,7 +13,22 @@ data_sources {
     name: "linux.ftrace"
     target_buffer: 1
     ftrace_config {
+      compact_sched { enabled: true }
       ftrace_events: "ftrace/print"
+      ftrace_events: "sched/sched_switch"
+      ftrace_events: "sched/sched_waking"
+      ftrace_events: "sched/sched_process_exit"
+      ftrace_events: "sched/sched_process_free"
+      ftrace_events: "task/task_newtask"
+      ftrace_events: "task/task_rename"
+      ftrace_events: "power/cpu_frequency"
+      ftrace_events: "power/cpu_idle"
+      atrace_categories: "gfx"
+      atrace_categories: "view"
+      atrace_categories: "wm"
+      atrace_categories: "am"
+      atrace_categories: "dalvik"
+      atrace_categories: "binder_driver"
       atrace_apps: "com.aistudio.turnosync.kxtunv"
     }
   }
@@ -19,6 +37,9 @@ data_sources {
   config {
     name: "linux.process_stats"
     target_buffer: 0
-    process_stats_config { scan_all_processes_on_start: true }
+    process_stats_config {
+      scan_all_processes_on_start: true
+      proc_stats_poll_ms: 1000
+    }
   }
 }

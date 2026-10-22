@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Serial,
-    [string]$Adb = ''
+    [string]$Adb = '',
+    [string]$TraceProcessor = ''
 )
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($Adb)) {
@@ -16,6 +17,10 @@ $taskStamp = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')
 $taskOutput = Join-Path $taskRepo ".build-outputs/bench-036/$taskStamp"
 New-Item -ItemType Directory -Force $taskOutput | Out-Null
 Write-Host "Captura local: $taskOutput"
+$taskApi = & $Adb -s $Serial shell getprop ro.build.version.sdk
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($taskApi) -or [int]$taskApi -lt 31) {
+    throw 'FrameTimeline requiere un dispositivo conectado con API 31 o posterior.'
+}
 $taskTrace = "/data/misc/perfetto-traces/rolendario-bench036-$taskStamp.perfetto-trace"
 $taskTraceProcess = $null
 $taskRun = @()
@@ -62,4 +67,9 @@ if ($taskAdbExit -ne 0 -or $taskText -notmatch 'Verified gestures completed' -or
     $taskText -notmatch '(?m)^INSTRUMENTATION_CODE: -1\s*$') {
     throw "Instrumentacion fallida; evidencia conservada en $taskOutput"
 }
-Write-Output "Evidencia local: $taskOutput"
+Write-Output "Gestos verificados. Evidencia local: $taskOutput"
+if (-not [string]::IsNullOrWhiteSpace($TraceProcessor)) {
+    & (Join-Path $PSScriptRoot 'Validate-CalendarTrace.ps1') -Trace (Join-Path $taskOutput 'calendar.perfetto-trace') -TraceProcessor $TraceProcessor
+} else {
+    Write-Output 'Integridad de traza pendiente: analizar con Validate-CalendarTrace.ps1 y Trace Processor local.'
+}

@@ -1,6 +1,7 @@
 package com.example;
 
 import android.app.Activity;
+import android.app.Application;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.accessibilityservice.AccessibilityServiceInfo;
@@ -16,7 +17,12 @@ import android.view.FrameMetrics;
 import android.view.MotionEvent;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inspector.WindowInspector;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -34,7 +40,13 @@ public class CalendarGestureInstrumentation extends Instrumentation {
     private static final SimpleDateFormat MONTH_LABEL = new SimpleDateFormat(
         "'Calendario de' MMMM 'de' yyyy", new Locale("es", "CR"));
 
-    @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); start(); }
+    private boolean draftOnly;
+
+    @Override public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        draftOnly = arguments != null && "true".equals(arguments.getString("draft_only"));
+        start();
+    }
 
     @Override public void onStart() {
         Bundle result = new Bundle();
@@ -43,6 +55,12 @@ public class CalendarGestureInstrumentation extends Instrumentation {
             AccessibilityServiceInfo serviceInfo = automation.getServiceInfo();
             serviceInfo.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
             automation.setServiceInfo(serviceInfo);
+            if (draftOnly) {
+                verifyNoteDraftRecreation();
+                result.putString("stream", "Verified draft recreation completed; no note saved");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
             // First case in the fresh instrumentation process: do not warm the
             // destination months before measuring their first visit.
             measure("horizontal_new_months");
@@ -55,6 +73,128 @@ public class CalendarGestureInstrumentation extends Instrumentation {
             result.putString("stream", android.util.Log.getStackTraceString(failure));
             finish(Activity.RESULT_CANCELED, result);
         }
+    }
+
+    private void verifyNoteDraftRecreation() throws InterruptedException {
+        if (Build.VERSION.SDK_INT < 29) throw new AssertionError("Draft window inspection requires API 29");
+        final Activity[] current = new Activity[1];
+        Application app = (Application) getTargetContext().getApplicationContext();
+        Application.ActivityLifecycleCallbacks callbacks = new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(Activity activity) {
+                if (activity.getClass().getName().equals("com.example.MainActivity")) current[0] = activity;
+            }
+            @Override public void onActivityCreated(Activity a, Bundle b) {}
+            @Override public void onActivityStarted(Activity a) {}
+            @Override public void onActivityPaused(Activity a) {}
+            @Override public void onActivityStopped(Activity a) {}
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+            @Override public void onActivityDestroyed(Activity a) {}
+        };
+        runOnMainSync(() -> app.registerActivityLifecycleCallbacks(callbacks));
+        try {
+            Activity original = startActivitySync(new Intent()
+                .setClassName(getTargetContext().getPackageName(), "com.example.MainActivity")
+                .putExtra("note_date", "2026-09-15")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            runOnMainSync(() -> original.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+            waitForScene(scene -> scene.month != null && !scene.panel.isEmpty(), "notification calendar ready");
+            // Opening the editor must happen after the notification effect settles.
+            Thread.sleep(500);
+            clickPopupOption("add_day_note");
+            waitForEditableText(null);
+            focusEditableField();
+            String marker = "Borrador temporal de verificacion 066";
+            boolean[] entered = { false };
+            runOnMainSync(() -> {
+                // Compose dialogs own a separate window. Commit through their
+                // focused editor's public input connection, like an IME; never
+                // inject global events or alter the device security settings.
+                for (View root : WindowInspector.getGlobalWindowViews()) {
+                    if (root.isAttachedToWindow() && getTargetContext().getPackageName().equals(root.getContext().getPackageName())) {
+                        InputConnection connection = editorConnection(root);
+                        if (connection != null && connection.commitText(marker, 1)) { entered[0] = true; break; }
+                    }
+                }
+            });
+            if (!entered[0]) throw new AssertionError("Own dialog has no active input connection");
+            waitForEditableText(marker);
+            runOnMainSync(original::recreate);
+            long deadline = SystemClock.uptimeMillis() + 5000;
+            boolean[] recreated = { false };
+            do {
+                runOnMainSync(() -> recreated[0] = current[0] != null && current[0] != original);
+                if (recreated[0]) break;
+                Thread.sleep(100);
+            } while (SystemClock.uptimeMillis() < deadline);
+            if (!recreated[0]) throw new AssertionError("Activity was not recreated");
+            waitForEditableText(marker);
+            Bundle status = new Bundle();
+            status.putString("draft_smoke", "notificationIntent=true activityRecreated=true draftSurvived=true noteSaved=false");
+            sendStatus(0, status);
+        } finally {
+            runOnMainSync(() -> {
+                app.unregisterActivityLifecycleCallbacks(callbacks);
+                if (current[0] != null) current[0].finish();
+            });
+        }
+    }
+
+    private InputConnection editorConnection(View view) {
+        if (view.hasFocus() && view.onCheckIsTextEditor()) {
+            InputConnection connection = view.onCreateInputConnection(new EditorInfo());
+            if (connection != null) return connection;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                InputConnection connection = editorConnection(group.getChildAt(i));
+                if (connection != null) return connection;
+            }
+        }
+        return null;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void focusEditableField() {
+        AccessibilityNodeInfo root = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).getRootInActiveWindow();
+        if (root == null) throw new AssertionError("Missing draft dialog");
+        try {
+            if (!getTargetContext().getPackageName().contentEquals(root.getPackageName() == null ? "" : root.getPackageName()) ||
+                !editableNode(root, null, true)) throw new AssertionError("Cannot focus own draft editor");
+        } finally { root.recycle(); }
+    }
+
+    @SuppressWarnings("deprecation")
+    private boolean editableNode(AccessibilityNodeInfo node, String expected, boolean focus) {
+        if (node.isVisibleToUser() && node.isEditable() &&
+            (expected == null || expected.contentEquals(node.getText() == null ? "" : node.getText()))) {
+            return !focus || node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) {
+                try { if (editableNode(child, expected, focus)) return true; }
+                finally { child.recycle(); }
+            }
+        }
+        return false;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void waitForEditableText(String expected) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        do {
+            waitForIdleSync();
+            AccessibilityNodeInfo root = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).getRootInActiveWindow();
+            if (root != null) {
+                try {
+                    if (getTargetContext().getPackageName().contentEquals(root.getPackageName() == null ? "" : root.getPackageName()) &&
+                        editableNode(root, expected, false)) return;
+                } finally { root.recycle(); }
+            }
+            Thread.sleep(100);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError(expected == null ? "Draft editor not found" : "Draft content missing");
     }
 
     private void verifySettingsReturn() throws InterruptedException {

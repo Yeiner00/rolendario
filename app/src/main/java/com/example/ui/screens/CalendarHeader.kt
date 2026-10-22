@@ -36,7 +36,7 @@ internal fun CalendarDateHeader(
     modifier: Modifier = Modifier
 ) {
     val monthStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp)
-    val todayStyle = monthStyle.copy(fontSize = 18.sp, lineHeight = 24.sp)
+    val todayStyle = monthStyle.copy(fontSize = 17.sp, lineHeight = 23.sp)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val yearText = currentMonth.year.toString()
@@ -50,7 +50,7 @@ internal fun CalendarDateHeader(
         // ajustar las tres etiquetas para conservar los textos completos y el toque.
         // Relleno, separaciones, flecha y holgura de las dos etiquetas.
         val metrics = remember(textMeasurer, monthStyle, todayStyle, monthNames, yearText, density, maxWidth) {
-            val fixedSelectorWidth = with(density) { (16.dp + 8.dp + 24.dp + 10.dp).toPx() }
+            val fixedSelectorWidth = with(density) { (16.dp + 10.dp + 24.dp + 10.dp).toPx() }
             val availableWidth = with(density) { (maxWidth - 2.dp).toPx() }
             val minimumTodayWidth = with(density) { 48.dp.toPx() }
             val todayPadding = with(density) { 8.dp.toPx() }
@@ -95,7 +95,7 @@ internal fun CalendarDateHeader(
                     Text(monthText, style = dateStyle, maxLines = 1, overflow = TextOverflow.Clip,
                         modifier = Modifier.testTag("header_month"))
                 }
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(6.dp))
                 Box(Modifier.width(yearWidth), contentAlignment = Alignment.CenterStart) {
                     Text(yearText, style = dateStyle, maxLines = 1, overflow = TextOverflow.Clip,
                         modifier = Modifier.testTag("header_year"))

@@ -21,7 +21,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
@@ -29,11 +33,11 @@ import java.util.Locale
 class SettingsStateRegressionTest {
     @get:Rule val rule = createComposeRule()
     private val dao = ControlledShiftConfigDao()
-    private fun viewModel(): MainViewModel {
+    private fun viewModel(clock: Clock = Clock.systemDefaultZone()): MainViewModel {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("phase2-settings", 0)
         prefs.edit().clear().commit()
-        return MainViewModel(app, ShiftRepository(dao), prefs)
+        return MainViewModel(app, ShiftRepository(dao), prefs, { clock })
     }
     private fun openPattern() {
         rule.onNodeWithTag("more_options_button").performClick()
@@ -82,13 +86,21 @@ class SettingsStateRegressionTest {
     }
 
     @Test fun `today remains enabled when another day in its month is selected`() {
-        val vm = viewModel()
-        val today = LocalDate.now()
-        vm.selectDate(today.withDayOfMonth(if (today.dayOfMonth == 1) 2 else 1))
+        // Nombre histórico conservado; seleccionar otro día del mes ya no muestra HOY.
+        val vm = viewModel(Clock.fixed(Instant.parse("2026-09-21T12:00:00Z"), ZoneOffset.UTC))
+        val today = vm.today.value
+        val otherDay = today.withDayOfMonth(1)
+        vm.selectDate(otherDay)
         rule.setContent { MyApplicationTheme { MainScreen(vm) } }
-        rule.onNodeWithTag("today_button").assertIsEnabled().performClick()
+        rule.onNodeWithTag("today_button").assertDoesNotExist()
+        assertEquals(otherDay, vm.selectedDate.value)
+        rule.runOnIdle { vm.selectMonth(YearMonth.from(today).minusMonths(1)) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled().assertTextContains("HOY").performClick()
+        rule.waitForIdle()
         assertEquals(today, vm.selectedDate.value)
-        rule.onNodeWithTag("today_button").assertIsNotEnabled()
+        assertEquals(YearMonth.from(today), vm.currentMonth.value)
+        rule.onNodeWithTag("today_button").assertDoesNotExist()
     }
 
     @Test fun `failed pattern save keeps its draft and retry succeeds`() {

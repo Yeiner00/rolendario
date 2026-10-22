@@ -6,11 +6,16 @@ Vacaciones, eventos y sincronización retirados (2026-09). Se conservan marcador
 En teléfono, al subir el panel del nivel medio al superior, el mes se recoge
 hasta mostrar solo la semana del día seleccionado. Al bajarlo reaparece el mes
 completo; la transición sigue el dedo y conserva los colores y marcadores.
-El bloque continuo de trabajo o libres seleccionado recibe un contorno de 0,65 dp
+El bloque continuo de trabajo o libres seleccionado recibe un contorno de 0,55 dp
 hacia dentro, con el color del otro período del tema. En días fuera del mes se usa
 el color del período que contraste con su fondo gris. Hoy y selección recuperan
 los marcos originales del tema: 2 dp para hoy y 3 dp para el día seleccionado,
 con prioridad de selección si coinciden. Las celdas conservan su tamaño.
+
+La cabecera reúne mes y año con una letra ligeramente menor. La acción «HOY»
+aparece centrada antes del menú únicamente cuando se muestra otro mes; al tocarla
+se vuelve al mes y al día actuales. Los nombres completos caben también en
+ventanas estrechas mediante ajuste del texto al espacio disponible.
 
 El detalle de cada día permite agregar varias notas locales con «+ Agregar»;
 toca una nota para editarla o eliminarla. Sirve para registrar días pasados y dejar

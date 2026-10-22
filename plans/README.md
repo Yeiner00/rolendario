@@ -79,6 +79,13 @@ registrada aparte en 025 y en los límites de cada fase.
 | 060 | Cabecera con HOY y período de 0,55 dp | P2 | M | 059 | DONE (HOY condicional, septiembre completo en pantalla estrecha; 178/178, debug/lint y optimizados correctos) |
 | 061 | Ajuste fino de la cabecera | P2 | S | 060 | DONE (mes/año a 6 dp y HOY a 17 sp; Kotlin y 3/3 pruebas de cabecera correctas) |
 | 062 | Fecha y Agregar juntos, notas con fondo tenue | P2 | M | 061 | DONE (cabecera fija, notas por tema; 180/180, debug/lint y optimizados correctos; APK preparado sin instalar) |
+| 063 | Altura de Agregar acorde con las tarjetas | P2 | S | 062 | DONE (36 dp visibles, toque de 48 dp; 15/15, APK optimizado instalado y abierto conservando datos) |
+| 064 | Auditoría de fluidez y estabilidad | P1 | M | 063 | DONE (180/180; cinco hallazgos reproducidos y mejoras de rendimiento documentadas) |
+| 065 | Correcciones de estabilidad y fluidez | P1 | M | 064 | DONE (193/193; F01–F05, avisos fuera de Main y lista diferida; instalada, 30 gestos/3 regresos y traza íntegra; sin conclusión de mejora de FPS) |
+| 066 | Cierre de validacion de estabilidad y perfil CPU | P1 | M | 065 | DONE en validacion/diagnostico (193/193; lint 4 avisos de versiones; borrador recreado en Redmi; comparacion de fluidez pendiente) |
+| 067 | Optimizacion medida del calendario | P1 | M | 066 | DONE (195/195; nueve capturas validas, C instalado; medida del panel baja ~4% en la comparacion intercalada, sin mejora global de FPS demostrada) |
+| 068 | Contorno del período de 0,45 dp | P2 | S | 067 | DONE (una constante ajustada y diff revisado; sin instalación) |
+| 069 | Actualización acotada de cuatro dependencias | P2 | M | 068 | DONE (195/195; cuatro avisos originales resueltos; instalada con el contorno de 068, 30 gestos/3 regresos, borrador y traza íntegra; otros avisos de mantenimiento documentados) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

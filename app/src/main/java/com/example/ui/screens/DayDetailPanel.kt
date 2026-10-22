@@ -42,10 +42,10 @@ internal fun DayDetailPanel(
         selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
             .replaceFirstChar { it.titlecase() }
     }
-    val formattedFullDate = remember(selectedDate, dayOfWeekName) {
+    val formattedDate = remember(selectedDate, dayOfWeekName) {
         "$dayOfWeekName, ${selectedDate.dayOfMonth} de ${
             selectedDate.month.getDisplayName(TextStyle.FULL, localeCR)
-        } ${selectedDate.year}"
+        }"
     }
 
     val holidayName = remember(selectedDate) { CRHolidayConfig.getHolidayForDate(selectedDate) }
@@ -82,18 +82,33 @@ internal fun DayDetailPanel(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Start,
+                modifier = Modifier.fillMaxWidth().testTag("day_detail_header"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = formattedFullDate,
+                    text = formattedDate,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).testTag("day_detail_date")
                 )
+                FilledTonalButton(
+                    onClick = onAddNote,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = appearance.add,
+                        contentColor = appearance.onAdd
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("add_day_note")
+                ) {
+                    Text("+", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Agregar")
+                }
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
@@ -104,20 +119,10 @@ internal fun DayDetailPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .testTag("day_notes_content")
                     .then(scrollMod),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                FilledTonalButton(onClick = onAddNote,
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = appearance.add,
-                        contentColor = appearance.onAdd
-                    ),
-                    modifier = Modifier.fillMaxWidth().testTag("add_day_note")) {
-                    Text("+", style = MaterialTheme.typography.titleLarge)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Agregar")
-                }
                 // Costa Rica Holidays trigger (sin BorderStroke: capta GPU por tarjeta).
                 if (holidayName != null) {
                     Card(

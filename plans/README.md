@@ -78,6 +78,7 @@ registrada aparte en 025 y en los límites de cada fase.
 | 059 | Marcos originales y período de 0,65 dp | P2 | S | 058 | DONE (marcos de 2/3 dp y período de 0,65 dp; 177/177, debug/lint y optimizados correctos) |
 | 060 | Cabecera con HOY y período de 0,55 dp | P2 | M | 059 | DONE (HOY condicional, septiembre completo en pantalla estrecha; 178/178, debug/lint y optimizados correctos) |
 | 061 | Ajuste fino de la cabecera | P2 | S | 060 | DONE (mes/año a 6 dp y HOY a 17 sp; Kotlin y 3/3 pruebas de cabecera correctas) |
+| 062 | Fecha y Agregar juntos, notas con fondo tenue | P2 | M | 061 | DONE (cabecera fija, notas por tema; 180/180, debug/lint y optimizados correctos; APK preparado sin instalar) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

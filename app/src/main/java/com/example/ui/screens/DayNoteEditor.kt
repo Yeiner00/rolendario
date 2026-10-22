@@ -25,6 +25,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.data.entity.DayNote
 import com.example.data.repository.DayNoteRepository
 import com.example.notifications.DayNoteReminders
+import com.example.ui.theme.LocalCalendarAppearance
 import com.example.ui.viewmodel.NoteSaveState
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -177,18 +178,22 @@ private fun NoteDialog(
 
 @Composable
 internal fun DayNotesList(notes: List<DayNote>, loading: Boolean, error: Boolean, onRetry: () -> Unit, onEdit: (DayNote) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val noteBackground = colors.onSurface.copy(alpha = if (LocalCalendarAppearance.current.isDark) 0.08f else 0.04f)
     when {
         error -> TextButton(onClick = onRetry) { Text("No se pudieron cargar los detalles. Reintentar") }
         loading -> Text("Cargando detalles…", style = MaterialTheme.typography.bodySmall)
         notes.isEmpty() -> Unit
         else -> notes.forEach { note ->
             key(note.id) {
-                OutlinedCard(onClick = { onEdit(note) }, shape = RoundedCornerShape(8.dp),
+                Card(onClick = { onEdit(note) }, shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = noteBackground, contentColor = colors.onSurface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     modifier = Modifier.fillMaxWidth().testTag("note_${note.id}")) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(note.text, style = MaterialTheme.typography.bodyMedium)
+                        Text(note.text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
                         note.reminderTime?.let { Text(if (note.delivered) "Aviso enviado · $it" else "Aviso · $it",
-                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }
+                            style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant) }
                     }
                 }
             }

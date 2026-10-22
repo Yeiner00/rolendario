@@ -17,9 +17,11 @@ aparece centrada antes del menú únicamente cuando se muestra otro mes; al toca
 se vuelve al mes y al día actuales. Los nombres completos caben también en
 ventanas estrechas mediante ajuste del texto al espacio disponible.
 
-El detalle de cada día permite agregar varias notas locales con «+ Agregar»;
-toca una nota para editarla o eliminarla. Sirve para registrar días pasados y dejar
-notas futuras. Los avisos fijos de feriado y salario aparecen antes de tus notas;
+El detalle de cada día reúne la fecha sin año y «+ Agregar» en una misma cabecera,
+que permanece visible al desplazar las notas. Permite agregar varias notas locales;
+toca una nota para editarla o eliminarla. Sus tarjetas tienen un fondo tenue según
+el tema, texto principal definido y hora secundaria más suave. Sirve para registrar
+días pasados y dejar notas futuras. Los avisos fijos de feriado y salario aparecen antes de tus notas;
 sus tarjetas y el botón Agregar comparten el mismo redondeado.
 «Avisarme» permite elegir una hora futura para una notificación,
 con permiso solicitado al guardar. Android puede retrasar estos avisos según sus

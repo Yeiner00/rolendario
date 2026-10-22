@@ -20,6 +20,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.ShiftConfig
+import com.example.data.entity.DayNote
 import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.*
@@ -38,7 +39,13 @@ class DayPanelWindowRegressionTest {
     @get:Rule val rule = createComposeRule()
     private lateinit var drag: AnchoredDraggableState<DayPanelAnchor>
 
-    private fun showPanel(height: Int, initial: DayPanelAnchor, fontScale: Float = 1f, width: Int = 360) {
+    private fun showPanel(
+        height: Int,
+        initial: DayPanelAnchor,
+        fontScale: Float = 1f,
+        width: Int = 360,
+        notes: List<DayNote> = emptyList()
+    ) {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
                 MyApplicationTheme {
@@ -48,7 +55,7 @@ class DayPanelWindowRegressionTest {
                     Box(Modifier.width(width.dp).height(height.dp)) {
                         DayPanelSection(height.dp, drag, rememberCoroutineScope(),
                             LocalDate.of(2026, 9, 15), ShiftConfig.DEFAULT,
-                            drag.settledValue == DayPanelAnchor.Expanded)
+                            drag.settledValue == DayPanelAnchor.Expanded, notes = notes)
                     }
                 }
             }
@@ -83,7 +90,11 @@ class DayPanelWindowRegressionTest {
     }
 
     @Test fun `content scroll returns to its start before consuming panel height`() {
-        showPanel(200, DayPanelAnchor.Expanded, 2f, 240)
+        // Con Agregar en la cabecera, el aviso fijo ya cabe sin desplazamiento.
+        // Una nota real conserva la precondición de desbordamiento del caso.
+        showPanel(200, DayPanelAnchor.Expanded, 2f, 240, notes = listOf(
+            DayNote("scroll_fixture", "2026-09-15", "Nota para comprobar el desplazamiento del detalle.")
+        ))
         val body = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
         val initialRange = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         assertTrue("The fixture must have overflowing content", initialRange.maxValue() > 0f)
@@ -97,9 +108,22 @@ class DayPanelWindowRegressionTest {
         rule.waitForIdle()
         rule.runOnIdle { assertEquals(before, drag.offset, .01f) }
         assertTrue(range.value() > 0f)
-        body.performTouchInput { swipe(Offset(centerX, height * .1f), Offset(centerX, height * .9f), 600) }
+        val remainingBeforeReturn = range.value()
+        val viewportHeight = body.fetchSemanticsNode().boundsInRoot.height
+        // Comprobar la transferencia con el dedo apoyado: al soltar antes del
+        // umbral, el snap puede volver a Expanded aunque el panel sí se movió.
+        body.performTouchInput {
+            down(Offset(centerX, height * .1f))
+            moveTo(Offset(centerX, height * .9f), 600)
+        }
         rule.waitForIdle()
-        rule.runOnIdle { assertTrue(drag.offset < before) }
+        rule.runOnIdle {
+            assertEquals("El contenido debe volver al inicio antes de contraer", 0f, range.value(), .01f)
+            assertTrue("El retorno debe contraer el panel; scroll=$remainingBeforeReturn -> ${range.value()}, " +
+                "viewport=$viewportHeight, panel=$before -> ${drag.offset}", drag.offset < before)
+        }
+        body.performTouchInput { up() }
+        rule.waitForIdle()
     }
 
     @Test fun `height smaller than the handle keeps only the hidden anchor`() {

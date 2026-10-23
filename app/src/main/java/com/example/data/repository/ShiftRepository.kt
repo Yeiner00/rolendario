@@ -11,8 +11,22 @@ class ShiftRepository(
 ) {
     val shiftConfig: Flow<ShiftConfig?> = shiftConfigDao.getShiftConfig()
 
-    suspend fun savePattern(work: Int, free: Int, date: String, type: ReferenceType): ShiftConfig =
-        shiftConfigDao.savePattern(work, free, ShiftConfigRules.validatePattern(work, free, date), type)
+    suspend fun savePattern(
+        work: Int, free: Int, date: String, type: ReferenceType,
+        effectiveFrom: String? = null, editingFrom: String? = null
+    ): ShiftConfig {
+        val anchor = ShiftConfigRules.validatePattern(work, free, date)
+        fun canonical(value: String?) = value?.let {
+            requireNotNull(ShiftConfigRules.parseReferenceDate(it)) { "Fecha de cambio inválida" }.toString()
+        }
+        val from = canonical(effectiveFrom)
+        val editing = canonical(editingFrom)
+        return if (from == null && editing == null) {
+            shiftConfigDao.savePattern(work, free, anchor, type)
+        } else {
+            shiftConfigDao.saveTimelinePattern(work, free, anchor, type, from, editing)
+        }
+    }
 
     suspend fun saveLabels(workLabel: String, freeLabel: String): ShiftConfig =
         shiftConfigDao.saveLabels(

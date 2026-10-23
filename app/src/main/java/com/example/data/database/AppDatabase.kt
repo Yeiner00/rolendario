@@ -9,6 +9,8 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.ShiftConfigRules
+import com.example.data.ShiftChangeCodec
+import com.example.data.entity.ShiftChange
 import com.example.data.dao.ShiftConfigDao
 import com.example.data.dao.DayNoteDao
 import com.example.data.entity.DayNote
@@ -17,13 +19,19 @@ import com.example.data.entity.ShiftConfig
 
 class Converters {
     @TypeConverter
+    fun fromChanges(changes: List<ShiftChange>): String = ShiftChangeCodec.encode(changes)
+
+    @TypeConverter
+    fun toChanges(value: String): List<ShiftChange> = ShiftChangeCodec.decode(value)
+
+    @TypeConverter
     fun fromRef(v: ReferenceType): String = v.name
 
     @TypeConverter
     fun toRef(s: String?): ReferenceType = ShiftConfigRules.parseReferenceType(s)
 }
 
-@Database(entities = [ShiftConfig::class, DayNote::class], version = 7, exportSchema = true)
+@Database(entities = [ShiftConfig::class, DayNote::class], version = 8, exportSchema = true)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun shiftConfigDao(): ShiftConfigDao
@@ -41,10 +49,16 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "turnosync_database"
                 )
-                .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .build()
                 INSTANCE = instance
                 instance
+            }
+        }
+
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE shift_config ADD COLUMN changes TEXT NOT NULL DEFAULT '[]'")
             }
         }
 

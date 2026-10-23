@@ -389,7 +389,7 @@ class AppDatabaseMigrationTest {
                 """.trimIndent())
             } finally { legacy.close() }
             val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(getMigration("MIGRATION_4_5"), getMigration("MIGRATION_5_6"), getMigration("MIGRATION_6_7")).build()
+                .addMigrations(getMigration("MIGRATION_4_5"), getMigration("MIGRATION_5_6"), getMigration("MIGRATION_6_7"), getMigration("MIGRATION_7_8")).build()
             try {
                 val row = room.shiftConfigDao().getShiftConfigSuspended()
                 assertEquals(com.example.data.entity.ShiftConfig(
@@ -416,7 +416,7 @@ class AppDatabaseMigrationTest {
         legacy.writableDatabase.execSQL("INSERT INTO shift_config VALUES (1, 6, 4, '2026-01-05', 'FREE', 'Guardia', 'Descanso')")
         legacy.close()
         fun open() = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(getMigration("MIGRATION_6_7")).build()
+            .addMigrations(getMigration("MIGRATION_6_7"), getMigration("MIGRATION_7_8")).build()
         val note = com.example.data.entity.DayNote("note-1", "2026-10-19", "Lavamos la lancha")
         val first = open()
         try {
@@ -428,6 +428,69 @@ class AppDatabaseMigrationTest {
         try {
             assertEquals(note, reopened.dayNoteDao().find(note.id))
             assertEquals("Descanso", reopened.shiftConfigDao().getShiftConfigSuspended()!!.freeLabel)
+        } finally { reopened.close(); context.deleteDatabase(name) }
+    }
+
+    @Test
+    fun `version 7 migrates to 8 preserving the original role labels and all note fields`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "migration-history-v7.db"
+        context.deleteDatabase(name)
+        val legacy = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context).name(name)
+                .callback(object : SupportSQLiteOpenHelper.Callback(7) {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        val schema = JSONObject(File("schemas/com.example.data.database.AppDatabase/7.json").readText())
+                            .getJSONObject("database").getJSONArray("entities")
+                        for (index in 0 until schema.length()) {
+                            val entity = schema.getJSONObject(index)
+                            val table = entity.getString("tableName")
+                            db.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+                            val indices = entity.optJSONArray("indices") ?: continue
+                            for (indexOfIndex in 0 until indices.length()) {
+                                db.execSQL(indices.getJSONObject(indexOfIndex).getString("createSql")
+                                    .replace("\${TABLE_NAME}", table))
+                            }
+                        }
+                    }
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                }).build()
+        )
+        try {
+            legacy.writableDatabase.execSQL("""
+                INSERT INTO shift_config
+                    (id, workDays, freeDays, referenceDate, referenceType, workLabel, freeLabel)
+                VALUES (1, 6, 4, '2026-01-05', 'FREE', 'Guardia', 'Descanso')
+            """.trimIndent())
+            legacy.writableDatabase.execSQL("""
+                INSERT INTO day_notes (id, date, text, reminderTime, reminderToken, delivered)
+                VALUES ('note-v7', '2026-07-14', 'Detalle anterior al cambio', '08:30', 'token-v7', 1)
+            """.trimIndent())
+        } finally { legacy.close() }
+        fun open() = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(getMigration("MIGRATION_7_8")).build()
+        val expected = com.example.data.entity.ShiftConfig(
+            workDays = 6, freeDays = 4, referenceDate = "2026-01-05",
+            referenceType = com.example.data.entity.ReferenceType.FREE,
+            workLabel = "Guardia", freeLabel = "Descanso"
+        )
+        val expectedNote = com.example.data.entity.DayNote(
+            "note-v7", "2026-07-14", "Detalle anterior al cambio", "08:30", "token-v7", true
+        )
+        val migrated = open()
+        try {
+            assertEquals(expected, migrated.shiftConfigDao().getShiftConfigSuspended())
+            assertEquals(expectedNote, migrated.dayNoteDao().find(expectedNote.id))
+            assertExportedSchema(migrated.openHelper.writableDatabase, 8)
+            migrated.openHelper.writableDatabase.query("SELECT changes FROM shift_config WHERE id = 1").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("[]", it.getString(0))
+            }
+        } finally { migrated.close() }
+        val reopened = open()
+        try {
+            assertEquals(expected, reopened.shiftConfigDao().getShiftConfigSuspended())
+            assertEquals(expectedNote, reopened.dayNoteDao().find(expectedNote.id))
         } finally { reopened.close(); context.deleteDatabase(name) }
     }
 }

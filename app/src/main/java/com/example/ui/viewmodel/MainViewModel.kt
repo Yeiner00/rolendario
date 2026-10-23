@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.data.ShiftConfigRules
+import com.example.data.ShiftChangeCodec
 import com.example.data.database.AppDatabase
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
@@ -58,6 +59,7 @@ class MainViewModel(
         const val KEY_FREE_DAYS = "quick_free_days"
         const val KEY_REFERENCE_DATE = "quick_reference_date"
         const val KEY_REFERENCE_TYPE = "quick_reference_type"
+        const val KEY_SHIFT_CHANGES = "quick_shift_changes"
         const val KEY_WORK_LABEL = "quick_work_label"
         const val KEY_FREE_LABEL = "quick_free_label"
         const val KEY_THEME_MODE = "app_theme"
@@ -174,8 +176,9 @@ class MainViewModel(
     }
 
     // Save shift pattern (work/free days + reference anchor)
-    fun saveShiftConfig(work: Int, free: Int, refDate: String, refType: ReferenceType) {
-        launchSave(_patternSaveState) { repository.savePattern(work, free, refDate, refType) }
+    fun saveShiftConfig(work: Int, free: Int, refDate: String, refType: ReferenceType,
+                        effectiveFrom: String? = null, editingFrom: String? = null) {
+        launchSave(_patternSaveState) { repository.savePattern(work, free, refDate, refType, effectiveFrom, editingFrom) }
     }
 
     fun saveLabels(workLabel: String, freeLabel: String) {
@@ -209,7 +212,9 @@ class MainViewModel(
             referenceDate = prefs.getString(KEY_REFERENCE_DATE, d.referenceDate) ?: d.referenceDate,
             referenceType = ShiftConfigRules.parseReferenceType(prefs.getString(KEY_REFERENCE_TYPE, d.referenceType.name)),
             workLabel = prefs.getString(KEY_WORK_LABEL, d.workLabel) ?: d.workLabel,
-            freeLabel = prefs.getString(KEY_FREE_LABEL, d.freeLabel) ?: d.freeLabel
+            freeLabel = prefs.getString(KEY_FREE_LABEL, d.freeLabel) ?: d.freeLabel,
+            changes = runCatching { ShiftChangeCodec.decode(prefs.getString(KEY_SHIFT_CHANGES, "[]") ?: "[]") }
+                .getOrDefault(emptyList())
         )
     }
 
@@ -220,6 +225,7 @@ class MainViewModel(
             putInt(KEY_FREE_DAYS, config.freeDays)
             putString(KEY_REFERENCE_DATE, config.referenceDate)
             putString(KEY_REFERENCE_TYPE, config.referenceType.name)
+            putString(KEY_SHIFT_CHANGES, ShiftChangeCodec.encode(config.changes))
             putString(KEY_WORK_LABEL, config.workLabel)
             putString(KEY_FREE_LABEL, config.freeLabel)
         }

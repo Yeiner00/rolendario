@@ -54,7 +54,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         title = { DialogFade(); Text(section.title) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (section == SettingsSection.ROL) ShiftPatternSettings(draft, changeDraft, saving)
+                if (section == SettingsSection.ROL) ShiftPatternSettings(draft, changeDraft, saving, today)
                 else LabelSettings(draft, changeDraft, saving)
                 if (configLoadState == ConfigLoadState.Error) {
                     Text("No se pudo leer la configuración. Reintenta antes de guardar.", color = MaterialTheme.colorScheme.error)
@@ -70,7 +70,8 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
             TextButton(
                 onClick = {
                     if (section == SettingsSection.ROL) viewModel.saveShiftConfig(
-                        draft.workDays.trim().toInt(), draft.freeDays.trim().toInt(), draft.referenceDate, ReferenceType.WORK
+                        draft.workDays.trim().toInt(), draft.freeDays.trim().toInt(), draft.referenceDate, ReferenceType.WORK,
+                        effectiveFrom = draft.referenceDate.takeIf { draft.applyFromDate }, editingFrom = draft.editingFrom
                     ) else viewModel.saveLabels(draft.workLabel, draft.freeLabel)
                 }, enabled = valid && !saving && configLoadState == ConfigLoadState.Ready,
                 modifier = Modifier.testTag(if (section == SettingsSection.ROL) "save_pattern_button" else "save_labels_button")

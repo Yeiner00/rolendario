@@ -51,6 +51,8 @@ Capturas reales de la app en Android.
 2. Indica cuántos días trabajas, cuántos descansas y la fecha en que empieza un bloque de trabajo.
 3. Guarda y consulta tu calendario. Desde el mismo menú puedes cambiar las **Etiquetas** y los **Temas**.
 
+Si cambias de rol, configura el nuevo ciclo y su primer día de trabajo y marca **Aplicar solo a partir de esta fecha** antes de guardar. Las fechas anteriores conservarán su rol y los cambios posteriores ya guardados seguirán vigentes. Sin marcar la casilla, se corrige el rol vigente. El formulario también muestra el próximo cambio programado, si lo hay.
+
 Para agregar una nota, selecciona un día y toca el botón **+**. Activa **Avisarme** si quieres recibir un recordatorio.
 
 Los recordatorios dependen de las restricciones de batería de Android y no son alarmas exactas. Los marcadores de pago que aparecen en las capturas corresponden únicamente a fechas definidas para 2026.

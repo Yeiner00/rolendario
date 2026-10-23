@@ -78,6 +78,30 @@ class MainViewModelStateTest {
         assertEquals(ConfigSaveState.Idle, vm.labelsSaveState.value)
     }
 
+    @Test fun `dated changes survive the first cached frame and a failed later save`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val dao = ControlledShiftConfigDao()
+        val prefs = app.getSharedPreferences("dated-shift-cache", 0)
+        val vm = create(dao, prefs)
+        runCurrent()
+        vm.saveShiftConfig(8, 8, "2026-07-15", ReferenceType.WORK, effectiveFrom = "2026-07-15")
+        runCurrent()
+        val saved = vm.shiftConfig.value
+        assertEquals(1, saved.changes.size)
+        val cachedChanges = prefs.getString(MainViewModel.KEY_SHIFT_CHANGES, null)
+        val reopened = MainViewModel(app, ShiftRepository(dao), prefs,
+            savedStateHandle = androidx.lifecycle.SavedStateHandle()).also { models.add(it) }
+        // Antes de que Room emita, la primera imagen ya conserva el historial.
+        assertEquals(saved, reopened.shiftConfig.value)
+        runCurrent()
+        dao.failWrites = true
+        vm.saveShiftConfig(6, 4, "2026-10-01", ReferenceType.WORK, effectiveFrom = "2026-10-01")
+        runCurrent()
+        assertEquals(ConfigSaveState.Error, vm.patternSaveState.value)
+        assertEquals(saved, vm.shiftConfig.value)
+        assertEquals(cachedChanges, prefs.getString(MainViewModel.KEY_SHIFT_CHANGES, null))
+    }
+
     @Test fun `one committed change writes quick preferences once without a UI collector`() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val realPrefs = app.getSharedPreferences("phase2-counting", 0)

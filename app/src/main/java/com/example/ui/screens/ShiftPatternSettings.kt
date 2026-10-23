@@ -3,29 +3,51 @@ package com.example.ui.screens
 import android.app.DatePickerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.data.ShiftConfigRules
 import com.example.ui.anim.applyDialogFade
 import com.example.ui.anim.rememberReducedMotion
 import java.time.LocalDate
 
 @Composable
-internal fun ShiftPatternSettings(draft: SettingsDraft, onDraftChange: (SettingsDraft) -> Unit, patternSaving: Boolean) {
+internal fun ShiftPatternSettings(
+    draft: SettingsDraft,
+    onDraftChange: (SettingsDraft) -> Unit,
+    patternSaving: Boolean,
+    today: LocalDate
+) {
     val context = LocalContext.current
     val reducedMotion = rememberReducedMotion()
     val workError = remember(draft.workDays) { validateDayCount(draft.workDays, "Días trabajados") }
     val freeError = remember(draft.freeDays) { validateDayCount(draft.freeDays, "Días libres") }
     val dateError = remember(draft.referenceDate) { validateReferenceDate(draft.referenceDate) }
+    val nextChange = remember(draft.baseline.changes, today) {
+        draft.baseline.changes.mapNotNull { change ->
+            ShiftConfigRules.parseReferenceDate(change.effectiveFrom)?.let { it to change }
+        }.filter { (date, _) -> date > today }.minByOrNull { it.first }?.second
+    }
     var picker by remember(context) { mutableStateOf<DatePickerDialog?>(null) }
     DisposableEffect(context) { onDispose { picker?.dismiss() } }
     Column(Modifier.fillMaxWidth().testTag("config_rol_card"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        draft.editingFrom?.let { start ->
+            Text("Rol vigente desde el $start.", style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("current_role_start"))
+        }
+        nextChange?.let { change ->
+            Text("Próximo cambio guardado: ${change.effectiveFrom}. " +
+                "${change.pattern.workDays} días de trabajo y ${change.pattern.freeDays} días libres.",
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("next_role_change"))
+        }
         OutlinedTextField(
             value = draft.workDays, onValueChange = { onDraftChange(draft.copy(workDays = it)) },
             enabled = !patternSaving, label = { Text("Días trabajados") }, singleLine = true,
@@ -60,5 +82,21 @@ internal fun ShiftPatternSettings(draft: SettingsDraft, onDraftChange: (Settings
         }
         if (dateError != null) Text(dateError, color = MaterialTheme.colorScheme.error,
             modifier = Modifier.testTag("reference_date_error").semantics { liveRegion = LiveRegionMode.Polite })
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("apply_role_from_date")
+                .toggleable(value = draft.applyFromDate, enabled = !patternSaving, role = Role.Checkbox,
+                    onValueChange = { onDraftChange(draft.copy(applyFromDate = it)) })
+                .padding(vertical = 4.dp)
+        ) {
+            Checkbox(checked = draft.applyFromDate, onCheckedChange = null, enabled = !patternSaving)
+            Text("Aplicar solo a partir de esta fecha", modifier = Modifier.padding(start = 8.dp),
+                style = MaterialTheme.typography.bodyMedium)
+        }
+        Text(
+            if (draft.applyFromDate) "El nuevo rol comienza en el inicio de trabajo indicado. Los días anteriores conservarán el rol anterior."
+            else "Corrige el rol vigente, incluidos sus días anteriores. Marca la casilla para registrar un cambio desde la fecha indicada.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

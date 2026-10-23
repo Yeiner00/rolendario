@@ -60,7 +60,7 @@ internal fun CalendarDaysGrid(
     val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     // Base costosa (turno + feriado) solo depende de mes+config.
     // El detalle del día NO la invalida -> el swipe no recalcula Easter ni parses.
-    val baseDays = remember(currentMonth, config.workDays, config.freeDays, config.referenceDate, config.referenceType) {
+    val baseDays = remember(currentMonth, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes) {
         val firstDay = LocalDate.of(currentMonth.year, currentMonth.month, 1)
         val startOfWeekOffset = firstDay.dayOfWeek.value % 7
         val startGridDate = firstDay.minusDays(startOfWeekOffset.toLong())
@@ -76,7 +76,7 @@ internal fun CalendarDaysGrid(
     val workMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = true) }
     val freeMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = false) }
     val reducedMotion = rememberReducedMotion()
-    val selectedBlock = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType) {
+    val selectedBlock = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes) {
         ShiftCalculator.blockContaining(selectedDate, config)
     }
     val selectedRow = remember(baseDays, selectedDate, currentMonth) {

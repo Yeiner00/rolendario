@@ -3,6 +3,9 @@ package com.example.ui.viewmodel
 import com.example.data.dao.ShiftConfigDao
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftConfig
+import com.example.data.entity.ShiftChange
+import com.example.data.entity.ShiftPattern
+import com.example.data.entity.withSavedPattern
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.IOException
@@ -23,6 +26,10 @@ class ControlledShiftConfigDao : ShiftConfigDao {
     override suspend fun updateLabels(workLabel: String, freeLabel: String) {
         row.value = checkNotNull(row.value).copy(workLabel = workLabel, freeLabel = freeLabel)
     }
+    override suspend fun updateTimeline(work: Int, free: Int, date: String, type: ReferenceType, changes: List<ShiftChange>) {
+        row.value = checkNotNull(row.value).copy(workDays = work, freeDays = free, referenceDate = date,
+            referenceType = type, changes = changes)
+    }
     private suspend fun beforeWrite() {
         gate?.await()
         if (failWrites) throw IOException("Simulated write failure")
@@ -37,5 +44,12 @@ class ControlledShiftConfigDao : ShiftConfigDao {
         beforeWrite()
         updateLabels(workLabel, freeLabel)
         return checkNotNull(row.value)
+    }
+    override suspend fun saveTimelinePattern(work: Int, free: Int, date: String, type: ReferenceType,
+                                            effectiveFrom: String?, editingFrom: String?): ShiftConfig {
+        beforeWrite()
+        val saved = checkNotNull(row.value).withSavedPattern(ShiftPattern(work, free, date, type), effectiveFrom, editingFrom)
+        row.value = saved
+        return saved
     }
 }

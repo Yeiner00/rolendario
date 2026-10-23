@@ -13,12 +13,12 @@ class ShiftCalculatorTimelineTest {
     private fun date(value: String) = LocalDate.parse(value)
     private val original = ShiftConfig.DEFAULT.copy(referenceDate = "2026-06-04")
 
-    @Test fun `moving an eight by eight role four days preserves all prior dates`() {
+    @Test fun `moving an eight by eight role frees only the prefix of the previous work block`() {
         val config = original.withSavedPattern(ShiftPattern(8, 8, "2026-06-08", ReferenceType.WORK), "2026-06-08")
-        val priorDates = List(400) { date("2026-06-07").minusDays(it.toLong()) }
+        val priorDates = List(400) { date("2026-06-03").minusDays(it.toLong()) }
         assertEquals(ShiftCalculator.calculateGridIsWork(priorDates, original), ShiftCalculator.calculateGridIsWork(priorDates, config))
         val transition = List(20) { date("2026-06-04").plusDays(it.toLong()) }
-        assertEquals(List(12) { true } + List(8) { false }, ShiftCalculator.calculateGridIsWork(transition, config))
+        assertEquals(List(4) { false } + List(8) { true } + List(8) { false }, ShiftCalculator.calculateGridIsWork(transition, config))
         assertFalse(ShiftCalculator.isWorkDay(date("2026-06-12"), original))
         assertTrue(ShiftCalculator.isWorkDay(date("2026-06-12"), config))
     }
@@ -46,7 +46,7 @@ class ShiftCalculatorTimelineTest {
             ShiftChange("2028-03-02", ShiftPattern(2, 1, "2028-03-02", ReferenceType.WORK)),
             ShiftChange("2028-02-29", ShiftPattern(2, 1, "2028-02-29", ReferenceType.FREE))
         ))
-        assertEquals(listOf(true, false, false, true, true, true, false, true), ShiftCalculator.calculateGridIsWork(
+        assertEquals(listOf(true, false, false, false, true, true, false, true), ShiftCalculator.calculateGridIsWork(
             List(8) { date("2028-02-27").plusDays(it.toLong()) }, leap))
         val year = original.copy(workDays = 1, freeDays = 1, referenceDate = "2026-12-29", changes = listOf(
             ShiftChange("2026-12-31", ShiftPattern(1, 2, "2026-12-31", ReferenceType.FREE)),
@@ -56,9 +56,10 @@ class ShiftCalculatorTimelineTest {
             List(8) { date("2026-12-29").plusDays(it.toLong()) }, year))
     }
 
-    @Test fun `selection is clipped at changes even when both sides are work days`() {
+    @Test fun `selection includes the extended rest and the full new work block`() {
         val config = original.withSavedPattern(ShiftPattern(8, 8, "2026-06-08", ReferenceType.WORK), "2026-06-08")
-        assertEquals(date("2026-06-04")..date("2026-06-07"), ShiftCalculator.blockContaining(date("2026-06-07"), config))
+        assertEquals(date("2026-05-27")..date("2026-06-07"), ShiftCalculator.blockContaining(date("2026-06-07"), config))
+        assertEquals(date("2026-05-27")..date("2026-06-07"), ShiftCalculator.blockContaining(date("2026-05-30"), config))
         assertEquals(date("2026-06-08")..date("2026-06-15"), ShiftCalculator.blockContaining(date("2026-06-08"), config))
         assertEquals(date("2026-06-08")..date("2026-06-15"), ShiftCalculator.blockContaining(date("2026-06-15"), config))
         assertEquals(date("2026-06-16")..date("2026-06-23"), ShiftCalculator.blockContaining(date("2026-06-16"), config))
@@ -102,7 +103,47 @@ class ShiftCalculatorTimelineTest {
             assertTrue(ShiftCalculator.isWorkDay(date("2026-06-08"), work))
             assertFalse(ShiftCalculator.isWorkDay(date("2026-06-08"), free))
             assertEquals(date("2026-06-04")..date("2026-06-11"), ShiftCalculator.blockContaining(date("2026-06-07"), original))
-            assertEquals(date("2026-06-04")..date("2026-06-07"), ShiftCalculator.blockContaining(date("2026-06-07"), work))
+            assertEquals(date("2026-05-27")..date("2026-06-07"), ShiftCalculator.blockContaining(date("2026-06-07"), work))
         }
+    }
+
+    @Test fun `november seventh followed by november third never joins two eight day work blocks`() {
+        val base = original.copy(referenceDate = "2026-11-03")
+        val seventh = base.withSavedPattern(ShiftPattern(8, 8, "2026-11-07", ReferenceType.WORK), "2026-11-07")
+        val third = seventh.withSavedPattern(ShiftPattern(8, 8, "2026-11-03", ReferenceType.WORK), "2026-11-03")
+        val november = List(24) { date("2026-11-03").plusDays(it.toLong()) }
+        assertEquals(List(8) { true } + List(8) { false } + List(8) { true },
+            ShiftCalculator.calculateGridIsWork(november, third))
+        assertEquals(date("2026-11-03")..date("2026-11-10"), ShiftCalculator.blockContaining(date("2026-11-07"), third))
+        assertEquals(date("2026-11-11")..date("2026-11-18"), ShiftCalculator.blockContaining(date("2026-11-14"), third))
+    }
+
+    @Test fun `normal save after several dated changes restores the original calendar in both directions`() {
+        val base = original.copy(referenceDate = "2026-11-03", workLabel = "Guardia", freeLabel = "Descanso")
+        val changed = base.withSavedPattern(ShiftPattern(5, 3, "2026-08-03", ReferenceType.WORK), "2026-08-03")
+            .withSavedPattern(ShiftPattern(8, 8, "2026-11-07", ReferenceType.WORK), "2026-11-07")
+        val restored = changed.withSavedPattern(ShiftPattern(8, 8, "2026-11-03", ReferenceType.WORK))
+        assertEquals(base, restored)
+        val dates = List(800) { date("2026-11-03").minusDays(400).plusDays(it.toLong()) }
+        assertEquals(ShiftCalculator.calculateGridIsWork(dates, base), ShiftCalculator.calculateGridIsWork(dates, restored))
+    }
+
+    @Test fun `transition during rest leaves all prior days unchanged`() {
+        val config = original.withSavedPattern(ShiftPattern(5, 3, "2026-06-15", ReferenceType.WORK), "2026-06-15")
+        val dates = List(60) { date("2026-06-14").minusDays(it.toLong()) }
+        assertEquals(ShiftCalculator.calculateGridIsWork(dates, original), ShiftCalculator.calculateGridIsWork(dates, config))
+        assertEquals(List(5) { true } + List(3) { false }, ShiftCalculator.calculateGridIsWork(
+            List(8) { date("2026-06-15").plusDays(it.toLong()) }, config))
+    }
+
+    @Test fun `transition rest never crosses into an older historical segment`() {
+        val config = original.withSavedPattern(ShiftPattern(8, 8, "2026-06-08", ReferenceType.WORK), "2026-06-08")
+            .withSavedPattern(ShiftPattern(4, 4, "2026-06-11", ReferenceType.WORK), "2026-06-11")
+        val oldDates = List(50) { date("2026-06-07").minusDays(it.toLong()) }
+        val previous = original.withSavedPattern(ShiftPattern(8, 8, "2026-06-08", ReferenceType.WORK), "2026-06-08")
+        assertEquals(ShiftCalculator.calculateGridIsWork(oldDates, previous), ShiftCalculator.calculateGridIsWork(oldDates, config))
+        assertEquals(List(3) { false } + List(4) { true } + List(4) { false }, ShiftCalculator.calculateGridIsWork(
+            List(11) { date("2026-06-08").plusDays(it.toLong()) }, config))
+        assertEquals(date("2026-06-08")..date("2026-06-10"), ShiftCalculator.blockContaining(date("2026-06-09"), config))
     }
 }

@@ -21,7 +21,8 @@ class ControlledShiftConfigDao : ShiftConfigDao {
     override suspend fun insertOrUpdate(config: ShiftConfig) { row.value = config }
     override suspend fun insertIfAbsent(config: ShiftConfig) { if (row.value == null) row.value = config }
     override suspend fun updatePattern(work: Int, free: Int, date: String, type: ReferenceType) {
-        row.value = checkNotNull(row.value).copy(workDays = work, freeDays = free, referenceDate = date, referenceType = type)
+        row.value = checkNotNull(row.value).copy(workDays = work, freeDays = free, referenceDate = date, referenceType = type,
+            changes = emptyList())
     }
     override suspend fun updateLabels(workLabel: String, freeLabel: String) {
         row.value = checkNotNull(row.value).copy(workLabel = workLabel, freeLabel = freeLabel)
@@ -46,9 +47,9 @@ class ControlledShiftConfigDao : ShiftConfigDao {
         return checkNotNull(row.value)
     }
     override suspend fun saveTimelinePattern(work: Int, free: Int, date: String, type: ReferenceType,
-                                            effectiveFrom: String?, editingFrom: String?): ShiftConfig {
+                                            effectiveFrom: String?): ShiftConfig {
         beforeWrite()
-        val saved = checkNotNull(row.value).withSavedPattern(ShiftPattern(work, free, date, type), effectiveFrom, editingFrom)
+        val saved = checkNotNull(row.value).withSavedPattern(ShiftPattern(work, free, date, type), effectiveFrom)
         row.value = saved
         return saved
     }

@@ -74,7 +74,7 @@ class RoleEffectiveDateTest {
 
         val merged = draft.merge(confirmed, today)
 
-        assertEquals("2026-05-01", merged.editingFrom)
+        assertEquals("2026-05-01", merged.currentRoleStart)
         assertEquals("6", merged.workDays)
         assertEquals("3", merged.freeDays)
         assertEquals("2026-06-09", merged.referenceDate)
@@ -83,7 +83,7 @@ class RoleEffectiveDateTest {
         assertEquals(confirmed, merged.baseline)
     }
 
-    @Test fun `checked save starts new role on selected work day and preserves previous dates`() {
+    @Test fun `checked save starts a full work block and frees only the previous work prefix`() {
         val original = dao.row.value!!
         val vm = viewModel()
         rule.setContent { MyApplicationTheme { MainScreen(vm) } }
@@ -102,7 +102,9 @@ class RoleEffectiveDateTest {
         assertEquals(listOf(ShiftChange(start.toString(), ShiftPattern(4, 4, start.toString(), ReferenceType.WORK))), saved.changes)
         for (delta in 1L..40L) {
             val date = start.minusDays(delta)
-            assertEquals(ShiftCalculator.isWorkDay(date, original), ShiftCalculator.isWorkDay(date, saved))
+            val oldBlock = ShiftCalculator.blockContaining(start, original)
+            val converted = ShiftCalculator.isWorkDay(start, original) && date >= oldBlock.start
+            assertEquals(!converted && ShiftCalculator.isWorkDay(date, original), ShiftCalculator.isWorkDay(date, saved))
         }
         assertTrue(ShiftCalculator.isWorkDay(start, saved))
         assertTrue(ShiftCalculator.isWorkDay(start.plusDays(3), saved))
@@ -138,7 +140,7 @@ class RoleEffectiveDateTest {
         rule.onNodeWithTag("work_days_input").assertTextContains("5")
     }
 
-    @Test fun `unchecked correction after restoration changes active role and keeps other history`() {
+    @Test fun `unchecked configuration after restoration resets all history`() {
         val original = withHistory()
         dao.row.value = original
         val vm = viewModel()
@@ -151,14 +153,41 @@ class RoleEffectiveDateTest {
         rule.onNodeWithTag("save_pattern_button").performClick()
         rule.waitUntil(5_000) { dao.writes == 1 }
         val saved = dao.row.value!!
-        assertEquals(original.copy(changes = emptyList()), saved.copy(changes = emptyList()))
+        assertTrue(saved.changes.isEmpty())
         assertEquals(6, saved.patternAt(today).workDays)
-        assertEquals(original.changes.last(), saved.changes.last())
-        assertEquals(original.changes.first().effectiveFrom, saved.changes.first().effectiveFrom)
-        for (delta in -90L..-32L) {
-            val date = today.plusDays(delta)
-            assertEquals(ShiftCalculator.isWorkDay(date, original), ShiftCalculator.isWorkDay(date, saved))
+        assertEquals(2, saved.freeDays)
+        assertEquals(original.workLabel, saved.workLabel)
+        assertEquals(original.freeLabel, saved.freeLabel)
+    }
+
+    @Test fun `seventh then third of november with checked and unchecked saves yields eight by eight`() {
+        dao.row.value = ShiftConfig.DEFAULT.copy(referenceDate = "2026-11-03")
+        val vm = viewModel()
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        fun save(date: String, checked: Boolean, writes: Int) {
+            open()
+            rule.onNodeWithTag("apply_role_from_date").assertIsOff()
+            chooseDate(LocalDate.parse(date))
+            if (checked) toggleEffectiveDate()
+            rule.onNodeWithTag("save_pattern_button").performClick()
+            rule.waitUntil(5_000) { dao.writes == writes }
+            rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
         }
+        save("2026-11-07", true, 1)
+        save("2026-11-03", true, 2)
+        fun assertNovember() {
+            val config = dao.row.value!!
+            assertEquals(List(8) { true } + List(8) { false } + List(8) { true },
+                ShiftCalculator.calculateGridIsWork(List(24) { LocalDate.parse("2026-11-03").plusDays(it.toLong()) }, config))
+        }
+        assertNovember()
+        save("2026-11-07", true, 3)
+        save("2026-11-03", false, 4)
+        assertTrue(dao.row.value!!.changes.isEmpty())
+        assertNovember()
+        open()
+        rule.onNodeWithTag("next_role_change").assertDoesNotExist()
+        rule.onNodeWithTag("current_role_start").assertDoesNotExist()
     }
 
     @Test fun `cancel back and outside discard checked role change without writes`() {

@@ -21,7 +21,7 @@ class ShiftTimelineTest {
         assertEquals(winter, config.patternAt(LocalDate.of(2027, 1, 1)))
     }
 
-    @Test fun `adding a historical change preserves the base labels and every later change`() {
+    @Test fun `adding a historical change preserves base and labels and replaces later changes`() {
         val later = ShiftChange("2026-12-10", winter)
         val config = original.copy(workLabel = "Guardia", freeLabel = "Descanso", changes = listOf(later))
         val saved = config.withSavedPattern(summer, effectiveFrom = "2026-07-15")
@@ -29,35 +29,36 @@ class ShiftTimelineTest {
         assertEquals(original.referenceDate, saved.referenceDate)
         assertEquals("Guardia", saved.workLabel)
         assertEquals("Descanso", saved.freeLabel)
-        assertEquals(listOf(ShiftChange("2026-07-15", summer), later), saved.changes)
+        assertEquals(listOf(ShiftChange("2026-07-15", summer)), saved.changes)
     }
 
-    @Test fun `saving at an existing start replaces only that change and keeps timeline order`() {
+    @Test fun `saving at an existing start replaces that change and the following calendar`() {
         val config = original.withSavedPattern(summer, "2026-07-15")
             .withSavedPattern(winter, "2026-12-10")
         val corrected = summer.copy(workDays = 4)
         val saved = config.withSavedPattern(corrected, "2026-07-15")
-        assertEquals(listOf(ShiftChange("2026-07-15", corrected), ShiftChange("2026-12-10", winter)), saved.changes)
+        assertEquals(listOf(ShiftChange("2026-07-15", corrected)), saved.changes)
         assertEquals(original.patternAt(LocalDate.of(2026, 7, 14)), saved.patternAt(LocalDate.of(2026, 7, 14)))
     }
 
-    @Test fun `correcting the original role retains all recorded changes`() {
+    @Test fun `normal configuration replaces the entire timeline`() {
         val config = original.withSavedPattern(summer, "2026-07-15").withSavedPattern(winter, "2026-12-10")
         val corrected = ShiftPattern(5, 3, "2025-12-31", ReferenceType.FREE)
         val saved = config.withSavedPattern(corrected)
         assertEquals(corrected, saved.patternAt(LocalDate.of(2026, 1, 1)))
-        assertEquals(config.changes, saved.changes)
-        assertEquals(summer, saved.patternAt(LocalDate.of(2026, 7, 15)))
+        assertTrue(saved.changes.isEmpty())
+        assertEquals(corrected, saved.patternAt(LocalDate.of(2026, 7, 15)))
     }
 
-    @Test fun `correcting one segment keeps its start earlier role and future role`() {
+    @Test fun `a new later change retains earlier history`() {
         val config = original.withSavedPattern(summer, "2026-07-15").withSavedPattern(winter, "2026-12-10")
         val corrected = summer.copy(referenceDate = "2026-07-19")
-        val saved = config.withSavedPattern(corrected, editingFrom = "2026-07-15")
+        val saved = config.withSavedPattern(corrected, effectiveFrom = "2026-08-01")
         assertEquals("2026-07-15", saved.changes.first().effectiveFrom)
-        assertEquals(corrected, saved.patternAt(LocalDate.of(2026, 7, 15)))
+        assertEquals(corrected, saved.patternAt(LocalDate.of(2026, 8, 1)))
+        assertEquals(summer, saved.patternAt(LocalDate.of(2026, 7, 15)))
         assertEquals(config.patternAt(LocalDate.of(2026, 7, 14)), saved.patternAt(LocalDate.of(2026, 7, 14)))
-        assertEquals(config.changes.last(), saved.changes.last())
+        assertEquals(listOf("2026-07-15", "2026-08-01"), saved.changes.map { it.effectiveFrom })
     }
 
     @Test fun `reference date and effective date are independent and normalized when saved`() {
@@ -68,12 +69,11 @@ class ShiftTimelineTest {
         assertEquals(original.patternAt(LocalDate.of(2028, 2, 27)), config.patternAt(LocalDate.of(2028, 2, 27)))
     }
 
-    @Test fun `invalid new patterns and missing edits fail instead of resetting history`() {
+    @Test fun `invalid new patterns fail without resetting history`() {
         val config = original.withSavedPattern(summer, "2026-07-15")
         assertThrows(IllegalArgumentException::class.java) { config.withSavedPattern(summer.copy(workDays = 0)) }
         assertThrows(IllegalArgumentException::class.java) { config.withSavedPattern(summer.copy(referenceDate = "2026-02-29")) }
         assertThrows(IllegalArgumentException::class.java) { config.withSavedPattern(summer, effectiveFrom = "2026-02-29") }
-        assertThrows(IllegalArgumentException::class.java) { config.withSavedPattern(summer, editingFrom = "2026-07-16") }
         assertEquals(listOf(ShiftChange("2026-07-15", summer)), config.changes)
     }
 }

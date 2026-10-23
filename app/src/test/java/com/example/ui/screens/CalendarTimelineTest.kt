@@ -50,7 +50,7 @@ class CalendarTimelineTest {
         day(number).assert(hasContentDescription(", $label", substring = true))
     }
 
-    @Test fun `adding only history updates day roles and clips the existing selection at the change`() {
+    @Test fun `adding only history updates work prefix to rest and selects the extended rest block`() {
         show()
         assertRole(7, "Trabajo")
         assertRole(8, "Trabajo")
@@ -62,13 +62,13 @@ class CalendarTimelineTest {
         // del calendario deben invalidarse únicamente por el historial nuevo.
         rule.runOnIdle { config.value = config.value.copy(changes = listOf(shifted)) }
 
-        assertRole(7, "Trabajo")
+        assertRole(7, "Libre")
         assertRole(8, "Trabajo")
         assertRole(12, "Trabajo")
         assertRole(16, "Libre")
         day(7).assertIsSelected().assert(highlighted)
-        rule.onAllNodes(highlighted).assertCountEquals(4)
-        for (number in 4..7) day(number).assert(highlighted)
+        rule.onAllNodes(highlighted).assertCountEquals(8)
+        for (number in 1..7) day(number).assert(highlighted)
         day(8).assert(!highlighted)
 
         day(8).performClick().assertIsSelected()
@@ -82,7 +82,7 @@ class CalendarTimelineTest {
         config.value = original.copy(changes = listOf(shifted))
         selected.value = LocalDate.of(2026, 6, 12)
         show()
-        assertRole(7, "Trabajo")
+        assertRole(7, "Libre")
         assertRole(11, "Trabajo")
         assertRole(12, "Trabajo")
         day(8).assert(highlighted)
@@ -91,7 +91,7 @@ class CalendarTimelineTest {
         val next = ShiftChange("2026-06-12", ShiftPattern(8, 8, "2026-06-12", ReferenceType.FREE))
         rule.runOnIdle { config.value = config.value.copy(changes = config.value.changes + next) }
 
-        assertRole(7, "Trabajo")
+        assertRole(7, "Libre")
         assertRole(11, "Trabajo")
         assertRole(12, "Libre")
         assertRole(19, "Libre")

@@ -27,7 +27,7 @@ interface ShiftConfigDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(config: ShiftConfig)
 
-    @Query("UPDATE shift_config SET workDays = :work, freeDays = :free, referenceDate = :date, referenceType = :type WHERE id = 1")
+    @Query("UPDATE shift_config SET workDays = :work, freeDays = :free, referenceDate = :date, referenceType = :type, changes = '[]' WHERE id = 1")
     suspend fun updatePattern(work: Int, free: Int, date: String, type: ReferenceType)
 
     @Query("UPDATE shift_config SET workDays = :work, freeDays = :free, referenceDate = :date, referenceType = :type, changes = :changes WHERE id = 1")
@@ -46,11 +46,11 @@ interface ShiftConfigDao {
     @Transaction
     suspend fun saveTimelinePattern(
         work: Int, free: Int, date: String, type: ReferenceType,
-        effectiveFrom: String?, editingFrom: String?
+        effectiveFrom: String?
     ): ShiftConfig {
         insertIfAbsent(ShiftConfig.DEFAULT)
         val saved = checkNotNull(getShiftConfigSuspended())
-            .withSavedPattern(ShiftPattern(work, free, date, type), effectiveFrom, editingFrom)
+            .withSavedPattern(ShiftPattern(work, free, date, type), effectiveFrom)
         updateTimeline(saved.workDays, saved.freeDays, saved.referenceDate, saved.referenceType, saved.changes)
         return checkNotNull(getShiftConfigSuspended())
     }

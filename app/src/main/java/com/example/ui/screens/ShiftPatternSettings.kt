@@ -39,7 +39,7 @@ internal fun ShiftPatternSettings(
     var picker by remember(context) { mutableStateOf<DatePickerDialog?>(null) }
     DisposableEffect(context) { onDispose { picker?.dismiss() } }
     Column(Modifier.fillMaxWidth().testTag("config_rol_card"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        draft.editingFrom?.let { start ->
+        draft.currentRoleStart?.let { start ->
             Text("Rol vigente desde el $start.", style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("current_role_start"))
         }
@@ -93,10 +93,5 @@ internal fun ShiftPatternSettings(
             Text("Aplicar solo a partir de esta fecha", modifier = Modifier.padding(start = 8.dp),
                 style = MaterialTheme.typography.bodyMedium)
         }
-        Text(
-            if (draft.applyFromDate) "El nuevo rol comienza en el inicio de trabajo indicado. Los días anteriores conservarán el rol anterior."
-            else "Corrige el rol vigente, incluidos sus días anteriores. Marca la casilla para registrar un cambio desde la fecha indicada.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }

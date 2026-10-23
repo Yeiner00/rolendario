@@ -23,13 +23,12 @@ private fun ShiftConfig.changeAt(date: LocalDate): ShiftChange? {
 }
 
 /**
- * Una fecha de inicio registra un cambio; sin ella se corrige el segmento elegido.
- * En ambos casos se conservan los demás segmentos, incluidos los cambios futuros.
+ * Con fecha se sustituye el calendario desde ese día, conservando solo el historial anterior.
+ * Sin fecha se configura un único rol para todo el calendario.
  */
 fun ShiftConfig.withSavedPattern(
     pattern: ShiftPattern,
-    effectiveFrom: String? = null,
-    editingFrom: String? = null
+    effectiveFrom: String? = null
 ): ShiftConfig {
     val validated = pattern.copy(referenceDate = ShiftConfigRules.validatePattern(
         pattern.workDays, pattern.freeDays, pattern.referenceDate
@@ -37,23 +36,15 @@ fun ShiftConfig.withSavedPattern(
     if (effectiveFrom != null) {
         val start = requireNotNull(ShiftConfigRules.parseReferenceDate(effectiveFrom)) {
             "Fecha de inicio inválida"
-        }.toString()
-        return copy(changes = (changes.filterNot { it.effectiveFrom == start } +
-            ShiftChange(start, validated)).sortedBy { LocalDate.parse(it.effectiveFrom) })
-    }
-    if (editingFrom != null) {
-        val start = requireNotNull(ShiftConfigRules.parseReferenceDate(editingFrom)) {
-            "Fecha de inicio inválida"
-        }.toString()
-        require(changes.any { it.effectiveFrom == start }) { "El cambio de rol ya no existe" }
-        return copy(changes = changes.map { change ->
-            if (change.effectiveFrom == start) change.copy(pattern = validated) else change
-        })
+        }
+        return copy(changes = (changes.filter { LocalDate.parse(it.effectiveFrom) < start } +
+            ShiftChange(start.toString(), validated)).sortedBy { LocalDate.parse(it.effectiveFrom) })
     }
     return copy(
         workDays = validated.workDays,
         freeDays = validated.freeDays,
         referenceDate = validated.referenceDate,
-        referenceType = validated.referenceType
+        referenceType = validated.referenceType,
+        changes = emptyList()
     )
 }

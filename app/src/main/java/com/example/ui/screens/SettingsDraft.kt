@@ -30,7 +30,7 @@ internal data class SettingsDraft(
     val freeLabel: String,
     val baseline: ShiftConfig,
     val applyFromDate: Boolean = false,
-    val editingFrom: String? = null
+    val currentRoleStart: String? = null
 ) {
     fun merge(config: ShiftConfig, today: LocalDate): SettingsDraft {
         val previous = from(baseline, today)
@@ -42,8 +42,7 @@ internal data class SettingsDraft(
             workLabel = if (workLabel == previous.workLabel) incoming.workLabel else workLabel,
             freeLabel = if (freeLabel == previous.freeLabel) incoming.freeLabel else freeLabel,
             // La fila confirmada puede llegar después de empezar a editar sobre la caché.
-            // El segmento a corregir sigue siendo el vigente al abrir, aunque los campos ya estén tocados.
-            editingFrom = incoming.editingFrom,
+            currentRoleStart = incoming.currentRoleStart,
             baseline = config
         )
     }
@@ -53,20 +52,20 @@ internal data class SettingsDraft(
             val pattern = config.patternAt(today)
             return SettingsDraft(
                 pattern.workDays.toString(), pattern.freeDays.toString(), nextWorkStart(config, today).toString(),
-                config.workLabel, config.freeLabel, config, editingFrom = config.changeStartAt(today)
+                config.workLabel, config.freeLabel, config, currentRoleStart = config.changeStartAt(today)
             )
         }
         val Saver = listSaver<SettingsDraft, Any>(
             save = { listOf(it.workDays, it.freeDays, it.referenceDate, it.workLabel, it.freeLabel,
                 it.baseline.workDays, it.baseline.freeDays, it.baseline.referenceDate, it.baseline.referenceType.name,
                 it.baseline.workLabel, it.baseline.freeLabel, ShiftChangeCodec.encode(it.baseline.changes),
-                it.applyFromDate, it.editingFrom.orEmpty()) },
+                it.applyFromDate, it.currentRoleStart.orEmpty()) },
             restore = { SettingsDraft(it[0] as String, it[1] as String, it[2] as String, it[3] as String, it[4] as String,
                 ShiftConfig(workDays = it[5] as Int, freeDays = it[6] as Int, referenceDate = it[7] as String,
                     referenceType = ShiftConfigRules.parseReferenceType(it[8] as String),
                     workLabel = it[9] as String, freeLabel = it[10] as String,
                     changes = ShiftChangeCodec.decode(it[11] as String)),
-                applyFromDate = it[12] as Boolean, editingFrom = (it[13] as String).ifEmpty { null }) }
+                applyFromDate = it[12] as Boolean, currentRoleStart = (it[13] as String).ifEmpty { null }) }
         )
     }
 }

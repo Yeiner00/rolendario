@@ -71,7 +71,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
                 onClick = {
                     if (section == SettingsSection.ROL) viewModel.saveShiftConfig(
                         draft.workDays.trim().toInt(), draft.freeDays.trim().toInt(), draft.referenceDate, ReferenceType.WORK,
-                        effectiveFrom = draft.referenceDate.takeIf { draft.applyFromDate }, editingFrom = draft.editingFrom
+                        effectiveFrom = draft.referenceDate.takeIf { draft.applyFromDate }
                     ) else viewModel.saveLabels(draft.workLabel, draft.freeLabel)
                 }, enabled = valid && !saving && configLoadState == ConfigLoadState.Ready,
                 modifier = Modifier.testTag(if (section == SettingsSection.ROL) "save_pattern_button" else "save_labels_button")

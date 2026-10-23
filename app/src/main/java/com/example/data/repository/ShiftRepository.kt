@@ -13,18 +13,17 @@ class ShiftRepository(
 
     suspend fun savePattern(
         work: Int, free: Int, date: String, type: ReferenceType,
-        effectiveFrom: String? = null, editingFrom: String? = null
+        effectiveFrom: String? = null
     ): ShiftConfig {
         val anchor = ShiftConfigRules.validatePattern(work, free, date)
         fun canonical(value: String?) = value?.let {
             requireNotNull(ShiftConfigRules.parseReferenceDate(it)) { "Fecha de cambio inválida" }.toString()
         }
         val from = canonical(effectiveFrom)
-        val editing = canonical(editingFrom)
-        return if (from == null && editing == null) {
+        return if (from == null) {
             shiftConfigDao.savePattern(work, free, anchor, type)
         } else {
-            shiftConfigDao.saveTimelinePattern(work, free, anchor, type, from, editing)
+            shiftConfigDao.saveTimelinePattern(work, free, anchor, type, from)
         }
     }
 

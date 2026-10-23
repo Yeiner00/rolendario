@@ -102,6 +102,29 @@ class MainViewModelStateTest {
         assertEquals(cachedChanges, prefs.getString(MainViewModel.KEY_SHIFT_CHANGES, null))
     }
 
+    @Test fun `normal save removes dated changes from Room state and the first cached frame`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val dao = ControlledShiftConfigDao()
+        val prefs = app.getSharedPreferences("global-role-reset-cache", 0)
+        val vm = create(dao, prefs)
+        runCurrent()
+        vm.saveShiftConfig(8, 8, "2026-11-07", ReferenceType.WORK, effectiveFrom = "2026-11-07")
+        runCurrent()
+        assertEquals(1, vm.shiftConfig.value.changes.size)
+        vm.consumePatternSave(vm.patternSaveState.value)
+        vm.saveShiftConfig(8, 8, "2026-11-03", ReferenceType.WORK)
+        runCurrent()
+        val saved = vm.shiftConfig.value
+        assertTrue(saved.changes.isEmpty())
+        assertEquals("2026-11-03", saved.referenceDate)
+        assertEquals(saved, dao.row.value)
+        val reopened = MainViewModel(app, ShiftRepository(dao), prefs,
+            savedStateHandle = androidx.lifecycle.SavedStateHandle()).also { models.add(it) }
+        assertEquals(saved, reopened.shiftConfig.value)
+        runCurrent()
+        assertEquals(saved, reopened.shiftConfig.value)
+    }
+
     @Test fun `one committed change writes quick preferences once without a UI collector`() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val realPrefs = app.getSharedPreferences("phase2-counting", 0)

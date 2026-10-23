@@ -177,8 +177,8 @@ class MainViewModel(
 
     // Save shift pattern (work/free days + reference anchor)
     fun saveShiftConfig(work: Int, free: Int, refDate: String, refType: ReferenceType,
-                        effectiveFrom: String? = null, editingFrom: String? = null) {
-        launchSave(_patternSaveState) { repository.savePattern(work, free, refDate, refType, effectiveFrom, editingFrom) }
+                        effectiveFrom: String? = null) {
+        launchSave(_patternSaveState) { repository.savePattern(work, free, refDate, refType, effectiveFrom) }
     }
 
     fun saveLabels(workLabel: String, freeLabel: String) {

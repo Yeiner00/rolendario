@@ -61,6 +61,7 @@ android {
   }
   buildFeatures {
     compose = true
+    buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   testBuildType = providers.gradleProperty("deviceTestBuildType").getOrElse("debug")

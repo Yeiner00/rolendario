@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.example.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -82,11 +83,12 @@ fun MainScreen(
     var showMonthSelectorDialog by remember(viewModel) { mutableStateOf(false) }
     var showOptionsMenu by remember(viewModel) { mutableStateOf(false) }
     var showThemePicker by rememberSaveable(viewModel) { mutableStateOf(false) }
+    var showAbout by rememberSaveable(viewModel) { mutableStateOf(false) }
     var settingsSection by rememberSaveable(viewModel) { mutableStateOf<SettingsSection?>(null) }
     val noteOpenRequest by viewModel.noteOpenRequest.collectAsStateWithLifecycle()
     LaunchedEffect(noteOpenRequest) {
         if (noteOpenRequest != null) {
-            settingsSection = null; showThemePicker = false; showOptionsMenu = false
+            settingsSection = null; showThemePicker = false; showOptionsMenu = false; showAbout = false
             viewModel.consumeNoteOpenRequest()
         }
     }
@@ -220,6 +222,12 @@ fun MainScreen(
                                     showThemePicker = true
                                 }
                             )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.about_title)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.symbol_info), contentDescription = null) },
+                                onClick = { showOptionsMenu = false; showAbout = true },
+                                modifier = Modifier.testTag("about_button")
+                            )
                         }
                     }
                 },
@@ -340,6 +348,9 @@ fun MainScreen(
                 },
                 onDismiss = { showThemePicker = false }
             )
+        }
+        if (showAbout) {
+            AboutDialog(onDismiss = { showAbout = false })
         }
         editorDate?.let { date ->
             DayNoteEditor(

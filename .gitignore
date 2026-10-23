@@ -17,7 +17,43 @@
 .cxx
 local.properties
 .env
+.env.*
 debug.keystore
 debug.keystore.base64
 *.jks
+*.keystore
+*.keystore.base64
+
+# Artefactos locales de compilación y diagnóstico
+*.apk
+*.aab
+*.apks
+*.log
+*.hprof
+*.perfetto-trace
+*.pftrace
+
+# Configuración y archivos de asistentes de IA
+.agents/
+.codex/
+.claude/
+.cursor/
+.gemini/
 .superpowers/
+.skills/
+skills/
+AGENTS.md
+AGENTS.override.md
+CLAUDE.md
+GEMINI.md
+SKILL.md
+.mcp.json
+.cursorrules
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+
+# Planes y metadatos ajenos a la aplicación
+/plans/
+/docs/superpowers/
+/metadata.json

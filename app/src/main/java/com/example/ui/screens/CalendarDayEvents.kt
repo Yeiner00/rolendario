@@ -138,16 +138,19 @@ private fun CalendarEventMarker(event: CalendarEvent) {
         content = {
             Text(event.label, color = Color(DayNotePalette.OnAccentArgb),
                 fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                letterSpacing = 0.sp,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.testTag("event_label"))
         }
     ) { children, constraints ->
         val label = if (constraints.maxHeight > 6.dp.roundToPx()) {
+            val textWidth = (constraints.maxWidth - 2.dp.roundToPx()).coerceAtLeast(0)
             children[0].measure(Constraints(
-                maxWidth = (constraints.maxWidth - 4.dp.roundToPx()).coerceAtLeast(0),
+                minWidth = textWidth, maxWidth = textWidth,
                 maxHeight = constraints.maxHeight))
         } else null
         layout(constraints.maxWidth, constraints.maxHeight) {
-            label?.placeRelative(2.dp.roundToPx(), (constraints.maxHeight - label.height) / 2)
+            label?.placeRelative((constraints.maxWidth - label.width) / 2, (constraints.maxHeight - label.height) / 2)
         }
     }
 }

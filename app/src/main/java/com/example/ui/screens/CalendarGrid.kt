@@ -296,7 +296,7 @@ private fun RowScope.CalendarDayCell(
                 noteCounts = noteCounts,
                 showLabels = showEventLabels,
                 emphasizeNumber = appearance.flatSurfaces && isInSelectedBlock,
-                modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 4.dp)
+                modifier = Modifier.fillMaxSize().padding(vertical = 4.dp)
             )
         }
         if (isSelected || isToday) {

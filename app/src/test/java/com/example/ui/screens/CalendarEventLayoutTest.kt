@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -11,6 +12,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.DayNote
@@ -24,11 +27,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CalendarEventLayoutTest {
     @get:Rule val rule = createComposeRule()
 
@@ -67,12 +73,45 @@ class CalendarEventLayoutTest {
             assertEquals(above.boundsInRoot.left, below.boundsInRoot.left, 0.1f)
             assertTrue(above.boundsInRoot.bottom < below.boundsInRoot.top)
         }
+        tags.forEach { tag ->
+            val marker = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            val text = rule.onNode(hasTestTag("event_label") and hasAnyAncestor(hasTestTag(tag)))
+                .fetchSemanticsNode().boundsInRoot
+            assertEquals(marker.center.x, text.center.x, 0.5f)
+        }
         assertEquals(compositions, recomposer.changeCount)
         rule.runOnIdle { drag.dispatchRawDelta(160f) }
         rule.waitForIdle()
         rule.onNodeWithText("Recordar").assertIsNotDisplayed()
         assertEquals(compositions, recomposer.changeCount)
         tags.forEach { rule.onNodeWithTag(it).assertHeightIsEqualTo(6.dp) }
+    }
+
+    @Test fun `expanded calendar centers marker text and shows the complete reminder word at phone width`() {
+        val date = LocalDate.of(2026, 11, 14)
+        rule.setContent { MyApplicationTheme {
+            CalendarDaysGrid(YearMonth.of(2026, 11), date, ShiftConfig.DEFAULT,
+                true, {}, Modifier.fillMaxSize(), noteCounts = mapOf(date to DayNoteCounts(1, 1)))
+        } }
+        for (tag in listOf("pay_marker", "note_marker", "reminder_marker")) {
+            val marker = rule.onAllNodesWithTag(tag, useUnmergedTree = true).onFirst()
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val label = rule.onAllNodes(hasTestTag("event_label") and hasAnyAncestor(hasTestTag(tag)),
+                useUnmergedTree = true).onFirst()
+            val bounds = label.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertEquals(marker.center.x, bounds.center.x, 0.5f)
+            val results = mutableListOf<TextLayoutResult>()
+            label.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            val result = results.single()
+            val glyphCenter = bounds.left + (result.getLineLeft(0) + result.getLineRight(0)) / 2f
+            assertEquals("Los glifos de $tag deben quedar centrados", marker.center.x, glyphCenter, 0.5f)
+            assertFalse("La palabra de $tag debe caber completa", result.isLineEllipsized(0))
+            assertEquals(result.layoutInput.text.length, result.getLineEnd(0, visibleEnd = true))
+            assertTrue("Los glifos de $tag deben caber en la etiqueta",
+                result.multiParagraph.maxIntrinsicWidth <= bounds.width + 1f)
+            assertFalse("La etiqueta de $tag debe caber en altura", result.didOverflowHeight)
+        }
+        rule.onNodeWithText("Recordar", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test fun `crowded dates reserve a counter and never draw labels beyond the cell`() {

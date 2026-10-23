@@ -107,7 +107,11 @@ internal fun CalendarDaysGrid(
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (appearance.isDark) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                    color = when {
+                        day == "Dom" -> MaterialTheme.colorScheme.primary
+                        appearance.isDark -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurface
+                    }
                 )
             }
         }

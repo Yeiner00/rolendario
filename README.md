@@ -51,7 +51,7 @@ Capturas reales de la app en Android.
 2. Indica cuántos días trabajas, cuántos descansas y la fecha en que empieza un bloque de trabajo.
 3. Guarda y consulta tu calendario. Desde el mismo menú puedes cambiar las **Etiquetas** y los **Temas**.
 
-Para agregar una nota, selecciona un día y toca **+ Agregar**. Activa **Avisarme** si quieres recibir un recordatorio.
+Para agregar una nota, selecciona un día y toca el botón **+**. Activa **Avisarme** si quieres recibir un recordatorio.
 
 Los recordatorios dependen de las restricciones de batería de Android y no son alarmas exactas. Los marcadores de pago que aparecen en las capturas corresponden únicamente a fechas definidas para 2026.
 

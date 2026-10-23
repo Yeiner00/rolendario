@@ -19,7 +19,7 @@ import com.example.ui.viewmodel.ConfigSaveState
 import com.example.ui.viewmodel.ConfigLoadState
 import com.example.ui.viewmodel.MainViewModel
 
-internal enum class SettingsSection(val title: String) { ROL("Rol"), LABELS("Etiquetas") }
+internal enum class SettingsSection(val title: String) { ROL("Configurar rol"), LABELS("Etiquetas") }
 
 @Composable
 internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, onDismiss: () -> Unit) {

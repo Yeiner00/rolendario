@@ -28,6 +28,8 @@ import com.example.data.entity.DayNote
 import com.example.data.repository.DayNoteRepository
 import com.example.notifications.DayNoteReminders
 import com.example.ui.anim.DialogFade
+import com.example.ui.anim.applyDialogFade
+import com.example.ui.anim.rememberReducedMotion
 import com.example.ui.theme.LocalCalendarAppearance
 import com.example.ui.viewmodel.NoteSaveState
 import java.time.LocalDate
@@ -48,6 +50,7 @@ internal fun DayNoteEditor(
     today: LocalDate = LocalDate.now()
 ) {
     val context = LocalContext.current
+    val reducedMotion = rememberReducedMotion()
     var text by rememberSaveable(date, id) { mutableStateOf(initialText) }
     val initialReminder = remember(date, id, initialTime) {
         initialTime?.let { LocalDateTime.of(date, LocalTime.parse(it)).isAfter(LocalDateTime.now()) } == true
@@ -110,7 +113,10 @@ internal fun DayNoteEditor(
                         val current = LocalTime.parse(time)
                         TimePickerDialog(context, { _, hour, minute ->
                             time = LocalTime.of(hour, minute).toString(); localError = null
-                        }, current.hour, current.minute, true).show()
+                        }, current.hour, current.minute, true).apply {
+                            window?.applyDialogFade(reducedMotion)
+                            show()
+                        }
                     }, enabled = !busy, modifier = Modifier.testTag("note_time")) { Text("Hora: $time") }
                     Text("Android puede retrasar el aviso según el ahorro de batería.", style = MaterialTheme.typography.bodySmall)
                 }

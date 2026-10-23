@@ -73,8 +73,11 @@ class DayDetailHeaderTest {
         val add = rule.onNodeWithTag("add_day_note")
         dateNode.assertTextEquals("Miércoles, 30 de septiembre")
         // El fondo compacto puede ser menor; los toques conservan su área mínima.
-        add.assertIsDisplayed().assertIsEnabled().assertTextContains("Agregar")
-            .assertWidthIsAtLeast(48.dp).assertTouchHeightIsEqualTo(48.dp)
+        add.assertIsDisplayed().assertIsEnabled()
+            .assertContentDescriptionEquals("Agregar nota o recordatorio")
+            .assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(30.dp)
+            .assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
+        rule.onAllNodesWithText("Agregar", useUnmergedTree = true).assertCountEquals(0)
 
         val layouts = mutableListOf<TextLayoutResult>()
         dateNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }

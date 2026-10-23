@@ -1,9 +1,3 @@
 <resources>
     <string name="app_name">Rolendario</string>
-    <string name="about_title">Acerca de</string>
-    <string name="about_description">Organiza tus turnos, descansos y recordatorios.</string>
-    <string name="about_version">Versión %1$s</string>
-    <string name="about_project">Ver proyecto en GitHub</string>
-    <string name="about_close">Cerrar</string>
-    <string name="about_no_browser">No se encontró una aplicación para abrir el enlace.</string>
 </resources>

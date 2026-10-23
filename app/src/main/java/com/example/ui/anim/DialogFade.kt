@@ -1,5 +1,6 @@
 package com.example.ui.anim
 
+import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
@@ -16,11 +17,15 @@ internal fun DialogFade() {
         while (parent != null && parent !is DialogWindowProvider) {
             parent = parent.parent
         }
-        val window = (parent as? DialogWindowProvider)?.window
-        val animations = if (reducedMotion) 0 else R.style.DialogFadeAnimation
-        if (window != null && window.attributes.windowAnimations != animations) {
-            // Android conserva la salida incluso cuando Compose ya retiró el diálogo.
-            window.setWindowAnimations(animations)
-        }
+        (parent as? DialogWindowProvider)?.window?.applyDialogFade(reducedMotion)
+    }
+}
+
+/** Mismo efecto para ventanas Compose y selectores nativos de fecha/hora. */
+internal fun Window.applyDialogFade(reducedMotion: Boolean) {
+    val animations = if (reducedMotion) 0 else R.style.DialogFadeAnimation
+    if (attributes.windowAnimations != animations) {
+        // Android conserva la salida incluso cuando Compose ya retiró el diálogo.
+        setWindowAnimations(animations)
     }
 }

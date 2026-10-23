@@ -12,11 +12,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.ui.anim.applyDialogFade
+import com.example.ui.anim.rememberReducedMotion
 import java.time.LocalDate
 
 @Composable
 internal fun ShiftPatternSettings(draft: SettingsDraft, onDraftChange: (SettingsDraft) -> Unit, patternSaving: Boolean) {
     val context = LocalContext.current
+    val reducedMotion = rememberReducedMotion()
     val workError = remember(draft.workDays) { validateDayCount(draft.workDays, "Días trabajados") }
     val freeError = remember(draft.freeDays) { validateDayCount(draft.freeDays, "Días libres") }
     val dateError = remember(draft.referenceDate) { validateReferenceDate(draft.referenceDate) }
@@ -44,7 +47,10 @@ internal fun ShiftPatternSettings(draft: SettingsDraft, onDraftChange: (Settings
                 picker?.dismiss()
                 picker = DatePickerDialog(context, { _, year, month, day ->
                     onDraftChange(draft.copy(referenceDate = LocalDate.of(year, month + 1, day).toString()))
-                }, parsed.year, parsed.monthValue - 1, parsed.dayOfMonth).also { it.show() }
+                }, parsed.year, parsed.monthValue - 1, parsed.dayOfMonth).also {
+                    it.window?.applyDialogFade(reducedMotion)
+                    it.show()
+                }
             }
         ) {
             Column(Modifier.padding(12.dp)) {
@@ -52,7 +58,6 @@ internal fun ShiftPatternSettings(draft: SettingsDraft, onDraftChange: (Settings
                 Text(draft.referenceDate, style = MaterialTheme.typography.bodyLarge)
             }
         }
-        Text("Elige el primer día de un bloque de trabajo.", style = MaterialTheme.typography.bodySmall)
         if (dateError != null) Text(dateError, color = MaterialTheme.colorScheme.error,
             modifier = Modifier.testTag("reference_date_error").semantics { liveRegion = LiveRegionMode.Polite })
     }

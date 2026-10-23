@@ -97,17 +97,22 @@ internal fun DayDetailPanel(
                 )
                 FilledTonalButton(
                     onClick = onAddNote,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = appearance.add,
                         contentColor = appearance.onAdd
                     ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    modifier = Modifier.heightIn(min = 36.dp).testTag("add_day_note")
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(width = 48.dp, height = 30.dp)
+                        .testTag("add_day_note")
                 ) {
-                    Text("+", style = MaterialTheme.typography.labelLarge)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Agregar")
+                    Icon(
+                        painter = painterResource(R.drawable.symbol_add),
+                        contentDescription = "Agregar nota o recordatorio",
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
 

@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import com.example.R
+import com.example.ui.anim.DialogFade
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -32,6 +33,7 @@ fun MonthYearSelectorDialog(
     )
 
     Dialog(onDismissRequest = onDismiss) {
+        DialogFade()
         Surface(
             shape = RoundedCornerShape(16.dp),
             tonalElevation = 6.dp,

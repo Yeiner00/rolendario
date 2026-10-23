@@ -60,16 +60,12 @@ internal fun DayPanelSection(
     onAddNote: () -> Unit = {},
     onEditNote: (DayNote) -> Unit = {},
     onRetryNotes: () -> Unit = {},
-    compactWeek: Boolean = false
+    compactWeek: Boolean = false,
+    dragHandledByParent: Boolean = false
 ) {
     val reducedMotion = rememberReducedMotion()
     val snapSpec = remember(reducedMotion) { tween<Float>(if (reducedMotion) 0 else 150) }
-    // Official fling uses a 50% positional threshold and a fixed 125dp/s velocity threshold.
-    val flingBehavior = AnchoredDraggableDefaults.flingBehavior(
-        state = panelDragState,
-        positionalThreshold = { distance -> distance * 0.5f },
-        animationSpec = snapSpec
-    )
+    val flingBehavior = rememberDayPanelFlingBehavior(panelDragState)
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().testTag("day_panel")) {
         val density = LocalDensity.current
         // Hidden (48dp), Normal (320dp) y Expanded; con semana compacta,
@@ -160,6 +156,7 @@ internal fun DayPanelSection(
                 .nestedScroll(nestedScrollConnection)
                 .anchoredDraggable(
                     state = panelDragState,
+                    enabled = !dragHandledByParent,
                     orientation = Orientation.Vertical,
                     reverseDirection = true,
                     flingBehavior = flingBehavior
@@ -212,6 +209,17 @@ internal fun DayPanelSection(
             }
         }
     }
+}
+
+/** Mismas reglas al arrastrar desde el calendario, el panel o su lista de notas. */
+@Composable
+internal fun rememberDayPanelFlingBehavior(state: AnchoredDraggableState<DayPanelAnchor>): FlingBehavior {
+    val reducedMotion = rememberReducedMotion()
+    return AnchoredDraggableDefaults.flingBehavior(
+        state = state,
+        positionalThreshold = { distance -> distance * 0.5f },
+        animationSpec = remember(reducedMotion) { tween<Float>(if (reducedMotion) 0 else 150) }
+    )
 }
 
 /** Run nested-scroll flings under the same mutation lock as direct panel drags. */

@@ -1,0 +1,147 @@
+package com.example.ui.screens
+
+import android.app.Application
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.database.AppDatabase
+import com.example.data.entity.DayNote
+import com.example.data.repository.ShiftRepository
+import com.example.ui.calendar.DayPanelAnchor
+import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.viewmodel.ControlledShiftConfigDao
+import com.example.ui.viewmodel.MainViewModel
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
+
+@Suppress("DEPRECATION")
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+class CalendarSurfaceDragTest {
+    @get:Rule val rule = createComposeRule()
+    private lateinit var vm: MainViewModel
+    private val date = LocalDate.of(2026, 9, 16)
+
+    private fun show(initial: DayPanelAnchor, withNotes: Boolean = false) {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        if (withNotes) runBlocking {
+            repeat(30) { index ->
+                AppDatabase.getDatabase(app).dayNoteDao().save(
+                    DayNote("surface_$index", date.toString(), "Nota $index para probar el desplazamiento."))
+            }
+        }
+        vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
+            app.getSharedPreferences("surface_drag", 0),
+            clockProvider = { Clock.fixed(Instant.parse("2026-09-16T12:00:00Z"), ZoneOffset.UTC) },
+            savedStateHandle = SavedStateHandle()).apply { rememberPanelAnchor(initial) }
+        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.waitForIdle()
+        rule.waitUntil(5000) { !vm.notes.list.value.loading }
+    }
+
+    private fun day(number: Int) = rule.onNode(hasContentDescription("Día $number, septiembre de 2026,", substring = true))
+
+    @Test fun `hidden detail opens from calendar before release and closes from calendar`() {
+        show(DayPanelAnchor.Hidden)
+        val grid = rule.onNodeWithTag("calendar_grid")
+        grid.performTouchInput {
+            down(Offset(centerX, height * .65f))
+            moveBy(Offset(0f, -100f), 600)
+        }
+        rule.waitForIdle()
+        assertEquals(DayPanelAnchor.Hidden, vm.restoredPanelAnchor)
+        rule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
+        grid.performTouchInput {
+            moveBy(Offset(0f, -140f), 600)
+            advanceEventTime(200)
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(DayPanelAnchor.Normal, vm.restoredPanelAnchor)
+        assertEquals(date, vm.selectedDate.value)
+        grid.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 310f), 800)
+            advanceEventTime(200)
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(DayPanelAnchor.Hidden, vm.restoredPanelAnchor)
+        rule.onNodeWithTag("day_detail_panel").assertDoesNotExist()
+        assertEquals(date, vm.selectedDate.value)
+    }
+
+    @Test fun `date taps and horizontal month gestures preserve the hidden panel`() {
+        show(DayPanelAnchor.Hidden)
+        day(17).performTouchInput { click() }
+        assertEquals(date.plusDays(1), vm.selectedDate.value)
+        assertEquals(DayPanelAnchor.Hidden, vm.restoredPanelAnchor)
+        rule.onNodeWithTag("month_pager").performTouchInput {
+            swipe(Offset(width * .85f, height * .5f), Offset(width * .15f, height * .55f), 600)
+        }
+        rule.waitForIdle()
+        assertEquals(YearMonth.of(2026, 10), vm.currentMonth.value)
+        assertEquals(DayPanelAnchor.Hidden, vm.restoredPanelAnchor)
+        rule.onNodeWithTag("day_detail_panel").assertDoesNotExist()
+    }
+
+    @Test fun `vertical diagonal from a date expands detail and reverse gesture restores month`() {
+        show(DayPanelAnchor.Normal)
+        day(16).performTouchInput {
+            down(center)
+            moveBy(Offset(20f, -300f), 800)
+            advanceEventTime(200)
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(DayPanelAnchor.Expanded, vm.restoredPanelAnchor)
+        assertEquals(YearMonth.of(2026, 9), vm.currentMonth.value)
+        assertEquals(date, vm.selectedDate.value)
+        day(1).assertIsNotDisplayed()
+        rule.onNodeWithTag("calendar_grid").performTouchInput {
+            down(center)
+            moveBy(Offset(-20f, 600f), 1000)
+            advanceEventTime(200)
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(DayPanelAnchor.Hidden, vm.restoredPanelAnchor)
+        day(1).assertIsDisplayed()
+    }
+
+    @Test fun `notes scroll first and transfer downward drag to panel only at list start`() {
+        show(DayPanelAnchor.Expanded, withNotes = true)
+        val body = rule.onNodeWithTag("day_notes_content")
+        body.performTouchInput { swipeUp(durationMillis = 900) }
+        rule.waitForIdle()
+        val range = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue("Notes must have scrolled", range.value() > 0f)
+        val panelHeight = rule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
+        body.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 40f), 600)
+            advanceEventTime(200)
+            up()
+        }
+        rule.waitForIdle()
+        assertTrue(range.value() > 0f)
+        assertEquals(panelHeight, rule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height, .1f)
+        body.performScrollToIndex(0)
+        body.performTouchInput { swipeDown(durationMillis = 900) }
+        rule.waitForIdle()
+        assertNotEquals(DayPanelAnchor.Expanded, vm.restoredPanelAnchor)
+    }
+}

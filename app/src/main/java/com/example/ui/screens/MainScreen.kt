@@ -3,6 +3,8 @@ package com.example.ui.screens
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -286,7 +288,14 @@ fun MainScreen(
                 }
             } else {
                 CalendarPanelLayout(
-                    modifier = Modifier.fillMaxSize(),
+                    // Un solo detector vertical para toda la superficie: las fechas
+                    // siguen recibiendo taps y el pager conserva el eje horizontal.
+                    modifier = Modifier.fillMaxSize().anchoredDraggable(
+                        state = panelDragState,
+                        orientation = Orientation.Vertical,
+                        reverseDirection = true,
+                        flingBehavior = rememberDayPanelFlingBehavior(panelDragState)
+                    ),
                     compactWeek = true,
                     calendar = {
                         HorizontalPager(
@@ -319,6 +328,7 @@ fun MainScreen(
                             config = config,
                             isPanelExpanded = isPanelExpanded,
                             compactWeek = true,
+                            dragHandledByParent = true,
                             notes = notesForDate, notesLoading = notesLoading,
                             notesError = noteList.date == selectedDate && noteList.error,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry

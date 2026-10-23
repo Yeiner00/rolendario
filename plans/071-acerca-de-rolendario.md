@@ -71,3 +71,25 @@ cero fallos/omitidas, debug/lint y ambos APKs optimizados correctos;
 cero errores de lint y los siete avisos ya registrados arriba.
 Fuentes sin cambios durante la validación. La instalación y revisión manual
 de Acerca de y sus cierres quedan para cuando se conecte el teléfono.
+
+## Ajuste posterior de textos
+
+2026-10-22. El usuario acepta la propuesta de usar «Acerca de» en el menú y
+«Rolendario» como título del diálogo. Se autorizan `strings.xml` (etiqueta del
+menú) y `AboutDialog.kt` (título con `app_name`, sin repetirlo en el contenido).
+Se mantienen descripción, versión, enlace y comportamiento. Validación acotada
+de recursos y compilación Kotlin; no requiere pruebas nuevas para dos textos.
+STOP: cambios concurrentes no delimitables o necesidad de ampliar el alcance.
+Sin nueva instalación, commit ni push como parte de este ajuste de textos.
+
+Completado: menú «Acerca de», título «Rolendario» sin duplicar el nombre en el
+cuerpo. `processDebugResources` y `compileDebugKotlin` correctos (código 0),
+`git diff --check` correcto. KSP emitió el diagnóstico AWT ya conocido, sin
+impedir la compilación. Cambio local pendiente de entrega e instalación.
+
+Entrega posterior autorizada el 2026-10-22: «commit y instalar». Alcance:
+commit local de los dos archivos de UI y este registro, compilación optimizada
+e instalación con `adb install -r` conservando datos. No se solicita push.
+
+`assemblePerformance --offline --no-configuration-cache` correcto, con R8 y
+código 0. Log local en `.build-outputs/about-short-20261022/build.log`.

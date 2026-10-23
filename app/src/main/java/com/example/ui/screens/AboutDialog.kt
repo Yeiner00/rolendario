@@ -45,13 +45,12 @@ internal fun AboutDialog(onDismiss: () -> Unit) {
                 Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.matchParentSize())
             }
         },
-        title = { DialogFade(); Text(stringResource(R.string.about_title)) },
+        title = { DialogFade(); Text(stringResource(R.string.app_name)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.about_description))
                 Text(
                     stringResource(R.string.about_version, BuildConfig.VERSION_NAME),

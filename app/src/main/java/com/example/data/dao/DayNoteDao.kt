@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Upsert
 import androidx.room.Query
 import com.example.data.entity.DayNote
+import com.example.data.entity.DatedDayNoteCounts
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -13,6 +14,14 @@ interface DayNoteDao {
 
     @Query("SELECT DISTINCT date FROM day_notes")
     fun observeDates(): Flow<List<String>>
+
+    @Query("""
+        SELECT date,
+            SUM(CASE WHEN reminderTime IS NULL THEN 1 ELSE 0 END) AS notes,
+            SUM(CASE WHEN reminderTime IS NOT NULL THEN 1 ELSE 0 END) AS reminders
+        FROM day_notes GROUP BY date
+    """)
+    fun observeCalendarCounts(): Flow<List<DatedDayNoteCounts>>
 
     @Query("SELECT * FROM day_notes WHERE id = :id")
     suspend fun find(id: String): DayNote?

@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.data.entity.DayNoteCounts
 import com.example.data.entity.ShiftConfig
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.*
@@ -26,7 +27,7 @@ class DayNoteMarkerTest {
         val marked = mutableStateOf(setOf(holiday, pay, adjacent))
         rule.setContent { MyApplicationTheme {
             CalendarDaysGrid(YearMonth.of(2026, 5), holiday, ShiftConfig.DEFAULT,
-                false, {}, notedDates = marked.value)
+                false, {}, noteCounts = marked.value.associateWith { DayNoteCounts(notes = 1) })
         } }
         rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).assertCountEquals(3)
         val holidayCell = rule.onNode(hasContentDescription("Día 1, mayo de 2026", substring = true), useUnmergedTree = true)
@@ -38,7 +39,7 @@ class DayNoteMarkerTest {
             hasContentDescription("Día 27, mayo de 2026", substring = true)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val payMarker = rule.onNode(hasTestTag("pay_marker") and hasAnyAncestor(
             hasContentDescription("Día 27, mayo de 2026", substring = true)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue("Note and pay indicators must stay apart", noteMarker.right < payMarker.left)
+        assertTrue("Note and pay indicators must stay apart", payMarker.right < noteMarker.left)
         rule.runOnIdle { marked.value = emptySet() }
         rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).assertCountEquals(0)
         holidayCell.assert(!hasContentDescription("con notas", substring = true))

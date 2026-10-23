@@ -24,9 +24,9 @@ sealed interface NoteSaveState {
 @OptIn(ExperimentalCoroutinesApi::class)
 class DayNotesState(private val repository: DayNoteRepository, private val scope: CoroutineScope, date: StateFlow<LocalDate>) {
     private val reload = MutableStateFlow(0)
-    val markedDates = reload.flatMapLatest {
-        repository.observeDates().catch { emit(emptySet()) }
-    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptySet())
+    val calendarCounts = reload.flatMapLatest {
+        repository.observeCalendarCounts().catch { emit(emptyMap()) }
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyMap())
     val list = combine(date, reload) { selected, _ -> selected }.flatMapLatest { selected ->
         repository.observe(selected).map { NoteListState(selected, it, loading = false) }
             .onStart { emit(NoteListState(selected)) }

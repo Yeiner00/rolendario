@@ -55,7 +55,7 @@ fun MainScreen(
     val notesController = viewModel.notes
     val noteList by notesController.list.collectAsStateWithLifecycle()
     val noteSave by notesController.save.collectAsStateWithLifecycle()
-    val notedDates by notesController.markedDates.collectAsStateWithLifecycle()
+    val noteCounts by notesController.calendarCounts.collectAsStateWithLifecycle()
     var editorDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorText by rememberSaveable(viewModel) { mutableStateOf("") }
@@ -265,7 +265,7 @@ fun MainScreen(
                             selectedDate = selectedDate,
                             config = config,
                             today = today,
-                            notedDates = notedDates,
+                            noteCounts = noteCounts,
                             isExpanded = true,
                             onDayClick = onDayClick,
                             modifier = Modifier.fillMaxSize()
@@ -301,7 +301,7 @@ fun MainScreen(
                                 selectedDate = selectedDate,
                                 config = config,
                                 today = today,
-                                notedDates = notedDates,
+                                noteCounts = noteCounts,
                                 panelDragState = panelDragState,
                                 isExpanded = true,
                                 onDayClick = onDayClick,

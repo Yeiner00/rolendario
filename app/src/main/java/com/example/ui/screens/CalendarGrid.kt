@@ -2,16 +2,13 @@ package com.example.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -34,10 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import com.example.data.entity.ShiftConfig
+import com.example.data.entity.DayNoteCounts
 import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.anim.rememberReducedMotion
 import com.example.ui.theme.LocalCalendarAppearance
-import com.example.ui.theme.DayNotePalette
 import com.example.ui.theme.ShiftMarkerColors
 import com.example.ui.theme.oppositeShiftColors
 import com.example.utils.CRHolidayConfig
@@ -57,7 +54,7 @@ internal fun CalendarDaysGrid(
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
-    notedDates: Set<LocalDate> = emptySet(),
+    noteCounts: Map<LocalDate, DayNoteCounts> = emptyMap(),
     panelDragState: AnchoredDraggableState<DayPanelAnchor>? = null
 ) {
     val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
@@ -147,7 +144,13 @@ internal fun CalendarDaysGrid(
                                 dayLabel = if (isWork) config.workLabel else config.freeLabel,
                                 holidayName = holidayName,
                                 payInfo = payInfo,
-                                hasNote = date in notedDates,
+                                noteCounts = noteCounts[date] ?: DayNoteCounts(),
+                                showEventLabels = {
+                                    val normal = panelDragState?.anchors?.positionOf(DayPanelAnchor.Normal)
+                                    val offset = panelDragState?.offset
+                                    // Solo el mes ampliado al bajar el panel usa etiquetas.
+                                    panelDragState == null || (normal != null && offset != null && offset < normal)
+                                },
                                 onDayClick = onDayClick,
                                 isExpanded = isExpanded
                             )
@@ -216,7 +219,8 @@ private fun RowScope.CalendarDayCell(
     dayLabel: String,
     holidayName: String?,
     payInfo: String?,
-    hasNote: Boolean,
+    noteCounts: DayNoteCounts,
+    showEventLabels: () -> Boolean,
     onDayClick: (LocalDate) -> Unit,
     isExpanded: Boolean
 ) {
@@ -225,8 +229,6 @@ private fun RowScope.CalendarDayCell(
     val isToday = date == today
     val borderColor = if (isCurrentMonth) selectionColor else appearance.selection
     val finalTextColor = if (isCurrentMonth) textColor else appearance.outsideMonthText
-    val hasHolidayDot = holidayName != null
-    val hasPayBadge = payInfo != null
     val blockEmphasis = animateFloatAsState(
         targetValue = if (isInSelectedBlock) 1f else 0f,
         animationSpec = tween(if (reducedMotion) 0 else 150),
@@ -249,7 +251,8 @@ private fun RowScope.CalendarDayCell(
                 (if (isToday) ", hoy" else "") +
                 (holidayName?.let { ", feriado $it" } ?: "") +
                 (payInfo?.let { ", pago $it" } ?: "") +
-                (if (hasNote) ", con notas" else "") +
+                (if (noteCounts.notes + noteCounts.reminders > 0) ", con notas" else "") +
+                (if (noteCounts.reminders > 0) ", ${noteCounts.reminders} recordatorios" else "") +
                 if (isSelected) ", seleccionado" else ""
         }
     Box(modifier = cellMod) {
@@ -274,50 +277,18 @@ private fun RowScope.CalendarDayCell(
                     }
                 }
         ) {
-            if (hasNote) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(top = 3.dp, start = 4.dp)
-                        .testTag("note_marker")
-                        .size(6.dp)
-                        .clip(RoundedCornerShape(1.dp))
-                        .background(Color(DayNotePalette.AccentArgb))
-                )
-            }
-            if (hasPayBadge) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 3.dp, end = 4.dp)
-                        .testTag("pay_marker")
-                        .size(6.dp)
-                        .clip(RoundedCornerShape(1.dp))
-                        .background(appearance.pay)
-                )
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.align(Alignment.Center).fillMaxSize().padding(vertical = 4.dp)
-            ) {
-                Text(
-                    text = date.dayOfMonth.toString(),
-                    fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    color = finalTextColor,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center
-                )
-                if (hasHolidayDot) {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        HolidayMarker()
-                    }
-                }
-            }
+            CalendarDayEvents(
+                day = date.dayOfMonth.toString(),
+                isToday = isToday,
+                textColor = finalTextColor,
+                payColor = appearance.pay,
+                holidayColor = appearance.holiday,
+                hasPay = payInfo != null,
+                hasHoliday = holidayName != null,
+                noteCounts = noteCounts,
+                showLabels = showEventLabels,
+                modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 4.dp)
+            )
         }
         if (isSelected || isToday) {
             // Mismo marco que en 620f61b: selección prima y se dibuja por encima del período.
@@ -328,17 +299,6 @@ private fun RowScope.CalendarDayCell(
             )
         }
     }
-}
-
-@Composable
-private fun HolidayMarker() {
-    Box(
-        modifier = Modifier
-            .size(6.dp)
-            .testTag("holiday_marker")
-            .clip(CircleShape)
-            .background(LocalCalendarAppearance.current.holiday)
-    )
 }
 
 private data class DayCellData(val date: LocalDate, val isWork: Boolean, val holidayName: String?, val payInfo: String?)

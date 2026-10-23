@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.entity.DayNoteCounts
 import com.example.data.entity.ShiftConfig
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
@@ -40,7 +41,7 @@ class CalendarDayIndicatorsTest {
                     isExpanded = false,
                     onDayClick = { taps += it; selected.value = it },
                     today = today,
-                    notedDates = setOf(today)
+                    noteCounts = mapOf(today to DayNoteCounts(notes = 1))
                 )
             }
         }

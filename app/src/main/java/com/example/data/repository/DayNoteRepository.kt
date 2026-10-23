@@ -3,6 +3,7 @@ package com.example.data.repository
 import androidx.room.withTransaction
 import com.example.data.database.AppDatabase
 import com.example.data.entity.DayNote
+import com.example.data.entity.DayNoteCounts
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -31,6 +32,10 @@ class DayNoteRepository(
     fun observe(date: LocalDate) = dao.observeDate(date.toString())
     fun observeDates() = dao.observeDates()
         .map { dates -> dates.map(LocalDate::parse).toSet() }
+        .distinctUntilChanged()
+
+    fun observeCalendarCounts() = dao.observeCalendarCounts()
+        .map { rows -> rows.associate { LocalDate.parse(it.date) to DayNoteCounts(it.notes, it.reminders) } }
         .distinctUntilChanged()
 
     suspend fun save(date: LocalDate, text: String, time: LocalTime?, id: String? = null): DayNote = operations.withLock {

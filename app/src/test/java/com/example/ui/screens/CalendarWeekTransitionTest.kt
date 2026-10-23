@@ -13,6 +13,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.example.data.entity.DayNoteCounts
 import com.example.data.entity.ShiftConfig
 import com.example.ui.calendar.DayPanelAnchor
 import com.example.ui.theme.MyApplicationTheme
@@ -46,7 +47,7 @@ class CalendarWeekTransitionTest {
                         calendar = {
                             CalendarDaysGrid(YearMonth.of(2026, 9), selected.value, ShiftConfig.DEFAULT,
                                 true, { selected.value = it }, Modifier.fillMaxSize(),
-                                notedDates = setOf(LocalDate.of(2026, 9, 15)), panelDragState = drag)
+                                noteCounts = mapOf(LocalDate.of(2026, 9, 15) to DayNoteCounts(notes = 1)), panelDragState = drag)
                         },
                         legend = { Box(Modifier.fillMaxWidth().height(50.dp).testTag("week_legend")) },
                         panel = {
@@ -124,6 +125,22 @@ class CalendarWeekTransitionTest {
         assertEquals(compositions, recomposer.changeCount)
         day(1).assertIsDisplayed()
         day(30).assertIsDisplayed()
+    }
+
+    @Test fun `lowering the panel replaces dots with stacked labels and restores dots when raised`() {
+        show()
+        val target = hasContentDescription("Día 15, septiembre de 2026", substring = true)
+        val holiday = rule.onNode(hasTestTag("holiday_marker") and hasAnyAncestor(target), useUnmergedTree = true)
+        val note = rule.onNode(hasTestTag("note_marker") and hasAnyAncestor(target), useUnmergedTree = true)
+        holiday.assertHeightIsEqualTo(6.dp)
+        note.assertHeightIsEqualTo(6.dp)
+        snap(DayPanelAnchor.Hidden)
+        rule.onNode(hasText("Feriado") and hasAnyAncestor(target), useUnmergedTree = true).assertIsDisplayed()
+        rule.onNode(hasText("Nota") and hasAnyAncestor(target), useUnmergedTree = true).assertIsDisplayed()
+        assertTrue(holiday.fetchSemanticsNode().boundsInRoot.bottom < note.fetchSemanticsNode().boundsInRoot.top)
+        snap(DayPanelAnchor.Normal)
+        holiday.assertHeightIsEqualTo(6.dp)
+        note.assertHeightIsEqualTo(6.dp)
     }
 
     @Test fun `last week remains fully visible throughout the collapse`() {

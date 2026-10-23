@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.database.AppDatabase
 import com.example.data.entity.DayNote
+import com.example.data.entity.DayNoteCounts
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -133,5 +134,22 @@ class DayNoteRepositoryTest {
         assertEquals(setOf(otherDate), recreated.observeDates().first())
         recreated.delete(other)
         assertTrue(repository.observeDates().first().isEmpty())
+    }
+
+    @Test fun `calendar counts distinguish notes and reminders after edits delivery and deletion`() = runBlocking {
+        val note = repository.save(date, "Nota", null)
+        val reminder = repository.save(date, "Aviso", LocalTime.of(14, 0))
+        val otherDate = date.plusDays(1)
+        repository.save(otherDate, "Otra fecha", null)
+        assertEquals(mapOf(date to DayNoteCounts(1, 1), otherDate to DayNoteCounts(1, 0)),
+            repository.observeCalendarCounts().first())
+        db.dayNoteDao().markDelivered(reminder.id, reminder.reminderToken!!)
+        assertEquals(DayNoteCounts(1, 1), repository.observeCalendarCounts().first()[date])
+        repository.save(date, "Solo texto", null, reminder.id)
+        assertEquals(DayNoteCounts(2, 0), repository.observeCalendarCounts().first()[date])
+        repository.delete(note)
+        assertEquals(DayNoteCounts(1, 0), repository.observeCalendarCounts().first()[date])
+        repository.delete(reminder)
+        assertFalse(repository.observeCalendarCounts().first().containsKey(date))
     }
 }

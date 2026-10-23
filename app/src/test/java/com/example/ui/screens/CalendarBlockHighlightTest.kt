@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.data.entity.ReferenceType
+import com.example.data.entity.DayNoteCounts
 import com.example.data.entity.ShiftConfig
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
@@ -30,7 +31,7 @@ class CalendarBlockHighlightTest {
     private fun show() {
         rule.setContent { MyApplicationTheme {
             CalendarDaysGrid(YearMonth.of(2026, 1), selected.value, config.value,
-                false, { selected.value = it }, notedDates = setOf(LocalDate.of(2026, 1, 13)))
+                false, { selected.value = it }, noteCounts = mapOf(LocalDate.of(2026, 1, 13) to DayNoteCounts(notes = 1)))
         } }
         rule.waitForIdle()
     }

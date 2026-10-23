@@ -121,9 +121,14 @@ internal fun DayDetailPanel(
             val scrollState = rememberLazyListState()
             val contentModifier = Modifier.fillMaxWidth().weight(1f).testTag("day_notes_content")
             if (holidayName == null && payInfo == null && notes.isEmpty() && !notesLoading && !notesError) {
-                // Un dia vacio conserva el espacio y el arrastre del panel,
-                // sin medir/subcomponer una lista vacia en cada pixel.
-                Spacer(contentModifier)
+                Box(contentModifier, contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "No hay nada para hoy",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("day_empty_message")
+                    )
+                }
             } else LazyColumn(
                 state = scrollState,
                 userScrollEnabled = scrollEnabled,

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.entity.ReferenceType
+import com.example.ui.anim.DialogFade
 import com.example.ui.viewmodel.ConfigSaveState
 import com.example.ui.viewmodel.ConfigLoadState
 import com.example.ui.viewmodel.MainViewModel
@@ -50,7 +51,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
     AlertDialog(
         onDismissRequest = cancel,
         properties = DialogProperties(dismissOnBackPress = !saving, dismissOnClickOutside = !saving),
-        title = { Text(section.title) },
+        title = { DialogFade(); Text(section.title) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (section == SettingsSection.ROL) ShiftPatternSettings(draft, changeDraft, saving)

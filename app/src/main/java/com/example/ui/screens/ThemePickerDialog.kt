@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import com.example.ui.anim.DialogFade
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.themeDefinition
 
@@ -32,7 +33,7 @@ internal fun ThemePickerDialog(
     var draftTheme by rememberSaveable(selectedTheme) { mutableStateOf(selectedTheme) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Temas") },
+        title = { DialogFade(); Text("Temas") },
         text = {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp)

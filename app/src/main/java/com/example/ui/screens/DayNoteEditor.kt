@@ -27,6 +27,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.data.entity.DayNote
 import com.example.data.repository.DayNoteRepository
 import com.example.notifications.DayNoteReminders
+import com.example.ui.anim.DialogFade
 import com.example.ui.theme.LocalCalendarAppearance
 import com.example.ui.viewmodel.NoteSaveState
 import java.time.LocalDate
@@ -162,6 +163,7 @@ private fun NoteDialog(
     val maxHeight = with(density) { windowSize.height.toDp() } * 0.85f
     Dialog(onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        DialogFade()
         Surface(shape = MaterialTheme.shapes.extraLarge,
             modifier = Modifier.width(dialogWidth).heightIn(max = maxHeight),
             color = MaterialTheme.colorScheme.surfaceContainerHigh) {

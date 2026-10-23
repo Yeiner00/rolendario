@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.anim.DialogFade
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.themeDefinition
+import com.example.ui.theme.shiftLegendColor
 
 @Composable
 internal fun ThemePickerDialog(
@@ -59,12 +60,12 @@ internal fun ThemePickerDialog(
                                 .padding(4.dp),
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.work, RoundedCornerShape(2.dp)))
-                            Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.free, RoundedCornerShape(2.dp)))
+                            Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.shiftLegendColor(isWork = true), RoundedCornerShape(2.dp)))
+                            Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.shiftLegendColor(isWork = false), RoundedCornerShape(2.dp)))
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(theme.displayName, style = MaterialTheme.typography.bodyMedium)
-                            val brightness = if (theme.isDark) "Oscuro" else "Claro"
+                            val brightness = if (definition.calendar.flatSurfaces) "Negro puro · Sin recuadros" else if (theme.isDark) "Oscuro" else "Claro"
                             Text(
                                 if (theme == ThemeMode.DEFAULT) "$brightness · Predeterminado" else brightness,
                                 style = MaterialTheme.typography.labelSmall,

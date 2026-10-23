@@ -228,13 +228,21 @@ private fun RowScope.CalendarDayCell(
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
     val isToday = date == today
     val borderColor = if (isCurrentMonth) selectionColor else appearance.selection
-    val finalTextColor = if (isCurrentMonth) textColor else appearance.outsideMonthText
+    val finalTextColor = when {
+        appearance.flatSurfaces && isSelected -> Color.White
+        isCurrentMonth -> textColor
+        else -> appearance.outsideMonthText
+    }
     val blockEmphasis = animateFloatAsState(
-        targetValue = if (isInSelectedBlock) 1f else 0f,
+        targetValue = if (isInSelectedBlock && !appearance.flatSurfaces) 1f else 0f,
         animationSpec = tween(if (reducedMotion) 0 else 150),
         label = "shiftBlockEmphasis"
     )
-    val baseColor = if (isCurrentMonth) bgColor else appearance.outsideMonth
+    val baseColor = when {
+        appearance.flatSurfaces && isSelected -> borderColor
+        isCurrentMonth -> bgColor
+        else -> appearance.outsideMonth
+    }
     val periodOutline = if (isCurrentMonth) markerColors.background else markerColors.outsideMonthOutline
     val fullDate = remember(date) {
         "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year}"
@@ -265,7 +273,7 @@ private fun RowScope.CalendarDayCell(
                     val inset = 2.dp.toPx() + stroke / 2f
                     onDrawBehind {
                         drawRoundRect(baseColor, cornerRadius = radius)
-                        if (blockEmphasis.value > 0f && size.minDimension > inset * 2f) {
+                        if (!appearance.flatSurfaces && blockEmphasis.value > 0f && size.minDimension > inset * 2f) {
                             drawRoundRect(
                                 color = periodOutline.copy(alpha = blockEmphasis.value),
                                 topLeft = Offset(inset, inset),
@@ -287,11 +295,12 @@ private fun RowScope.CalendarDayCell(
                 hasHoliday = holidayName != null,
                 noteCounts = noteCounts,
                 showLabels = showEventLabels,
+                emphasizeNumber = appearance.flatSurfaces && isInSelectedBlock,
                 modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 4.dp)
             )
         }
         if (isSelected || isToday) {
-            // Mismo marco que en 620f61b: selección prima y se dibuja por encima del período.
+            // Selección y hoy conservan su nodo y el área de toque completa.
             Box(
                 Modifier.matchParentSize()
                     .testTag(if (isToday) "today_marker" else "selection_marker")

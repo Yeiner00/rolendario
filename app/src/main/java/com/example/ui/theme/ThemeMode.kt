@@ -7,7 +7,8 @@ enum class ThemeMode(val displayName: String, val isDark: Boolean, val testTag: 
     NAVAL_WHITE("Blanco naval", false, "theme_naval_white"),
     PEARL_GOLD("Perla y dorado", false, "theme_pearl_gold"),
     LIGHT("Crema y dorado", false, "theme_light"),
-    DARK("Carbón y oro", true, "theme_dark");
+    DARK("Carbón y oro", true, "theme_dark"),
+    OLED_BLACK("Negro OLED", true, "theme_oled_black");
 
     companion object {
         val DEFAULT = DARK

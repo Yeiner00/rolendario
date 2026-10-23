@@ -201,7 +201,9 @@ internal fun LazyListScope.dayNotesItems(notes: List<DayNote>, loading: Boolean,
 @Composable
 private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val noteBackground = colors.onSurface.copy(alpha = if (LocalCalendarAppearance.current.isDark) 0.08f else 0.04f)
+    val appearance = LocalCalendarAppearance.current
+    val noteBackground = if (appearance.flatSurfaces) colors.surface
+        else colors.onSurface.copy(alpha = if (appearance.isDark) 0.08f else 0.04f)
     Card(onClick = { onEdit(note) }, shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(containerColor = noteBackground, contentColor = colors.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),

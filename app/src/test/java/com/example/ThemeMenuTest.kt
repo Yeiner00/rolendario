@@ -124,7 +124,7 @@ class ThemeMenuTest {
                 rule.onNodeWithTag(theme.testTag).assertIsSelected()
                 rule.onNodeWithTag("close_theme_picker").performClick()
             }
-            assertEquals(7, shownBackgrounds.size)
+            assertEquals(ThemeMode.entries.size, shownBackgrounds.size)
         } finally {
             vm.viewModelScope.cancel()
         }

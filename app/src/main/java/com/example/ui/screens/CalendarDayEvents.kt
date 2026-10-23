@@ -34,7 +34,8 @@ internal fun CalendarDayEvents(
     hasHoliday: Boolean,
     noteCounts: DayNoteCounts,
     showLabels: () -> Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    emphasizeNumber: Boolean = false
 ) {
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
     val total = (if (hasPay) 1 else 0) + (if (hasHoliday) 1 else 0) + noteCounts.notes + noteCounts.reminders
@@ -54,7 +55,7 @@ internal fun CalendarDayEvents(
         modifier = modifier,
         content = {
             Text(day, color = textColor, style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
+                fontWeight = if (isToday || emphasizeNumber) FontWeight.ExtraBold else FontWeight.SemiBold,
                 textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.testTag("day_number"))
             events.forEach { event -> CalendarEventMarker(event) }
             // Opciones acotadas: solo se coloca el contador que cabe en esta altura.

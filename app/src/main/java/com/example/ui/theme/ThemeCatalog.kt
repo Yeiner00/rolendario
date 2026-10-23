@@ -104,6 +104,38 @@ private val PearlGoldTheme = navalTheme(
 private val CreamGoldTheme = ThemeDefinition(LightColorScheme, LightCalendarAppearance)
 private val CharcoalGoldTheme = ThemeDefinition(DarkColorScheme, DarkCalendarAppearance)
 
+private val OledBlackTheme = ThemeDefinition(
+    colors = DarkColorScheme.copy(
+        primary = Color(0xFF82B1FF), onPrimary = Color.Black,
+        primaryContainer = Color(0xFF2364CF), onPrimaryContainer = Color.White,
+        secondary = Color(0xFF82B1FF), onSecondary = Color.Black,
+        secondaryContainer = Color(0xFF171717), onSecondaryContainer = Color.White,
+        tertiary = Color(0xFF67D994), onTertiary = Color.Black,
+        tertiaryContainer = Color.Black, onTertiaryContainer = Color(0xFF67D994),
+        error = Color(0xFFFF8FA6), onError = Color.Black,
+        errorContainer = Color.Black, onErrorContainer = Color(0xFFFF8FA6),
+        background = Color.Black, onBackground = Color(0xFFF5F5F5),
+        surface = Color.Black, onSurface = Color(0xFFF5F5F5),
+        surfaceVariant = Color(0xFF171717), onSurfaceVariant = Color(0xFFA0A0A0),
+        surfaceDim = Color.Black, surfaceBright = Color(0xFF222222),
+        surfaceContainerLowest = Color.Black, surfaceContainerLow = Color.Black,
+        surfaceContainer = Color.Black, surfaceContainerHigh = Color(0xFF121212),
+        surfaceContainerHighest = Color(0xFF202020), surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFFF5F5F5), inverseOnSurface = Color.Black,
+        inversePrimary = Color(0xFF2364CF),
+        outline = Color(0xFF858585), outlineVariant = Color(0xFF303030)
+    ),
+    calendar = CalendarAppearance(
+        isDark = true,
+        work = Color.Black, free = Color.Black,
+        workText = Color(0xFFF5F5F5), freeText = Color(0xFF82B1FF),
+        outsideMonth = Color.Black, outsideMonthText = Color(0xFF858585),
+        selection = Color(0xFF2364CF), selectionOnFree = Color(0xFF2364CF),
+        holiday = Color(0xFFFF8FA6), pay = Color(0xFF67D994),
+        add = Color.Black, onAdd = Color(0xFF82B1FF), flatSurfaces = true
+    )
+)
+
 internal fun themeDefinition(theme: ThemeMode): ThemeDefinition = when (theme) {
     ThemeMode.NAVY_GOLD -> NavyGoldTheme
     ThemeMode.BLUE_SILVER -> BlueSilverTheme
@@ -112,4 +144,5 @@ internal fun themeDefinition(theme: ThemeMode): ThemeDefinition = when (theme) {
     ThemeMode.PEARL_GOLD -> PearlGoldTheme
     ThemeMode.LIGHT -> CreamGoldTheme
     ThemeMode.DARK -> CharcoalGoldTheme
+    ThemeMode.OLED_BLACK -> OledBlackTheme
 }

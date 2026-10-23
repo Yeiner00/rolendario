@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.ShiftConfig
 import com.example.ui.theme.LocalCalendarAppearance
+import com.example.ui.theme.shiftLegendColor
 import com.example.utils.PayDayConfig
 import java.time.YearMonth
 
@@ -30,8 +31,8 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier, mont
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LegendItem(name = config.workLabel, color = appearance.work)
-        LegendItem(name = config.freeLabel, color = appearance.free)
+        LegendItem(name = config.workLabel, color = appearance.shiftLegendColor(isWork = true))
+        LegendItem(name = config.freeLabel, color = appearance.shiftLegendColor(isWork = false))
         LegendItem(name = "Feriado", color = appearance.holiday)
         if (month.year == PayDayConfig.PAY_YEAR) {
             LegendItem(name = "Pago ${PayDayConfig.PAY_YEAR}", color = appearance.pay)

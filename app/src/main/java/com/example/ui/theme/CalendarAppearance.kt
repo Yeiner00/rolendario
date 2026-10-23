@@ -19,7 +19,8 @@ data class CalendarAppearance(
     val holiday: Color,
     val pay: Color,
     val add: Color,
-    val onAdd: Color
+    val onAdd: Color,
+    val flatSurfaces: Boolean = false
 )
 
 val LightCalendarAppearance = CalendarAppearance(
@@ -64,6 +65,10 @@ internal data class ShiftMarkerColors(
 
 /** Contorno del período contrario, con alternativa legible sobre el gris fuera del mes. */
 internal fun CalendarAppearance.oppositeShiftColors(isWork: Boolean): ShiftMarkerColors {
+    if (flatSurfaces) {
+        val oppositeText = if (isWork) freeText else workText
+        return ShiftMarkerColors(oppositeText, oppositeText)
+    }
     val oppositeBackground = if (isWork) free else work
     // Fuera del mes el fondo es gris: el color contrario puede dejar de contrastar.
     val outsideOutline = if (
@@ -71,3 +76,11 @@ internal fun CalendarAppearance.oppositeShiftColors(isWork: Boolean): ShiftMarke
     ) oppositeBackground else if (isWork) work else free
     return ShiftMarkerColors(oppositeBackground, outsideOutline)
 }
+
+/** En superficies uniformes, el turno se reconoce por el número, no por su fondo. */
+internal fun CalendarAppearance.shiftLegendColor(isWork: Boolean): Color =
+    if (flatSurfaces) {
+        if (isWork) workText else freeText
+    } else {
+        if (isWork) work else free
+    }

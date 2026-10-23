@@ -116,7 +116,8 @@ internal fun DayDetailPanel(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
+            if (appearance.flatSurfaces) Spacer(Modifier.height(9.dp))
+            else HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
 
             val scrollState = rememberLazyListState()
             val contentModifier = Modifier.fillMaxWidth().weight(1f).testTag("day_notes_content")
@@ -142,7 +143,7 @@ internal fun DayDetailPanel(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                             shape = RoundedCornerShape(8.dp),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().testTag("holiday_card")
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),

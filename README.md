@@ -21,7 +21,7 @@
 
 ## Así se ve
 
-Dos de sus siete temas, con el mismo calendario y la misma fecha seleccionada.
+Dos de sus ocho temas, con el mismo calendario y la misma fecha seleccionada.
 
 <table>
   <tr>
@@ -41,7 +41,7 @@ Capturas reales de la app en Android.
 - **Turnos que siguen tu ciclo.** Configura los días de trabajo, los días libres y una fecha de inicio; consulta cómo se distribuyen en el calendario.
 - **Feriados de Costa Rica.** Identifica los feriados y consulta su detalle al seleccionar la fecha.
 - **Notas y recordatorios.** Guarda varias notas por día y elige si quieres recibir un aviso.
-- **Siete temas.** Carbón y oro es el predeterminado; puedes elegir otras paletas claras y oscuras, con etiquetas personalizables para trabajo y descanso.
+- **Ocho temas.** Carbón y oro es el predeterminado; Negro OLED integra calendario y detalle sobre negro puro, con los turnos diferenciados por el color del número. También puedes elegir otras paletas claras y oscuras y personalizar las etiquetas de trabajo y descanso.
 - **Mes y detalle juntos.** Desliza el panel para consultar tus notas; al ampliarlo, el calendario se recoge a la semana seleccionada.
 - **Disponible sin conexión.** El calendario y las notas se guardan en el dispositivo; puedes usar la app sin crear una cuenta.
 

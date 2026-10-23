@@ -105,12 +105,27 @@ class MainScreenCalendarStabilityTest {
                 false
             }
         }
-        // HorizontalPager with beyondViewportPageCount=1 composes 3 grids; assert at least 1.
-        assertTrue(
-            composeTestRule.onAllNodesWithTag("calendar_grid").fetchSemanticsNodes().size >= 1
-        )
-        composeTestRule.onNodeWithTag("month_pager").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
+        fun assertBoundedGrids() {
+            composeTestRule.waitForIdle()
+            val gridCount = composeTestRule.onAllNodesWithTag("calendar_grid").fetchSemanticsNodes().size
+            assertTrue("Calendarios compuestos en reposo: $gridCount; presupuesto: 1..2", gridCount in 1..2)
+            composeTestRule.onNodeWithTag("month_pager").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
+        }
+
+        val initialMonth = viewModel.currentMonth.value
+        assertBoundedGrids()
+        repeat(2) { index ->
+            composeTestRule.onNodeWithTag("month_pager").performTouchInput { swipeLeft() }
+            composeTestRule.waitUntil(timeoutMillis = 5_000) {
+                viewModel.currentMonth.value == initialMonth.plusMonths(index + 1L)
+            }
+            assertBoundedGrids()
+        }
+        composeTestRule.runOnIdle { viewModel.selectMonth(initialMonth) }
+        composeTestRule.waitForIdle()
+        assertEquals(initialMonth, viewModel.currentMonth.value)
+        assertBoundedGrids()
     }
 
     @Test

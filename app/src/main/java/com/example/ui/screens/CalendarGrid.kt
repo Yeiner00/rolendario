@@ -254,7 +254,7 @@ private fun RowScope.CalendarDayCell(
                 .testTag("day_surface")
                 .drawWithCache {
                     val radius = CornerRadius(4.dp.toPx())
-                    val stroke = 0.45.dp.toPx()
+                    val stroke = 0.35.dp.toPx()
                     val inset = 2.dp.toPx() + stroke / 2f
                     onDrawBehind {
                         drawRoundRect(baseColor, cornerRadius = radius)

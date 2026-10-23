@@ -32,21 +32,22 @@ class ThemePreferenceTest {
         Dispatchers.resetMain()
     }
 
+    // Nombre histórico estable; el predeterminado actual pasa a Carbón y oro.
     @Test fun `missing legacy or unknown preference uses the default naval theme`() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val prefs = app.getSharedPreferences("theme-default", 0)
         prefs.edit().clear().commit()
         val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
-        assertEquals(ThemeMode.NAVY_GOLD, vm.themeMode.value)
+        assertEquals(ThemeMode.DARK, vm.themeMode.value)
         assertTrue(vm.themeMode.value.isDark)
         for (legacy in listOf("LIGHT", "DARK", "SYSTEM")) {
             prefs.edit().putString("theme_mode", legacy).commit()
             val migrated = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
-            assertEquals(ThemeMode.NAVY_GOLD, migrated.themeMode.value)
+            assertEquals(ThemeMode.DARK, migrated.themeMode.value)
         }
         prefs.edit().putString(MainViewModel.KEY_THEME_MODE, "unknown").commit()
         val restored = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
-        assertEquals(ThemeMode.NAVY_GOLD, restored.themeMode.value)
+        assertEquals(ThemeMode.DARK, restored.themeMode.value)
     }
 
     @Test fun `all themes survive new model and configuration saves without changing dates`() = runTest {

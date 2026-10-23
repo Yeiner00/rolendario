@@ -82,6 +82,7 @@ class SettingsBackTest {
         composeTestRule.setContent { MyApplicationTheme { MainScreen(vm) } }
         repeat(2) {
             open("themes_button")
+            composeTestRule.onNodeWithTag("theme_choices").performScrollToNode(hasTestTag(ThemeMode.DEFAULT.testTag))
             composeTestRule.onNodeWithTag(ThemeMode.DEFAULT.testTag).assertIsSelected()
             composeTestRule.onNodeWithTag("theme_choices").performScrollToNode(hasTestTag(ThemeMode.LIGHT.testTag))
             composeTestRule.onNodeWithTag(ThemeMode.LIGHT.testTag).performClick()

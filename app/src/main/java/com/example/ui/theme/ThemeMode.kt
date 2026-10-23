@@ -10,7 +10,7 @@ enum class ThemeMode(val displayName: String, val isDark: Boolean, val testTag: 
     DARK("Carbón y oro", true, "theme_dark");
 
     companion object {
-        val DEFAULT = NAVY_GOLD
+        val DEFAULT = DARK
 
         fun fromPreference(value: String?): ThemeMode =
             entries.firstOrNull { it.name == value } ?: DEFAULT

@@ -78,8 +78,8 @@ class ThemeMenuTest {
                 }
             }
             rule.runOnIdle {
-                assertEquals(ThemeMode.NAVY_GOLD, vm.themeMode.value)
-                assertEquals(Color(0xFF071526), scheme.background)
+                assertEquals(ThemeMode.DARK, vm.themeMode.value)
+                assertEquals(Color(0xFF141513), scheme.background)
             }
             choose(ThemeMode.LIGHT)
             rule.runOnIdle {

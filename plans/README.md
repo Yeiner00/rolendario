@@ -86,6 +86,10 @@ registrada aparte en 025 y en los límites de cada fase.
 | 067 | Optimizacion medida del calendario | P1 | M | 066 | DONE (195/195; nueve capturas validas, C instalado; medida del panel baja ~4% en la comparacion intercalada, sin mejora global de FPS demostrada) |
 | 068 | Contorno del período de 0,45 dp | P2 | S | 067 | DONE (una constante ajustada y diff revisado; sin instalación) |
 | 069 | Actualización acotada de cuatro dependencias | P2 | M | 068 | DONE (195/195; cuatro avisos originales resueltos; instalada con el contorno de 068, 30 gestos/3 regresos, borrador y traza íntegra; otros avisos de mantenimiento documentados) |
+| 070 | Desvanecimiento breve de diálogos | P2 | S | 069 | DONE (120 ms entrada / 90 ms salida; 195/195, lint y builds debug/optimizado correctos; Acerca de integrado y compilado después; sin instalación) |
+| 071 | Acerca de Rolendario | P2 | S | 069 | DONE (nombre, versión automática y GitHub; 195/195, debug/lint y optimizados correctos; sin instalación) |
+| 072 | Portada visual de GitHub | P2 | S | 053/069 | DONE (icono, dos capturas reales y guía técnica; enlaces e imágenes verificados; entrega acumulada autorizada) |
+| 073 | Entrega del contorno del período de 0,35 dp | P2 | S | 068/070/071/072 | DONE (195/195, debug/lint y optimizados correctos; commit/push autorizados; APK listo, instalación pendiente) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

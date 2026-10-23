@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -33,7 +32,7 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier, mont
     ) {
         LegendItem(name = config.workLabel, color = appearance.work)
         LegendItem(name = config.freeLabel, color = appearance.free)
-        LegendItem(name = "Feriado", color = appearance.holiday, ring = false)
+        LegendItem(name = "Feriado", color = appearance.holiday)
         if (month.year == PayDayConfig.PAY_YEAR) {
             LegendItem(name = "Pago ${PayDayConfig.PAY_YEAR}", color = appearance.pay)
         } else {
@@ -51,14 +50,13 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier, mont
 }
 
 @Composable
-fun LegendItem(name: String, color: Color, ring: Boolean = false) {
+fun LegendItem(name: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(10.dp)
                 .clip(RoundedCornerShape(2.dp))
                 .background(color)
-                .then(if (ring) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(2.dp)) else Modifier)
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(text = name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)

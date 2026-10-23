@@ -70,16 +70,26 @@ class CalendarCompatibilityTest {
         rule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
     }
 
-    @Test fun `legend follows the displayed year and distinguishes missing payment data`() {
+    @Test fun `legend hides unavailable payments without moving other labels`() {
         val vm = vm()
         vm.selectMonth(YearMonth.of(2026, 12))
         rule.setContent { MyApplicationTheme { MainScreen(vm) } }
-        rule.onNodeWithText("Pago 2026").assertExists()
-        rule.runOnIdle { vm.selectMonth(YearMonth.of(2027, 2)) }
-        rule.onNodeWithText("Pagos: sin datos").assertExists()
+        fun labelPositions() = listOf("Trabajo", "Libre", "Feriado").map { label ->
+            val bounds = rule.onNode(hasTextExactly(label)).fetchSemanticsNode().boundsInRoot
+            bounds.left to bounds.right
+        }
+        val positionsWithPayment = labelPositions()
+        rule.onNode(hasTextExactly("Pago")).assertIsDisplayed()
         rule.onNodeWithText("Pago 2026").assertDoesNotExist()
+        for (year in listOf(2027, 2025)) {
+            rule.runOnIdle { vm.selectMonth(YearMonth.of(year, 2)) }
+            rule.onNode(hasTextExactly("Pago")).assertDoesNotExist()
+            rule.onNodeWithText("Pagos: sin datos").assertDoesNotExist()
+            assertEquals(positionsWithPayment, labelPositions())
+        }
         rule.runOnIdle { vm.selectMonth(YearMonth.of(2026, 9)) }
-        rule.onNodeWithText("Pago 2026").assertExists()
+        rule.onNode(hasTextExactly("Pago")).assertIsDisplayed()
+        assertEquals(positionsWithPayment, labelPositions())
     }
 
     @Test

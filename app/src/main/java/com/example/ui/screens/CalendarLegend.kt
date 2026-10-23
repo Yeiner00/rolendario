@@ -7,10 +7,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.entity.ShiftConfig
@@ -34,25 +34,22 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier, mont
         LegendItem(name = config.workLabel, color = appearance.shiftLegendColor(isWork = true))
         LegendItem(name = config.freeLabel, color = appearance.shiftLegendColor(isWork = false))
         LegendItem(name = "Feriado", color = appearance.holiday)
-        if (month.year == PayDayConfig.PAY_YEAR) {
-            LegendItem(name = "Pago ${PayDayConfig.PAY_YEAR}", color = appearance.pay)
-        } else {
-            Text(
-                text = "Pagos: sin datos",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics {
-                    contentDescription = "Sin datos de pagos para ${month.year}; disponibles solo para ${PayDayConfig.PAY_YEAR}"
-                }
-            )
-        }
+        // Reservar el mismo espacio evita desplazar las otras etiquetas entre años.
+        LegendItem(
+            name = "Pago",
+            color = appearance.pay,
+            modifier = if (month.year == PayDayConfig.PAY_YEAR) {
+                Modifier
+            } else {
+                Modifier.alpha(0f).clearAndSetSemantics {}
+            }
+        )
     }
 }
 
 @Composable
-fun LegendItem(name: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+fun LegendItem(name: String, color: Color, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(10.dp)

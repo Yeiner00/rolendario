@@ -59,4 +59,4 @@ Los recordatorios dependen de las restricciones de batería de Android y no son 
 
 Rolendario está construido con **Kotlin, Jetpack Compose y Room** y es compatible con **Android 7.0 o posterior**.
 
-Consulta la [guía técnica](docs/desarrollo.md) para compilar, instalar una compilación de desarrollo, ejecutar las verificaciones y conocer la estructura del proyecto. El [índice de planes](plans/README.md) conserva el seguimiento técnico y sus evidencias.
+Consulta la [guía técnica](docs/desarrollo.md) para compilar, instalar una compilación de desarrollo, ejecutar las verificaciones y conocer la estructura del proyecto.

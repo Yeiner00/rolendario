@@ -1,6 +1,0 @@
-{
-  "name": "Rolendario",
-  "description": "Calendario de turnos rotativos para Costa Rica: patrón trabajo/libres + fecha de anclaje y feriados oficiales de CR.",
-  "requestFramePermissions": [],
-  "majorCapabilities": []
-}

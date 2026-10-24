@@ -27,6 +27,8 @@ internal fun ShiftPatternSettings(
     today: LocalDate
 ) {
     val context = LocalContext.current
+    val currentDraft by rememberUpdatedState(draft)
+    val currentOnDraftChange by rememberUpdatedState(onDraftChange)
     val reducedMotion = rememberReducedMotion()
     val workError = remember(draft.workDays) { validateDayCount(draft.workDays, "Días trabajados") }
     val freeError = remember(draft.freeDays) { validateDayCount(draft.freeDays, "Días libres") }
@@ -68,7 +70,7 @@ internal fun ShiftPatternSettings(
                 val parsed = runCatching { LocalDate.parse(draft.referenceDate) }.getOrElse { LocalDate.now() }
                 picker?.dismiss()
                 picker = DatePickerDialog(context, { _, year, month, day ->
-                    onDraftChange(draft.copy(referenceDate = LocalDate.of(year, month + 1, day).toString()))
+                    currentOnDraftChange(currentDraft.copy(referenceDate = LocalDate.of(year, month + 1, day).toString()))
                 }, parsed.year, parsed.monthValue - 1, parsed.dayOfMonth).also {
                     it.window?.applyDialogFade(reducedMotion)
                     it.show()

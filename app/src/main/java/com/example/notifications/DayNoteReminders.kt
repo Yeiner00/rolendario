@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -93,7 +94,13 @@ class DayNoteAlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    internal suspend fun deliver(context: Context, id: String, token: String, database: AppDatabase) {
+    @Suppress("MissingPermission") // Comprobado antes de publicar; un fallo deja el aviso pendiente.
+    internal suspend fun deliver(
+        context: Context, id: String, token: String, database: AppDatabase,
+        publish: (String, Int, Notification) -> Unit = { tag, notificationId, notification ->
+            NotificationManagerCompat.from(context).notify(tag, notificationId, notification)
+        }
+    ) {
         DayNoteRepository.operations.withLock {
             val dao = database.dayNoteDao()
             val note = dao.find(id) ?: return@withLock
@@ -119,17 +126,10 @@ class DayNoteAlarmReceiver : BroadcastReceiver() {
                 .setContentText(note.text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(note.text))
                 .setContentIntent(open).setAutoCancel(true).build()
-            // Guarded by the runtime permission check above; revocation is caught below.
-            if (dao.markDelivered(id, token) == 1) {
-                try {
-                    @Suppress("MissingPermission")
-                    NotificationManagerCompat.from(context).notify(id, 0, notification)
-                } catch (failure: SecurityException) {
-                    // Preserve a pending reminder if permission changed during delivery.
-                    dao.save(note)
-                    throw failure
-                }
-            }
+            // Si publicar falla, no declarar una entrega que nunca ocurrió.
+            // Tras una interrupción, el mismo tag/id reemplaza el aviso al reintentar.
+            publish(id, 0, notification)
+            dao.markDelivered(id, token)
         }
     }
 }

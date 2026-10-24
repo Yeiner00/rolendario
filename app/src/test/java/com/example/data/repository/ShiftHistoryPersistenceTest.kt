@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.database.AppDatabase
+import com.example.data.dao.ShiftConfigDao
 import com.example.data.entity.DayNote
 import com.example.data.entity.ReferenceType
 import com.example.data.entity.ShiftChange
@@ -11,12 +12,14 @@ import com.example.data.entity.ShiftConfig
 import com.example.data.entity.ShiftPattern
 import com.example.utils.ShiftCalculator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +32,7 @@ import java.time.LocalDate
 class ShiftHistoryPersistenceTest {
     private lateinit var database: AppDatabase
     private lateinit var repository: ShiftRepository
+    private var pausedWrite: PausedSqlWrite? = null
     private val original = ShiftConfig(
         workDays = 8, freeDays = 8, referenceDate = "2026-01-01",
         referenceType = ReferenceType.WORK, workLabel = "Guardia", freeLabel = "Descanso"
@@ -37,7 +41,8 @@ class ShiftHistoryPersistenceTest {
     @Before fun setUp() {
         database = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java
-        ).build()
+        ).setQueryCallback({ sql, _ -> pausedWrite?.onQuery(sql) },
+            java.util.concurrent.Executor { it.run() }).build()
         repository = ShiftRepository(database.shiftConfigDao())
         runBlocking { database.shiftConfigDao().insertOrUpdate(original) }
     }
@@ -134,22 +139,46 @@ class ShiftHistoryPersistenceTest {
     }
 
     @Test fun `independent repositories serialize changes and preserve concurrent labels`() = runBlocking {
-        val other = ShiftRepository(database.shiftConfigDao())
-        listOf(
-            async(Dispatchers.Default) {
-                repository.savePattern(8, 8, "2026-07-15", ReferenceType.WORK, effectiveFrom = "2026-07-15")
-            },
-            async(Dispatchers.Default) {
+        val actual = database.shiftConfigDao()
+        val octoberStarted = CompletableDeferred<Unit>()
+        val labelsStarted = CompletableDeferred<Unit>()
+        val other = ShiftRepository(object : ShiftConfigDao by actual {
+            override suspend fun saveTimelinePattern(work: Int, free: Int, date: String, type: ReferenceType,
+                                                     effectiveFrom: String?): ShiftConfig {
+                octoberStarted.complete(Unit)
+                return actual.saveTimelinePattern(work, free, date, type, effectiveFrom)
+            }
+            override suspend fun saveLabels(workLabel: String, freeLabel: String): ShiftConfig {
+                labelsStarted.complete(Unit)
+                return actual.saveLabels(workLabel, freeLabel)
+            }
+        })
+        val pause = PausedSqlWrite("UPDATE shift_config SET workDays")
+        pausedWrite = pause
+        val july = async(Dispatchers.Default) {
+            repository.savePattern(8, 8, "2026-07-15", ReferenceType.WORK, effectiveFrom = "2026-07-15")
+        }
+        try {
+            pause.awaitReached()
+            val october = async(Dispatchers.Default) {
                 other.savePattern(6, 4, "2026-10-01", ReferenceType.FREE, effectiveFrom = "2026-10-01")
-            },
-            async(Dispatchers.Default) { other.saveLabels("  Patrulla ", " Reposo  ") }
-        ).awaitAll()
+            }
+            val labels = async(Dispatchers.Default) { other.saveLabels("  Patrulla ", " Reposo  ") }
+            try {
+                withTimeout(5_000) { octoberStarted.await(); labelsStarted.await() }
+                assertFalse(july.isCompleted)
+                assertFalse(october.isCompleted)
+                assertFalse(labels.isCompleted)
+            } finally { pause.close() }
+            october.await()
+            labels.await()
+        } finally { pause.close() }
+        july.await()
         val saved = checkNotNull(database.shiftConfigDao().getShiftConfigSuspended())
         assertEquals(original.copy(workLabel = "Patrulla", freeLabel = "Reposo"), saved.copy(changes = emptyList()))
         assertEquals(ShiftChange("2026-07-15", ShiftPattern(8, 8, "2026-07-15", ReferenceType.WORK)), saved.changes.first())
-        // Si octubre se guardó antes que julio, julio sustituye ese cambio posterior.
-        org.junit.Assert.assertTrue(saved.changes.size in 1..2)
-        if (saved.changes.size == 2) assertEquals("2026-10-01", saved.changes.last().effectiveFrom)
+        assertEquals(2, saved.changes.size)
+        assertEquals("2026-10-01", saved.changes.last().effectiveFrom)
     }
 
     @Test fun `failed history write leaves the original configuration intact`() = runBlocking {

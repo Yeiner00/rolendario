@@ -10,6 +10,7 @@ import com.example.data.entity.ShiftConfig
 import com.example.data.repository.ShiftRepository
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
+import kotlinx.coroutines.flow.emitAll
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -76,6 +77,47 @@ class MainViewModelStateTest {
         assertTrue(result is ConfigSaveState.Success)
         vm.consumeLabelsSave(result)
         assertEquals(ConfigSaveState.Idle, vm.labelsSaveState.value)
+    }
+
+    @Test fun `load failure cannot replace an active save or allow another save after retry`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val underlying = ControlledShiftConfigDao()
+        val observationFailure = CompletableDeferred<Unit>()
+        var subscriptions = 0
+        val dao = object : ShiftConfigDao by underlying {
+            override fun getShiftConfig(): kotlinx.coroutines.flow.Flow<ShiftConfig?> = kotlinx.coroutines.flow.flow {
+                subscriptions++
+                if (subscriptions == 1) {
+                    emit(underlying.row.value)
+                    observationFailure.await()
+                    throw java.io.IOException("observation failed during save")
+                }
+                emitAll(underlying.row)
+            }
+        }
+        val vm = create(dao)
+        runCurrent()
+        assertEquals(ConfigLoadState.Ready, vm.configLoadState.value)
+        val gate = CompletableDeferred<Unit>()
+        underlying.gate = gate
+        vm.saveLabels("Guardia", "Descanso")
+        runCurrent()
+        assertEquals(ConfigSaveState.Saving, vm.labelsSaveState.value)
+        observationFailure.complete(Unit)
+        runCurrent()
+        assertEquals(ConfigLoadState.Error, vm.configLoadState.value)
+        vm.saveLabels("Duplicado", "Duplicado")
+        assertEquals(ConfigSaveState.Saving, vm.labelsSaveState.value)
+        vm.retryConfigLoad()
+        runCurrent()
+        assertEquals(ConfigLoadState.Ready, vm.configLoadState.value)
+        vm.saveLabels("Duplicado", "Duplicado")
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(1, underlying.writes)
+        assertEquals("Guardia", underlying.row.value!!.workLabel)
+        assertTrue(vm.labelsSaveState.value is ConfigSaveState.Success)
     }
 
     @Test fun `dated changes survive the first cached frame and a failed later save`() = runTest {
@@ -155,9 +197,11 @@ class MainViewModelStateTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val underlying = ControlledShiftConfigDao()
         val gate = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
         val dao = object : ShiftConfigDao by underlying {
             override suspend fun savePattern(work: Int, free: Int, date: String, type: ReferenceType): ShiftConfig {
                 val saved = underlying.savePattern(work, free, date, type)
+                started.complete(Unit)
                 gate.await()
                 return saved
             }
@@ -167,8 +211,13 @@ class MainViewModelStateTest {
         runCurrent()
         vm.saveShiftConfig(6, 4, "2026-01-05", ReferenceType.FREE)
         runCurrent()
+        assertTrue("The pattern operation must reach its return barrier", started.isCompleted)
+        assertEquals(ConfigSaveState.Saving, vm.patternSaveState.value)
         vm.saveLabels("Guardia", "Descanso")
         runCurrent()
+        assertEquals("Guardia", prefs.getString(MainViewModel.KEY_WORK_LABEL, null))
+        assertEquals(ConfigSaveState.Saving, vm.patternSaveState.value)
+        assertFalse(gate.isCompleted)
         gate.complete(Unit)
         runCurrent()
         assertEquals("Guardia", prefs.getString(MainViewModel.KEY_WORK_LABEL, null))

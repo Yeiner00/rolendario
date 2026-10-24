@@ -55,8 +55,14 @@ class DayNoteRemindersTest {
         val note = note("deliver").copy(date = LocalDate.now().minusDays(1).toString())
         db.dayNoteDao().save(note)
         val receiver = DayNoteAlarmReceiver()
-        receiver.deliver(app, note.id, note.reminderToken!!, db)
-        receiver.deliver(app, note.id, note.reminderToken, db)
+        var posts = 0
+        val publisher: (String, Int, android.app.Notification) -> Unit = { tag, id, notification ->
+            posts++
+            app.getSystemService(NotificationManager::class.java).notify(tag, id, notification)
+        }
+        receiver.deliver(app, note.id, note.reminderToken!!, db, publisher)
+        receiver.deliver(app, note.id, note.reminderToken, db, publisher)
+        assertEquals("A stable notification identity must not hide repeated posting", 1, posts)
         val notifications = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
         assertEquals(1, notifications.size)
         assertEquals(note.text, notifications.single().extras.getCharSequence("android.text").toString())
@@ -83,5 +89,42 @@ class DayNoteRemindersTest {
         DayNoteAlarmReceiver().deliver(app, note.id, note.reminderToken!!, db)
         assertEquals(note, db.dayNoteDao().find(note.id))
         assertTrue(shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.isEmpty())
+    }
+
+    @Test fun `stale token cannot deliver an otherwise due reminder`() = runBlocking {
+        val note = note("stale-due").copy(date = LocalDate.now().minusDays(1).toString())
+        db.dayNoteDao().save(note)
+        val receiver = DayNoteAlarmReceiver()
+        var posts = 0
+        val publisher: (String, Int, android.app.Notification) -> Unit = { _, _, _ -> posts++ }
+        receiver.deliver(app, note.id, "old-token", db, publisher)
+        assertEquals(0, posts)
+        assertEquals(note, db.dayNoteDao().find(note.id))
+        receiver.deliver(app, note.id, note.reminderToken!!, db, publisher)
+        assertEquals(1, posts)
+        assertTrue(db.dayNoteDao().find(note.id)!!.delivered)
+    }
+
+    @Test fun `failed notification posting leaves the reminder pending for a successful retry`() = runBlocking {
+        for (failure in listOf(IllegalStateException("dispatch failure"), SecurityException("permission revoked"))) {
+            val note = note(failure.javaClass.simpleName).copy(date = LocalDate.now().minusDays(1).toString())
+            db.dayNoteDao().save(note)
+            val receiver = DayNoteAlarmReceiver()
+            val caught = runCatching {
+                receiver.deliver(app, note.id, note.reminderToken!!, db) { _, _, _ -> throw failure }
+            }.exceptionOrNull()
+            assertSame(failure, caught)
+            assertEquals(note, db.dayNoteDao().find(note.id))
+            var posts = 0
+            val publisher: (String, Int, android.app.Notification) -> Unit = { tag, id, _ ->
+                assertEquals(note.id, tag)
+                assertEquals(0, id)
+                posts++
+            }
+            receiver.deliver(app, note.id, note.reminderToken!!, db, publisher)
+            receiver.deliver(app, note.id, note.reminderToken, db, publisher)
+            assertEquals(1, posts)
+            assertTrue(db.dayNoteDao().find(note.id)!!.delivered)
+        }
     }
 }

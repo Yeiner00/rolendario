@@ -92,8 +92,14 @@ class NavigationRegressionTest {
         rule.mainClock.advanceTimeBy(500)
         rule.mainClock.autoAdvance = true
         rule.onNodeWithTag("cancel_settings_button").performClick()
+        rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
+        rule.onNodeWithTag("work_days_input").assertDoesNotExist()
         rule.onNodeWithTag("month_pager").assertIsDisplayed()
         rule.onNodeWithTag("back_button").assertDoesNotExist()
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("settings_button").performClick()
+        rule.onNodeWithTag("settings_dialog").assertIsDisplayed()
+        rule.onNodeWithTag("work_days_input").assertTextContains("8")
     }
 
     @Test fun `back dismisses options without leaving the calendar`() {

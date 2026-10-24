@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.app.Application
 import android.app.DatePickerDialog
 import android.content.DialogInterface
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -176,6 +177,40 @@ class SettingsStateRegressionTest {
             Locale.setDefault(Locale.Category.FORMAT, previous)
             ShadowDialog.getLatestDialog()?.dismiss()
         }
+    }
+
+    @Test fun `native date picker updates the latest merged draft and callback`() {
+        val today = LocalDate.of(2026, 10, 23)
+        val initial = com.example.data.entity.ShiftConfig.DEFAULT
+        val incoming = initial.copy(workDays = 6, freeDays = 4, workLabel = "Guardia", freeLabel = "Descanso")
+        val draft = mutableStateOf(SettingsDraft.from(initial, today))
+        var callbackWorkDays: Int? = null
+        rule.setContent { MyApplicationTheme {
+            val callbackBaseline = draft.value.baseline.workDays
+            ShiftPatternSettings(draft.value, {
+                callbackWorkDays = callbackBaseline
+                draft.value = it
+            }, false, today)
+        } }
+        rule.onNodeWithTag("reference_date_picker").performClick()
+        val picker = ShadowDialog.getLatestDialog() as DatePickerDialog
+        try {
+            rule.runOnIdle { draft.value = draft.value.merge(incoming, today) }
+            rule.onNodeWithTag("work_days_input").assertTextContains("6")
+            rule.runOnUiThread {
+                picker.datePicker.updateDate(2027, 0, 2)
+                picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            }
+            rule.onNodeWithText("2027-01-02").assertExists()
+            rule.onNodeWithTag("work_days_input").assertTextContains("6")
+            rule.onNodeWithTag("free_days_input").assertTextContains("4")
+            rule.runOnIdle {
+                assertEquals(incoming, draft.value.baseline)
+                assertEquals("Guardia", draft.value.workLabel)
+                assertEquals("Descanso", draft.value.freeLabel)
+                assertEquals(6, callbackWorkDays)
+            }
+        } finally { picker.dismiss() }
     }
     @Test fun `saving a legacy free anchor preserves the calendar and labels`() {
         val original = dao.row.value!!.copy(workDays = 5, freeDays = 2,

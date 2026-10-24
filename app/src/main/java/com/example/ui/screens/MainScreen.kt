@@ -160,7 +160,8 @@ fun MainScreen(
     val noteOpenSequence by viewModel.noteOpenSequence.collectAsStateWithLifecycle()
     LaunchedEffect(noteOpenSequence) {
         if (viewModel.consumeNoteOpenSequence(noteOpenSequence)) {
-            editorDate = null
+            // El aviso puede cambiar el día del calendario, pero el editor conserva
+            // su fecha y borrador hasta que se guarde o se confirme descartarlo.
             snapshotFlow { panelDragState.anchors.positionOf(DayPanelAnchor.Normal) }
                 .first { !it.isNaN() }
             panelDragState.animateTo(DayPanelAnchor.Normal, tween(if (reducedMotion) 0 else 150))

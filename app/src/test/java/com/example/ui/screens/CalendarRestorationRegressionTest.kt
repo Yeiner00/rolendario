@@ -84,6 +84,10 @@ class CalendarRestorationRegressionTest {
         rule.onNodeWithTag("note_text").performTextInput("Borrador")
         rule.runOnIdle { vm.openNoteDate(LocalDate.of(2026, 10, 20)) }
         rule.waitForIdle()
+        rule.onNodeWithTag("note_text").assertIsDisplayed().assertTextContains("Borrador")
+        rule.onNodeWithText("Cancelar", substring = false).performClick()
+        rule.onNodeWithText("¿Descartar los cambios?").assertIsDisplayed()
+        rule.onNodeWithText("Descartar", substring = false).performClick()
         rule.onNodeWithTag("note_text").assertDoesNotExist()
         assertEquals(LocalDate.of(2026, 10, 20), vm.selectedDate.value)
     }

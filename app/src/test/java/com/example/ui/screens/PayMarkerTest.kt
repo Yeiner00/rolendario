@@ -5,6 +5,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -47,6 +51,12 @@ class PayMarkerTest {
         }
         composeTestRule.waitForIdle()
         assertTrue(payMarkers().size >= 3) // 13, 23 y 28 de enero
+        for (day in listOf(13, 23, 28)) {
+            composeTestRule.onNode(hasContentDescription("Día $day, enero de 2026", substring = true), useUnmergedTree = true)
+                .assert(hasAnyDescendant(hasTestTag("pay_marker")))
+        }
+        composeTestRule.onNode(hasContentDescription("Día 15, enero de 2026", substring = true), useUnmergedTree = true)
+            .assert(!hasAnyDescendant(hasTestTag("pay_marker")))
     }
 
     @Test
@@ -62,8 +72,13 @@ class PayMarkerTest {
         }
         composeTestRule.waitForIdle()
         // Setiembre: 14 y 28 sí tienen badge; el día 7 seleccionado, no.
-        // Este test solo fija que el tag existe y el grid compone: conteo exacto abajo.
         assertTrue(payMarkers().size == 2)
+        for (day in listOf(14, 28)) {
+            composeTestRule.onNode(hasContentDescription("Día $day, septiembre de 2026", substring = true), useUnmergedTree = true)
+                .assert(hasAnyDescendant(hasTestTag("pay_marker")))
+        }
+        composeTestRule.onNode(hasContentDescription("Día 7, septiembre de 2026", substring = true), useUnmergedTree = true)
+            .assert(!hasAnyDescendant(hasTestTag("pay_marker")))
     }
 
     @Test

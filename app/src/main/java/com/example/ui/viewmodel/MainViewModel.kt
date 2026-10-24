@@ -189,9 +189,10 @@ class MainViewModel(
     fun consumeLabelsSave(result: ConfigSaveState) { _labelsSaveState.compareAndSet(result, ConfigSaveState.Idle) }
 
     private fun launchSave(state: MutableStateFlow<ConfigSaveState>, save: suspend () -> ShiftConfig) {
-        if (_configLoadState.value == ConfigLoadState.Error) { state.value = ConfigSaveState.Error; return }
         val previous = state.value
-        if (previous == ConfigSaveState.Saving || !state.compareAndSet(previous, ConfigSaveState.Saving)) return
+        if (previous == ConfigSaveState.Saving) return
+        if (_configLoadState.value == ConfigLoadState.Error) { state.compareAndSet(previous, ConfigSaveState.Error); return }
+        if (!state.compareAndSet(previous, ConfigSaveState.Saving)) return
         viewModelScope.launch {
             try {
                 state.value = ConfigSaveState.Success(save())

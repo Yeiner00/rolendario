@@ -69,9 +69,20 @@ class DayNoteRepository(
     }
 
     suspend fun delete(note: DayNote) = operations.withLock {
-        database.withTransaction {
-            dao.delete(note.id, note.date)
-            scheduler.cancel(note.id)
+        var previous: DayNote? = null
+        try {
+            database.withTransaction {
+                previous = dao.find(note.id)
+                dao.delete(note.id, note.date)
+                scheduler.cancel(note.id)
+            }
+        } catch (failure: Exception) {
+            // La transacción restaura la fila; AlarmManager requiere compensación.
+            val retained = previous
+            if (retained?.reminderTime != null && !retained.delivered) {
+                runCatching { scheduler.schedule(retained) }.exceptionOrNull()?.let(failure::addSuppressed)
+            }
+            throw failure
         }
     }
 

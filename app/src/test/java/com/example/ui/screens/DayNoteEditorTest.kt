@@ -9,6 +9,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.room.Room
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.database.AppDatabase
 import com.example.data.entity.DayNote
@@ -23,6 +24,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
 import org.junit.Rule
@@ -182,8 +184,42 @@ class DayNoteEditorTest {
             rule.onNodeWithTag("note_${note.id}").performClick()
             rule.onNodeWithText("Eliminar detalle").performScrollTo().performClick()
             rule.onNodeWithText("Eliminar", substring = false).performClick()
-            rule.waitUntil(10000) { runBlocking { db.dayNoteDao().find(note.id) == null } }
+            rule.waitUntil(10000) { runBlocking { db.dayNoteDao().find(note.id) == null } || vm.notes.save.value is NoteSaveState.Error }
+            assertNull("Delete state: ${vm.notes.save.value}", runBlocking { db.dayNoteDao().find(note.id) })
             rule.waitUntil(10000) { rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
-        } finally { db.close() }
+        } finally { vm.viewModelScope.cancel(); db.close() }
+    }
+
+    @Test fun `incoming reminder keeps the draft and saves it on its original date`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
+        val repository = DayNoteRepository(db, object : NoteReminderScheduler {
+            override fun schedule(note: DayNote) = Unit
+            override fun cancel(id: String) = Unit
+        })
+        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
+            app.getSharedPreferences("notification-keeps-draft", 0), noteRepository = repository,
+            savedStateHandle = androidx.lifecycle.SavedStateHandle())
+        val originalDate = LocalDate.of(2020, 1, 2)
+        val requestedDate = originalDate.plusMonths(1)
+        vm.selectMonth(YearMonth.from(originalDate)); vm.selectDate(originalDate)
+        try {
+            rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+            rule.onNodeWithTag("add_day_note").performClick()
+            rule.onNodeWithTag("note_text").performTextInput("Borrador conservado")
+            rule.runOnIdle { vm.openNoteDate(requestedDate) }
+            rule.onNodeWithTag("note_text").assertTextContains("Borrador conservado")
+            rule.onNodeWithText("Cancelar", substring = false).performClick()
+            rule.onNodeWithText("¿Descartar los cambios?").assertIsDisplayed()
+            rule.onNodeWithText("Seguir editando").performClick()
+            rule.onNodeWithTag("note_save").performClick()
+            rule.waitUntil(10000) { rule.onAllNodesWithTag("note_text").fetchSemanticsNodes().isEmpty() }
+            assertEquals("Borrador conservado", runBlocking { repository.observe(originalDate).first().single().text })
+            assertTrue(runBlocking { repository.observe(requestedDate).first().isEmpty() })
+            assertEquals(requestedDate, vm.selectedDate.value)
+        } finally {
+            vm.viewModelScope.cancel()
+            db.close()
+        }
     }
 }

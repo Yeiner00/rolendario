@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
@@ -38,23 +39,26 @@ import java.time.YearMonth
 class DayPanelWindowRegressionTest {
     @get:Rule val rule = createComposeRule()
     private lateinit var drag: AnchoredDraggableState<DayPanelAnchor>
+    private var touchSlop = 0f
 
     private fun showPanel(
         height: Int,
         initial: DayPanelAnchor,
         fontScale: Float = 1f,
         width: Int = 360,
-        notes: List<DayNote> = emptyList()
+        notes: List<DayNote> = emptyList(),
+        selectedDate: LocalDate = LocalDate.of(2026, 9, 15)
     ) {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
                 MyApplicationTheme {
+                    touchSlop = LocalViewConfiguration.current.touchSlop
                     drag = remember(initial) {
                         AnchoredDraggableState(initial)
                     }
                     Box(Modifier.width(width.dp).height(height.dp)) {
                         DayPanelSection(height.dp, drag, rememberCoroutineScope(),
-                            LocalDate.of(2026, 9, 15), ShiftConfig.DEFAULT,
+                            selectedDate, ShiftConfig.DEFAULT,
                             drag.settledValue == DayPanelAnchor.Expanded, notes = notes)
                     }
                 }
@@ -90,11 +94,12 @@ class DayPanelWindowRegressionTest {
     }
 
     @Test fun `content scroll returns to its start before consuming panel height`() {
-        // Con Agregar en la cabecera, el aviso fijo ya cabe sin desplazamiento.
-        // Una nota real conserva la precondición de desbordamiento del caso.
-        showPanel(200, DayPanelAnchor.Expanded, 2f, 240, notes = listOf(
-            DayNote("scroll_fixture", "2026-09-15", "Nota para comprobar el desplazamiento del detalle.")
-        ))
+        // LazyColumn expone un rango basado en elementos, no una distancia en
+        // píxeles. El gesto se calcula con el viewport y supera touch slop.
+        val date = LocalDate.of(2026, 9, 16)
+        showPanel(300, DayPanelAnchor.Expanded, 2f, 240, notes = List(8) {
+            DayNote("scroll_fixture_$it", date.toString(), "Detalle $it para comprobar el desplazamiento.")
+        }, selectedDate = date)
         val body = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
         val initialRange = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         assertTrue("The fixture must have overflowing content", initialRange.maxValue() > 0f)
@@ -103,11 +108,19 @@ class DayPanelWindowRegressionTest {
         val range = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         assertTrue("Body must scroll before testing the handoff; max=${range.maxValue()}", range.value() > 0f)
         val before = drag.offset
-        val partialReturn = minOf(24f, range.value() / 4f)
-        body.performTouchInput { swipe(Offset(centerX, height * .3f), Offset(centerX, height * .3f + partialReturn), 600) }
+        val scrollBeforePartialReturn = range.value()
+        val partialReturn = touchSlop + body.fetchSemanticsNode().boundsInRoot.height * .15f
+        body.performTouchInput {
+            down(Offset(centerX, height * .1f))
+            moveTo(Offset(centerX, height * .1f + partialReturn), 600)
+        }
         rule.waitForIdle()
         rule.runOnIdle { assertEquals(before, drag.offset, .01f) }
         assertTrue(range.value() > 0f)
+        assertTrue("The partial return must move content, not just leave the panel still",
+            range.value() < scrollBeforePartialReturn)
+        body.performTouchInput { up() }
+        rule.waitForIdle()
         val remainingBeforeReturn = range.value()
         val viewportHeight = body.fetchSemanticsNode().boundsInRoot.height
         // Comprobar la transferencia con el dedo apoyado: al soltar antes del

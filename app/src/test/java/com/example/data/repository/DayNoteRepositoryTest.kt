@@ -28,6 +28,8 @@ class DayNoteRepositoryTest {
     private lateinit var repository: DayNoteRepository
     private val scheduled = mutableMapOf<String, DayNote>()
     private var failScheduling = false
+    private var failCancellation = false
+    private var failAfterSchedulingText: String? = null
     private val date = LocalDate.of(2026, 10, 20)
     private val clock = Clock.fixed(Instant.parse("2026-10-20T12:00:00Z"), ZoneOffset.UTC)
 
@@ -37,8 +39,12 @@ class DayNoteRepositoryTest {
             override fun schedule(note: DayNote) {
                 if (failScheduling) throw IllegalStateException("platform failure")
                 scheduled[note.id] = note
+                if (note.text == failAfterSchedulingText) throw IllegalStateException("replacement failed after scheduling")
             }
-            override fun cancel(id: String) { scheduled.remove(id) }
+            override fun cancel(id: String) {
+                scheduled.remove(id)
+                if (failCancellation) throw IllegalStateException("cancel failed after removing alarm")
+            }
         }, { clock })
     }
     @After fun close() { db.close() }
@@ -120,6 +126,30 @@ class DayNoteRepositoryTest {
         repository.reschedule()
         assertEquals(setOf(pending.id, yesterday.id), scheduled.keys)
         assertFalse(db.dayNoteDao().find("old")!!.delivered)
+    }
+
+    @Test fun `failed deletion restores both the saved note and its cancelled alarm`() = runBlocking {
+        val original = repository.save(date, "Original", LocalTime.of(14, 0))
+        failCancellation = true
+        val failure = runCatching { repository.delete(original) }.exceptionOrNull()
+        assertNotNull(failure)
+        assertEquals(original, db.dayNoteDao().find(original.id))
+        assertEquals(mapOf(original.id to original), scheduled)
+        failCancellation = false
+        repository.delete(original)
+        assertNull(db.dayNoteDao().find(original.id))
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test fun `failed replacement restores the original reminder token and operational alarm`() = runBlocking {
+        val original = repository.save(date, "Original", LocalTime.of(14, 0))
+        failAfterSchedulingText = "Cambio"
+        val failure = runCatching {
+            repository.save(date, "Cambio", LocalTime.of(15, 0), original.id)
+        }.exceptionOrNull()
+        assertNotNull(failure)
+        assertEquals(original, db.dayNoteDao().find(original.id))
+        assertEquals(mapOf(original.id to original), scheduled)
     }
 
     @Test fun `editing a deleted note never resurrects it`() = runBlocking {

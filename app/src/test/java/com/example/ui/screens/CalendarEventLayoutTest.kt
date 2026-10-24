@@ -145,8 +145,10 @@ class CalendarEventLayoutTest {
         rule.onNodeWithText("No hay nada para hoy").assertIsDisplayed()
         rule.runOnIdle { loading.value = true }
         rule.onNodeWithTag("day_empty_message").assertDoesNotExist()
+        rule.onNodeWithText("Cargando detalles…").assertDoesNotExist()
         rule.runOnIdle { loading.value = false; error.value = true }
         rule.onNodeWithTag("day_empty_message").assertDoesNotExist()
+        rule.onNodeWithText("No se pudieron cargar los detalles. Reintentar").assertIsDisplayed()
         rule.runOnIdle { error.value = false; notes.value = listOf(DayNote("1", date.value.toString(), "Revisión")) }
         rule.onNodeWithTag("day_empty_message").assertDoesNotExist()
         rule.runOnIdle { notes.value = emptyList(); date.value = LocalDate.of(2026, 9, 15) }

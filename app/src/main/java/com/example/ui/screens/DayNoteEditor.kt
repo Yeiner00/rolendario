@@ -191,10 +191,7 @@ internal fun LazyListScope.dayNotesItems(notes: List<DayNote>, loading: Boolean,
         error -> item(key = "notes_error", contentType = "status") {
             TextButton(onClick = onRetry) { Text("No se pudieron cargar los detalles. Reintentar") }
         }
-        loading -> item(key = "notes_loading", contentType = "status") {
-            Text("Cargando detalles…", style = MaterialTheme.typography.bodySmall)
-        }
-        else -> items(notes, key = { "note_${it.id}" }, contentType = { "note" }) { note -> DayNoteCard(note, onEdit) }
+        !loading -> items(notes, key = { "note_${it.id}" }, contentType = { "note" }) { note -> DayNoteCard(note, onEdit) }
     }
 }
 

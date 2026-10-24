@@ -1,7 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -33,7 +31,6 @@ import androidx.compose.ui.unit.constrainHeight
 import com.example.data.entity.ShiftConfig
 import com.example.data.entity.DayNoteCounts
 import com.example.ui.calendar.DayPanelAnchor
-import com.example.ui.anim.rememberReducedMotion
 import com.example.ui.theme.LocalCalendarAppearance
 import com.example.ui.theme.ShiftMarkerColors
 import com.example.ui.theme.oppositeShiftColors
@@ -75,7 +72,6 @@ internal fun CalendarDaysGrid(
     val appearance = LocalCalendarAppearance.current
     val workMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = true) }
     val freeMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = false) }
-    val reducedMotion = rememberReducedMotion()
     val selectedBlock = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes) {
         ShiftCalculator.blockContaining(selectedDate, config)
     }
@@ -135,7 +131,6 @@ internal fun CalendarDaysGrid(
                                 currentMonth = currentMonth,
                                 isSelected = isSelected,
                                 isInSelectedBlock = date in selectedBlock,
-                                reducedMotion = reducedMotion,
                                 today = today,
                                 bgColor = if (isWork) appearance.work else appearance.free,
                                 textColor = if (isWork) appearance.workText else appearance.freeText,
@@ -210,7 +205,6 @@ private fun RowScope.CalendarDayCell(
     currentMonth: YearMonth,
     isSelected: Boolean,
     isInSelectedBlock: Boolean,
-    reducedMotion: Boolean,
     today: LocalDate,
     bgColor: Color,
     textColor: Color,
@@ -233,11 +227,6 @@ private fun RowScope.CalendarDayCell(
         isCurrentMonth -> textColor
         else -> appearance.outsideMonthText
     }
-    val blockEmphasis = animateFloatAsState(
-        targetValue = if (isInSelectedBlock && !appearance.flatSurfaces) 1f else 0f,
-        animationSpec = tween(if (reducedMotion) 0 else 150),
-        label = "shiftBlockEmphasis"
-    )
     val baseColor = when {
         appearance.flatSurfaces && isSelected -> borderColor
         isCurrentMonth -> bgColor
@@ -251,7 +240,12 @@ private fun RowScope.CalendarDayCell(
     val cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(1.5.dp)
         .clip(RoundedCornerShape(4.dp))
-        .clickable(role = Role.Button, onClickLabel = "Ver detalle del día") { onDayClick(date) }
+        .clickable(
+            interactionSource = null,
+            indication = null,
+            role = Role.Button,
+            onClickLabel = "Ver detalle del día"
+        ) { onDayClick(date) }
         .semantics {
             selected = isSelected
             if (isInSelectedBlock) stateDescription = "En el bloque seleccionado"
@@ -273,9 +267,9 @@ private fun RowScope.CalendarDayCell(
                     val inset = 2.dp.toPx() + stroke / 2f
                     onDrawBehind {
                         drawRoundRect(baseColor, cornerRadius = radius)
-                        if (!appearance.flatSurfaces && blockEmphasis.value > 0f && size.minDimension > inset * 2f) {
+                        if (!appearance.flatSurfaces && isInSelectedBlock && size.minDimension > inset * 2f) {
                             drawRoundRect(
-                                color = periodOutline.copy(alpha = blockEmphasis.value),
+                                color = periodOutline,
                                 topLeft = Offset(inset, inset),
                                 size = Size(size.width - inset * 2f, size.height - inset * 2f),
                                 cornerRadius = CornerRadius((radius.x - inset).coerceAtLeast(0f)),

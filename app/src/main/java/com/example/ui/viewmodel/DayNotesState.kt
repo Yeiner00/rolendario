@@ -5,14 +5,28 @@ import com.example.data.entity.DayNote
 import com.example.data.repository.DayNoteRepository
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 data class NoteListState(val date: LocalDate, val notes: List<DayNote> = emptyList(), val loading: Boolean = true, val error: Boolean = false)
+
+data class NoteWindowState(
+    val start: LocalDate? = null,
+    val endInclusive: LocalDate? = null,
+    val notesByDate: Map<String, List<DayNote>> = emptyMap(),
+    val error: Boolean = false
+) {
+    fun forDate(date: LocalDate): NoteListState {
+        if (start == null || endInclusive == null || date < start || date > endInclusive) return NoteListState(date)
+        return NoteListState(date, notesByDate[date.toString()].orEmpty(), loading = false, error = error)
+    }
+}
 
 sealed interface NoteSaveState {
     data object Idle : NoteSaveState
@@ -27,11 +41,19 @@ class DayNotesState(private val repository: DayNoteRepository, private val scope
     val calendarCounts = reload.flatMapLatest {
         repository.observeCalendarCounts().catch { emit(emptyMap()) }
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyMap())
-    val list = combine(date, reload) { selected, _ -> selected }.flatMapLatest { selected ->
-        repository.observe(selected).map { NoteListState(selected, it, loading = false) }
-            .onStart { emit(NoteListState(selected)) }
-            .catch { emit(NoteListState(selected, loading = false, error = true)) }
-    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), NoteListState(date.value))
+    // Una consulta observable por mes, no por toque. Incluye ambos meses vecinos;
+    // Room mantiene el contenido actualizado al guardar, editar o borrar notas.
+    val window = combine(date.map { YearMonth.from(it) }.distinctUntilChanged(), reload) { month, _ -> month }
+        .flatMapLatest { month ->
+            val start = month.minusMonths(1).atDay(1)
+            val end = month.plusMonths(1).atEndOfMonth()
+            repository.observeWindow(start, end)
+                .map { NoteWindowState(start, end, it.groupBy(DayNote::date)) }
+                .flowOn(Dispatchers.Default)
+                .catch { emit(NoteWindowState(start, end, error = true)) }
+            // Sin estado de carga intermedio: la ventana anterior sigue sirviendo
+            // para fechas cubiertas mientras llega la siguiente consulta.
+        }.stateIn(scope, SharingStarted.WhileSubscribed(5000), NoteWindowState())
     private val _save = MutableStateFlow<NoteSaveState>(NoteSaveState.Idle)
     val save: StateFlow<NoteSaveState> = _save.asStateFlow()
 

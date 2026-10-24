@@ -49,7 +49,7 @@ class CalendarSurfaceDragTest {
             savedStateHandle = SavedStateHandle()).apply { rememberPanelAnchor(initial) }
         rule.setContent { MyApplicationTheme { MainScreen(vm) } }
         rule.waitForIdle()
-        rule.waitUntil(5000) { !vm.notes.list.value.loading }
+        rule.waitUntil(5000) { !vm.notes.window.value.forDate(date).loading }
     }
 
     private fun day(number: Int) = rule.onNode(hasContentDescription("Día $number, septiembre de 2026,", substring = true))

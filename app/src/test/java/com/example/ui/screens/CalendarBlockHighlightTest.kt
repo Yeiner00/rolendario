@@ -2,7 +2,6 @@ package com.example.ui.screens
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Recomposer
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,17 +10,20 @@ import com.example.data.entity.DayNoteCounts
 import com.example.data.entity.ShiftConfig
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertArrayEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CalendarBlockHighlightTest {
     @get:Rule val rule = createComposeRule()
     private val selected = mutableStateOf(LocalDate.of(2026, 1, 3))
@@ -87,27 +89,35 @@ class CalendarBlockHighlightTest {
         assertBlock(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 3))
     }
 
-    @Test fun `brightness transition draws without recomposing calendar cells each frame`() {
+    private fun gridPixels(): IntArray {
+        val image = rule.onNodeWithTag("calendar_grid").captureToImage()
+        return IntArray(image.width * image.height).also { image.readPixels(it) }
+    }
+
+    @Test fun `period outline is complete on the first selection frame and has no fade or tap sheen`() {
         show()
         day(LocalDate.of(2026, 1, 3)).assertIsSelected()
         rule.mainClock.autoAdvance = false
         day(LocalDate.of(2026, 1, 10)).performClick()
         rule.runOnIdle {
             assertEquals(LocalDate.of(2026, 1, 10), selected.value)
-            Snapshot.sendApplyNotifications()
         }
-        // Aplicar la selección y arrancar la animación antes de medir sus frames.
-        rule.mainClock.advanceTimeBy(32)
+        rule.mainClock.advanceTimeByFrame()
         rule.waitForIdle()
         day(LocalDate.of(2026, 1, 10)).assertIsSelected()
         assertBlock(LocalDate.of(2026, 1, 9), LocalDate.of(2026, 1, 16))
+        val firstFrame = gridPixels()
         val recomposer = Recomposer.runningRecomposers.value.single()
         val changes = recomposer.changeCount
-        rule.mainClock.advanceTimeBy(64)
+        rule.mainClock.advanceTimeBy(240)
         rule.waitForIdle()
-        assertEquals("El contorno y la presión deben avanzar solo en dibujo/capa", changes, recomposer.changeCount)
-        rule.mainClock.advanceTimeBy(200)
+        assertArrayEquals("El borde debe dibujarse completo desde el primer frame", firstFrame, gridPixels())
+        assertEquals("No hay animación de selección que recomponer", changes, recomposer.changeCount)
+        day(LocalDate.of(2026, 1, 10)).performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(80)
         rule.waitForIdle()
+        assertArrayEquals("Mantener el dedo no debe añadir un brillo", firstFrame, gridPixels())
+        day(LocalDate.of(2026, 1, 10)).performTouchInput { up() }
         assertBlock(LocalDate.of(2026, 1, 9), LocalDate.of(2026, 1, 16))
     }
 }

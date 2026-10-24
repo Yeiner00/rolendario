@@ -54,6 +54,19 @@ class DayNoteRepositoryTest {
         assertTrue(scheduled.isEmpty())
     }
 
+    @Test fun `note window includes its boundaries and preserves day order without reading outside history`() = runBlocking {
+        val start = LocalDate.of(2026, 9, 1)
+        val end = LocalDate.of(2026, 11, 30)
+        repository.save(start.minusDays(1), "Fuera antes", null)
+        repository.save(end.plusDays(1), "Fuera después", null)
+        val last = repository.save(end, "Final", null)
+        val first = repository.save(start, "Inicio", null)
+        val second = repository.save(start, "Otra nota del inicio", null)
+        assertEquals(listOf(first, second, last), repository.observeWindow(start, end).first())
+        val edited = repository.save(start, "Inicio actualizado", null, first.id)
+        assertEquals(listOf(edited, second, last), repository.observeWindow(start, end).first())
+    }
+
     @Test fun `editing reminder replaces its token and deleting cancels it`() = runBlocking {
         val note = repository.save(date, "Patrullaje", LocalTime.of(13, 30))
         val edited = repository.save(date, "Patrullaje y revisión", LocalTime.of(14, 0), note.id)

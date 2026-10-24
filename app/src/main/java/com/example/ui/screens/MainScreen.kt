@@ -55,15 +55,16 @@ fun MainScreen(
     val configLoadState by viewModel.configLoadState.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
     val notesController = viewModel.notes
-    val noteList by notesController.list.collectAsStateWithLifecycle()
+    val noteWindow by notesController.window.collectAsStateWithLifecycle()
+    val noteList = noteWindow.forDate(selectedDate)
     val noteSave by notesController.save.collectAsStateWithLifecycle()
     val noteCounts by notesController.calendarCounts.collectAsStateWithLifecycle()
     var editorDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorText by rememberSaveable(viewModel) { mutableStateOf("") }
     var editorTime by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
-    val notesForDate = if (noteList.date == selectedDate) noteList.notes else emptyList()
-    val notesLoading = noteList.date != selectedDate || noteList.loading
+    val notesForDate = noteList.notes
+    val notesLoading = noteList.loading
     val addNote: () -> Unit = {
         notesController.reset()
         editorId = null; editorText = ""; editorTime = null; editorDate = selectedDate.toString()
@@ -281,7 +282,7 @@ fun MainScreen(
                             config = config,
                             modifier = Modifier.height(320.dp),
                             notes = notesForDate, notesLoading = notesLoading,
-                            notesError = noteList.date == selectedDate && noteList.error,
+                            notesError = noteList.error,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,
                         )
                     }
@@ -330,7 +331,7 @@ fun MainScreen(
                             compactWeek = true,
                             dragHandledByParent = true,
                             notes = notesForDate, notesLoading = notesLoading,
-                            notesError = noteList.date == selectedDate && noteList.error,
+                            notesError = noteList.error,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry
                         )
                     }

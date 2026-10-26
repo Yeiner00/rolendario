@@ -74,6 +74,10 @@ SQL de `scripts/` permiten comprobar y analizar FrameTimeline en API 31+.
 Las trazas y los logs son locales. Compilar y superar pruebas no demuestra una
 mejora de FPS; esa conclusión requiere mediciones comparables en el dispositivo.
 
+Los directorios `.build-outputs/`, `.gradle/`, `.kotlin/`, `build/` y `app/build/`
+son resultados locales regenerables y se pueden eliminar con Gradle detenido.
+Los APK, trazas, informes de asistentes y claves de firma no se versionan.
+
 ## Recursos y estructura
 
 - `app/src/main/`: aplicación, recursos, permisos y licencia de los símbolos.

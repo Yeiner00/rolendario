@@ -1,28 +1,24 @@
 *.iml
 .gradle
 .kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+local.properties
 /.idea/
+.build/
 .build-outputs/
 .DS_Store
 /build
 /captures
 .externalNativeBuild
 .cxx
-local.properties
 .env
 .env.*
-debug.keystore
-debug.keystore.base64
 *.jks
 *.keystore
 *.keystore.base64
+*.p12
+*.pfx
+*.pem
+*.key
 
 # Artefactos locales de compilación y diagnóstico
 *.apk
@@ -32,11 +28,16 @@ debug.keystore.base64
 *.hprof
 *.perfetto-trace
 *.pftrace
+*.heapdump
+*.tmp
+*.bak
+*~
 
 # Configuración y archivos de asistentes de IA
 .agents/
 .codex/
 .claude/
+.clawpatch/
 .cursor/
 .gemini/
 .superpowers/

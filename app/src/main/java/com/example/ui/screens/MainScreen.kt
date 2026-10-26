@@ -179,6 +179,8 @@ fun MainScreen(
                 title = {
                     CalendarDateHeader(
                         currentMonth = currentMonth,
+                        pagerState = pagerState,
+                        anchorMonth = anchorMonth,
                         today = today,
                         onSelectMonth = { showMonthSelectorDialog = true },
                         onToday = { viewModel.goToToday() }

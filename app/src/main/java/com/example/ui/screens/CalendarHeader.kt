@@ -2,34 +2,43 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.calendar.monthForPage
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
+import kotlin.math.roundToInt
+import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 
 private data class HeaderTextMetrics(val scale: Float, val monthWidth: Float, val yearWidth: Float)
 
 @Composable
 internal fun CalendarDateHeader(
     currentMonth: YearMonth,
+    pagerState: PagerState,
+    anchorMonth: YearMonth,
     today: LocalDate,
     onSelectMonth: () -> Unit,
     onToday: () -> Unit,
@@ -39,14 +48,15 @@ internal fun CalendarDateHeader(
     val todayStyle = monthStyle.copy(fontSize = 17.sp, lineHeight = 23.sp)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val yearText = currentMonth.year.toString()
-    val monthText = currentMonth.month.getDisplayName(TextStyle.FULL, localeCR).replaceFirstChar { it.titlecase() }
+    val yearText by remember(pagerState, anchorMonth) {
+        derivedStateOf { monthForPage(anchorMonth, pagerState.currentPage).year.toString() }
+    }
     val monthNames = remember(Unit) {
         Month.entries.map { it.getDisplayName(TextStyle.FULL, localeCR).replaceFirstChar { char -> char.titlecase() } }
     }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        // Reservar el mes más ancho mantiene fijo el año. En ventanas estrechas,
+        // Reservar el mes más ancho mantiene fijo el año en reposo. En ventanas estrechas,
         // ajustar las tres etiquetas para conservar los textos completos y el toque.
         // Relleno, separaciones, flecha y holgura de las dos etiquetas.
         val metrics = remember(textMeasurer, monthStyle, todayStyle, monthNames, yearText, density, maxWidth) {
@@ -91,15 +101,7 @@ internal fun CalendarDateHeader(
                     .semantics { contentDescription = "Seleccionar mes y año actual" },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.width(monthWidth), contentAlignment = Alignment.CenterStart) {
-                    Text(monthText, style = dateStyle, maxLines = 1, overflow = TextOverflow.Clip,
-                        modifier = Modifier.testTag("header_month"))
-                }
-                Spacer(Modifier.width(6.dp))
-                Box(Modifier.width(yearWidth), contentAlignment = Alignment.CenterStart) {
-                    Text(yearText, style = dateStyle, maxLines = 1, overflow = TextOverflow.Clip,
-                        modifier = Modifier.testTag("header_year"))
-                }
+                PagerDateTitle(pagerState, anchorMonth, monthNames, monthWidth, yearWidth, dateStyle)
                 Spacer(Modifier.width(4.dp))
                 Icon(painterResource(R.drawable.symbol_arrow_drop_down), contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
@@ -117,6 +119,59 @@ internal fun CalendarDateHeader(
                         Text("HOY", style = actionStyle, maxLines = 1, overflow = TextOverflow.Clip)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PagerDateTitle(
+    pagerState: PagerState,
+    anchorMonth: YearMonth,
+    monthNames: List<String>,
+    monthWidth: Dp,
+    yearWidth: Dp,
+    style: ComposeTextStyle
+) {
+    val currentPage = pagerState.currentPage
+    val pages = (currentPage - 1..currentPage + 1).filter { it in 0 until pagerState.pageCount }
+    Layout(
+        modifier = Modifier.width(monthWidth + 6.dp + yearWidth).clipToBounds()
+            .testTag("header_date_viewport"),
+        content = {
+            for (page in pages) key(page) {
+                val month = remember(anchorMonth, page) { monthForPage(anchorMonth, page) }
+                // Solo el mes más cercano se anuncia; los vecinos son visuales.
+                Row(
+                    modifier = if (page == currentPage) Modifier.testTag("header_date")
+                        else Modifier.clearAndSetSemantics { },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.width(monthWidth), contentAlignment = Alignment.CenterStart) {
+                        Text(monthNames[month.monthValue - 1], style = style, maxLines = 1,
+                            overflow = TextOverflow.Clip,
+                            modifier = if (page == currentPage) Modifier.testTag("header_month") else Modifier)
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.width(yearWidth), contentAlignment = Alignment.CenterStart) {
+                        Text(month.year.toString(), style = style, maxLines = 1,
+                            overflow = TextOverflow.Clip,
+                            modifier = if (page == currentPage) Modifier.testTag("header_year") else Modifier)
+                    }
+                }
+            }
+        }
+    ) { measurables, constraints ->
+        val labels = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+        val height = labels.maxOf { it.height }
+        layout(constraints.maxWidth, height) {
+            // El mismo progreso del grid, sin otra animación ni esperar al VM.
+            // Leer el offset en placement evita recomponer por cada píxel.
+            val page = pagerState.currentPage
+            val offset = pagerState.currentPageOffsetFraction
+            labels.forEachIndexed { index, label ->
+                val x = ((pages[index] - page - offset) * constraints.maxWidth).roundToInt()
+                label.placeRelative(x, (height - label.height) / 2)
             }
         }
     }

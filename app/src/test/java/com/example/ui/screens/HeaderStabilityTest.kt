@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -92,6 +93,68 @@ class HeaderStabilityTest {
         val xSep = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.left
         assertEquals(xMayo, xSep, 1f)
+    }
+
+    @Test
+    fun `title follows the grid during drag and reversal before month is committed`() {
+        val initial = YearMonth.of(2026, 9)
+        val viewModel = setUpMain(initialMonth = initial)
+        val pager = composeTestRule.onNodeWithTag("month_pager")
+        val title = composeTestRule.onNodeWithTag("header_date", useUnmergedTree = true)
+        val titleStart = title.getUnclippedBoundsInRoot()
+        val pagerBounds = pager.getUnclippedBoundsInRoot()
+        val gridId = composeTestRule.onNodeWithTag("calendar_grid").fetchSemanticsNode().id
+        val grid = composeTestRule.onNode(SemanticsMatcher("initial grid") { it.id == gridId })
+        val gridStart = grid.getUnclippedBoundsInRoot().left.value
+        pager.performTouchInput { down(center) }
+        // Avanzar, frenar y retroceder sin levantar el dedo.
+        for (fraction in listOf(0.2f, 0.35f, 0.15f)) {
+            pager.performTouchInput { moveTo(Offset(centerX - width * fraction, centerY), 200) }
+            val gridProgress = (gridStart - grid.getUnclippedBoundsInRoot().left.value) /
+                (pagerBounds.right - pagerBounds.left).value
+            val titleProgress = (titleStart.left.value - title.getUnclippedBoundsInRoot().left.value) /
+                (titleStart.right - titleStart.left).value
+            assertTrue("La cuadrícula debe estar en movimiento", gridProgress > 0.05f)
+            assertEquals("El título debe seguir el mismo progreso sin esperar al soltar", gridProgress, titleProgress, 0.02f)
+            assertEquals("El mes confirmado debe esperar a terminar el gesto", initial, viewModel.currentMonth.value)
+        }
+        pager.performTouchInput {
+            moveTo(center, 300)
+            advanceEventTime(200)
+            up()
+        }
+        composeTestRule.waitForIdle()
+        title.assertLeftPositionInRootIsEqualTo(titleStart.left)
+        composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Septiembre")
+        assertEquals(initial, viewModel.currentMonth.value)
+    }
+
+    @Test
+    fun `December title reaches January and its year while the finger is still down`() {
+        val initial = YearMonth.of(2026, 12)
+        val viewModel = setUpMain(initialMonth = initial)
+        val pager = composeTestRule.onNodeWithTag("month_pager")
+        pager.performTouchInput {
+            down(Offset(width * 0.9f, centerY))
+            moveTo(Offset(width * 0.15f, centerY), 500)
+        }
+        composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Enero")
+        composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true).assertTextEquals("2027")
+        assertEquals(initial, viewModel.currentMonth.value)
+        pager.performTouchInput { advanceEventTime(200); up() }
+        composeTestRule.waitForIdle()
+        assertEquals(initial.plusMonths(1), viewModel.currentMonth.value)
+
+        pager.performTouchInput {
+            down(Offset(width * 0.1f, centerY))
+            moveTo(Offset(width * 0.85f, centerY), 500)
+        }
+        composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Diciembre")
+        composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true).assertTextEquals("2026")
+        assertEquals(initial.plusMonths(1), viewModel.currentMonth.value)
+        pager.performTouchInput { advanceEventTime(200); up() }
+        composeTestRule.waitForIdle()
+        assertEquals(initial, viewModel.currentMonth.value)
     }
 
     @Test

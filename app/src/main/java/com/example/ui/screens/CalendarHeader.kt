@@ -54,8 +54,10 @@ internal fun CalendarDateHeader(
     }
     val showToday by remember(pagerState, anchorMonth, today) {
         val todayPage = CENTER_PAGE + pagesBetween(anchorMonth, YearMonth.from(today))
+        // El mismo umbral al salir y regresar: el mes predominante del pager.
+        // Exigir offset cero al volver retrasaba el cambio hasta terminar el snap.
         derivedStateOf {
-            pagerState.currentPage != todayPage || pagerState.currentPageOffsetFraction != 0f
+            pagerState.currentPage != todayPage
         }
     }
     val monthNames = remember(Unit) {

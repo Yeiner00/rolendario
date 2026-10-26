@@ -24,7 +24,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.calendar.CENTER_PAGE
 import com.example.ui.calendar.monthForPage
+import com.example.ui.calendar.pagesBetween
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
@@ -36,7 +38,6 @@ private data class HeaderTextMetrics(val scale: Float, val monthWidth: Float, va
 
 @Composable
 internal fun CalendarDateHeader(
-    currentMonth: YearMonth,
     pagerState: PagerState,
     anchorMonth: YearMonth,
     today: LocalDate,
@@ -51,12 +52,18 @@ internal fun CalendarDateHeader(
     val yearText by remember(pagerState, anchorMonth) {
         derivedStateOf { monthForPage(anchorMonth, pagerState.currentPage).year.toString() }
     }
+    val showToday by remember(pagerState, anchorMonth, today) {
+        val todayPage = CENTER_PAGE + pagesBetween(anchorMonth, YearMonth.from(today))
+        derivedStateOf {
+            pagerState.currentPage != todayPage || pagerState.currentPageOffsetFraction != 0f
+        }
+    }
     val monthNames = remember(Unit) {
         Month.entries.map { it.getDisplayName(TextStyle.FULL, localeCR).replaceFirstChar { char -> char.titlecase() } }
     }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        // Reservar el mes más ancho mantiene fijo el año en reposo. En ventanas estrechas,
+        // Reservar el mes más ancho mantiene fijo el año, también durante el gesto. En ventanas estrechas,
         // ajustar las tres etiquetas para conservar los textos completos y el toque.
         // Relleno, separaciones, flecha y holgura de las dos etiquetas.
         val metrics = remember(textMeasurer, monthStyle, todayStyle, monthNames, yearText, density, maxWidth) {
@@ -101,14 +108,19 @@ internal fun CalendarDateHeader(
                     .semantics { contentDescription = "Seleccionar mes y año actual" },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PagerDateTitle(pagerState, anchorMonth, monthNames, monthWidth, yearWidth, dateStyle)
+                PagerMonthTitle(pagerState, anchorMonth, monthNames, monthWidth, dateStyle)
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.width(yearWidth), contentAlignment = Alignment.CenterStart) {
+                    Text(yearText, style = dateStyle, maxLines = 1, overflow = TextOverflow.Clip,
+                        modifier = Modifier.testTag("header_year"))
+                }
                 Spacer(Modifier.width(4.dp))
                 Icon(painterResource(R.drawable.symbol_arrow_drop_down), contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
             }
             // El hueco permanece al ocultar HOY; no hay fades que compitan con el pager.
             Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                if (currentMonth != YearMonth.from(today)) {
+                if (showToday) {
                     TextButton(
                         onClick = onToday,
                         modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
@@ -125,39 +137,30 @@ internal fun CalendarDateHeader(
 }
 
 @Composable
-private fun PagerDateTitle(
+private fun PagerMonthTitle(
     pagerState: PagerState,
     anchorMonth: YearMonth,
     monthNames: List<String>,
     monthWidth: Dp,
-    yearWidth: Dp,
     style: ComposeTextStyle
 ) {
     val currentPage = pagerState.currentPage
     val pages = (currentPage - 1..currentPage + 1).filter { it in 0 until pagerState.pageCount }
     Layout(
-        modifier = Modifier.width(monthWidth + 6.dp + yearWidth).clipToBounds()
+        modifier = Modifier.width(monthWidth).clipToBounds()
             .testTag("header_date_viewport"),
         content = {
             for (page in pages) key(page) {
                 val month = remember(anchorMonth, page) { monthForPage(anchorMonth, page) }
                 // Solo el mes más cercano se anuncia; los vecinos son visuales.
-                Row(
+                Box(
                     modifier = if (page == currentPage) Modifier.testTag("header_date")
                         else Modifier.clearAndSetSemantics { },
-                    verticalAlignment = Alignment.CenterVertically
+                    contentAlignment = Alignment.CenterStart
                 ) {
-                    Box(Modifier.width(monthWidth), contentAlignment = Alignment.CenterStart) {
-                        Text(monthNames[month.monthValue - 1], style = style, maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                            modifier = if (page == currentPage) Modifier.testTag("header_month") else Modifier)
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Box(Modifier.width(yearWidth), contentAlignment = Alignment.CenterStart) {
-                        Text(month.year.toString(), style = style, maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                            modifier = if (page == currentPage) Modifier.testTag("header_year") else Modifier)
-                    }
+                    Text(monthNames[month.monthValue - 1], style = style, maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                        modifier = if (page == currentPage) Modifier.testTag("header_month") else Modifier)
                 }
             }
         }

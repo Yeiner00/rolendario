@@ -41,6 +41,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -106,10 +107,14 @@ fun MainScreen(
         pageCount = { TOTAL_MONTH_PAGES }
     )
     val reducedMotion = rememberReducedMotion()
+    // HOY puede pulsarse durante un gesto cuando el VM todavía conserva su mes.
+    // La petición explícita debe llegar al mismo coordinador aunque el mes no cambie.
+    val todayRequests = remember(viewModel) { MutableStateFlow(0L) }
     // Un solo escritor coordina ambos sentidos. Al volver de ajustes, el VM
     // prevalece sobre una página restaurada a mitad de un gesto/animación.
     LaunchedEffect(viewModel, pagerState, anchorMonth, reducedMotion) {
         var synchronizedMonth = viewModel.currentMonth.value
+        var handledTodayRequest = todayRequests.value
         val initialPage = (CENTER_PAGE + pagesBetween(anchorMonth, synchronizedMonth))
             .coerceIn(0, TOTAL_MONTH_PAGES - 1)
         if (pagerState.currentPage != initialPage || pagerState.currentPageOffsetFraction != 0f) {
@@ -117,16 +122,19 @@ fun MainScreen(
         }
         combine(
             viewModel.currentMonth,
-            snapshotFlow { pagerState.isScrollInProgress to pagerState.settledPage }
-        ) { _, _ -> Unit }.collect {
+            snapshotFlow { pagerState.isScrollInProgress to pagerState.settledPage },
+            todayRequests
+        ) { _, _, _ -> Unit }.collect {
             // Las emisiones son avisos: leer valores actuales evita procesar
             // copias antiguas que quedaron en cola durante animateScrollToPage.
             if (pagerState.isScrollInProgress) return@collect
             val requestedMonth = viewModel.currentMonth.value
-            if (requestedMonth != synchronizedMonth) {
+            val todayRequest = todayRequests.value
+            if (requestedMonth != synchronizedMonth || todayRequest != handledTodayRequest) {
                 val target = (CENTER_PAGE + pagesBetween(anchorMonth, requestedMonth))
                     .coerceIn(0, TOTAL_MONTH_PAGES - 1)
                 synchronizedMonth = requestedMonth
+                handledTodayRequest = todayRequest
                 try {
                     if (!reducedMotion && kotlin.math.abs(target - pagerState.settledPage) == 1) {
                         pagerState.animateScrollToPage(target, animationSpec = tween(400))
@@ -178,12 +186,14 @@ fun MainScreen(
             TopAppBar(
                 title = {
                     CalendarDateHeader(
-                        currentMonth = currentMonth,
                         pagerState = pagerState,
                         anchorMonth = anchorMonth,
                         today = today,
                         onSelectMonth = { showMonthSelectorDialog = true },
-                        onToday = { viewModel.goToToday() }
+                        onToday = {
+                            viewModel.goToToday()
+                            todayRequests.value += 1
+                        }
                     )
                 },
                 actions = {

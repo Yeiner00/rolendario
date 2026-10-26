@@ -102,6 +102,8 @@ class HeaderStabilityTest {
         val pager = composeTestRule.onNodeWithTag("month_pager")
         val title = composeTestRule.onNodeWithTag("header_date", useUnmergedTree = true)
         val titleStart = title.getUnclippedBoundsInRoot()
+        val year = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true)
+        val yearStart = year.getUnclippedBoundsInRoot()
         val pagerBounds = pager.getUnclippedBoundsInRoot()
         val gridId = composeTestRule.onNodeWithTag("calendar_grid").fetchSemanticsNode().id
         val grid = composeTestRule.onNode(SemanticsMatcher("initial grid") { it.id == gridId })
@@ -117,6 +119,8 @@ class HeaderStabilityTest {
             assertTrue("La cuadrícula debe estar en movimiento", gridProgress > 0.05f)
             assertEquals("El título debe seguir el mismo progreso sin esperar al soltar", gridProgress, titleProgress, 0.02f)
             assertEquals("El mes confirmado debe esperar a terminar el gesto", initial, viewModel.currentMonth.value)
+            assertEquals("El año debe permanecer fijo durante todo el gesto", yearStart, year.getUnclippedBoundsInRoot())
+            year.assertTextEquals("2026")
         }
         pager.performTouchInput {
             moveTo(center, 300)
@@ -134,12 +138,15 @@ class HeaderStabilityTest {
         val initial = YearMonth.of(2026, 12)
         val viewModel = setUpMain(initialMonth = initial)
         val pager = composeTestRule.onNodeWithTag("month_pager")
+        val year = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true)
+        val yearStart = year.getUnclippedBoundsInRoot()
         pager.performTouchInput {
             down(Offset(width * 0.9f, centerY))
             moveTo(Offset(width * 0.15f, centerY), 500)
         }
         composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Enero")
         composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true).assertTextEquals("2027")
+        assertEquals(yearStart, year.getUnclippedBoundsInRoot())
         assertEquals(initial, viewModel.currentMonth.value)
         pager.performTouchInput { advanceEventTime(200); up() }
         composeTestRule.waitForIdle()
@@ -151,10 +158,60 @@ class HeaderStabilityTest {
         }
         composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Diciembre")
         composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true).assertTextEquals("2026")
+        assertEquals(yearStart, year.getUnclippedBoundsInRoot())
         assertEquals(initial.plusMonths(1), viewModel.currentMonth.value)
         pager.performTouchInput { advanceEventTime(200); up() }
         composeTestRule.waitForIdle()
         assertEquals(initial, viewModel.currentMonth.value)
+    }
+
+    @Test
+    fun `today appears at the start of a drag in either direction and hides on cancellation`() {
+        val viewModel = setUpMain()
+        val initial = YearMonth.from(viewModel.today.value)
+        val pager = composeTestRule.onNodeWithTag("month_pager")
+        for (direction in listOf(-1f, 1f)) {
+            composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+            pager.performTouchInput {
+                down(center)
+                moveTo(Offset(centerX + direction * width * 0.2f, centerY), 200)
+            }
+            composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
+            assertEquals("HOY debe reaccionar antes de que se confirme otro mes", initial, viewModel.currentMonth.value)
+            pager.performTouchInput {
+                moveTo(center, 300)
+                advanceEventTime(200)
+                up()
+            }
+            composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+            assertEquals(initial, viewModel.currentMonth.value)
+        }
+    }
+
+    @Test
+    fun `today pressed during a drag returns even if the confirmed month is still today`() {
+        val viewModel = setUpMain()
+        val initial = YearMonth.from(viewModel.today.value)
+        val pager = composeTestRule.onNodeWithTag("month_pager")
+        pager.performTouchInput {
+            down(Offset(width * 0.9f, centerY))
+            moveTo(Offset(width * 0.15f, centerY), 500)
+        }
+        assertEquals(initial, viewModel.currentMonth.value)
+        // Activar la acción sin inyectar un segundo dedo con el mismo pointer id.
+        composeTestRule.onNodeWithTag("today_button").performSemanticsAction(SemanticsActions.OnClick) { click ->
+            assertTrue(click())
+        }
+        pager.performTouchInput { advanceEventTime(200); up() }
+        composeTestRule.waitForIdle()
+        assertEquals(initial, viewModel.currentMonth.value)
+        composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Septiembre")
+        composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+        // La petición se consume una vez y la navegación posterior sigue funcionando.
+        pager.performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        assertEquals(initial.plusMonths(1), viewModel.currentMonth.value)
     }
 
     @Test

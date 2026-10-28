@@ -6,7 +6,7 @@
 
 <p align="center">
   Calendario para consultar roles de trabajo, pensado principalmente para<br>
-  roles policiales en Costa Rica. Disponible para Android y sin conexión.
+  roles policiales. Disponible para Android y sin conexión.
 </p>
 
 <p align="center">

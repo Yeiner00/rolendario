@@ -5,21 +5,17 @@
 <h1 align="center">Rolendario</h1>
 
 <p align="center">
-  <strong>Tus turnos, tus días libres y tus notas en un solo calendario.</strong>
+  Calendario para consultar roles de trabajo, pensado principalmente para<br>
+  roles policiales en Costa Rica. Disponible para Android y sin conexión.
 </p>
 
 <p align="center">
-  Calendario de turnos rotativos para Android, con feriados de Costa Rica,<br>
-  notas y recordatorios. Funciona sin conexión.
-</p>
-
-<p align="center">
-  <a href="#así-se-ve">Ver la app</a> ·
-  <a href="#empieza-con-tu-rol">Configurar tu rol</a> ·
+  <a href="#capturas">Capturas</a> ·
+  <a href="#configurar-el-rol">Configurar el rol</a> ·
   <a href="docs/desarrollo.md">Guía técnica</a>
 </p>
 
-## Así se ve
+## Capturas
 
 Dos de sus ocho temas, con el mismo calendario y la misma fecha seleccionada.
 
@@ -34,18 +30,15 @@ Dos de sus ocho temas, con el mismo calendario y la misma fecha seleccionada.
   </tr>
 </table>
 
-Capturas reales de la app en Android.
+## Funciones
 
-## Tu calendario, a tu manera
+- Cálculo de días de trabajo y descanso a partir de un ciclo configurable.
+- Consulta de feriados de Costa Rica y fechas de pago definidas para 2026.
+- Notas y recordatorios para cada día.
+- Ocho temas y etiquetas personalizables para trabajo y descanso.
+- Almacenamiento en el dispositivo, sin conexión ni cuenta.
 
-- **Turnos que siguen tu ciclo.** Configura los días de trabajo, los días libres y una fecha de inicio; consulta cómo se distribuyen en el calendario.
-- **Feriados de Costa Rica.** Identifica los feriados y consulta su detalle al seleccionar la fecha.
-- **Notas y recordatorios.** Guarda varias notas por día y elige si quieres recibir un aviso.
-- **Ocho temas.** Carbón y oro es el predeterminado; Negro OLED integra calendario y detalle sobre negro puro, con los turnos diferenciados por el color del número. También puedes elegir otras paletas claras y oscuras y personalizar las etiquetas de trabajo y descanso.
-- **Mes y detalle juntos.** Desliza el panel para consultar tus notas; al ampliarlo, el calendario se recoge a la semana seleccionada.
-- **Disponible sin conexión.** El calendario y las notas se guardan en el dispositivo; puedes usar la app sin crear una cuenta.
-
-## Empieza con tu rol
+## Configurar el rol
 
 1. Abre **Más opciones → Rol**.
 2. Indica cuántos días trabajas, cuántos descansas y la fecha en que empieza un bloque de trabajo.
@@ -62,3 +55,7 @@ Los recordatorios dependen de las restricciones de batería de Android y no son 
 Rolendario está construido con **Kotlin, Jetpack Compose y Room** y es compatible con **Android 7.0 o posterior**.
 
 Consulta la [guía técnica](docs/desarrollo.md) para compilar, instalar una compilación de desarrollo, ejecutar las verificaciones y conocer la estructura del proyecto.
+
+## Licencia
+
+El código de Rolendario se distribuye bajo la [licencia MIT](LICENSE). Los símbolos de Material tienen su [propia licencia](docs/material-symbols.md).

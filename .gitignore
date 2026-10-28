@@ -2,6 +2,8 @@
 .gradle
 .kotlin
 local.properties
+keystore.properties
+google-services.json
 /.idea/
 .build/
 .build-outputs/

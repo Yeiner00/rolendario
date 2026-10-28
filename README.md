@@ -6,7 +6,7 @@
 
 <p align="center">
   Calendario para consultar roles de trabajo, pensado principalmente para<br>
-  roles policiales. Disponible para Android y sin conexión.
+  roles policiales como 6x6, 8x8 pero configurable. Disponible para Android y sin conexión.
 </p>
 
 <p align="center">

@@ -33,7 +33,7 @@ Dos de sus ocho temas, con el mismo calendario y la misma fecha seleccionada.
 ## Funciones
 
 - Cálculo de días de trabajo y descanso a partir de un ciclo configurable.
-- Consulta de feriados de Costa Rica y fechas de pago definidas para 2026.
+- Consulta de feriados de Costa Rica y fechas de pago.
 - Notas y recordatorios para cada día.
 - Ocho temas y etiquetas personalizables para trabajo y descanso.
 - Almacenamiento en el dispositivo, sin conexión ni cuenta.

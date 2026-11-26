@@ -63,6 +63,7 @@ class MainViewModel(
         const val KEY_WORK_LABEL = "quick_work_label"
         const val KEY_FREE_LABEL = "quick_free_label"
         const val KEY_THEME_MODE = "app_theme"
+        const val KEY_SHOW_PAY_DATES = "show_pay_dates"
         private const val STATE_MONTH = "calendar_month"
         private const val STATE_DATE = "calendar_date"
         private const val STATE_PANEL = "calendar_panel"
@@ -80,6 +81,16 @@ class MainViewModel(
         if (_themeMode.value == mode && prefs.getString(KEY_THEME_MODE, null) == mode.name) return
         prefs.edit { putString(KEY_THEME_MODE, mode.name) }
         _themeMode.value = mode
+    }
+
+    // Las fechas de pago son del Gobierno; quien no trabaja ahí puede ocultarlas.
+    private val _showPayDates = MutableStateFlow(prefs.getBoolean(KEY_SHOW_PAY_DATES, true))
+    val showPayDates: StateFlow<Boolean> = _showPayDates.asStateFlow()
+
+    fun setShowPayDates(show: Boolean) {
+        if (_showPayDates.value == show) return
+        prefs.edit { putBoolean(KEY_SHOW_PAY_DATES, show) }
+        _showPayDates.value = show
     }
 
     private val _today = MutableStateFlow(LocalDate.now(clockProvider()))

@@ -74,4 +74,18 @@ class ThemePreferenceTest {
             assertEquals("Guardia", dao.row.value?.workLabel)
         }
     }
+
+    @Test fun `pay dates are shown by default and the choice survives a new model`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val prefs = app.getSharedPreferences("pay-dates", 0)
+        prefs.edit().clear().commit()
+        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
+        assertTrue(vm.showPayDates.value)
+        vm.setShowPayDates(false)
+        assertFalse(vm.showPayDates.value)
+        val restored = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
+        assertFalse(restored.showPayDates.value)
+        restored.setShowPayDates(true)
+        assertTrue(prefs.getBoolean(MainViewModel.KEY_SHOW_PAY_DATES, false))
+    }
 }

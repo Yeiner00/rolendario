@@ -50,6 +50,7 @@ fun MainScreen(
     modifier: Modifier = Modifier
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val showPayDates by viewModel.showPayDates.collectAsStateWithLifecycle()
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
@@ -236,6 +237,10 @@ fun MainScreen(
                                     showThemePicker = true
                                 }
                             )
+                            PayDatesMenuItem(
+                                checked = showPayDates,
+                                onToggle = { viewModel.setShowPayDates(!showPayDates) }
+                            )
                         }
                     }
                 },
@@ -282,13 +287,14 @@ fun MainScreen(
                             config = config,
                             today = today,
                             noteCounts = noteCounts,
+                            showPayDates = showPayDates,
                             isExpanded = true,
                             onDayClick = onDayClick,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                        CalendarColorLegend(config = config, modifier = Modifier, month = currentMonth)
+                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates)
                         Spacer(modifier = Modifier.height(4.dp))
                         DayDetailPanel(
                             selectedDate = selectedDate,
@@ -297,6 +303,7 @@ fun MainScreen(
                             notes = notesForDate, notesLoading = notesLoading,
                             notesError = noteList.error,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,
+                            showPayDates = showPayDates
                         )
                     }
                 }
@@ -326,13 +333,14 @@ fun MainScreen(
                                 today = today,
                                 noteCounts = noteCounts,
                                 panelDragState = panelDragState,
+                                showPayDates = showPayDates,
                                 isExpanded = true,
                                 onDayClick = onDayClick,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
                     },
-                    legend = { CalendarColorLegend(config = config, month = currentMonth) },
+                    legend = { CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates) },
                     panel = {
                         DayPanelSection(
                             contentMaxHeight = contentMaxHeight,
@@ -345,7 +353,8 @@ fun MainScreen(
                             dragHandledByParent = true,
                             notes = notesForDate, notesLoading = notesLoading,
                             notesError = noteList.error,
-                            onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry
+                            onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,
+                            showPayDates = showPayDates
                         )
                     }
                 )

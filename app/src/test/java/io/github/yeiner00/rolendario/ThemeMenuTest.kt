@@ -8,6 +8,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
@@ -160,6 +162,24 @@ class ThemeMenuTest {
                 assertEquals(ThemeMode.DEFAULT, vm.themeMode.value)
                 assertNull(prefs.getString(MainViewModel.KEY_THEME_MODE, null))
             }
+        } finally {
+            vm.viewModelScope.cancel()
+        }
+    }
+
+    @Test fun `menu toggles government pay dates and keeps the menu open`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = app.getSharedPreferences("pay-dates-menu", 0)
+        prefs.edit().clear().commit()
+        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
+        try {
+            rule.setContent { RolendarioTheme { RolendarioApp(vm) } }
+            rule.onNodeWithTag("more_options_button").performClick()
+            rule.onNodeWithTag("pay_dates_toggle").assertIsOn().performClick()
+            rule.onNodeWithTag("pay_dates_toggle").assertIsOff()
+            rule.runOnIdle { assertFalse(vm.showPayDates.value) }
+            rule.onNodeWithTag("pay_dates_toggle").performClick().assertIsOn()
+            rule.runOnIdle { assertTrue(vm.showPayDates.value) }
         } finally {
             vm.viewModelScope.cancel()
         }

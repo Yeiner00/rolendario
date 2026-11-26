@@ -63,6 +63,14 @@ avisos y regresiones de interfaz. La base de datos parte de la versión 1; cualq
 cambio de entidades debe subir la versión, exportar su esquema y añadir una
 migración probada que conserve los datos.
 
+## Añadir las fechas de pago de un año
+
+Las fechas están en `app/src/main/java/io/github/yeiner00/rolendario/utils/PayDayConfig.kt`,
+un bloque `payYear(...)` por año. Copia el último bloque, cambia el año y escribe las
+fechas publicadas: `quincenas(MES, primera, segunda)` para cada mes y `pay(...)` para
+el salario escolar y el aguinaldo. `PayDayConfigTest` falla si falta alguna quincena,
+si hay fechas repetidas o de otro año.
+
 ## Medir gestos en un dispositivo
 
 ```powershell

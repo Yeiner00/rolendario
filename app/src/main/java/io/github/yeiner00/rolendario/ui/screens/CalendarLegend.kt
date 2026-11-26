@@ -20,7 +20,12 @@ import io.github.yeiner00.rolendario.utils.PayDayConfig
 import java.time.YearMonth
 
 @Composable
-fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier, month: YearMonth = YearMonth.now()) {
+fun CalendarColorLegend(
+    config: ShiftConfig,
+    modifier: Modifier = Modifier,
+    month: YearMonth = YearMonth.now(),
+    showPayDates: Boolean = true
+) {
     val appearance = LocalCalendarAppearance.current
     Row(
         modifier = modifier
@@ -38,7 +43,7 @@ fun CalendarColorLegend(config: ShiftConfig, modifier: Modifier = Modifier, mont
         LegendItem(
             name = "Pago",
             color = appearance.pay,
-            modifier = if (month.year == PayDayConfig.PAY_YEAR) {
+            modifier = if (showPayDates && PayDayConfig.hasPayDates(month.year)) {
                 Modifier
             } else {
                 Modifier.alpha(0f).clearAndSetSemantics {}

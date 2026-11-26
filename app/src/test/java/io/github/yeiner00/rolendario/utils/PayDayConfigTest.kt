@@ -1,7 +1,9 @@
 package io.github.yeiner00.rolendario.utils
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -46,5 +48,32 @@ class PayDayConfigTest {
         assertNull(PayDayConfig.getPayInfo(LocalDate.of(2026, 9, 7)))
         assertNull(PayDayConfig.getPayInfo(LocalDate.of(2025, 1, 13)))
         assertNull(PayDayConfig.getPayInfo(LocalDate.of(2027, 12, 24)))
+    }
+
+    @Test fun `cada año publicado tiene sus quincenas, salario escolar y aguinaldo`() {
+        assertTrue(PayDayConfig.years.isNotEmpty())
+        for (year in PayDayConfig.years) {
+            val dates = PayDayConfig.datesOf(year)
+            assertTrue("$year: fechas de otro año", dates.keys.all { it.year == year })
+            for (month in java.time.Month.entries) {
+                val labels = dates.filterKeys { it.month == month }.values.toList()
+                assertEquals("$year-$month primera quincena", 1, labels.count { it == PayDayConfig.FIRST_PAY })
+                assertEquals("$year-$month segunda quincena", 1, labels.count { it == PayDayConfig.SECOND_PAY })
+                val first = dates.entries.single { it.key.month == month && it.value == PayDayConfig.FIRST_PAY }.key
+                val second = dates.entries.single { it.key.month == month && it.value == PayDayConfig.SECOND_PAY }.key
+                assertTrue("$year-$month: la primera quincena va antes", first < second)
+            }
+            assertEquals("$year salario escolar", 1, dates.values.count { it == PayDayConfig.SCHOOL_SALARY })
+            assertEquals("$year aguinaldo", 1, dates.values.count { it == PayDayConfig.AGUINALDO })
+        }
+    }
+
+    @Test fun `solo los años posteriores al último publicado quedan pendientes`() {
+        val last = PayDayConfig.years.last()
+        assertTrue(PayDayConfig.hasPayDates(last))
+        assertFalse(PayDayConfig.isPending(last))
+        assertFalse("Un año anterior no se anuncia como pendiente", PayDayConfig.isPending(PayDayConfig.years.first() - 1))
+        assertTrue(PayDayConfig.isPending(last + 1))
+        assertFalse(PayDayConfig.hasPayDates(last + 1))
     }
 }

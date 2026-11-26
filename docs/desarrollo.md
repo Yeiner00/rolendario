@@ -54,6 +54,10 @@ También se pueden ejecutar las tareas por separado:
 .\gradlew.bat :app:lintDebug
 ```
 
+GitHub Actions (`.github/workflows/android.yml`) ejecuta la compilación, las
+pruebas unitarias y lint en cada push y pull request; los informes quedan como
+artefacto `informes` de cada ejecución.
+
 Las pruebas cubren persistencia, migraciones, turnos, notas, avisos y regresiones
 de interfaz. Los esquemas Room versionados permiten comprobar las migraciones
 manuales sin destruir datos.

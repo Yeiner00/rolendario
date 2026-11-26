@@ -1,5 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.MyApplication" parent="android:Theme.DeviceDefault.NoActionBar" />
+    <style name="Theme.Rolendario" parent="android:Theme.DeviceDefault.NoActionBar" />
+
+    <!-- Pantalla de inicio. El fondo coincide con el del tema de la app para
+         que no haya destello al mostrarse el calendario. El manifiesto usa el
+         tema predeterminado (Carbón y oro); en Android 13+ MainActivity
+         registra el estilo del tema elegido con setSplashScreenTheme. -->
+    <style name="Theme.Rolendario.Splash" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/splash_icon_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.Rolendario</item>
+    </style>
+
+    <style name="Theme.Rolendario.Starting" parent="Theme.Rolendario.Splash.Dark" />
+
+    <style name="Theme.Rolendario.Splash.NavyGold">
+        <item name="windowSplashScreenBackground">@color/splash_navy_gold</item>
+    </style>
+    <style name="Theme.Rolendario.Splash.BlueSilver">
+        <item name="windowSplashScreenBackground">@color/splash_blue_silver</item>
+    </style>
+    <style name="Theme.Rolendario.Splash.RedSilver">
+        <item name="windowSplashScreenBackground">@color/splash_red_silver</item>
+    </style>
+    <style name="Theme.Rolendario.Splash.NavalWhite">
+        <item name="windowSplashScreenBackground">@color/splash_naval_white</item>
+    </style>
+    <style name="Theme.Rolendario.Splash.PearlGold">
+        <item name="windowSplashScreenBackground">@color/splash_pearl_gold</item>
+    </style>
+    <style name="Theme.Rolendario.Splash.Light">
+        <item name="windowSplashScreenBackground">@color/splash_light</item>
+    </style>
+    <style name="Theme.Rolendario.Splash.Dark">
+        <item name="windowSplashScreenBackground">@color/splash_dark</item>
+    </style>
+    <style name="Theme.Rolendario.Splash.OledBlack">
+        <item name="windowSplashScreenBackground">@color/splash_oled_black</item>
+    </style>
 </resources>

@@ -1,0 +1,150 @@
+package io.github.yeiner00.rolendario.ui.screens
+
+import android.app.Application
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.data.repository.ShiftRepository
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
+import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
+import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.YearMonth
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+class CalendarCompatibilityTest {
+    @get:Rule val rule = createComposeRule()
+
+    private fun vm(): MainViewModel {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        return MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
+            app.getSharedPreferences("phase3-calendar", 0), savedStateHandle = androidx.lifecycle.SavedStateHandle())
+    }
+    private fun day(number: Int) = SemanticsMatcher("calendar day $number") {
+        it.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+            .any { description -> description.startsWith("Día $number,") }
+    }
+
+    @Test fun `adjacent dates announce their month year custom label and selection`() {
+        val selected = mutableStateOf(LocalDate.of(2026, 9, 1))
+        val config = ShiftConfig.DEFAULT.copy(workLabel = "Guardia", freeLabel = "Descanso")
+        rule.setContent { RolendarioTheme {
+            CalendarDaysGrid(YearMonth.of(2026, 9), selected.value, config, false, { selected.value = it })
+        } }
+        val previousMonth = rule.onNode(day(31))
+        val description = previousMonth.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
+        assertTrue(description, description.contains("agosto de 2026"))
+        assertTrue(description, description.contains("Descanso"))
+        previousMonth.performClick().assertIsSelected()
+        assertEquals(LocalDate.of(2026, 8, 31), selected.value)
+    }
+
+    @Test fun `visible panel exposes close and reachable size actions without a tap action`() {
+        val vm = vm()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        fun action(label: String) {
+            val matcher = SemanticsMatcher("action $label") {
+                it.config.getOrElse(SemanticsActions.CustomActions) { emptyList() }.any { action -> action.label == label }
+            }
+            val action = rule.onNode(matcher).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+                .single { it.label == label }
+            rule.runOnUiThread { assertTrue(action.action()) }
+            rule.waitForIdle()
+        }
+        action("Ampliar detalle del día")
+        action("Reducir detalle del día")
+        action("Ocultar detalle del día")
+        rule.onNodeWithTag("day_panel_handle").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        action("Mostrar detalle del día")
+        rule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
+    }
+
+    @Test fun `legend hides unavailable payments without moving other labels`() {
+        val vm = vm()
+        vm.selectMonth(YearMonth.of(2026, 12))
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        fun labelPositions() = listOf("Trabajo", "Libre", "Feriado").map { label ->
+            val bounds = rule.onNode(hasTextExactly(label)).fetchSemanticsNode().boundsInRoot
+            bounds.left to bounds.right
+        }
+        val positionsWithPayment = labelPositions()
+        rule.onNode(hasTextExactly("Pago")).assertIsDisplayed()
+        rule.onNodeWithText("Pago 2026").assertDoesNotExist()
+        for (year in listOf(2027, 2025)) {
+            rule.runOnIdle { vm.selectMonth(YearMonth.of(year, 2)) }
+            rule.onNode(hasTextExactly("Pago")).assertDoesNotExist()
+            rule.onNodeWithText("Pagos: sin datos").assertDoesNotExist()
+            assertEquals(positionsWithPayment, labelPositions())
+        }
+        rule.runOnIdle { vm.selectMonth(YearMonth.of(2026, 9)) }
+        rule.onNode(hasTextExactly("Pago")).assertIsDisplayed()
+        assertEquals(positionsWithPayment, labelPositions())
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-mdpi")
+    fun `wide layout shows calendar beside details and selection remains functional`() {
+        val vm = vm()
+        vm.selectMonth(YearMonth.of(2026, 9))
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        val grid = rule.onNodeWithTag("calendar_grid").fetchSemanticsNode().boundsInRoot
+        val detail = rule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot
+        assertTrue("Must exercise the wide branch", grid.right <= detail.left)
+        assertTrue(grid.height > 0f && detail.height > 0f)
+        rule.onNodeWithTag("day_panel").assertDoesNotExist()
+        rule.onNode(day(15)).performClick()
+        assertEquals(LocalDate.of(2026, 9, 15), vm.selectedDate.value)
+        rule.onNodeWithText("Martes, 15 de septiembre").assertIsDisplayed()
+        rule.onNodeWithTag("month_pager").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        assertEquals(YearMonth.of(2026, 10), vm.currentMonth.value)
+        rule.onNodeWithContentDescription("Calendario de octubre de 2026").assertIsDisplayed()
+    }
+
+    @Test fun `month dialog selects across years and cancellation preserves its caller`() {
+        val visible = mutableStateOf(true)
+        var result: YearMonth? = null
+        rule.setContent { RolendarioTheme {
+            if (visible.value) MonthYearSelectorDialog(YearMonth.of(2026, 12),
+                { visible.value = false }, { result = it; visible.value = false })
+        } }
+        rule.onNodeWithContentDescription("Año Siguiente").performClick()
+        rule.onNodeWithText("2027").assertExists()
+        rule.onNodeWithText("Feb").performClick()
+        assertEquals(YearMonth.of(2027, 2), result)
+        rule.runOnIdle { visible.value = true; result = null }
+        rule.onNodeWithContentDescription("Año Anterior").performClick()
+        rule.onNodeWithText("2025").assertExists()
+        rule.onNodeWithText("Regresar").performClick()
+        assertNull(result)
+        rule.onNodeWithText("Ene").assertDoesNotExist()
+    }
+
+    @Test fun `dialog selection reaches the displayed grid and cancel leaves it unchanged`() {
+        val vm = vm()
+        vm.selectMonth(YearMonth.of(2026, 9))
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        rule.onNodeWithContentDescription("Seleccionar mes y año actual").performClick()
+        rule.onNodeWithContentDescription("Año Siguiente").performClick()
+        rule.onNodeWithText("Feb").performClick()
+        rule.waitForIdle()
+        assertEquals(YearMonth.of(2027, 2), vm.currentMonth.value)
+        rule.onNodeWithContentDescription("Calendario de febrero de 2027").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Seleccionar mes y año actual").performClick()
+        rule.onNodeWithContentDescription("Año Anterior").performClick()
+        rule.onNodeWithText("Regresar").performClick()
+        assertEquals(YearMonth.of(2027, 2), vm.currentMonth.value)
+        rule.onNodeWithContentDescription("Calendario de febrero de 2027").assertIsDisplayed()
+    }
+}

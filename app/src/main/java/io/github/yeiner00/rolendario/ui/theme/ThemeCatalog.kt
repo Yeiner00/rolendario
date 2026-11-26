@@ -1,0 +1,149 @@
+package io.github.yeiner00.rolendario.ui.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+
+@Immutable
+internal data class ThemeDefinition(val colors: ColorScheme, val calendar: CalendarAppearance)
+
+// Cada paleta se construye una sola vez. Calendario, diálogos y ajustes
+// comparten la misma definición; elegir tema no recalcula los turnos.
+private fun navalTheme(
+    dark: Boolean,
+    background: Color,
+    surface: Color,
+    foreground: Color,
+    work: Color,
+    workText: Color,
+    free: Color,
+    freeText: Color,
+    accent: Color,
+    onAccent: Color,
+    outside: Color,
+    selection: Color = accent
+): ThemeDefinition {
+    val base = if (dark) DarkColorScheme else LightColorScheme
+    val highSurface = lerp(surface, foreground, 0.06f)
+    val colors = base.copy(
+        primary = accent, onPrimary = onAccent,
+        primaryContainer = work, onPrimaryContainer = workText,
+        secondary = free, onSecondary = freeText,
+        secondaryContainer = highSurface, onSecondaryContainer = foreground,
+        background = background, onBackground = foreground,
+        surface = surface, onSurface = foreground,
+        surfaceVariant = lerp(surface, foreground, 0.12f),
+        onSurfaceVariant = lerp(foreground, surface, 0.18f),
+        surfaceDim = if (dark) background else lerp(surface, foreground, 0.10f),
+        surfaceBright = if (dark) lerp(surface, foreground, 0.10f) else surface,
+        surfaceContainerLowest = if (dark) background else Color.White,
+        surfaceContainerLow = lerp(background, surface, 0.7f),
+        surfaceContainer = surface,
+        surfaceContainerHigh = highSurface,
+        surfaceContainerHighest = lerp(surface, foreground, 0.10f),
+        surfaceTint = accent,
+        inverseSurface = foreground, inverseOnSurface = background,
+        inversePrimary = if (dark) work else free,
+        outline = lerp(surface, foreground, 0.45f),
+        outlineVariant = lerp(surface, foreground, 0.22f)
+    )
+    val calendar = CalendarAppearance(
+        isDark = dark, work = work, free = free, workText = workText, freeText = freeText,
+        outsideMonth = outside, outsideMonthText = lerp(outside, foreground, 0.52f),
+        selection = selection, selectionOnFree = work,
+        holiday = Color(0xFFFF7393), pay = Color(0xFF23AA63),
+        add = accent, onAdd = onAccent
+    )
+    return ThemeDefinition(colors, calendar)
+}
+
+// Fondo negro puro para pantallas OLED; paneles, turnos y acentos conservan el marino y oro.
+private val NavyGoldTheme = navalTheme(
+    dark = true,
+    background = Color.Black, surface = Color(0xFF10243A), foreground = Color(0xFFF0F3F6),
+    work = Color(0xFF173858), workText = Color.White,
+    free = Color(0xFFD8AC43), freeText = Color(0xFF071526),
+    accent = Color(0xFFD8AC43), onAccent = Color(0xFF071526), outside = Color(0xFF243344)
+)
+
+private val BlueSilverTheme = navalTheme(
+    dark = true,
+    background = Color(0xFF091A2D), surface = Color(0xFF12283F), foreground = Color(0xFFEDF2F6),
+    work = Color(0xFF214B70), workText = Color.White,
+    free = Color(0xFFC8D0D8), freeText = Color(0xFF091A2D),
+    accent = Color(0xFFC8D0D8), onAccent = Color(0xFF091A2D), outside = Color(0xFF223447),
+    selection = Color(0xFFD8AC43)
+)
+
+private val RedSilverTheme = navalTheme(
+    dark = true,
+    background = Color(0xFF0A1423), surface = Color(0xFF152338), foreground = Color(0xFFF0F3F6),
+    work = Color(0xFF952B3B), workText = Color.White,
+    free = Color(0xFFC9D0D7), freeText = Color(0xFF0A1423),
+    accent = Color(0xFFD5AF51), onAccent = Color(0xFF0A1423), outside = Color(0xFF283444)
+)
+
+private val NavalWhiteTheme = navalTheme(
+    dark = false,
+    background = Color(0xFFF1F4F7), surface = Color.White, foreground = Color(0xFF0B2E51),
+    work = Color(0xFF0B2E51), workText = Color.White,
+    free = Color(0xFFDCE5ED), freeText = Color(0xFF0B2E51),
+    accent = Color(0xFF0B2E51), onAccent = Color.White, outside = Color(0xFFE1E4E8),
+    selection = Color(0xFFCC9F2D)
+)
+
+private val PearlGoldTheme = navalTheme(
+    dark = false,
+    background = Color(0xFFEBEEF0), surface = Color(0xFFF7F8FA), foreground = Color(0xFF0B2E51),
+    work = Color(0xFF254762), workText = Color.White,
+    free = Color(0xFFE0BA54), freeText = Color(0xFF0B2E51),
+    accent = Color(0xFFA72C3B), onAccent = Color.White, outside = Color(0xFFDCE0E4),
+    selection = Color(0xFFE0BA54)
+)
+
+private val CreamGoldTheme = ThemeDefinition(LightColorScheme, LightCalendarAppearance)
+private val CharcoalGoldTheme = ThemeDefinition(DarkColorScheme, DarkCalendarAppearance)
+
+private val OledBlackTheme = ThemeDefinition(
+    colors = DarkColorScheme.copy(
+        primary = Color(0xFF82B1FF), onPrimary = Color.Black,
+        primaryContainer = Color(0xFF2364CF), onPrimaryContainer = Color.White,
+        secondary = Color(0xFF82B1FF), onSecondary = Color.Black,
+        secondaryContainer = Color(0xFF171717), onSecondaryContainer = Color.White,
+        tertiary = Color(0xFF67D994), onTertiary = Color.Black,
+        tertiaryContainer = Color.Black, onTertiaryContainer = Color(0xFF67D994),
+        error = Color(0xFFFF8FA6), onError = Color.Black,
+        errorContainer = Color.Black, onErrorContainer = Color(0xFFFF8FA6),
+        background = Color.Black, onBackground = Color(0xFFF5F5F5),
+        surface = Color.Black, onSurface = Color(0xFFF5F5F5),
+        surfaceVariant = Color(0xFF171717), onSurfaceVariant = Color(0xFFA0A0A0),
+        surfaceDim = Color.Black, surfaceBright = Color(0xFF222222),
+        surfaceContainerLowest = Color.Black, surfaceContainerLow = Color.Black,
+        surfaceContainer = Color.Black, surfaceContainerHigh = Color(0xFF121212),
+        surfaceContainerHighest = Color(0xFF202020), surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFFF5F5F5), inverseOnSurface = Color.Black,
+        inversePrimary = Color(0xFF2364CF),
+        outline = Color(0xFF858585), outlineVariant = Color(0xFF303030)
+    ),
+    calendar = CalendarAppearance(
+        isDark = true,
+        work = Color.Black, free = Color.Black,
+        workText = Color(0xFFF5F5F5), freeText = Color(0xFF82B1FF),
+        outsideMonth = Color.Black, outsideMonthText = Color(0xFF858585),
+        selection = Color(0xFF2364CF), selectionOnFree = Color(0xFF2364CF),
+        holiday = Color(0xFFFF8FA6), pay = Color(0xFF67D994),
+        add = Color.Black, onAdd = Color(0xFF82B1FF), flatSurfaces = true
+    )
+)
+
+internal fun themeDefinition(theme: ThemeMode): ThemeDefinition = when (theme) {
+    ThemeMode.NAVY_GOLD -> NavyGoldTheme
+    ThemeMode.BLUE_SILVER -> BlueSilverTheme
+    ThemeMode.RED_SILVER -> RedSilverTheme
+    ThemeMode.NAVAL_WHITE -> NavalWhiteTheme
+    ThemeMode.PEARL_GOLD -> PearlGoldTheme
+    ThemeMode.LIGHT -> CreamGoldTheme
+    ThemeMode.DARK -> CharcoalGoldTheme
+    ThemeMode.OLED_BLACK -> OledBlackTheme
+}

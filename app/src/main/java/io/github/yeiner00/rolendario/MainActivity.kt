@@ -1,0 +1,94 @@
+package io.github.yeiner00.rolendario
+
+import android.app.Application
+import android.os.Build
+import android.os.Bundle
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.CreationExtras
+import io.github.yeiner00.rolendario.ui.screens.MainScreen
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
+import io.github.yeiner00.rolendario.ui.theme.splashStyle
+import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
+import io.github.yeiner00.rolendario.notifications.DayNoteReminders
+import java.time.LocalDate
+
+class MainActivity : ComponentActivity() {
+    private lateinit var mainViewModel: MainViewModel
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val app = application
+        mainViewModel = ViewModelProvider(this, MainViewModelFactory(app))[MainViewModel::class.java]
+        if (savedInstanceState == null) openNoteIntent(intent)
+        setContent {
+            val themeMode by mainViewModel.themeMode.collectAsStateWithLifecycle()
+            val darkTheme = themeMode.isDark
+            LaunchedEffect(themeMode) {
+                // Android 13+ recuerda este estilo para el próximo arranque, así la
+                // pantalla de inicio ya usa el fondo del tema elegido.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    splashScreen.setSplashScreenTheme(themeMode.splashStyle())
+                }
+            }
+            SideEffect {
+                val barStyle = if (darkTheme) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
+            RolendarioTheme(theme = themeMode) {
+                // Una instancia compartida por el calendario y sus diálogos.
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    RolendarioApp(mainViewModel = mainViewModel)
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openNoteIntent(intent)
+    }
+
+    private fun openNoteIntent(intent: Intent) {
+        val date = intent.getStringExtra(DayNoteReminders.EXTRA_DATE) ?: return
+        runCatching { LocalDate.parse(date) }.getOrNull()?.let(mainViewModel::openNoteDate)
+        intent.removeExtra(DayNoteReminders.EXTRA_DATE)
+    }
+}
+
+private class MainViewModelFactory(
+    private val application: Application
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+        return MainViewModel(application, extras.createSavedStateHandle()) as T
+    }
+}
+
+@Composable
+internal fun RolendarioApp(mainViewModel: MainViewModel) {
+    MainScreen(viewModel = mainViewModel)
+}

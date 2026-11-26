@@ -1,0 +1,224 @@
+package io.github.yeiner00.rolendario.ui.screens
+
+import android.app.Application
+import android.app.DatePickerDialog
+import android.content.DialogInterface
+import android.view.MotionEvent
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
+import io.github.yeiner00.rolendario.data.entity.ReferenceType
+import io.github.yeiner00.rolendario.data.entity.ShiftChange
+import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.data.entity.ShiftPattern
+import io.github.yeiner00.rolendario.data.entity.patternAt
+import io.github.yeiner00.rolendario.data.repository.ShiftRepository
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
+import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
+import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
+import io.github.yeiner00.rolendario.utils.ShiftCalculator
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class RoleEffectiveDateTest {
+    @get:Rule val rule = createComposeRule()
+    private val dao = ControlledShiftConfigDao()
+    private val today = LocalDate.parse("2026-06-01")
+
+    private fun viewModel(): MainViewModel {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = app.getSharedPreferences("role-effective-date", 0)
+        prefs.edit().clear().commit()
+        val clock = Clock.fixed(Instant.parse("2026-06-01T12:00:00Z"), ZoneOffset.UTC)
+        return MainViewModel(app, ShiftRepository(dao), prefs, { clock }, savedStateHandle = SavedStateHandle())
+    }
+
+    private fun open() {
+        rule.onNodeWithTag("more_options_button").performClick()
+        rule.onNodeWithTag("settings_button").performClick()
+    }
+
+    private fun chooseDate(date: LocalDate) {
+        rule.onNodeWithTag("reference_date_picker").performScrollTo().performClick()
+        val picker = ShadowDialog.getLatestDialog() as DatePickerDialog
+        rule.runOnUiThread {
+            picker.datePicker.updateDate(date.year, date.monthValue - 1, date.dayOfMonth)
+            picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        }
+    }
+
+    private fun toggleEffectiveDate() {
+        rule.onNodeWithTag("apply_role_from_date").performScrollTo().performClick()
+    }
+
+    @Test fun `confirmed history selects active segment when user already edited stale cached draft`() {
+        val cached = ShiftConfig.DEFAULT
+        val draft = SettingsDraft.from(cached, today).copy(
+            workDays = "6", freeDays = "3", referenceDate = "2026-06-09"
+        )
+        val confirmed = withHistory().copy(workLabel = "Guardia")
+
+        val merged = draft.merge(confirmed, today)
+
+        assertEquals("2026-05-01", merged.currentRoleStart)
+        assertEquals("6", merged.workDays)
+        assertEquals("3", merged.freeDays)
+        assertEquals("2026-06-09", merged.referenceDate)
+        assertEquals("Guardia", merged.workLabel)
+        assertEquals(false, merged.applyFromDate)
+        assertEquals(confirmed, merged.baseline)
+    }
+
+    @Test fun `checked save starts a full work block and frees only the previous work prefix`() {
+        val original = dao.row.value!!
+        val vm = viewModel()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        rule.onNodeWithTag("apply_role_from_date").assertIsOff()
+        rule.onNodeWithTag("work_days_input").performTextReplacement("4")
+        rule.onNodeWithTag("free_days_input").performTextReplacement("4")
+        val start = LocalDate.parse("2026-07-15")
+        chooseDate(start)
+        toggleEffectiveDate()
+        rule.onNodeWithTag("save_pattern_button").performClick()
+        rule.waitUntil(5_000) { dao.writes == 1 }
+        rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
+        val saved = dao.row.value!!
+        assertEquals(original.workDays, saved.workDays)
+        assertEquals(listOf(ShiftChange(start.toString(), ShiftPattern(4, 4, start.toString(), ReferenceType.WORK))), saved.changes)
+        for (delta in 1L..40L) {
+            val date = start.minusDays(delta)
+            val oldBlock = ShiftCalculator.blockContaining(start, original)
+            val converted = ShiftCalculator.isWorkDay(start, original) && date >= oldBlock.start
+            assertEquals(!converted && ShiftCalculator.isWorkDay(date, original), ShiftCalculator.isWorkDay(date, saved))
+        }
+        assertTrue(ShiftCalculator.isWorkDay(start, saved))
+        assertTrue(ShiftCalculator.isWorkDay(start.plusDays(3), saved))
+        assertEquals(false, ShiftCalculator.isWorkDay(start.plusDays(4), saved))
+        open()
+        rule.onNodeWithTag("next_role_change").performScrollTo()
+            .assertTextContains("Próximo cambio guardado: 2026-07-15. 4 días de trabajo y 4 días libres.")
+        rule.onNodeWithTag("work_days_input").assertTextContains(original.workDays.toString())
+    }
+
+    @Test fun `new change draft survives restoration and unrelated label emission without saving`() {
+        val original = withHistory()
+        dao.row.value = original
+        val vm = viewModel()
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        rule.onNodeWithTag("current_role_start").assertTextContains("2026-05-01", substring = true)
+        rule.onNodeWithTag("work_days_input").assertTextContains("5").performTextReplacement("4")
+        val start = LocalDate.parse("2026-07-15")
+        chooseDate(start)
+        toggleEffectiveDate()
+        rule.runOnIdle { dao.row.value = original.copy(workLabel = "Guardia") }
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithTag("apply_role_from_date").performScrollTo().assertIsOn()
+        rule.onNodeWithTag("work_days_input").performScrollTo().assertTextContains("4")
+        rule.onNodeWithText(start.toString()).assertExists()
+        assertEquals(0, dao.writes)
+        assertEquals(original.changes, dao.row.value!!.changes)
+        rule.onNodeWithTag("cancel_settings_button").performClick()
+        open()
+        rule.onNodeWithTag("apply_role_from_date").assertIsOff()
+        rule.onNodeWithTag("work_days_input").assertTextContains("5")
+    }
+
+    @Test fun `unchecked configuration after restoration resets all history`() {
+        val original = withHistory()
+        dao.row.value = original
+        val vm = viewModel()
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        rule.onNodeWithTag("work_days_input").assertTextContains("5").performTextReplacement("6")
+        rule.onNodeWithTag("free_days_input").assertTextContains("2")
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithTag("save_pattern_button").performClick()
+        rule.waitUntil(5_000) { dao.writes == 1 }
+        val saved = dao.row.value!!
+        assertTrue(saved.changes.isEmpty())
+        assertEquals(6, saved.patternAt(today).workDays)
+        assertEquals(2, saved.freeDays)
+        assertEquals(original.workLabel, saved.workLabel)
+        assertEquals(original.freeLabel, saved.freeLabel)
+    }
+
+    @Test fun `seventh then third of november with checked and unchecked saves yields eight by eight`() {
+        dao.row.value = ShiftConfig.DEFAULT.copy(referenceDate = "2026-11-03")
+        val vm = viewModel()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        fun save(date: String, checked: Boolean, writes: Int) {
+            open()
+            rule.onNodeWithTag("apply_role_from_date").assertIsOff()
+            chooseDate(LocalDate.parse(date))
+            if (checked) toggleEffectiveDate()
+            rule.onNodeWithTag("save_pattern_button").performClick()
+            rule.waitUntil(5_000) { dao.writes == writes }
+            rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
+        }
+        save("2026-11-07", true, 1)
+        save("2026-11-03", true, 2)
+        fun assertNovember() {
+            val config = dao.row.value!!
+            assertEquals(List(8) { true } + List(8) { false } + List(8) { true },
+                ShiftCalculator.calculateGridIsWork(List(24) { LocalDate.parse("2026-11-03").plusDays(it.toLong()) }, config))
+        }
+        assertNovember()
+        save("2026-11-07", true, 3)
+        save("2026-11-03", false, 4)
+        assertTrue(dao.row.value!!.changes.isEmpty())
+        assertNovember()
+        open()
+        rule.onNodeWithTag("next_role_change").assertDoesNotExist()
+        rule.onNodeWithTag("current_role_start").assertDoesNotExist()
+    }
+
+    @Test fun `cancel back and outside discard checked role change without writes`() {
+        val vm = viewModel()
+        val original = dao.row.value
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        repeat(3) { dismissal ->
+            open()
+            rule.onNodeWithTag("apply_role_from_date").assertIsOff()
+            rule.onNodeWithTag("work_days_input").performTextReplacement("4")
+            toggleEffectiveDate()
+            when (dismissal) {
+                0 -> rule.onNodeWithTag("cancel_settings_button").performClick()
+                1 -> rule.runOnUiThread { (ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+                else -> rule.runOnUiThread {
+                    val dialog = ShadowDialog.getLatestDialog()
+                    val time = android.os.SystemClock.uptimeMillis()
+                    for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                        val event = MotionEvent.obtain(time, time, action, -100f, -100f, 0)
+                        try { dialog.window!!.decorView.dispatchTouchEvent(event) } finally { event.recycle() }
+                    }
+                }
+            }
+            rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
+        }
+        assertEquals(original, dao.row.value)
+        assertEquals(0, dao.writes)
+    }
+
+    private fun withHistory() = ShiftConfig.DEFAULT.copy(changes = listOf(
+        ShiftChange("2026-05-01", ShiftPattern(5, 2, "2026-05-01", ReferenceType.WORK)),
+        ShiftChange("2026-08-01", ShiftPattern(4, 4, "2026-08-01", ReferenceType.WORK))
+    ))
+}

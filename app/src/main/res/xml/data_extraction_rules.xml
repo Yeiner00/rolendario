@@ -1,21 +1,17 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?><!-- Copia en la nube y transferencia entre dispositivos en Android 12 o posterior. -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="sharedpref" path="turnosync_prefs.xml"/>
-        <include domain="database" path="turnosync_database"/>
-        <include domain="database" path="turnosync_database-wal"/>
-        <include domain="database" path="turnosync_database-shm"/>
+        <include domain="sharedpref" path="rolendario_prefs.xml"/>
+        <include domain="database" path="rolendario_database"/>
+        <include domain="database" path="rolendario_database-wal"/>
+        <include domain="database" path="rolendario_database-shm"/>
         <!-- Solo se respalda la lista include; las cachés no se incluyen. -->
     </cloud-backup>
     <device-transfer>
-        <include domain="sharedpref" path="turnosync_prefs.xml"/>
-        <include domain="database" path="turnosync_database"/>
-        <include domain="database" path="turnosync_database-wal"/>
-        <include domain="database" path="turnosync_database-shm"/>
+        <include domain="sharedpref" path="rolendario_prefs.xml"/>
+        <include domain="database" path="rolendario_database"/>
+        <include domain="database" path="rolendario_database-wal"/>
+        <include domain="database" path="rolendario_database-shm"/>
         <!-- Solo se transfiere la lista include; las cachés no se incluyen. -->
     </device-transfer>
 </data-extraction-rules>

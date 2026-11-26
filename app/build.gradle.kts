@@ -7,18 +7,18 @@ plugins {
 val devicePerformanceTest = providers.gradleProperty("deviceTestBuildType").orNull == "performance"
 
 android {
-  namespace = "com.example"
+  namespace = "io.github.yeiner00.rolendario"
   compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.turnosync.kxtunv"
+    applicationId = "io.github.yeiner00.rolendario"
     minSdk = 24
     targetSdk = 37
     versionCode = 2
     versionName = "1.1"
 
     testInstrumentationRunner = if (devicePerformanceTest) {
-      "com.example.CalendarGestureInstrumentation"
+      "io.github.yeiner00.rolendario.CalendarGestureInstrumentation"
     } else {
       "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -93,6 +93,7 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.foundation)
   implementation(libs.androidx.core.ktx)
+  implementation(libs.androidx.core.splashscreen)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)

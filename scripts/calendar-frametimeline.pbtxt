@@ -29,7 +29,7 @@ data_sources {
       atrace_categories: "am"
       atrace_categories: "dalvik"
       atrace_categories: "binder_driver"
-      atrace_apps: "com.aistudio.turnosync.kxtunv"
+      atrace_apps: "io.github.yeiner00.rolendario"
     }
   }
 }

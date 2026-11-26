@@ -10,7 +10,7 @@ SELECT s.name AS case_name,s.ts,s.dur,COALESCE(pt.upid,t.upid) AS upid
 FROM slice s LEFT JOIN process_track pt ON pt.id=s.track_id
 LEFT JOIN thread_track tt ON tt.id=s.track_id LEFT JOIN thread t ON t.utid=tt.utid
 JOIN process p ON p.upid=COALESCE(pt.upid,t.upid)
-WHERE s.name GLOB 'calendar_bench_*' AND p.name='com.aistudio.turnosync.kxtunv' AND s.dur>0;
+WHERE s.name GLOB 'calendar_bench_*' AND p.name='io.github.yeiner00.rolendario' AND s.dur>0;
 CREATE PERFETTO TABLE phase_slices AS
 SELECT c.case_name,c.upid,t.utid,t.tid,p.pid,t.name AS thread,s.*,
 CASE
@@ -34,7 +34,7 @@ SELECT x.case_name,x.upid,x.utid,x.id,x.ts,x.dur,a.jank_type,a.surface_frame_tok
 FROM phase_slices x JOIN actual_frame_timeline_slice a
 ON a.upid=x.upid AND a.surface_frame_token=CAST(SUBSTR(x.name,23) AS INT)
 JOIN expected_frame_timeline_slice e ON e.upid=a.upid AND e.surface_frame_token=a.surface_frame_token
-WHERE x.phase='UI frame' AND a.layer_name GLOB '*com.example.MainActivity*';
+WHERE x.phase='UI frame' AND a.layer_name GLOB '*io.github.yeiner00.rolendario.MainActivity*';
 CREATE PERFETTO TABLE frame_phases AS
 SELECT f.id,f.case_name,f.ts,f.dur,f.jank_type,f.expected_ts,f.expected_dur,
 SUM(CASE WHEN x.phase='Compose measure/layout' THEN x.dur ELSE 0 END) AS layout_ns,
@@ -83,5 +83,5 @@ SUM(CASE WHEN a.present_type GLOB '*Dropped*' THEN 1 ELSE 0 END) AS dropped_fram
 SUM(CASE WHEN a.jank_type GLOB '*Buffer Stuffing*' THEN 1 ELSE 0 END) AS buffer_stuffing
 FROM cases c JOIN actual_frame_timeline_slice a
 ON a.upid = c.upid AND a.ts >= c.ts AND a.ts < c.ts + c.dur
-WHERE a.layer_name GLOB '*com.example.MainActivity*'
+WHERE a.layer_name GLOB '*io.github.yeiner00.rolendario.MainActivity*'
 GROUP BY c.case_name ORDER BY c.ts;

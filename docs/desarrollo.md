@@ -54,9 +54,22 @@ También se pueden ejecutar las tareas por separado:
 .\gradlew.bat :app:lintDebug
 ```
 
-Las pruebas cubren persistencia, migraciones, turnos, notas, avisos y regresiones
-de interfaz. Los esquemas Room versionados permiten comprobar las migraciones
-manuales sin destruir datos.
+GitHub Actions (`.github/workflows/android.yml`) ejecuta la compilación, las
+pruebas unitarias y lint en cada push y pull request; los informes quedan como
+artefacto `informes` de cada ejecución.
+
+Las pruebas cubren persistencia, esquema de la base de datos, turnos, notas,
+avisos y regresiones de interfaz. La base de datos parte de la versión 1; cualquier
+cambio de entidades debe subir la versión, exportar su esquema y añadir una
+migración probada que conserve los datos.
+
+## Añadir las fechas de pago de un año
+
+Las fechas están en `app/src/main/java/io/github/yeiner00/rolendario/utils/PayDayConfig.kt`,
+un bloque `payYear(...)` por año. Copia el último bloque, cambia el año y escribe las
+fechas publicadas: `quincenas(MES, primera, segunda)` para cada mes y `pay(...)` para
+el salario escolar y el aguinaldo. `PayDayConfigTest` falla si falta alguna quincena,
+si hay fechas repetidas o de otro año.
 
 ## Medir gestos en un dispositivo
 
@@ -83,7 +96,7 @@ Los APK, trazas, informes de asistentes y claves de firma no se versionan.
 - `app/src/main/`: aplicación, recursos, permisos y licencia de los símbolos.
 - `app/src/test/`: pruebas unitarias y de interfaz con Robolectric.
 - `app/src/sharedTest/` y `app/src/androidTestPerformance/`: medición de gestos.
-- `app/schemas/`: esquemas de las migraciones Room.
+- `app/schemas/`: esquemas Room exportados por versión.
 - `gradle/`, `gradlew` y `gradlew.bat`: versiones y wrapper de compilación.
 - `scripts/`: validación, medición y mantenimiento del icono.
 

@@ -58,9 +58,10 @@ private fun navalTheme(
     return ThemeDefinition(colors, calendar)
 }
 
+// Fondo negro puro para pantallas OLED; paneles, turnos y acentos conservan el marino y oro.
 private val NavyGoldTheme = navalTheme(
     dark = true,
-    background = Color(0xFF071526), surface = Color(0xFF10243A), foreground = Color(0xFFF0F3F6),
+    background = Color.Black, surface = Color(0xFF10243A), foreground = Color(0xFFF0F3F6),
     work = Color(0xFF173858), workText = Color.White,
     free = Color(0xFFD8AC43), freeText = Color(0xFF071526),
     accent = Color(0xFFD8AC43), onAccent = Color(0xFF071526), outside = Color(0xFF243344)

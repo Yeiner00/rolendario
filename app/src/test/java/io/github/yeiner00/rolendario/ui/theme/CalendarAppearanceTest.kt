@@ -69,6 +69,15 @@ class CalendarAppearanceTest {
         }
     }
 
+    @Test fun `navy gold uses an OLED black background while keeping its navy surfaces`() {
+        val colors = themeDefinition(ThemeMode.NAVY_GOLD).colors
+        assertEquals(Color.Black, colors.background)
+        assertEquals(Color.Black, colors.surfaceContainerLowest)
+        assertTrue("Los paneles siguen siendo marinos", colors.surface != Color.Black)
+        assertTrue("El texto sigue legible sobre negro",
+            ShiftPalette.contrastRatio(Color.Black.toArgb(), colors.onBackground.toArgb()) >= 4.5)
+    }
+
     @Test fun `only OLED uses flat surfaces and the current default is preserved`() {
         assertEquals(ThemeMode.DARK, ThemeMode.DEFAULT)
         for (theme in ThemeMode.entries) {

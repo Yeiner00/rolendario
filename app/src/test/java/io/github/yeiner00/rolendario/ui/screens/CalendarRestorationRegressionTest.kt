@@ -3,7 +3,7 @@ package io.github.yeiner00.rolendario.ui.screens
 import android.app.Application
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider

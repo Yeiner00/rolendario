@@ -47,7 +47,7 @@ class DayNoteRemindersTest {
         assertEquals(2, alarms.scheduledAlarms.size)
         scheduler.cancel(first.id)
         assertEquals(1, alarms.scheduledAlarms.size)
-        val intent = shadowOf(alarms.scheduledAlarms.single().operation).savedIntent
+        val intent = shadowOf(alarms.scheduledAlarms.single().getOperation()).savedIntent
         assertEquals(second.id, intent.getStringExtra("id"))
     }
 

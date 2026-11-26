@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.database.AppDatabase
@@ -27,7 +27,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
 
-@Suppress("DEPRECATION")
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
 class CalendarSurfaceDragTest {

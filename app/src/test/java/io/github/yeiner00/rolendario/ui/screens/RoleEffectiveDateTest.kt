@@ -6,7 +6,7 @@ import android.content.DialogInterface
 import android.view.MotionEvent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
@@ -201,7 +201,7 @@ class RoleEffectiveDateTest {
             toggleEffectiveDate()
             when (dismissal) {
                 0 -> rule.onNodeWithTag("cancel_settings_button").performClick()
-                1 -> rule.runOnUiThread { ShadowDialog.getLatestDialog().onBackPressed() }
+                1 -> rule.runOnUiThread { (ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed() }
                 else -> rule.runOnUiThread {
                     val dialog = ShadowDialog.getLatestDialog()
                     val time = android.os.SystemClock.uptimeMillis()

@@ -3,7 +3,7 @@ package io.github.yeiner00.rolendario.ui.screens
 import android.app.Application
 import android.view.MotionEvent
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme

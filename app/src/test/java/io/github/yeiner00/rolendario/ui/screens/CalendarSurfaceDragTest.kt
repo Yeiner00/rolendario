@@ -11,7 +11,7 @@ import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.runBlocking
@@ -47,7 +47,7 @@ class CalendarSurfaceDragTest {
             app.getSharedPreferences("surface_drag", 0),
             clockProvider = { Clock.fixed(Instant.parse("2026-09-16T12:00:00Z"), ZoneOffset.UTC) },
             savedStateHandle = SavedStateHandle()).apply { rememberPanelAnchor(initial) }
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
         rule.waitUntil(5000) { !vm.notes.window.value.forDate(date).loading }
     }

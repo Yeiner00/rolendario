@@ -6,7 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import org.junit.Rule
 import org.junit.Test
@@ -25,13 +25,13 @@ class SettingsFormSemanticsTest {
         val application = androidx.test.core.app.ApplicationProvider
             .getApplicationContext<android.app.Application>()
         application
-            .getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE)
+            .getSharedPreferences("rolendario_prefs", android.content.Context.MODE_PRIVATE)
             .edit()
             .clear()
             .commit()
         val viewModel = MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         composeTestRule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 MainScreen(viewModel = viewModel)
             }
         }

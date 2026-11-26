@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -51,7 +51,7 @@ class DayPanelWindowRegressionTest {
     ) {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
-                MyApplicationTheme {
+                RolendarioTheme {
                     touchSlop = LocalViewConfiguration.current.touchSlop
                     drag = remember(initial) {
                         AnchoredDraggableState(initial)
@@ -156,7 +156,7 @@ class DayPanelWindowRegressionTest {
         val height = mutableStateOf(600.dp)
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                MyApplicationTheme {
+                RolendarioTheme {
                     drag = remember(Unit) {
                         AnchoredDraggableState(DayPanelAnchor.Expanded)
                     }
@@ -180,7 +180,7 @@ class DayPanelWindowRegressionTest {
     @Test fun `phone layout reserves calendar and measured legend while panel expands`() {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                MyApplicationTheme {
+                RolendarioTheme {
                     drag = remember(Unit) {
                         AnchoredDraggableState(DayPanelAnchor.Expanded)
                     }

@@ -7,7 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -35,7 +35,7 @@ class CalendarGestureRegressionTest {
         val visible = mutableStateOf(true)
         rule.setContent {
             val holder = rememberSaveableStateHolder()
-            MyApplicationTheme {
+            RolendarioTheme {
                 if (visible.value) holder.SaveableStateProvider("calendar") {
                     MainScreen(vm)
                 }
@@ -62,7 +62,7 @@ class CalendarGestureRegressionTest {
     @Test
     fun `month requested during a finger drag is applied after release`() {
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
         val target = YearMonth.now().plusMonths(6)
         rule.onNodeWithTag("month_pager").performTouchInput {
@@ -83,7 +83,7 @@ class CalendarGestureRegressionTest {
     @Test
     fun `finger interruption of programmatic animation keeps synchronization alive`() {
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread { vm.selectMonth(vm.currentMonth.value.plusMonths(1)) }
@@ -102,7 +102,7 @@ class CalendarGestureRegressionTest {
     @Test
     fun `latest month request wins while a previous animation is running`() {
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread { vm.selectMonth(vm.currentMonth.value.plusMonths(1)) }
@@ -120,7 +120,7 @@ class CalendarGestureRegressionTest {
     @Test
     fun `settings arrow return during month animation keeps calendar stable`() {
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { io.github.yeiner00.rolendario.AppNavHost(vm) } }
+        rule.setContent { RolendarioTheme { io.github.yeiner00.rolendario.RolendarioApp(vm) } }
         rule.waitForIdle()
         val target = vm.currentMonth.value.plusMonths(1)
         rule.mainClock.autoAdvance = false
@@ -154,7 +154,7 @@ class CalendarGestureRegressionTest {
         val selected = mutableStateOf(java.time.LocalDate.of(2026, 9, 10))
         val other = java.time.LocalDate.of(2026, 9, 11)
         rule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 CalendarDaysGrid(YearMonth.of(2026, 9), selected.value,
                     io.github.yeiner00.rolendario.data.entity.ShiftConfig.DEFAULT, true, { selected.value = it })
             }

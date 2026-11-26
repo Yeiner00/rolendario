@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -50,7 +50,7 @@ class DayDetailHeaderTest {
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
-                MyApplicationTheme {
+                RolendarioTheme {
                     DayDetailPanel(
                         selectedDate = date,
                         config = config,

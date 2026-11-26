@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -48,7 +48,7 @@ class DayPanelGesturePerformanceTest {
     ) {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density)) {
-                MyApplicationTheme {
+                RolendarioTheme {
                     drag = remember(initial) {
                         AnchoredDraggableState(initial)
                     }

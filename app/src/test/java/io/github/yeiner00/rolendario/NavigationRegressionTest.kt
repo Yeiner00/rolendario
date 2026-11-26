@@ -13,7 +13,7 @@ import androidx.test.espresso.Espresso
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import java.time.LocalDate
@@ -47,7 +47,7 @@ class NavigationRegressionTest {
         vm.selectMonth(java.time.YearMonth.from(selected))
         vm.selectDate(selected)
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { AppNavHost(vm) } }
+        restoration.setContent { RolendarioTheme { RolendarioApp(vm) } }
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("settings_button").performClick()
         rule.onNodeWithTag("work_days_input").performTextReplacement("9")
@@ -65,7 +65,7 @@ class NavigationRegressionTest {
         val vm = viewModel()
         val month = vm.currentMonth.value.plusMonths(3)
         vm.selectMonth(month)
-        rule.setContent { MyApplicationTheme { AppNavHost(vm) } }
+        rule.setContent { RolendarioTheme { RolendarioApp(vm) } }
         repeat(2) {
             rule.onNodeWithTag("more_options_button").performClick()
             rule.onNodeWithTag("settings_button").performClick()
@@ -80,7 +80,7 @@ class NavigationRegressionTest {
 
     @Test fun `repeated settings taps create only one destination`() {
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { AppNavHost(vm) } }
+        rule.setContent { RolendarioTheme { RolendarioApp(vm) } }
         rule.waitForIdle()
         rule.onNodeWithTag("settings_button").assertDoesNotExist()
         rule.onNodeWithTag("more_options_button").performClick()
@@ -105,7 +105,7 @@ class NavigationRegressionTest {
     @Test fun `back dismisses options without leaving the calendar`() {
         val vm = viewModel()
         val selected = vm.selectedDate.value
-        rule.setContent { MyApplicationTheme { AppNavHost(vm) } }
+        rule.setContent { RolendarioTheme { RolendarioApp(vm) } }
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("settings_button").assertIsDisplayed()
         Espresso.pressBack()

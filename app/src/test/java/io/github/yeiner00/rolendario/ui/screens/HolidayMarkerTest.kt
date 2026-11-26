@@ -4,7 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -27,7 +27,7 @@ class HolidayMarkerTest {
             referenceType = ReferenceType.WORK, workLabel = "Trabajo", freeLabel = "Libre"
         )
         composeTestRule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 CalendarDaysGrid(
                     currentMonth = YearMonth.of(2026, 5),
                     selectedDate = LocalDate.of(2026, 5, 1),

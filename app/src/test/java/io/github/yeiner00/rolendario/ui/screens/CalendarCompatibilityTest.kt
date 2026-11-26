@@ -9,7 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import org.junit.Assert.*
@@ -39,7 +39,7 @@ class CalendarCompatibilityTest {
     @Test fun `adjacent dates announce their month year custom label and selection`() {
         val selected = mutableStateOf(LocalDate.of(2026, 9, 1))
         val config = ShiftConfig.DEFAULT.copy(workLabel = "Guardia", freeLabel = "Descanso")
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             CalendarDaysGrid(YearMonth.of(2026, 9), selected.value, config, false, { selected.value = it })
         } }
         val previousMonth = rule.onNode(day(31))
@@ -52,7 +52,7 @@ class CalendarCompatibilityTest {
 
     @Test fun `visible panel exposes close and reachable size actions without a tap action`() {
         val vm = vm()
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         fun action(label: String) {
             val matcher = SemanticsMatcher("action $label") {
                 it.config.getOrElse(SemanticsActions.CustomActions) { emptyList() }.any { action -> action.label == label }
@@ -73,7 +73,7 @@ class CalendarCompatibilityTest {
     @Test fun `legend hides unavailable payments without moving other labels`() {
         val vm = vm()
         vm.selectMonth(YearMonth.of(2026, 12))
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         fun labelPositions() = listOf("Trabajo", "Libre", "Feriado").map { label ->
             val bounds = rule.onNode(hasTextExactly(label)).fetchSemanticsNode().boundsInRoot
             bounds.left to bounds.right
@@ -97,7 +97,7 @@ class CalendarCompatibilityTest {
     fun `wide layout shows calendar beside details and selection remains functional`() {
         val vm = vm()
         vm.selectMonth(YearMonth.of(2026, 9))
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         val grid = rule.onNodeWithTag("calendar_grid").fetchSemanticsNode().boundsInRoot
         val detail = rule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot
         assertTrue("Must exercise the wide branch", grid.right <= detail.left)
@@ -115,7 +115,7 @@ class CalendarCompatibilityTest {
     @Test fun `month dialog selects across years and cancellation preserves its caller`() {
         val visible = mutableStateOf(true)
         var result: YearMonth? = null
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             if (visible.value) MonthYearSelectorDialog(YearMonth.of(2026, 12),
                 { visible.value = false }, { result = it; visible.value = false })
         } }
@@ -134,7 +134,7 @@ class CalendarCompatibilityTest {
     @Test fun `dialog selection reaches the displayed grid and cancel leaves it unchanged`() {
         val vm = vm()
         vm.selectMonth(YearMonth.of(2026, 9))
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.onNodeWithContentDescription("Seleccionar mes y año actual").performClick()
         rule.onNodeWithContentDescription("Año Siguiente").performClick()
         rule.onNodeWithText("Feb").performClick()

@@ -17,7 +17,7 @@ import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.ui.theme.ThemeMode
 import io.github.yeiner00.rolendario.ui.theme.themeDefinition
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -51,7 +51,7 @@ class OledThemeRenderingTest {
     @Test fun `OLED cells are black without block outlines while selection and shifts remain visible`() {
         val selected = mutableStateOf(LocalDate.of(2026, 9, 10))
         val palette = themeDefinition(ThemeMode.OLED_BLACK).calendar
-        rule.setContent { MyApplicationTheme(ThemeMode.OLED_BLACK) {
+        rule.setContent { RolendarioTheme(ThemeMode.OLED_BLACK) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 CalendarDaysGrid(YearMonth.of(2026, 9), selected.value,
                     ShiftConfig.DEFAULT.copy(referenceDate = "2026-09-01"), false,
@@ -77,7 +77,7 @@ class OledThemeRenderingTest {
 
     @Test fun `OLED day panel and note cards share the black background including holidays and payments`() {
         val date = mutableStateOf(LocalDate.of(2026, 9, 15))
-        rule.setContent { MyApplicationTheme(ThemeMode.OLED_BLACK) {
+        rule.setContent { RolendarioTheme(ThemeMode.OLED_BLACK) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 DayDetailPanel(date.value, ShiftConfig.DEFAULT, Modifier.height(420.dp),
                     notes = listOf(DayNote("oled", date.value.toString(), "Revisar equipo", "12:00")))

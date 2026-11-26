@@ -20,7 +20,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.github.yeiner00.rolendario.ui.screens.MainScreen
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import io.github.yeiner00.rolendario.notifications.DayNoteReminders
 import java.time.LocalDate
@@ -42,13 +42,13 @@ class MainActivity : ComponentActivity() {
                     else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
-            MyApplicationTheme(theme = themeMode) {
+            RolendarioTheme(theme = themeMode) {
                 // Una instancia compartida por el calendario y sus diálogos.
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppNavHost(mainViewModel = mainViewModel)
+                    RolendarioApp(mainViewModel = mainViewModel)
                 }
             }
         }
@@ -77,6 +77,6 @@ private class MainViewModelFactory(
 }
 
 @Composable
-internal fun AppNavHost(mainViewModel: MainViewModel) {
+internal fun RolendarioApp(mainViewModel: MainViewModel) {
     MainScreen(viewModel = mainViewModel)
 }

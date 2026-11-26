@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +41,7 @@ class PayMarkerTest {
     @Test
     fun `enero muestra badges de pago`() {
         composeTestRule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 CalendarDaysGrid(
                     currentMonth = YearMonth.of(2026, 1),
                     selectedDate = LocalDate.of(2026, 1, 15),
@@ -62,7 +62,7 @@ class PayMarkerTest {
     @Test
     fun `dia normal no muestra badge`() {
         composeTestRule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 CalendarDaysGrid(
                     currentMonth = YearMonth.of(2026, 9),
                     selectedDate = LocalDate.of(2026, 9, 7),
@@ -84,7 +84,7 @@ class PayMarkerTest {
     @Test
     fun `detalle muestra tarjeta de pago`() {
         composeTestRule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 DayDetailPanel(
                     selectedDate = LocalDate.of(2026, 1, 13),
                     config = fakeConfig(),
@@ -100,7 +100,7 @@ class PayMarkerTest {
     @Test
     fun `detalle sin pago no muestra tarjeta`() {
         composeTestRule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 DayDetailPanel(
                     selectedDate = LocalDate.of(2026, 9, 7),
                     config = fakeConfig(),

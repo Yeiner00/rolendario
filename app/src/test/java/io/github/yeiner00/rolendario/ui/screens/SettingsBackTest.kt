@@ -6,7 +6,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.theme.ThemeMode
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
@@ -48,7 +48,7 @@ class SettingsBackTest {
     @Test fun `entrar a subpantalla y volver con back interno regresa a la lista`() {
         val vm = viewModel()
         val original = dao.row.value
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        composeTestRule.setContent { RolendarioTheme { MainScreen(vm) } }
         repeat(2) {
             open("settings_button")
             composeTestRule.onNodeWithTag("work_days_input").assertTextContains("8")
@@ -63,7 +63,7 @@ class SettingsBackTest {
     @Test fun `labels cancel and outside discard both fields without writes`() {
         val vm = viewModel()
         val original = dao.row.value
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        composeTestRule.setContent { RolendarioTheme { MainScreen(vm) } }
         repeat(2) {
             open("labels_button")
             composeTestRule.onNodeWithTag("work_label_input").assertTextContains("Trabajo")
@@ -79,7 +79,7 @@ class SettingsBackTest {
 
     @Test fun `theme cancel and outside discard the selected theme`() {
         val vm = viewModel()
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        composeTestRule.setContent { RolendarioTheme { MainScreen(vm) } }
         repeat(2) {
             open("themes_button")
             composeTestRule.onNodeWithTag("theme_choices").performScrollToNode(hasTestTag(ThemeMode.DEFAULT.testTag))

@@ -11,7 +11,7 @@ import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.data.repository.NoteReminderScheduler
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import java.time.LocalDate
@@ -72,7 +72,7 @@ class DaySelectionReadTest {
     @After fun close() { release.countDown(); db.close() }
 
     private fun show() {
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         awaitUpdate { !vm.notes.window.value.forDate(date).loading }
     }
 

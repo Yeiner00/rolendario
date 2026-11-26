@@ -16,7 +16,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import org.junit.Assert.assertEquals
@@ -38,7 +38,7 @@ class TodayStateRegressionTest {
 
     @Test fun `time broadcast refreshes today without changing the selected month or day`() {
         val vm = vm()
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
         rule.runOnUiThread {
             clock = Clock.fixed(Instant.parse("2026-11-01T00:00:01Z"), ZoneOffset.UTC)
@@ -59,7 +59,7 @@ class TodayStateRegressionTest {
         rule.runOnUiThread { owner.registry.currentState = Lifecycle.State.CREATED }
         rule.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
-                MyApplicationTheme { MainScreen(vm) }
+                RolendarioTheme { MainScreen(vm) }
             }
         }
         rule.runOnUiThread {
@@ -85,7 +85,7 @@ class TodayStateRegressionTest {
     @Test fun `grid moves the today emphasis when the observed date changes`() {
         val today = mutableStateOf(LocalDate.of(2026, 10, 14))
         rule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 CalendarDaysGrid(YearMonth.of(2026, 10), LocalDate.of(2026, 10, 10), ShiftConfig.DEFAULT,
                     true, {}, today = today.value)
             }

@@ -5,7 +5,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -25,7 +25,7 @@ class DayNoteMarkerTest {
         val pay = LocalDate.of(2026, 5, 27)
         val adjacent = LocalDate.of(2026, 4, 30)
         val marked = mutableStateOf(setOf(holiday, pay, adjacent))
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             CalendarDaysGrid(YearMonth.of(2026, 5), holiday, ShiftConfig.DEFAULT,
                 false, {}, noteCounts = marked.value.associateWith { DayNoteCounts(notes = 1) })
         } }

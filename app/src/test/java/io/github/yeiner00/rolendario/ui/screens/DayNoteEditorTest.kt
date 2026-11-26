@@ -16,7 +16,7 @@ import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.data.repository.NoteReminderScheduler
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import io.github.yeiner00.rolendario.ui.viewmodel.NoteSaveState
@@ -45,7 +45,7 @@ class DayNoteEditorTest {
         val state = mutableStateOf<NoteSaveState>(NoteSaveState.Idle)
         var savedText: String? = null
         var savedTime: LocalTime? = LocalTime.NOON
-        restoration.setContent { MyApplicationTheme {
+        restoration.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), null, "", null, state.value,
                 { text, time -> savedText = text; savedTime = time }, {}, {})
         } }
@@ -63,7 +63,7 @@ class DayNoteEditorTest {
     @Test fun `past reminder is rejected while saving as plain note remains available`() {
         var calls = 0
         var savedTime: LocalTime? = LocalTime.NOON
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), null, "Patrullaje", null,
                 NoteSaveState.Idle, { _, time -> calls++; savedTime = time }, {}, {})
         } }
@@ -79,7 +79,7 @@ class DayNoteEditorTest {
     fun `future note uses the hour selected in the system time picker`() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         var savedTime: LocalTime? = null
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().plusDays(2), null, "Revisar motor", null,
                 NoteSaveState.Idle, { _, time -> savedTime = time }, {}, {})
         } }
@@ -98,7 +98,7 @@ class DayNoteEditorTest {
     @Test fun `today offers reminders but rejects a time that has already passed`() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         var calls = 0
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now(), null, "Revisión", null,
                 NoteSaveState.Idle, { _, _ -> calls++ }, {}, {})
         } }
@@ -119,7 +119,7 @@ class DayNoteEditorTest {
         val today = mutableStateOf(date)
         val restoration = StateRestorationTester(rule)
         var savedTime: LocalTime? = LocalTime.NOON
-        restoration.setContent { MyApplicationTheme {
+        restoration.setContent { RolendarioTheme {
             DayNoteEditor(date, "existing", "Patrullaje", "23:59",
                 NoteSaveState.Idle, { _, time -> savedTime = time }, {}, {}, today = today.value)
         } }
@@ -136,7 +136,7 @@ class DayNoteEditorTest {
     @Test fun `pending write blocks duplicate submit and delete requires confirmation`() {
         val state = mutableStateOf<NoteSaveState>(NoteSaveState.Saving)
         var deleted = false
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), "existing", "Mantenimiento", null,
                 state.value, { _, _ -> fail("duplicate write") }, { deleted = true }, {})
         } }
@@ -161,7 +161,7 @@ class DayNoteEditorTest {
         val date = LocalDate.of(2026, 5, 19)
         vm.selectMonth(YearMonth.from(date)); vm.selectDate(date)
         try {
-            rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+            rule.setContent { RolendarioTheme { MainScreen(vm) } }
             rule.onNodeWithTag("add_day_note").performClick()
             rule.onNodeWithTag("note_text").performTextInput("Mantenimiento")
             rule.onNodeWithTag("note_save").performClick()
@@ -204,7 +204,7 @@ class DayNoteEditorTest {
         val requestedDate = originalDate.plusMonths(1)
         vm.selectMonth(YearMonth.from(originalDate)); vm.selectDate(originalDate)
         try {
-            rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+            rule.setContent { RolendarioTheme { MainScreen(vm) } }
             rule.onNodeWithTag("add_day_note").performClick()
             rule.onNodeWithTag("note_text").performTextInput("Borrador conservado")
             rule.runOnIdle { vm.openNoteDate(requestedDate) }

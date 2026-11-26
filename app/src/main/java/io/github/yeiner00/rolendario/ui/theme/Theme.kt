@@ -84,7 +84,7 @@ internal val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun MyApplicationTheme(
+fun RolendarioTheme(
     theme: ThemeMode = ThemeMode.DEFAULT,
     content: @Composable () -> Unit
 ) {

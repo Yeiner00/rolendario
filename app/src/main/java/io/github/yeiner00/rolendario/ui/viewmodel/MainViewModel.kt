@@ -54,7 +54,7 @@ class MainViewModel(
     )
 
     companion object {
-        const val PREFS_NAME = "turnosync_prefs"
+        const val PREFS_NAME = "rolendario_prefs"
         const val KEY_WORK_DAYS = "quick_work_days"
         const val KEY_FREE_DAYS = "quick_free_days"
         const val KEY_REFERENCE_DATE = "quick_reference_date"

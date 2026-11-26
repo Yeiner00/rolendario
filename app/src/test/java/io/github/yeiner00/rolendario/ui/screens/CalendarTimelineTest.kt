@@ -8,7 +8,7 @@ import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftChange
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +31,7 @@ class CalendarTimelineTest {
 
     private fun show() {
         rule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 CalendarDaysGrid(
                     currentMonth = YearMonth.of(2026, 6), selectedDate = selected.value,
                     config = config.value, isExpanded = false, onDayClick = { selected.value = it },

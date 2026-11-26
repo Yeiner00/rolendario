@@ -8,7 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertArrayEquals
 import org.junit.Rule
@@ -31,7 +31,7 @@ class CalendarBlockHighlightTest {
     private val highlighted = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "En el bloque seleccionado")
 
     private fun show() {
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             CalendarDaysGrid(YearMonth.of(2026, 1), selected.value, config.value,
                 false, { selected.value = it }, noteCounts = mapOf(LocalDate.of(2026, 1, 13) to DayNoteCounts(notes = 1)))
         } }

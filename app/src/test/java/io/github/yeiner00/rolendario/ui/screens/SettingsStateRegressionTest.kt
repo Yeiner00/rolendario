@@ -11,7 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.CompletableDeferred
@@ -49,7 +49,7 @@ class SettingsStateRegressionTest {
     @Test fun `pattern draft survives saved state restoration`() {
         val vm = viewModel()
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         openPattern()
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("work_days_input").assertTextContains("9")
@@ -57,7 +57,7 @@ class SettingsStateRegressionTest {
 
     @Test fun `persisted label emission does not erase a pattern draft`() {
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         openPattern()
         rule.runOnIdle { dao.row.value = dao.row.value!!.copy(workLabel = "Guardia") }
         rule.waitForIdle()
@@ -69,7 +69,7 @@ class SettingsStateRegressionTest {
         val gate = CompletableDeferred<Unit>()
         dao.gate = gate
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         openPattern()
         try {
             rule.onNodeWithTag("save_pattern_button").performClick()
@@ -92,7 +92,7 @@ class SettingsStateRegressionTest {
         val today = vm.today.value
         val otherDay = today.withDayOfMonth(1)
         vm.selectDate(otherDay)
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.onNodeWithTag("today_button").assertDoesNotExist()
         assertEquals(otherDay, vm.selectedDate.value)
         rule.runOnIdle { vm.selectMonth(YearMonth.from(today).minusMonths(1)) }
@@ -107,7 +107,7 @@ class SettingsStateRegressionTest {
     @Test fun `failed pattern save keeps its draft and retry succeeds`() {
         val vm = viewModel()
         dao.failWrites = true
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         openPattern()
         rule.onNodeWithTag("save_pattern_button").performClick()
         rule.onNodeWithTag("work_days_input").assertTextContains("9")
@@ -123,7 +123,7 @@ class SettingsStateRegressionTest {
     @Test fun `labels survive restoration and an unrelated Room emission`() {
         val vm = viewModel()
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("labels_button").performClick()
         rule.onNodeWithTag("work_label_input").performTextReplacement("Guardia")
@@ -139,7 +139,7 @@ class SettingsStateRegressionTest {
     @Test fun `labels report failure preserve input and normalize only after successful retry`() {
         val vm = viewModel()
         dao.failWrites = true
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("labels_button").performClick()
         rule.onNodeWithTag("work_label_input").performTextReplacement("  Guardia  ")
@@ -160,7 +160,7 @@ class SettingsStateRegressionTest {
     @Test fun `native date picker produces an ISO anchor with localized digits enabled`() {
         val vm = viewModel()
         val previous = Locale.getDefault(Locale.Category.FORMAT)
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         openPattern()
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("ar"))
@@ -185,7 +185,7 @@ class SettingsStateRegressionTest {
         val incoming = initial.copy(workDays = 6, freeDays = 4, workLabel = "Guardia", freeLabel = "Descanso")
         val draft = mutableStateOf(SettingsDraft.from(initial, today))
         var callbackWorkDays: Int? = null
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             val callbackBaseline = draft.value.baseline.workDays
             ShiftPatternSettings(draft.value, {
                 callbackWorkDays = callbackBaseline
@@ -217,7 +217,7 @@ class SettingsStateRegressionTest {
             referenceType = io.github.yeiner00.rolendario.data.entity.ReferenceType.FREE, workLabel = "Guardia")
         dao.row.value = original
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("settings_button").performClick()
         assertEquals(original, dao.row.value)

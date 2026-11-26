@@ -21,7 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
 import io.github.yeiner00.rolendario.ui.theme.CalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.theme.ThemeMode
 import io.github.yeiner00.rolendario.ui.theme.themeDefinition
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
@@ -70,11 +70,11 @@ class ThemeMenuTest {
         try {
             restoration.setContent {
                 val mode by vm.themeMode.collectAsStateWithLifecycle()
-                MyApplicationTheme(theme = mode) {
+                RolendarioTheme(theme = mode) {
                     val currentScheme = MaterialTheme.colorScheme
                     val currentAppearance = LocalCalendarAppearance.current
                     SideEffect { scheme = currentScheme; appearance = currentAppearance }
-                    AppNavHost(vm)
+                    RolendarioApp(vm)
                 }
             }
             rule.runOnIdle {
@@ -139,7 +139,7 @@ class ThemeMenuTest {
         try {
             restoration.setContent {
                 val theme by vm.themeMode.collectAsStateWithLifecycle()
-                MyApplicationTheme(theme = theme) { AppNavHost(vm) }
+                RolendarioTheme(theme = theme) { RolendarioApp(vm) }
             }
             openThemes()
             rule.onNodeWithTag("theme_choices").performScrollToNode(hasTestTag(ThemeMode.LIGHT.testTag))

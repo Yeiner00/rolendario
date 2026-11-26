@@ -20,7 +20,7 @@ import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +45,7 @@ class CalendarEventLayoutTest {
                 DayPanelAnchor.Normal at 160f
             })
         }
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", false, Color.Black, Color.Green, Color.Magenta,
                 true, true, DayNoteCounts(1, 1), { drag.offset < 160f },
                 Modifier.layout { measurable, _ ->
@@ -89,7 +89,7 @@ class CalendarEventLayoutTest {
 
     @Test fun `expanded calendar centers marker text and shows the complete reminder word at phone width`() {
         val date = LocalDate.of(2026, 11, 14)
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             CalendarDaysGrid(YearMonth.of(2026, 11), date, ShiftConfig.DEFAULT,
                 true, {}, Modifier.fillMaxSize(), noteCounts = mapOf(date to DayNoteCounts(1, 1)))
         } }
@@ -115,7 +115,7 @@ class CalendarEventLayoutTest {
     }
 
     @Test fun `crowded dates reserve a counter and never draw labels beyond the cell`() {
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", false, Color.Black, Color.Green, Color.Magenta,
                 true, true, DayNoteCounts(100, 2), { true },
                 Modifier.layout { measurable, _ ->
@@ -138,7 +138,7 @@ class CalendarEventLayoutTest {
         val loading = mutableStateOf(false)
         val error = mutableStateOf(false)
         val date = mutableStateOf(LocalDate.of(2026, 9, 16))
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             DayDetailPanel(date.value, ShiftConfig.DEFAULT, Modifier.height(320.dp),
                 notes = notes.value, notesLoading = loading.value, notesError = error.value)
         } }

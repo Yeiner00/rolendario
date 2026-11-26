@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,7 +47,7 @@ class MainScreenCalendarStabilityTest {
         val holidayDate = LocalDate.of(2026, 5, 1) // Día del Trabajo
         val date = androidx.compose.runtime.mutableStateOf(plainDate)
         composeTestRule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 DayDetailPanel(
                     selectedDate = date.value,
                     config = fakeConfig(),
@@ -81,14 +81,14 @@ class MainScreenCalendarStabilityTest {
         val application = androidx.test.core.app.ApplicationProvider
             .getApplicationContext<android.app.Application>()
         application
-            .getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE)
+            .getSharedPreferences("rolendario_prefs", android.content.Context.MODE_PRIVATE)
             .edit()
             .clear()
             .commit()
         val viewModel = io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
 
         composeTestRule.setContent {
-            MyApplicationTheme {
+            RolendarioTheme {
                 MainScreen(
                     viewModel = viewModel
                 )
@@ -131,10 +131,10 @@ class MainScreenCalendarStabilityTest {
     @Test
     fun `swipe left advances one month`() {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
-        application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        application.getSharedPreferences("rolendario_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         val start = viewModel.currentMonth.value
-        composeTestRule.setContent { io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme { MainScreen(viewModel = viewModel) } }
+        composeTestRule.setContent { io.github.yeiner00.rolendario.ui.theme.RolendarioTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("month_pager").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.onNodeWithTag("month_pager").performTouchInput { swipeLeft() }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { viewModel.currentMonth.value == start.plusMonths(1) }
@@ -143,9 +143,9 @@ class MainScreenCalendarStabilityTest {
     @Test
     fun `drag panel up expands it`() {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
-        application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        application.getSharedPreferences("rolendario_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel) } }
+        composeTestRule.setContent { RolendarioTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.waitForIdle()
         val startH = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
@@ -161,9 +161,9 @@ class MainScreenCalendarStabilityTest {
     @Test
     fun `hidden panel shows only pull tab`() {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
-        application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        application.getSharedPreferences("rolendario_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel) } }
+        composeTestRule.setContent { RolendarioTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         composeTestRule.onNodeWithTag("day_detail_panel").performTouchInput { swipeDown(startY = centerY, endY = bottom, durationMillis = 500) }
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
@@ -180,9 +180,9 @@ class MainScreenCalendarStabilityTest {
     @Test
     fun `tap day keeps panel height stable`() {
         val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
-        application.getSharedPreferences("turnosync_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        application.getSharedPreferences("rolendario_prefs", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         val viewModel = io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel(application, savedStateHandle = androidx.lifecycle.SavedStateHandle())
-        composeTestRule.setContent { MyApplicationTheme { MainScreen(viewModel = viewModel) } }
+        composeTestRule.setContent { RolendarioTheme { MainScreen(viewModel = viewModel) } }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { try { composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode(); true } catch (e: AssertionError) { false } }
         val h1 = composeTestRule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height
         viewModel.selectDate(LocalDate.now().plusDays(3))

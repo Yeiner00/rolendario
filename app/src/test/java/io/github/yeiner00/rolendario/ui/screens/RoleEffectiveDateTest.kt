@@ -15,7 +15,7 @@ import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.entity.patternAt
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import io.github.yeiner00.rolendario.utils.ShiftCalculator
@@ -86,7 +86,7 @@ class RoleEffectiveDateTest {
     @Test fun `checked save starts a full work block and frees only the previous work prefix`() {
         val original = dao.row.value!!
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         open()
         rule.onNodeWithTag("apply_role_from_date").assertIsOff()
         rule.onNodeWithTag("work_days_input").performTextReplacement("4")
@@ -120,7 +120,7 @@ class RoleEffectiveDateTest {
         dao.row.value = original
         val vm = viewModel()
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         open()
         rule.onNodeWithTag("current_role_start").assertTextContains("2026-05-01", substring = true)
         rule.onNodeWithTag("work_days_input").assertTextContains("5").performTextReplacement("4")
@@ -145,7 +145,7 @@ class RoleEffectiveDateTest {
         dao.row.value = original
         val vm = viewModel()
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         open()
         rule.onNodeWithTag("work_days_input").assertTextContains("5").performTextReplacement("6")
         rule.onNodeWithTag("free_days_input").assertTextContains("2")
@@ -163,7 +163,7 @@ class RoleEffectiveDateTest {
     @Test fun `seventh then third of november with checked and unchecked saves yields eight by eight`() {
         dao.row.value = ShiftConfig.DEFAULT.copy(referenceDate = "2026-11-03")
         val vm = viewModel()
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         fun save(date: String, checked: Boolean, writes: Int) {
             open()
             rule.onNodeWithTag("apply_role_from_date").assertIsOff()
@@ -193,7 +193,7 @@ class RoleEffectiveDateTest {
     @Test fun `cancel back and outside discard checked role change without writes`() {
         val vm = viewModel()
         val original = dao.row.value
-        rule.setContent { MyApplicationTheme { MainScreen(vm) } }
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
         repeat(3) { dismissal ->
             open()
             rule.onNodeWithTag("apply_role_from_date").assertIsOff()

@@ -5,7 +5,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -21,7 +21,7 @@ class MonthYearDialogTest {
 
     @Test fun `short window with enlarged text can scroll to and select December`() {
         var selected: YearMonth? = null
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             CompositionLocalProvider(LocalDensity provides Density(1f, 1.8f)) {
                 MonthYearSelectorDialog(YearMonth.of(2026, 1), {}, { selected = it })
             }
@@ -32,7 +32,7 @@ class MonthYearDialogTest {
 
     @Test fun `short window can scroll to the return button`() {
         var dismissed = false
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             CompositionLocalProvider(LocalDensity provides Density(1f, 1.8f)) {
                 MonthYearSelectorDialog(YearMonth.of(2026, 1), { dismissed = true }, {})
             }

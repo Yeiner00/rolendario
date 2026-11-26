@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.*
@@ -39,7 +39,7 @@ class CalendarWeekTransitionTest {
     private fun show(height: Int = 700, fontScale: Float = 1f, initial: DayPanelAnchor = DayPanelAnchor.Normal) {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
-                MyApplicationTheme {
+                RolendarioTheme {
                     drag = remember(initial) { AnchoredDraggableState(initial) }
                     scope = rememberCoroutineScope()
                     CalendarPanelLayout(

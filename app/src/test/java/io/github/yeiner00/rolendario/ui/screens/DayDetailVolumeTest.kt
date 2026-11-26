@@ -9,7 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import java.time.LocalDate
 import org.junit.Assert.*
 import org.junit.Rule
@@ -26,7 +26,7 @@ class DayDetailVolumeTest {
     private fun checkComposedCards(count: Int) {
         val date = LocalDate.of(2026, 9, 15)
         val notes = List(count) { DayNote("volume_$it", date.toString(), "Nota $it " + "contenido ".repeat(40)) }
-        rule.setContent { MyApplicationTheme {
+        rule.setContent { RolendarioTheme {
             DayDetailPanel(date, ShiftConfig.DEFAULT, Modifier.height(320.dp), notes = notes)
         } }
         rule.waitForIdle()

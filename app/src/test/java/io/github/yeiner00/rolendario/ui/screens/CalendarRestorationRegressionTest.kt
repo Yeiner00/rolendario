@@ -8,7 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
-import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.cancel
@@ -35,7 +35,7 @@ class CalendarRestorationRegressionTest {
         model = vm
         if (openedFromNotification) vm.openNoteDate(LocalDate.of(2026, 9, 15))
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
         rule.onNodeWithTag("add_day_note").performClick()
         rule.onNodeWithTag("note_text").performTextInput("Borrador que debe conservarse")
@@ -58,7 +58,7 @@ class CalendarRestorationRegressionTest {
         vm.selectMonth(target)
         vm.selectDate(selected)
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
         rule.runOnIdle {
             vm.viewModelScope.cancel()
@@ -77,7 +77,7 @@ class CalendarRestorationRegressionTest {
         model = vm
         vm.openNoteDate(LocalDate.of(2026, 9, 15))
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { MyApplicationTheme { MainScreen(vm) } }
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("add_day_note").performClick()

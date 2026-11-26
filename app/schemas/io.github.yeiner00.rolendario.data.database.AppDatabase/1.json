@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "database": {
-    "version": 8,
+    "version": 1,
     "identityHash": "572120893fc8ddab6a97e8e56812da74",
     "entities": [
       {

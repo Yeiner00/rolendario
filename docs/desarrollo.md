@@ -58,9 +58,10 @@ GitHub Actions (`.github/workflows/android.yml`) ejecuta la compilación, las
 pruebas unitarias y lint en cada push y pull request; los informes quedan como
 artefacto `informes` de cada ejecución.
 
-Las pruebas cubren persistencia, migraciones, turnos, notas, avisos y regresiones
-de interfaz. Los esquemas Room versionados permiten comprobar las migraciones
-manuales sin destruir datos.
+Las pruebas cubren persistencia, esquema de la base de datos, turnos, notas,
+avisos y regresiones de interfaz. La base de datos parte de la versión 1; cualquier
+cambio de entidades debe subir la versión, exportar su esquema y añadir una
+migración probada que conserve los datos.
 
 ## Medir gestos en un dispositivo
 
@@ -87,7 +88,7 @@ Los APK, trazas, informes de asistentes y claves de firma no se versionan.
 - `app/src/main/`: aplicación, recursos, permisos y licencia de los símbolos.
 - `app/src/test/`: pruebas unitarias y de interfaz con Robolectric.
 - `app/src/sharedTest/` y `app/src/androidTestPerformance/`: medición de gestos.
-- `app/schemas/`: esquemas de las migraciones Room.
+- `app/schemas/`: esquemas Room exportados por versión.
 - `gradle/`, `gradlew` y `gradlew.bat`: versiones y wrapper de compilación.
 - `scripts/`: validación, medición y mantenimiento del icono.
 

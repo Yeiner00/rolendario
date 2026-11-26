@@ -18,7 +18,6 @@ class ControlledShiftConfigDao : ShiftConfigDao {
     var writes = 0
     override fun getShiftConfig() = row
     override suspend fun getShiftConfigSuspended() = row.value
-    override suspend fun insertOrUpdate(config: ShiftConfig) { row.value = config }
     override suspend fun insertIfAbsent(config: ShiftConfig) { if (row.value == null) row.value = config }
     override suspend fun updatePattern(work: Int, free: Int, date: String, type: ReferenceType) {
         row.value = checkNotNull(row.value).copy(workDays = work, freeDays = free, referenceDate = date, referenceType = type,

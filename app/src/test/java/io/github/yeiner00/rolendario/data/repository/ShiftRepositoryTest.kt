@@ -78,7 +78,7 @@ class ShiftRepositoryTest {
 
     @Test fun `late initialization never replaces an existing configuration`() = runBlocking {
         val saved = ShiftConfig.DEFAULT.copy(workDays = 3, freeDays = 2, workLabel = "Noche")
-        database.shiftConfigDao().insertOrUpdate(saved)
+        database.shiftConfigDao().insertIfAbsent(saved)
         ShiftRepository(database.shiftConfigDao()).checkAndPrepopulate()
         assertEquals(saved, database.shiftConfigDao().getShiftConfigSuspended())
     }

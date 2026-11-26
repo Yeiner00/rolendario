@@ -44,7 +44,7 @@ class ShiftHistoryPersistenceTest {
         ).setQueryCallback({ sql, _ -> pausedWrite?.onQuery(sql) },
             java.util.concurrent.Executor { it.run() }).build()
         repository = ShiftRepository(database.shiftConfigDao())
-        runBlocking { database.shiftConfigDao().insertOrUpdate(original) }
+        runBlocking { database.shiftConfigDao().insertIfAbsent(original) }
     }
 
     @After fun tearDown() { database.close() }
@@ -61,7 +61,7 @@ class ShiftHistoryPersistenceTest {
         ))
         val first = open()
         try {
-            first.shiftConfigDao().insertOrUpdate(original)
+            first.shiftConfigDao().insertIfAbsent(original)
             first.dayNoteDao().save(note)
             val writer = ShiftRepository(first.shiftConfigDao())
             writer.savePattern(8, 8, "2026-07-15", ReferenceType.WORK, effectiveFrom = "2026-07-15")
@@ -116,7 +116,7 @@ class ShiftHistoryPersistenceTest {
         val expected = List(8) { true } + List(8) { false } + List(8) { true }
         val first = open()
         try {
-            first.shiftConfigDao().insertOrUpdate(base)
+            first.shiftConfigDao().insertIfAbsent(base)
             val writer = ShiftRepository(first.shiftConfigDao())
             writer.savePattern(8, 8, "2026-11-07", ReferenceType.WORK, "2026-11-07")
             writer.savePattern(8, 8, "2026-11-03", ReferenceType.WORK, "2026-11-03")

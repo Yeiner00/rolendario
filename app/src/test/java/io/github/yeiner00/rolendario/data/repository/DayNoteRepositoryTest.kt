@@ -54,9 +54,9 @@ class DayNoteRepositoryTest {
         val first = repository.save(past, "  Mantenimiento  ", null)
         val second = repository.save(past, "Lavamos la lancha", null)
         repository.save(date.plusDays(2), "Revisar motor", null)
-        assertEquals(listOf(first, second), repository.observe(past).first())
+        assertEquals(listOf(first, second), repository.observeWindow(past, past).first())
         assertEquals("Mantenimiento", first.text)
-        assertTrue(repository.observe(date).first().isEmpty())
+        assertTrue(repository.observeWindow(date, date).first().isEmpty())
         assertTrue(scheduled.isEmpty())
     }
 
@@ -103,7 +103,7 @@ class DayNoteRepositoryTest {
         invalid("x".repeat(4001), date, null)
         invalid("Pasado", date.minusDays(1), LocalTime.NOON)
         invalid("Ahora", date, LocalTime.NOON)
-        assertTrue(repository.observe(date).first().isEmpty())
+        assertTrue(repository.observeWindow(date, date).first().isEmpty())
         assertTrue(scheduled.isEmpty())
     }
 
@@ -165,18 +165,18 @@ class DayNoteRepositoryTest {
         val first = repository.save(date, "Primera nota", null)
         val second = repository.save(date, "Segunda nota", null)
         val other = repository.save(otherDate, "Otra fecha", null)
-        assertEquals(setOf(date, otherDate), repository.observeDates().first())
+        assertEquals(setOf(date, otherDate), repository.observeCalendarCounts().first().keys)
         repository.delete(first)
-        assertEquals(setOf(date, otherDate), repository.observeDates().first())
+        assertEquals(setOf(date, otherDate), repository.observeCalendarCounts().first().keys)
         repository.delete(second)
-        assertEquals(setOf(otherDate), repository.observeDates().first())
+        assertEquals(setOf(otherDate), repository.observeCalendarCounts().first().keys)
         val recreated = DayNoteRepository(db, object : NoteReminderScheduler {
             override fun schedule(note: DayNote) = Unit
             override fun cancel(id: String) = Unit
         })
-        assertEquals(setOf(otherDate), recreated.observeDates().first())
+        assertEquals(setOf(otherDate), recreated.observeCalendarCounts().first().keys)
         recreated.delete(other)
-        assertTrue(repository.observeDates().first().isEmpty())
+        assertTrue(repository.observeCalendarCounts().first().keys.isEmpty())
     }
 
     @Test fun `calendar counts distinguish notes and reminders after edits delivery and deletion`() = runBlocking {

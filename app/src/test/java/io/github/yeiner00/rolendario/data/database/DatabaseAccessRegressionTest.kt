@@ -55,9 +55,9 @@ class DatabaseAccessRegressionTest {
             val b = DayNote("b", "2026-10-22", "Segunda", null, null)
             dao.save(a)
             dao.save(b)
-            assertEquals(listOf("a", "b"), dao.observeDate(a.date).first().map { it.id })
+            assertEquals(listOf("a", "b"), dao.observeWindow(a.date, a.date).first().map { it.id })
             dao.save(a.copy(text = "Primera editada"))
-            assertEquals(listOf("a", "b"), dao.observeDate(a.date).first().map { it.id })
+            assertEquals(listOf("a", "b"), dao.observeWindow(a.date, a.date).first().map { it.id })
         } finally { database.close() }
     }
 }

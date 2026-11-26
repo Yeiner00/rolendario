@@ -169,7 +169,7 @@ class DayNoteEditorTest {
                 rule.onAllNodesWithTag("note_text").fetchSemanticsNodes().isEmpty() }
             rule.waitUntil(10000) { rule.onAllNodesWithText("Mantenimiento").fetchSemanticsNodes().isNotEmpty() }
             rule.waitUntil(10000) { rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
-            val note = runBlocking { repository.observe(date).first().single() }
+            val note = runBlocking { repository.observeWindow(date, date).first().single() }
             rule.runOnIdle { vm.selectDate(date.plusDays(1)) }
             rule.onNodeWithText("Mantenimiento").assertDoesNotExist()
             rule.runOnIdle { vm.selectDate(date) }
@@ -214,8 +214,8 @@ class DayNoteEditorTest {
             rule.onNodeWithText("Seguir editando").performClick()
             rule.onNodeWithTag("note_save").performClick()
             rule.waitUntil(10000) { rule.onAllNodesWithTag("note_text").fetchSemanticsNodes().isEmpty() }
-            assertEquals("Borrador conservado", runBlocking { repository.observe(originalDate).first().single().text })
-            assertTrue(runBlocking { repository.observe(requestedDate).first().isEmpty() })
+            assertEquals("Borrador conservado", runBlocking { repository.observeWindow(originalDate, originalDate).first().single().text })
+            assertTrue(runBlocking { repository.observeWindow(requestedDate, requestedDate).first().isEmpty() })
             assertEquals(requestedDate, vm.selectedDate.value)
         } finally {
             vm.viewModelScope.cancel()

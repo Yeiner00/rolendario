@@ -138,18 +138,16 @@ class MainViewModelSaveTest {
     @Test
     fun `concurrent saves don't clobber`() = runBlocking {
         val dao = AppDatabase.getDatabase(app()).shiftConfigDao()
-        dao.insertOrUpdate(ShiftConfig.DEFAULT)
+        dao.insertIfAbsent(ShiftConfig.DEFAULT)
         val firstWriteStarted = CompletableDeferred<Unit>()
         val releaseFirstWrite = CompletableDeferred<Unit>()
+        // El rol queda en pausa hasta que se guardan las etiquetas; al reanudarse
+        // no debe sobrescribir las etiquetas guardadas mientras tanto.
         val pausedDao = object : ShiftConfigDao by dao {
-            var firstWrite = true
-            override suspend fun insertOrUpdate(config: ShiftConfig) {
-                if (firstWrite) {
-                    firstWrite = false
-                    firstWriteStarted.complete(Unit)
-                    releaseFirstWrite.await()
-                }
-                dao.insertOrUpdate(config)
+            override suspend fun savePattern(work: Int, free: Int, date: String, type: ReferenceType): ShiftConfig {
+                firstWriteStarted.complete(Unit)
+                releaseFirstWrite.await()
+                return dao.savePattern(work, free, date, type)
             }
         }
         val viewModel = MainViewModel(app(), ShiftRepository(pausedDao), app().getSharedPreferences(MainViewModel.PREFS_NAME, 0), savedStateHandle = androidx.lifecycle.SavedStateHandle())
@@ -160,8 +158,6 @@ class MainViewModelSaveTest {
             var last = dao.getShiftConfigSuspended()!!
             while (System.currentTimeMillis() < deadline) {
                 last = dao.getShiftConfigSuspended()!!
-                // Fuerza el intercalado de la implementación antigua sin bloquear
-                // las transacciones parciales de la implementación corregida.
                 if (firstWriteStarted.isCompleted && last.workLabel == "Noche") releaseFirstWrite.complete(Unit)
                 if (last.workDays == 6 && last.workLabel == "Noche" && last.freeLabel == "Descanso") break
                 delay(20)

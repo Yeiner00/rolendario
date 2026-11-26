@@ -29,13 +29,8 @@ class DayNoteRepository(
     private val reminderDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     private val dao = database.dayNoteDao()
-    fun observe(date: LocalDate) = dao.observeDate(date.toString())
     fun observeWindow(start: LocalDate, endInclusive: LocalDate) =
         dao.observeWindow(start.toString(), endInclusive.toString())
-    fun observeDates() = dao.observeDates()
-        .map { dates -> dates.map(LocalDate::parse).toSet() }
-        .distinctUntilChanged()
-
     fun observeCalendarCounts() = dao.observeCalendarCounts()
         .map { rows -> rows.associate { LocalDate.parse(it.date) to DayNoteCounts(it.notes, it.reminders) } }
         .distinctUntilChanged()

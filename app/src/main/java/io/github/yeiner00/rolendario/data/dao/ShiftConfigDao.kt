@@ -20,9 +20,6 @@ interface ShiftConfigDao {
     @Query("SELECT * FROM shift_config WHERE id = 1 LIMIT 1")
     suspend fun getShiftConfigSuspended(): ShiftConfig?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertOrUpdate(config: ShiftConfig)
-
     // Una inicialización tardía nunca reemplaza una configuración ya guardada.
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(config: ShiftConfig)

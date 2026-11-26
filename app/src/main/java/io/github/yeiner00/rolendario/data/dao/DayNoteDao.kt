@@ -9,14 +9,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DayNoteDao {
-    @Query("SELECT * FROM day_notes WHERE date = :date ORDER BY rowid")
-    fun observeDate(date: String): Flow<List<DayNote>>
-
     @Query("SELECT * FROM day_notes WHERE date >= :start AND date <= :endInclusive ORDER BY date, rowid")
     fun observeWindow(start: String, endInclusive: String): Flow<List<DayNote>>
-
-    @Query("SELECT DISTINCT date FROM day_notes")
-    fun observeDates(): Flow<List<String>>
 
     @Query("""
         SELECT date,

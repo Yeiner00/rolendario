@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +35,8 @@ import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import io.github.yeiner00.rolendario.ui.viewmodel.ConfigLoadState
 import io.github.yeiner00.rolendario.ui.viewmodel.NoteSaveState
 import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
+import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
@@ -274,25 +277,12 @@ fun MainScreen(
             if (isExpandedWidth) {
                 // Tablet / landscape: calendar + detail side by side, no stretched phone UI.
                 Row(modifier = Modifier.fillMaxSize()) {
-                    HorizontalPager(
-                        state = pagerState,
-                        beyondViewportPageCount = 0,
-                        modifier = Modifier.weight(1.2f).fillMaxHeight().testTag("month_pager"),
-                        key = { page -> monthForPage(anchorMonth, page).toString() }
-                    ) { page ->
-                        val month = remember(anchorMonth, page) { monthForPage(anchorMonth, page) }
-                        CalendarDaysGrid(
-                            currentMonth = month,
-                            selectedDate = selectedDate,
-                            config = config,
-                            today = today,
-                            noteCounts = noteCounts,
-                            showPayDates = showPayDates,
-                            isExpanded = true,
-                            onDayClick = onDayClick,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                    CalendarMonthPager(
+                        pagerState = pagerState, anchorMonth = anchorMonth,
+                        selectedDate = selectedDate, config = config, today = today,
+                        noteCounts = noteCounts, showPayDates = showPayDates, onDayClick = onDayClick,
+                        modifier = Modifier.weight(1.2f).fillMaxHeight()
+                    )
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                         CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates)
                         Spacer(modifier = Modifier.height(4.dp))
@@ -319,26 +309,13 @@ fun MainScreen(
                     ),
                     compactWeek = true,
                     calendar = {
-                        HorizontalPager(
-                            state = pagerState,
-                            beyondViewportPageCount = 0,
-                            modifier = Modifier.fillMaxSize().testTag("month_pager"),
-                            key = { page -> monthForPage(anchorMonth, page).toString() }
-                        ) { page ->
-                            val month = remember(anchorMonth, page) { monthForPage(anchorMonth, page) }
-                            CalendarDaysGrid(
-                                currentMonth = month,
-                                selectedDate = selectedDate,
-                                config = config,
-                                today = today,
-                                noteCounts = noteCounts,
-                                panelDragState = panelDragState,
-                                showPayDates = showPayDates,
-                                isExpanded = true,
-                                onDayClick = onDayClick,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                        CalendarMonthPager(
+                            pagerState = pagerState, anchorMonth = anchorMonth,
+                            selectedDate = selectedDate, config = config, today = today,
+                            noteCounts = noteCounts, showPayDates = showPayDates, onDayClick = onDayClick,
+                            modifier = Modifier.fillMaxSize(),
+                            panelDragState = panelDragState
+                        )
                     },
                     legend = { CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates) },
                     panel = {
@@ -393,5 +370,41 @@ fun MainScreen(
                 }
             )
         }
+    }
+}
+
+/** Carrusel de meses compartido por el diseño de teléfono y el de tableta. */
+@Composable
+private fun CalendarMonthPager(
+    pagerState: PagerState,
+    anchorMonth: YearMonth,
+    selectedDate: LocalDate,
+    config: ShiftConfig,
+    today: LocalDate,
+    noteCounts: Map<LocalDate, DayNoteCounts>,
+    showPayDates: Boolean,
+    onDayClick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    panelDragState: AnchoredDraggableState<DayPanelAnchor>? = null
+) {
+    HorizontalPager(
+        state = pagerState,
+        beyondViewportPageCount = 0,
+        modifier = modifier.testTag("month_pager"),
+        key = { page -> monthForPage(anchorMonth, page).toString() }
+    ) { page ->
+        val month = remember(anchorMonth, page) { monthForPage(anchorMonth, page) }
+        CalendarDaysGrid(
+            currentMonth = month,
+            selectedDate = selectedDate,
+            config = config,
+            today = today,
+            noteCounts = noteCounts,
+            panelDragState = panelDragState,
+            showPayDates = showPayDates,
+            isExpanded = true,
+            onDayClick = onDayClick,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }

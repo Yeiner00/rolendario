@@ -40,7 +40,7 @@ try {
     if ($taskIds.Count -ne 1) { throw 'Perfetto no devolvio un PID unico; no detener otros procesos.' }
     $taskTraceProcess = $taskIds[0]
     $taskRun = @(& $Adb -s $Serial shell am instrument -w -r `
-        com.aistudio.turnosync.kxtunv.test/com.example.CalendarGestureInstrumentation 2>&1 |
+        io.github.yeiner00.rolendario.test/io.github.yeiner00.rolendario.CalendarGestureInstrumentation 2>&1 |
         Tee-Object -FilePath (Join-Path $taskOutput 'instrumentation.txt') |
         ForEach-Object { Write-Host $_; $_ })
     $taskAdbExit = $LASTEXITCODE

@@ -1,0 +1,159 @@
+package io.github.yeiner00.rolendario.ui.screens
+
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
+import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
+import io.github.yeiner00.rolendario.ui.theme.MyApplicationTheme
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.YearMonth
+import kotlin.math.roundToInt
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CalendarEventLayoutTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun `markers sit below number then stack as labels during downward drag without recomposing`() {
+        val drag = AnchoredDraggableState(DayPanelAnchor.Normal).apply {
+            updateAnchors(DraggableAnchors {
+                DayPanelAnchor.Hidden at 0f
+                DayPanelAnchor.Normal at 160f
+            })
+        }
+        rule.setContent { MyApplicationTheme {
+            CalendarDayEvents("15", false, Color.Black, Color.Green, Color.Magenta,
+                true, true, DayNoteCounts(1, 1), { drag.offset < 160f },
+                Modifier.layout { measurable, _ ->
+                    val height = (50 + (160 - drag.offset) * 0.4f).roundToInt()
+                    val child = measurable.measure(Constraints.fixed(48, height))
+                    layout(48, height) { child.place(0, 0) }
+                })
+        } }
+        val tags = listOf("pay_marker", "holiday_marker", "note_marker", "reminder_marker")
+        val initial = tags.map { rule.onNodeWithTag(it).assertIsDisplayed().fetchSemanticsNode() }
+        val number = rule.onNodeWithTag("day_number").fetchSemanticsNode().boundsInRoot
+        initial.forEach { assertTrue(it.boundsInRoot.top > number.bottom) }
+        initial.zipWithNext().forEach { (left, right) ->
+            assertEquals(left.boundsInRoot.top, right.boundsInRoot.top, 0.1f)
+            assertTrue(left.boundsInRoot.right < right.boundsInRoot.left)
+        }
+        val recomposer = Recomposer.runningRecomposers.value.single()
+        val compositions = recomposer.changeCount
+        rule.runOnIdle { drag.dispatchRawDelta(-160f) }
+        rule.waitForIdle()
+        listOf("Pago", "Feriado", "Nota", "Recordar").forEach { rule.onNodeWithText(it).assertIsDisplayed() }
+        val labels = tags.map { rule.onNodeWithTag(it).assertIsDisplayed().fetchSemanticsNode() }
+        assertEquals(initial.map { it.id }, labels.map { it.id })
+        labels.zipWithNext().forEach { (above, below) ->
+            assertEquals(above.boundsInRoot.left, below.boundsInRoot.left, 0.1f)
+            assertTrue(above.boundsInRoot.bottom < below.boundsInRoot.top)
+        }
+        tags.forEach { tag ->
+            val marker = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            val text = rule.onNode(hasTestTag("event_label") and hasAnyAncestor(hasTestTag(tag)))
+                .fetchSemanticsNode().boundsInRoot
+            assertEquals(marker.center.x, text.center.x, 0.5f)
+        }
+        assertEquals(compositions, recomposer.changeCount)
+        rule.runOnIdle { drag.dispatchRawDelta(160f) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Recordar").assertIsNotDisplayed()
+        assertEquals(compositions, recomposer.changeCount)
+        tags.forEach { rule.onNodeWithTag(it).assertHeightIsEqualTo(6.dp) }
+    }
+
+    @Test fun `expanded calendar centers marker text and shows the complete reminder word at phone width`() {
+        val date = LocalDate.of(2026, 11, 14)
+        rule.setContent { MyApplicationTheme {
+            CalendarDaysGrid(YearMonth.of(2026, 11), date, ShiftConfig.DEFAULT,
+                true, {}, Modifier.fillMaxSize(), noteCounts = mapOf(date to DayNoteCounts(1, 1)))
+        } }
+        for (tag in listOf("pay_marker", "note_marker", "reminder_marker")) {
+            val marker = rule.onAllNodesWithTag(tag, useUnmergedTree = true).onFirst()
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val label = rule.onAllNodes(hasTestTag("event_label") and hasAnyAncestor(hasTestTag(tag)),
+                useUnmergedTree = true).onFirst()
+            val bounds = label.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertEquals(marker.center.x, bounds.center.x, 0.5f)
+            val results = mutableListOf<TextLayoutResult>()
+            label.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            val result = results.single()
+            val glyphCenter = bounds.left + (result.getLineLeft(0) + result.getLineRight(0)) / 2f
+            assertEquals("Los glifos de $tag deben quedar centrados", marker.center.x, glyphCenter, 0.5f)
+            assertFalse("La palabra de $tag debe caber completa", result.isLineEllipsized(0))
+            assertEquals(result.layoutInput.text.length, result.getLineEnd(0, visibleEnd = true))
+            assertTrue("Los glifos de $tag deben caber en la etiqueta",
+                result.multiParagraph.maxIntrinsicWidth <= bounds.width + 1f)
+            assertFalse("La etiqueta de $tag debe caber en altura", result.didOverflowHeight)
+        }
+        rule.onNodeWithText("Recordar", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test fun `crowded dates reserve a counter and never draw labels beyond the cell`() {
+        rule.setContent { MyApplicationTheme {
+            CalendarDayEvents("15", false, Color.Black, Color.Green, Color.Magenta,
+                true, true, DayNoteCounts(100, 2), { true },
+                Modifier.layout { measurable, _ ->
+                    val child = measurable.measure(Constraints.fixed(48, 100))
+                    layout(48, 100) { child.place(0, 0) }
+                }.testTag("cell"))
+        } }
+        // Cuatro filas disponibles: tres etiquetas y los 101 eventos restantes.
+        rule.onNodeWithText("+101").assertIsDisplayed()
+        val cell = rule.onNodeWithTag("cell").fetchSemanticsNode().boundsInRoot
+        rule.onAllNodesWithTag("event_label").fetchSemanticsNodes().forEach {
+            assertTrue(it.boundsInRoot.bottom <= cell.bottom)
+            assertTrue(it.boundsInRoot.right <= cell.right)
+        }
+        rule.onNodeWithText("+101").assertIsDisplayed()
+    }
+
+    @Test fun `empty message appears only after loading with no events or errors`() {
+        val notes = mutableStateOf(emptyList<DayNote>())
+        val loading = mutableStateOf(false)
+        val error = mutableStateOf(false)
+        val date = mutableStateOf(LocalDate.of(2026, 9, 16))
+        rule.setContent { MyApplicationTheme {
+            DayDetailPanel(date.value, ShiftConfig.DEFAULT, Modifier.height(320.dp),
+                notes = notes.value, notesLoading = loading.value, notesError = error.value)
+        } }
+        rule.onNodeWithText("No hay nada para hoy").assertIsDisplayed()
+        rule.runOnIdle { loading.value = true }
+        rule.onNodeWithTag("day_empty_message").assertDoesNotExist()
+        rule.onNodeWithText("Cargando detalles…").assertDoesNotExist()
+        rule.runOnIdle { loading.value = false; error.value = true }
+        rule.onNodeWithTag("day_empty_message").assertDoesNotExist()
+        rule.onNodeWithText("No se pudieron cargar los detalles. Reintentar").assertIsDisplayed()
+        rule.runOnIdle { error.value = false; notes.value = listOf(DayNote("1", date.value.toString(), "Revisión")) }
+        rule.onNodeWithTag("day_empty_message").assertDoesNotExist()
+        rule.runOnIdle { notes.value = emptyList(); date.value = LocalDate.of(2026, 9, 15) }
+        rule.onNodeWithTag("day_empty_message").assertDoesNotExist()
+        rule.runOnIdle { date.value = LocalDate.of(2026, 9, 14) }
+        rule.onNodeWithTag("day_empty_message").assertDoesNotExist()
+    }
+}

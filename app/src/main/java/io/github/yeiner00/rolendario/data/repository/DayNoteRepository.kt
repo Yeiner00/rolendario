@@ -1,0 +1,102 @@
+package io.github.yeiner00.rolendario.data.repository
+
+import androidx.room.withTransaction
+import io.github.yeiner00.rolendario.data.database.AppDatabase
+import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
+import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.util.UUID
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+interface NoteReminderScheduler {
+    fun schedule(note: DayNote)
+    fun cancel(id: String)
+}
+
+class DayNoteRepository(
+    private val database: AppDatabase,
+    private val scheduler: NoteReminderScheduler,
+    private val clock: () -> Clock = { Clock.systemDefaultZone() },
+    private val reminderDispatcher: CoroutineDispatcher = Dispatchers.IO
+) {
+    private val dao = database.dayNoteDao()
+    fun observe(date: LocalDate) = dao.observeDate(date.toString())
+    fun observeWindow(start: LocalDate, endInclusive: LocalDate) =
+        dao.observeWindow(start.toString(), endInclusive.toString())
+    fun observeDates() = dao.observeDates()
+        .map { dates -> dates.map(LocalDate::parse).toSet() }
+        .distinctUntilChanged()
+
+    fun observeCalendarCounts() = dao.observeCalendarCounts()
+        .map { rows -> rows.associate { LocalDate.parse(it.date) to DayNoteCounts(it.notes, it.reminders) } }
+        .distinctUntilChanged()
+
+    suspend fun save(date: LocalDate, text: String, time: LocalTime?, id: String? = null): DayNote = operations.withLock {
+        val normalized = text.trim()
+        require(normalized.isNotEmpty() && normalized.length <= MAX_TEXT_LENGTH) { "Escribe un detalle de hasta $MAX_TEXT_LENGTH caracteres." }
+        val reminder = time?.withSecond(0)?.withNano(0)
+        require(reminder == null || LocalDateTime.of(date, reminder).isAfter(LocalDateTime.now(clock()))) {
+            "Elige una hora futura para el aviso."
+        }
+        val previous = id?.let { dao.find(it) }
+        check(id == null || previous?.date == date.toString()) { "Este detalle ya no está disponible. Vuelve a abrir el día." }
+        val note = DayNote(id ?: UUID.randomUUID().toString(), date.toString(), normalized,
+            reminder?.toString(), reminder?.let { UUID.randomUUID().toString() })
+        // Schedule inside the DB transaction: if the platform rejects the alarm,
+        // preserve the original note and restore its previous alarm below.
+        try {
+            database.withTransaction {
+                dao.save(note)
+                if (reminder != null) scheduler.schedule(note) else scheduler.cancel(note.id)
+            }
+        } catch (failure: Exception) {
+            runCatching {
+                if (previous?.reminderTime != null && !previous.delivered) scheduler.schedule(previous)
+                else scheduler.cancel(note.id)
+            }
+            throw failure
+        }
+        note
+    }
+
+    suspend fun delete(note: DayNote) = operations.withLock {
+        var previous: DayNote? = null
+        try {
+            database.withTransaction {
+                previous = dao.find(note.id)
+                dao.delete(note.id, note.date)
+                scheduler.cancel(note.id)
+            }
+        } catch (failure: Exception) {
+            // La transacción restaura la fila; AlarmManager requiere compensación.
+            val retained = previous
+            if (retained?.reminderTime != null && !retained.delivered) {
+                runCatching { scheduler.schedule(retained) }.exceptionOrNull()?.let(failure::addSuppressed)
+            }
+            throw failure
+        }
+    }
+
+    suspend fun reschedule() = withContext(reminderDispatcher) {
+        operations.withLock {
+            // AlarmManager/PendingIntent calls must not block the caller's UI thread.
+            // Recover overdue reminders too, including time spent switched off.
+            dao.pendingReminders().forEach(scheduler::schedule)
+        }
+    }
+
+    companion object {
+        const val MAX_TEXT_LENGTH = 4000
+        // Serialize app and broadcast operations even with different repository instances.
+        internal val operations = Mutex()
+    }
+}

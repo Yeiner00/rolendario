@@ -10,13 +10,13 @@ LEFT JOIN thread th ON th.utid = tt.utid
 JOIN process p ON p.upid = COALESCE(pt.upid, th.upid)
 WHERE s.name IN ('calendar_bench_horizontal_new_months',
                  'calendar_bench_horizontal_repeated', 'calendar_bench_vertical')
-  AND p.name = 'com.aistudio.turnosync.kxtunv' AND s.dur > 0;
+  AND p.name = 'io.github.yeiner00.rolendario' AND s.dur > 0;
 
 CREATE VIEW calendar_actual AS
 SELECT c.id AS case_id, c.name AS case_name, a.*
 FROM calendar_cases c JOIN actual_frame_timeline_slice a
   ON a.upid = c.upid AND a.ts >= c.ts AND a.ts < c.ts + c.dur
-WHERE a.layer_name GLOB '*com.example.MainActivity*';
+WHERE a.layer_name GLOB '*io.github.yeiner00.rolendario.MainActivity*';
 
 -- Match expected schedules by process and surface token. Expose duplicates
 -- rather than assuming one prediction row per surface frame.

@@ -4,20 +4,6 @@ import java.time.LocalDate
 import java.time.Month
 
 object CRHolidayConfig {
-    private val easterCache = mutableMapOf<Int, LocalDate>()
-    private val lock = Any()
-
-    private fun easterSundayCached(year: Int): LocalDate {
-        synchronized(lock) {
-            easterCache[year]?.let { return it }
-            val computed = calculateEasterSunday(year)
-            // Cache acotado: solo últimos 5 años para no crecer sin límite
-            if (easterCache.size >= 5) easterCache.clear()
-            easterCache[year] = computed
-            return computed
-        }
-    }
-
     fun getHolidayForDate(date: LocalDate): String? {
         val month = date.month
         val day = date.dayOfMonth
@@ -35,9 +21,10 @@ object CRHolidayConfig {
             month == Month.DECEMBER && day == 1 -> return "Abolición del Ejército"
             month == Month.DECEMBER && day == 25 -> return "Navidad"
         }
-        // Movibles solo en Mar/Abr (Semana Santa)
+        // Movibles solo en Mar/Abr (Semana Santa). El cálculo es aritmética simple,
+        // más barato que cualquier caché, y el grid ya recuerda sus 42 días por mes.
         if (month == Month.MARCH || month == Month.APRIL) {
-            val easterSunday = easterSundayCached(date.year)
+            val easterSunday = calculateEasterSunday(date.year)
             val holyThursday = easterSunday.minusDays(3)
             val goodFriday = easterSunday.minusDays(2)
             if (date == holyThursday) return "Jueves Santo"

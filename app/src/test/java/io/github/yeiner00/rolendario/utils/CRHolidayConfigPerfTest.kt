@@ -36,4 +36,14 @@ class CRHolidayConfigPerfTest {
             assertEquals(expected, dates.map(CRHolidayConfig::getHolidayForDate))
         }
     }
+
+    @Test fun `semana santa sigue la fecha de pascua de cada año`() {
+        // Pascua: 20 abr 2025, 5 abr 2026, 28 mar 2027.
+        val expected = mapOf(
+            LocalDate.of(2025, 4, 17) to "Jueves Santo", LocalDate.of(2025, 4, 18) to "Viernes Santo",
+            LocalDate.of(2027, 3, 25) to "Jueves Santo", LocalDate.of(2027, 3, 26) to "Viernes Santo"
+        )
+        expected.forEach { (date, name) -> assertEquals(date.toString(), name, CRHolidayConfig.getHolidayForDate(date)) }
+        assertNull(CRHolidayConfig.getHolidayForDate(LocalDate.of(2027, 4, 1)))
+    }
 }

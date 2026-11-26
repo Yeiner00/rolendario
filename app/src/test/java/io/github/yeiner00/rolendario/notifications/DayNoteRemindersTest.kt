@@ -51,7 +51,7 @@ class DayNoteRemindersTest {
         @Suppress("DEPRECATION")
         val operation = alarms.scheduledAlarms.single().operation
         val intent = shadowOf(operation).savedIntent
-        assertEquals(second.id, intent.getStringExtra("id"))
+        assertEquals(second.id, intent.getStringExtra(DayNoteReminders.EXTRA_NOTE_ID))
     }
 
     @Test fun `delivery posts text once and notification targets the saved date`() = runBlocking {

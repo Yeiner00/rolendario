@@ -51,8 +51,8 @@ class DayNoteReminders(private val context: Context) : NoteReminderScheduler {
     private fun pendingIntent(id: String, token: String?): PendingIntent = PendingIntent.getBroadcast(
         context, 0, Intent(context, DayNoteAlarmReceiver::class.java).apply {
             data = Uri.Builder().scheme("rolendario").authority("note").appendPath(id).build()
-            putExtra("id", id)
-            putExtra("token", token)
+            putExtra(EXTRA_NOTE_ID, id)
+            putExtra(EXTRA_TOKEN, token)
         }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
@@ -76,14 +76,17 @@ class DayNoteReminders(private val context: Context) : NoteReminderScheduler {
     companion object {
         const val CHANNEL = "day_note_reminders"
         const val EXTRA_DATE = "note_date"
+        // Datos del aviso programado; el receptor los lee con las mismas claves.
+        const val EXTRA_NOTE_ID = "id"
+        const val EXTRA_TOKEN = "token"
         fun repository(context: Context) = DayNoteRepository(AppDatabase.getDatabase(context), DayNoteReminders(context))
     }
 }
 
 class DayNoteAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val id = intent.getStringExtra("id") ?: return
-        val token = intent.getStringExtra("token") ?: return
+        val id = intent.getStringExtra(DayNoteReminders.EXTRA_NOTE_ID) ?: return
+        val token = intent.getStringExtra(DayNoteReminders.EXTRA_TOKEN) ?: return
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {

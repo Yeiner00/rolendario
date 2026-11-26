@@ -108,14 +108,16 @@ class ThemeMenuTest {
                 assertEquals(selected, vm.selectedDate.value)
                 assertEquals(java.time.YearMonth.from(selected), vm.currentMonth.value)
             }
-            val shownBackgrounds = mutableSetOf<Color>()
+            val shownSchemes = mutableSetOf<Pair<Color, Color>>()
+            val blackThemes = mutableSetOf<ThemeMode>()
             for (theme in ThemeMode.entries) {
                 choose(theme)
                 rule.runOnIdle {
                     assertEquals(theme, vm.themeMode.value)
                     assertEquals(theme.isDark, appearance.isDark)
                     assertEquals(themeDefinition(theme).colors.background, scheme.background)
-                    shownBackgrounds.add(scheme.background)
+                    shownSchemes.add(scheme.background to scheme.primary)
+                    if (scheme.background == Color.Black) blackThemes.add(theme)
                     assertEquals(selected, vm.selectedDate.value)
                     assertEquals(java.time.YearMonth.from(selected), vm.currentMonth.value)
                 }
@@ -124,7 +126,9 @@ class ThemeMenuTest {
                 rule.onNodeWithTag(theme.testTag).assertIsSelected()
                 rule.onNodeWithTag("close_theme_picker").performClick()
             }
-            assertEquals(ThemeMode.entries.size, shownBackgrounds.size)
+            // Cada tema se distingue por su fondo y su acento; solo los temas OLED comparten el negro.
+            assertEquals(ThemeMode.entries.size, shownSchemes.size)
+            assertEquals(setOf(ThemeMode.NAVY_GOLD, ThemeMode.OLED_BLACK), blackThemes)
         } finally {
             vm.viewModelScope.cancel()
         }

@@ -47,7 +47,10 @@ class DayNoteRemindersTest {
         assertEquals(2, alarms.scheduledAlarms.size)
         scheduler.cancel(first.id)
         assertEquals(1, alarms.scheduledAlarms.size)
-        val intent = shadowOf(alarms.scheduledAlarms.single().getOperation()).savedIntent
+        // Robolectric marca este campo como obsoleto pero no ofrece otra forma de leer el PendingIntent.
+        @Suppress("DEPRECATION")
+        val operation = alarms.scheduledAlarms.single().operation
+        val intent = shadowOf(operation).savedIntent
         assertEquals(second.id, intent.getStringExtra("id"))
     }
 

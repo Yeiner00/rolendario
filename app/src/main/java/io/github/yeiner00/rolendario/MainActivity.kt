@@ -1,6 +1,7 @@
 package io.github.yeiner00.rolendario
 
 import android.app.Application
+import android.os.Build
 import android.os.Bundle
 import android.content.Intent
 import androidx.activity.ComponentActivity
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
@@ -21,6 +24,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.github.yeiner00.rolendario.ui.screens.MainScreen
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
+import io.github.yeiner00.rolendario.ui.theme.splashStyle
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import io.github.yeiner00.rolendario.notifications.DayNoteReminders
 import java.time.LocalDate
@@ -29,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var mainViewModel: MainViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application
@@ -37,6 +42,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by mainViewModel.themeMode.collectAsStateWithLifecycle()
             val darkTheme = themeMode.isDark
+            LaunchedEffect(themeMode) {
+                // Android 13+ recuerda este estilo para el próximo arranque, así la
+                // pantalla de inicio ya usa el fondo del tema elegido.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    splashScreen.setSplashScreenTheme(themeMode.splashStyle())
+                }
+            }
             SideEffect {
                 val barStyle = if (darkTheme) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                     else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)

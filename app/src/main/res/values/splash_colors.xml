@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Deben coincidir con el fondo de cada tema en ThemeCatalog.kt y Theme.kt;
+         SplashThemeTest lo comprueba. -->
+    <color name="splash_navy_gold">#FF000000</color>
+    <color name="splash_blue_silver">#FF091A2D</color>
+    <color name="splash_red_silver">#FF0A1423</color>
+    <color name="splash_naval_white">#FFF1F4F7</color>
+    <color name="splash_pearl_gold">#FFEBEEF0</color>
+    <color name="splash_light">#FFF3EADD</color>
+    <color name="splash_dark">#FF141513</color>
+    <color name="splash_oled_black">#FF000000</color>
+    <color name="splash_icon_background">#FF2C2E2D</color>
+</resources>

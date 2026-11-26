@@ -122,7 +122,9 @@ class DaySelectionReadTest {
         rule.onNodeWithText(note.text).assertIsDisplayed()
         rule.onNodeWithText("Cargando detalles…").assertDoesNotExist()
 
-        val distant = LocalDate.of(2027, 6, 10)
+        // Fuera de la ventana cargada (sep–nov) y en un año con fechas de pago publicadas,
+        // para que el detalle vacío no muestre el aviso de pagos pendientes.
+        val distant = LocalDate.of(2026, 6, 10)
         rule.runOnIdle { vm.selectDate(distant) }
         val pending = vm.notes.window.value.forDate(distant)
         assertTrue(pending.loading)

@@ -10,5 +10,4 @@
     <color name="splash_light">#FFF3EADD</color>
     <color name="splash_dark">#FF141513</color>
     <color name="splash_oled_black">#FF000000</color>
-    <color name="splash_icon_background">#FF2C2E2D</color>
 </resources>

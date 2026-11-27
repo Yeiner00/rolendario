@@ -7,9 +7,9 @@
          que no haya destello al mostrarse el calendario. El manifiesto usa el
          tema predeterminado (Carbón y oro); en Android 13+ MainActivity
          registra el estilo del tema elegido con setSplashScreenTheme. -->
-    <style name="Theme.Rolendario.Splash" parent="Theme.SplashScreen.IconBackground">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/splash_icon_background</item>
+    <!-- Sin ícono ni cuadro: solo el color del tema hasta que carga el calendario. -->
+    <style name="Theme.Rolendario.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
         <item name="postSplashScreenTheme">@style/Theme.Rolendario</item>
     </style>
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono vacío de la pantalla de inicio: Android 12+ siempre la muestra, así
+     solo se ve el fondo del tema hasta que aparece el calendario. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+</shape>

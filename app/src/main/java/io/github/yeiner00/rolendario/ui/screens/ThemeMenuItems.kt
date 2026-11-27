@@ -29,7 +29,7 @@ internal fun ThemeMenuItems(onOpenThemes: () -> Unit) {
 @Composable
 internal fun PayDatesMenuItem(checked: Boolean, onToggle: () -> Unit) {
     DropdownMenuItem(
-        text = { Text("Fechas de pago del Gobierno") },
+        text = { Text("Pagos") },
         leadingIcon = { Icon(painterResource(R.drawable.symbol_payments), contentDescription = null) },
         // La casilla solo refleja el estado; el elemento completo recibe el toque.
         trailingIcon = { Checkbox(checked = checked, onCheckedChange = null) },

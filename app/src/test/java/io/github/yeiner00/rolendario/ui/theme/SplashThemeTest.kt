@@ -31,6 +31,15 @@ class SplashThemeTest {
         }
     }
 
+    @Test fun `the splash shows no icon`() {
+        for (style in ThemeMode.entries.map { it.splashStyle() } + R.style.Theme_Rolendario_Starting) {
+            val theme = context.resources.newTheme().apply { applyStyle(style, true) }
+            val value = TypedValue()
+            assertTrue(theme.resolveAttribute(SplashR.attr.windowSplashScreenAnimatedIcon, value, true))
+            assertEquals(R.drawable.splash_blank, value.resourceId)
+        }
+    }
+
     @Test fun `the manifest splash matches the default theme`() {
         assertEquals(themeDefinition(ThemeMode.DEFAULT).colors.background.toArgb(),
             splashBackground(R.style.Theme_Rolendario_Starting))

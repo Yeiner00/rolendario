@@ -28,6 +28,8 @@ import io.github.yeiner00.rolendario.ui.theme.ThemeMode
 import io.github.yeiner00.rolendario.ui.theme.themeDefinition
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
+import io.github.yeiner00.rolendario.utils.PayDayConfig
+import java.time.YearMonth
 import kotlinx.coroutines.cancel
 import org.junit.Assert.*
 import org.junit.Rule
@@ -173,6 +175,7 @@ class ThemeMenuTest {
         prefs.edit().clear().commit()
         val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         try {
+            vm.selectMonth(YearMonth.of(PayDayConfig.years.last(), 1))
             rule.setContent { RolendarioTheme { RolendarioApp(vm) } }
             rule.onNodeWithTag("more_options_button").performClick()
             rule.onNodeWithTag("pay_dates_toggle").assertIsOn().performClick()
@@ -180,6 +183,22 @@ class ThemeMenuTest {
             rule.runOnIdle { assertFalse(vm.showPayDates.value) }
             rule.onNodeWithTag("pay_dates_toggle").performClick().assertIsOn()
             rule.runOnIdle { assertTrue(vm.showPayDates.value) }
+        } finally {
+            vm.viewModelScope.cancel()
+        }
+    }
+
+    @Test fun `menu hides pay dates option in a year without published dates`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = app.getSharedPreferences("pay-dates-menu-empty", 0)
+        prefs.edit().clear().commit()
+        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
+        try {
+            vm.selectMonth(YearMonth.of(PayDayConfig.years.last() + 1, 1))
+            rule.setContent { RolendarioTheme { RolendarioApp(vm) } }
+            rule.onNodeWithTag("more_options_button").performClick()
+            rule.onNodeWithTag("themes_button").assertIsDisplayed()
+            rule.onNodeWithTag("pay_dates_toggle").assertDoesNotExist()
         } finally {
             vm.viewModelScope.cancel()
         }

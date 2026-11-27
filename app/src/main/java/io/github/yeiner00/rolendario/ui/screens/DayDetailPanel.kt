@@ -53,8 +53,6 @@ internal fun DayDetailPanel(
     val payInfo = remember(selectedDate, showPayDates) {
         if (showPayDates) PayDayConfig.getPayInfo(selectedDate) else null
     }
-    // Se publica una vez al año; hasta entonces se avisa en lugar de no mostrar nada.
-    val pendingPayYear = selectedDate.year.takeIf { showPayDates && PayDayConfig.isPending(it) }
 
     Card(
         modifier = modifier
@@ -126,7 +124,7 @@ internal fun DayDetailPanel(
 
             val scrollState = rememberLazyListState()
             val contentModifier = Modifier.fillMaxWidth().weight(1f).testTag("day_notes_content")
-            if (holidayName == null && payInfo == null && pendingPayYear == null && notes.isEmpty() && !notesLoading && !notesError) {
+            if (holidayName == null && payInfo == null && notes.isEmpty() && !notesLoading && !notesError) {
                 Box(contentModifier, contentAlignment = Alignment.Center) {
                     Text(
                         text = "No hay nada para hoy",
@@ -202,16 +200,6 @@ internal fun DayDetailPanel(
                                 )
                             }
                         }
-                    }
-                }
-                if (pendingPayYear != null) {
-                    item(key = "pay_pending", contentType = "pay_pending") {
-                        Text(
-                            text = "Las fechas de pago de $pendingPayYear aún no están disponibles.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag("pay_pending_notice")
-                        )
                     }
                 }
                 dayNotesItems(notes, notesLoading, notesError, onRetryNotes, onEditNote)

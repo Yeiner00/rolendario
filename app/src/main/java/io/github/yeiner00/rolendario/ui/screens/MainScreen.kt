@@ -37,6 +37,7 @@ import io.github.yeiner00.rolendario.ui.viewmodel.NoteSaveState
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.utils.PayDayConfig
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
@@ -240,10 +241,13 @@ fun MainScreen(
                                     showThemePicker = true
                                 }
                             )
-                            PayDatesMenuItem(
-                                checked = showPayDates,
-                                onToggle = { viewModel.setShowPayDates(!showPayDates) }
-                            )
+                            // Sin fechas publicadas para el año visible no hay nada que mostrar u ocultar.
+                            if (PayDayConfig.hasPayDates(currentMonth.year)) {
+                                PayDatesMenuItem(
+                                    checked = showPayDates,
+                                    onToggle = { viewModel.setShowPayDates(!showPayDates) }
+                                )
+                            }
                         }
                     }
                 },

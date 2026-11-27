@@ -43,9 +43,6 @@ object PayDayConfig {
 
     fun hasPayDates(year: Int): Boolean = year in PAY_DATES
 
-    /** Año posterior al último publicado: sus fechas todavía no están en la app. */
-    fun isPending(year: Int): Boolean = years.isNotEmpty() && year > years.last()
-
     internal fun datesOf(year: Int): Map<LocalDate, String> = PAY_DATES[year].orEmpty()
 
     private class PayYear(val year: Int) {

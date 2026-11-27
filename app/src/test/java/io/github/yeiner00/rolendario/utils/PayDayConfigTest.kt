@@ -68,12 +68,10 @@ class PayDayConfigTest {
         }
     }
 
-    @Test fun `solo los años posteriores al último publicado quedan pendientes`() {
+    @Test fun `solo los años publicados tienen fechas de pago`() {
         val last = PayDayConfig.years.last()
         assertTrue(PayDayConfig.hasPayDates(last))
-        assertFalse(PayDayConfig.isPending(last))
-        assertFalse("Un año anterior no se anuncia como pendiente", PayDayConfig.isPending(PayDayConfig.years.first() - 1))
-        assertTrue(PayDayConfig.isPending(last + 1))
+        assertFalse(PayDayConfig.hasPayDates(PayDayConfig.years.first() - 1))
         assertFalse(PayDayConfig.hasPayDates(last + 1))
     }
 }

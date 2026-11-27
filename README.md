@@ -48,7 +48,7 @@ Si cambias de rol, configura el nuevo ciclo y su primer día de trabajo y marca 
 
 Para agregar una nota, selecciona un día y toca el botón **+**. Activa **Avisarme** si quieres recibir un recordatorio.
 
-Los recordatorios dependen de las restricciones de batería de Android y no son alarmas exactas. Las fechas de pago son las que publica el Gobierno de Costa Rica y se añaden en una actualización cada año; mientras un año no tenga fechas publicadas, el detalle del día lo indica. Si no trabajas para el Gobierno, desactiva **Más opciones → Pagos**.
+Los recordatorios dependen de las restricciones de batería de Android y no son alarmas exactas. Las fechas de pago son las que publica el Gobierno de Costa Rica y se añaden en una actualización cada año; mientras un año no tenga fechas publicadas, no se muestra nada de pagos ni la opción **Pagos** del menú. Si no trabajas para el Gobierno, desactiva **Más opciones → Pagos**.
 
 ## Desarrollo
 

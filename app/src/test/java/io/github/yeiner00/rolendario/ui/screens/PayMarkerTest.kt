@@ -144,38 +144,18 @@ class PayMarkerTest {
     }
 
     @Test
-    fun `un año sin fechas publicadas avisa en el detalle solo si se muestran pagos`() {
-        val pendingYear = PayDayConfig.years.last() + 1
-        var show by androidx.compose.runtime.mutableStateOf(true)
+    fun `un año sin fechas publicadas no muestra nada de pagos en el detalle`() {
         composeTestRule.setContent {
             RolendarioTheme {
                 DayDetailPanel(
-                    selectedDate = LocalDate.of(pendingYear, 3, 3),
-                    config = fakeConfig(),
-                    modifier = Modifier.height(320.dp),
-                    showPayDates = show
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Las fechas de pago de $pendingYear aún no están disponibles.").assertIsDisplayed()
-        show = false
-        composeTestRule.waitForIdle()
-        assertTrue(composeTestRule.onAllNodesWithTag("pay_pending_notice", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-    }
-
-    @Test
-    fun `un año publicado no muestra el aviso de fechas pendientes`() {
-        composeTestRule.setContent {
-            RolendarioTheme {
-                DayDetailPanel(
-                    selectedDate = LocalDate.of(PayDayConfig.years.last(), 9, 7),
+                    selectedDate = LocalDate.of(PayDayConfig.years.last() + 1, 3, 3),
                     config = fakeConfig(),
                     modifier = Modifier.height(320.dp)
                 )
             }
         }
         composeTestRule.waitForIdle()
-        assertTrue(composeTestRule.onAllNodesWithTag("pay_pending_notice", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeTestRule.onAllNodesWithTag("pay_card", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        composeTestRule.onNodeWithText("No hay nada para hoy").assertIsDisplayed()
     }
 }

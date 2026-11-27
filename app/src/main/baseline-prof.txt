@@ -1,0 +1,10 @@
+HSPLio/github/yeiner00/rolendario/**->**(**)**
+Lio/github/yeiner00/rolendario/**;
+HSPLandroidx/compose/foundation/pager/**->**(**)**
+Landroidx/compose/foundation/pager/**;
+HSPLandroidx/compose/foundation/gestures/**->**(**)**
+Landroidx/compose/foundation/gestures/**;
+HSPLandroidx/compose/foundation/lazy/**->**(**)**
+Landroidx/compose/foundation/lazy/**;
+HSPLandroidx/compose/material3/**->**(**)**
+Landroidx/compose/material3/**;

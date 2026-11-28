@@ -151,6 +151,9 @@ class RoleEffectiveDateTest {
         rule.onNodeWithTag("free_days_input").assertTextContains("2")
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("save_pattern_button").performClick()
+        rule.onNodeWithTag("confirm_reset_dialog").assertExists()
+        assertEquals(0, dao.writes)
+        rule.onNodeWithTag("confirm_reset_button").performClick()
         rule.waitUntil(5_000) { dao.writes == 1 }
         val saved = dao.row.value!!
         assertTrue(saved.changes.isEmpty())
@@ -170,6 +173,7 @@ class RoleEffectiveDateTest {
             chooseDate(LocalDate.parse(date))
             if (checked) toggleEffectiveDate()
             rule.onNodeWithTag("save_pattern_button").performClick()
+            if (!checked && dao.row.value!!.changes.isNotEmpty()) rule.onNodeWithTag("confirm_reset_button").performClick()
             rule.waitUntil(5_000) { dao.writes == writes }
             rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
         }
@@ -215,6 +219,36 @@ class RoleEffectiveDateTest {
         }
         assertEquals(original, dao.row.value)
         assertEquals(0, dao.writes)
+    }
+
+    @Test fun `unchecked save with history asks first and going back keeps every change`() {
+        val original = withHistory()
+        dao.row.value = original
+        val vm = viewModel()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        rule.onNodeWithTag("work_days_input").performTextReplacement("6")
+        rule.onNodeWithTag("save_pattern_button").performClick()
+        rule.onNodeWithTag("confirm_reset_dialog").assertExists()
+        rule.onNodeWithText("Tienes 2 cambios de rol guardados.", substring = true).assertExists()
+        rule.onNodeWithTag("cancel_reset_button").performClick()
+        rule.onNodeWithTag("confirm_reset_dialog").assertDoesNotExist()
+        rule.onNodeWithTag("settings_dialog").assertExists()
+        rule.onNodeWithTag("work_days_input").assertTextContains("6")
+        rule.waitForIdle()
+        assertEquals(0, dao.writes)
+        assertEquals(original, dao.row.value)
+    }
+
+    @Test fun `unchecked save without history does not ask`() {
+        val vm = viewModel()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        rule.onNodeWithTag("work_days_input").performTextReplacement("6")
+        rule.onNodeWithTag("save_pattern_button").performClick()
+        rule.waitUntil(5_000) { dao.writes == 1 }
+        rule.onNodeWithTag("confirm_reset_dialog").assertDoesNotExist()
+        assertEquals(6, dao.row.value!!.workDays)
     }
 
     private fun withHistory() = ShiftConfig.DEFAULT.copy(changes = listOf(

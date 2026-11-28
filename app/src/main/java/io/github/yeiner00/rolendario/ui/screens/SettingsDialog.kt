@@ -48,6 +48,15 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         validateDayCount(draft.workDays, "Días trabajados") == null &&
             validateDayCount(draft.freeDays, "Días libres") == null && validateReferenceDate(draft.referenceDate) == null
     } else draft.workLabel.isNotBlank() && draft.freeLabel.isNotBlank()
+    // Sin fecha se reemplaza todo el calendario: con historial guardado se confirma antes.
+    var confirmReset by rememberSaveable(viewModel, section) { mutableStateOf(false) }
+    val savedChanges = draft.baseline.changes.size
+    val savePattern = {
+        viewModel.saveShiftConfig(
+            draft.workDays.trim().toInt(), draft.freeDays.trim().toInt(), draft.referenceDate, ReferenceType.WORK,
+            effectiveFrom = draft.referenceDate.takeIf { draft.applyFromDate }
+        )
+    }
     AlertDialog(
         onDismissRequest = cancel,
         properties = DialogProperties(dismissOnBackPress = !saving, dismissOnClickOutside = !saving),
@@ -69,10 +78,11 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (section == SettingsSection.ROL) viewModel.saveShiftConfig(
-                        draft.workDays.trim().toInt(), draft.freeDays.trim().toInt(), draft.referenceDate, ReferenceType.WORK,
-                        effectiveFrom = draft.referenceDate.takeIf { draft.applyFromDate }
-                    ) else viewModel.saveLabels(draft.workLabel, draft.freeLabel)
+                    when {
+                        section != SettingsSection.ROL -> viewModel.saveLabels(draft.workLabel, draft.freeLabel)
+                        !draft.applyFromDate && savedChanges > 0 -> confirmReset = true
+                        else -> savePattern()
+                    }
                 }, enabled = valid && !saving && configLoadState == ConfigLoadState.Ready,
                 modifier = Modifier.testTag(if (section == SettingsSection.ROL) "save_pattern_button" else "save_labels_button")
             ) { Text(if (saving) "Guardando…" else "Guardar") }
@@ -82,4 +92,27 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         },
         modifier = Modifier.testTag("settings_dialog").semantics { testTagsAsResourceId = true }
     )
+    if (confirmReset && section == SettingsSection.ROL) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { DialogFade(); Text("¿Reemplazar todo el calendario?") },
+            text = {
+                Text(
+                    (if (savedChanges == 1) "Tienes 1 cambio de rol guardado. "
+                    else "Tienes $savedChanges cambios de rol guardados. ") +
+                        "Guardar sin \"Aplicar solo a partir de esta fecha\" los borra y recalcula " +
+                        "todo el pasado con este rol."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmReset = false; savePattern() },
+                    modifier = Modifier.testTag("confirm_reset_button")) { Text("Reemplazar todo") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReset = false },
+                    modifier = Modifier.testTag("cancel_reset_button")) { Text("Volver") }
+            },
+            modifier = Modifier.testTag("confirm_reset_dialog").semantics { testTagsAsResourceId = true }
+        )
+    }
 }

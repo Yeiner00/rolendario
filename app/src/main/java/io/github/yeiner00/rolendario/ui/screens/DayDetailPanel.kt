@@ -21,6 +21,9 @@ import io.github.yeiner00.rolendario.utils.CRHolidayConfig
 import io.github.yeiner00.rolendario.utils.PayDayConfig
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
+import io.github.yeiner00.rolendario.ui.theme.Radius
+import io.github.yeiner00.rolendario.ui.theme.Spacing
+import io.github.yeiner00.rolendario.ui.theme.holidayCardColors
 import java.time.LocalDate
 import java.time.format.TextStyle
 
@@ -39,6 +42,9 @@ internal fun DayDetailPanel(
     showPayDates: Boolean = true
 ) {
     val appearance = LocalCalendarAppearance.current
+    val surface = MaterialTheme.colorScheme.surface
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val holidayColors = remember(appearance, surface, onSurface) { appearance.holidayCardColors(surface, onSurface) }
     val dayOfWeekName = remember(selectedDate) {
         selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
             .replaceFirstChar { it.titlecase() }
@@ -58,22 +64,22 @@ internal fun DayDetailPanel(
         modifier = modifier
             .fillMaxWidth()
             .testTag("day_detail_panel")
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = Spacing.gutter, vertical = Spacing.xs),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        shape = RoundedCornerShape(12.dp),
+        shape = Radius.panel,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp)
+                .padding(Spacing.panelInset)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 6.dp),
+                    .padding(bottom = Spacing.s),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
@@ -92,7 +98,6 @@ internal fun DayDetailPanel(
                 Text(
                     text = formattedDate,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -100,7 +105,7 @@ internal fun DayDetailPanel(
                 )
                 FilledTonalButton(
                     onClick = onAddNote,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = Radius.control,
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = appearance.add,
                         contentColor = appearance.onAdd
@@ -119,15 +124,16 @@ internal fun DayDetailPanel(
                 }
             }
 
-            if (appearance.flatSurfaces) Spacer(Modifier.height(9.dp))
-            else HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
+            // Mismo aire arriba y abajo de la línea; sin línea en OLED, el mismo alto total.
+            if (appearance.flatSurfaces) Spacer(Modifier.height(Spacing.s * 2 + 1.dp))
+            else HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = Spacing.s))
 
             val scrollState = rememberLazyListState()
             val contentModifier = Modifier.fillMaxWidth().weight(1f).testTag("day_notes_content")
             if (holidayName == null && payInfo == null && notes.isEmpty() && !notesLoading && !notesError) {
                 Box(contentModifier, contentAlignment = Alignment.Center) {
                     Text(
-                        text = "No hay nada para hoy",
+                        text = "Nada para este día",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("day_empty_message")
@@ -137,33 +143,33 @@ internal fun DayDetailPanel(
                 state = scrollState,
                 userScrollEnabled = scrollEnabled,
                 modifier = contentModifier,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
                 // Costa Rica Holidays trigger (sin BorderStroke: capta GPU por tarjeta).
                 if (holidayName != null) {
                     item(key = "holiday", contentType = "notice") {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                            shape = RoundedCornerShape(8.dp),
+                            colors = CardDefaults.cardColors(containerColor = holidayColors.container),
+                            shape = Radius.control,
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             modifier = Modifier.fillMaxWidth().testTag("holiday_card")
                         ) {
                             Row(
-                                modifier = Modifier.padding(12.dp),
+                                modifier = Modifier.padding(Spacing.m),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.symbol_star),
                                     contentDescription = "Feriado Oficial CR",
-                                    tint = MaterialTheme.colorScheme.error,
+                                    tint = holidayColors.icon,
                                     modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(Spacing.s))
                                 Text(
                                     text = holidayName,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.SemiBold,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    color = holidayColors.content,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -174,14 +180,14 @@ internal fun DayDetailPanel(
                     item(key = "pay", contentType = "notice") {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = Radius.control,
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("pay_card")
                         ) {
                             Row(
-                                modifier = Modifier.padding(12.dp),
+                                modifier = Modifier.padding(Spacing.m),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -190,10 +196,10 @@ internal fun DayDetailPanel(
                                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                     modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(Spacing.s))
                                 Text(
                                     text = payInfo,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.SemiBold,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                     modifier = Modifier.weight(1f)

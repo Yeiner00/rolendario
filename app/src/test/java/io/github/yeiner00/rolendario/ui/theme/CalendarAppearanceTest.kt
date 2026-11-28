@@ -28,6 +28,19 @@ class CalendarAppearanceTest {
         }
     }
 
+    @Test fun `adjacent month days stay readable and separate from the visible month`() {
+        for (theme in ThemeMode.entries) {
+            val palette = themeDefinition(theme).calendar
+            assertTrue("${theme.name}: número fuera del mes",
+                ShiftPalette.contrastRatio(palette.outsideMonth.toArgb(), palette.outsideMonthText.toArgb()) >= 3.0)
+            if (palette.flatSurfaces) continue
+            for (cell in listOf(palette.work, palette.free)) {
+                assertTrue("${theme.name}: celda del mes contra fuera del mes",
+                    ShiftPalette.contrastRatio(palette.outsideMonth.toArgb(), cell.toArgb()) >= 1.1)
+            }
+        }
+    }
+
     @Test fun `rest block stays visible over adjacent month gray in the reported navy theme`() {
         val palette = themeDefinition(ThemeMode.NAVY_GOLD).calendar
         val markers = palette.oppositeShiftColors(isWork = false)

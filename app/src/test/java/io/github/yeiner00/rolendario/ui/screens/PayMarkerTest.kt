@@ -140,7 +140,7 @@ class PayMarkerTest {
         composeTestRule.waitForIdle()
         assertTrue(payMarkers().isEmpty())
         assertTrue(composeTestRule.onAllNodesWithTag("pay_card", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        composeTestRule.onNodeWithText("No hay nada para hoy").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Nada para este día").assertIsDisplayed()
     }
 
     @Test
@@ -156,6 +156,6 @@ class PayMarkerTest {
         }
         composeTestRule.waitForIdle()
         assertTrue(composeTestRule.onAllNodesWithTag("pay_card", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        composeTestRule.onNodeWithText("No hay nada para hoy").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Nada para este día").assertIsDisplayed()
     }
 }

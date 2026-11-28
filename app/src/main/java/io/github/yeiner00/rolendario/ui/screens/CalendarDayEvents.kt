@@ -7,7 +7,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -17,10 +21,13 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
-import io.github.yeiner00.rolendario.ui.theme.DayNotePalette
+import io.github.yeiner00.rolendario.ui.theme.CalendarEventLabelStyle
+import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 
 private const val MAX_VISIBLE_EVENTS = 6
-private data class CalendarEvent(val label: String, val tag: String, val color: Color)
+private data class CalendarEvent(val label: String, val tag: String, val color: Color, val onColor: Color, val outline: Color = Color.Unspecified)
+private val DefaultNoteColor = Color(0xFF9F72E5)
+private val DefaultOnNoteColor = Color(0xFF1A1A1A)
 
 /** Cambia la colocación en medición; el arrastre no recompone las 42 fechas. */
 @Composable
@@ -35,19 +42,27 @@ internal fun CalendarDayEvents(
     noteCounts: DayNoteCounts,
     showLabels: () -> Boolean,
     modifier: Modifier = Modifier,
-    emphasizeNumber: Boolean = false
+    emphasizeNumber: Boolean = false,
+    outlineColor: Color = Color.Unspecified,
+    cellColor: Color = Color.Unspecified,
+    noteColor: Color = DefaultNoteColor,
+    onNoteColor: Color = DefaultOnNoteColor
 ) {
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
     val total = (if (hasPay) 1 else 0) + (if (hasHoliday) 1 else 0) + noteCounts.notes + noteCounts.reminders
-    val events = remember(hasPay, hasHoliday, noteCounts, payColor, holidayColor) {
+    val events = remember(hasPay, hasHoliday, noteCounts, payColor, holidayColor, outlineColor, cellColor, noteColor, onNoteColor) {
+        // Solo los puntos que no contrastan 3:1 con la celda reciben aro.
+        fun event(label: String, tag: String, color: Color, onColor: Color = Color(0xFF1A1A1A)) = CalendarEvent(label, tag, color, onColor,
+            if (outlineColor.isSpecified && cellColor.isSpecified &&
+                ShiftPalette.contrastRatio(color.toArgb(), cellColor.toArgb()) < 3.0) outlineColor else Color.Unspecified)
         buildList {
-            if (hasPay) add(CalendarEvent("Pago", "pay_marker", payColor))
-            if (hasHoliday) add(CalendarEvent("Feriado", "holiday_marker", holidayColor))
+            if (hasPay) add(event("Pago", "pay_marker", payColor))
+            if (hasHoliday) add(event("Feriado", "holiday_marker", holidayColor))
             repeat(minOf(noteCounts.notes, MAX_VISIBLE_EVENTS - size)) {
-                add(CalendarEvent("Nota", "note_marker", Color(DayNotePalette.AccentArgb)))
+                add(event("Nota", "note_marker", noteColor, onNoteColor))
             }
             repeat(minOf(noteCounts.reminders, MAX_VISIBLE_EVENTS - size)) {
-                add(CalendarEvent("Recordar", "reminder_marker", Color(DayNotePalette.AccentArgb)))
+                add(event("Recordar", "reminder_marker", noteColor, onNoteColor))
             }
         }
     }
@@ -62,7 +77,7 @@ internal fun CalendarDayEvents(
             // El texto y las celdas conservan su identidad al invertir el gesto.
             repeat(minOf(events.size + 1, total)) { count ->
                 Text("+${total - count}", color = textColor,
-                    fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1,
+                    style = CalendarEventLabelStyle, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                     modifier = Modifier.testTag("event_overflow"))
             }
@@ -72,7 +87,7 @@ internal fun CalendarDayEvents(
         val height = constraints.maxHeight
         val number = children[0].measure(Constraints(
             maxWidth = width, maxHeight = minOf(height, numberLineHeight.roundToPx())))
-        val gap = 3.dp.roundToPx()
+        val gap = 4.dp.roundToPx()
         val top = number.height + gap
         val available = (height - top).coerceAtLeast(0)
         val labelHeight = 17.sp.roundToPx()
@@ -132,13 +147,23 @@ internal fun CalendarDayEvents(
 private fun CalendarEventMarker(event: CalendarEvent) {
     Layout(
         modifier = Modifier.testTag(event.tag).drawWithCache {
-            val radius = if (size.height <= 6.dp.toPx()) 1.dp.toPx() else 3.dp.toPx()
-            onDrawBehind { drawRoundRect(event.color, cornerRadius = CornerRadius(radius)) }
+            val isDot = size.height <= 6.dp.toPx()
+            val radius = if (isDot) 1.dp.toPx() else 3.dp.toPx()
+            val ring = 1.dp.toPx()
+            onDrawBehind {
+                // El punto de 6dp se pierde sobre celdas de luminancia parecida;
+                // un aro fuera del punto, del color del número, lo separa del fondo.
+                if (isDot && event.outline.isSpecified) {
+                    drawRoundRect(event.outline, topLeft = Offset(-ring, -ring),
+                        size = Size(size.width + ring * 2f, size.height + ring * 2f),
+                        cornerRadius = CornerRadius(radius + ring))
+                }
+                drawRoundRect(event.color, cornerRadius = CornerRadius(radius))
+            }
         },
         content = {
-            Text(event.label, color = Color(DayNotePalette.OnAccentArgb),
-                fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                letterSpacing = 0.sp,
+            Text(event.label, color = event.onColor,
+                style = CalendarEventLabelStyle, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.testTag("event_label"))
         }

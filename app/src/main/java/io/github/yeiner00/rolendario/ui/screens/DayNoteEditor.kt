@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.notifications.DayNoteReminders
@@ -173,8 +174,9 @@ private fun NoteDialog(
         Surface(shape = MaterialTheme.shapes.extraLarge,
             modifier = Modifier.width(dialogWidth).heightIn(max = maxHeight),
             color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                ProvideTextStyle(MaterialTheme.typography.titleLarge) { title() }
+            // Relleno y título iguales a AlertDialog (Ajustes y Temas).
+            Column(Modifier.padding(Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+                ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
                 Box(Modifier.weight(1f, fill = false)) { text() }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically) {

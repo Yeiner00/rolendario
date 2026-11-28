@@ -65,6 +65,9 @@ fun MainScreen(
     val noteList = noteWindow.forDate(selectedDate)
     val noteSave by notesController.save.collectAsStateWithLifecycle()
     val noteCounts by notesController.calendarCounts.collectAsStateWithLifecycle()
+    val monthHasNotes = remember(noteCounts, currentMonth) {
+        noteCounts.any { (date, counts) -> YearMonth.from(date) == currentMonth && counts.notes + counts.reminders > 0 }
+    }
     var editorDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorText by rememberSaveable(viewModel) { mutableStateOf("") }
@@ -193,15 +196,19 @@ fun MainScreen(
                     CalendarDateHeader(
                         pagerState = pagerState,
                         anchorMonth = anchorMonth,
+                        onSelectMonth = { showMonthSelectorDialog = true }
+                    )
+                },
+                actions = {
+                    TodayAction(
+                        pagerState = pagerState,
+                        anchorMonth = anchorMonth,
                         today = today,
-                        onSelectMonth = { showMonthSelectorDialog = true },
                         onToday = {
                             viewModel.goToToday()
                             todayRequests.value += 1
                         }
                     )
-                },
-                actions = {
                     Box {
                         IconButton(
                             onClick = { showOptionsMenu = true },
@@ -210,7 +217,7 @@ fun MainScreen(
                             Icon(
                                 painter = painterResource(R.drawable.symbol_more_vert),
                                 contentDescription = "Más opciones",
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         DropdownMenu(
@@ -288,7 +295,7 @@ fun MainScreen(
                         modifier = Modifier.weight(1.2f).fillMaxHeight()
                     )
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates)
+                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes)
                         Spacer(modifier = Modifier.height(4.dp))
                         DayDetailPanel(
                             selectedDate = selectedDate,
@@ -321,7 +328,7 @@ fun MainScreen(
                             panelDragState = panelDragState
                         )
                     },
-                    legend = { CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates) },
+                    legend = { CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes) },
                     panel = {
                         DayPanelSection(
                             contentMaxHeight = contentMaxHeight,

@@ -50,10 +50,13 @@ private fun navalTheme(
     )
     val calendar = CalendarAppearance(
         isDark = dark, work = work, free = free, workText = workText, freeText = freeText,
-        outsideMonth = outside, outsideMonthText = lerp(outside, foreground, 0.52f),
+        outsideMonth = outside, outsideMonthText = lerp(outside, foreground, 0.6f),
         selection = selection, selectionOnFree = work,
         holiday = Color(0xFFFF7393), pay = Color(0xFF23AA63),
-        add = accent, onAdd = onAccent
+        add = accent, onAdd = onAccent,
+        // Sobre fondos claros el morado se oscurece para seguir contrastando.
+        note = if (dark) Color(0xFF9F72E5) else Color(0xFF7E57C2),
+        onNote = if (dark) Color(0xFF1A1A1A) else Color.White
     )
     return ThemeDefinition(colors, calendar)
 }
@@ -64,7 +67,7 @@ private val NavyGoldTheme = navalTheme(
     background = Color.Black, surface = Color(0xFF10243A), foreground = Color(0xFFF0F3F6),
     work = Color(0xFF173858), workText = Color.White,
     free = Color(0xFFD8AC43), freeText = Color(0xFF071526),
-    accent = Color(0xFFD8AC43), onAccent = Color(0xFF071526), outside = Color(0xFF243344)
+    accent = Color(0xFFD8AC43), onAccent = Color(0xFF071526), outside = Color(0xFF0B1929)
 )
 
 private val BlueSilverTheme = navalTheme(
@@ -72,7 +75,7 @@ private val BlueSilverTheme = navalTheme(
     background = Color(0xFF091A2D), surface = Color(0xFF12283F), foreground = Color(0xFFEDF2F6),
     work = Color(0xFF214B70), workText = Color.White,
     free = Color(0xFFC8D0D8), freeText = Color(0xFF091A2D),
-    accent = Color(0xFFC8D0D8), onAccent = Color(0xFF091A2D), outside = Color(0xFF223447),
+    accent = Color(0xFFC8D0D8), onAccent = Color(0xFF091A2D), outside = Color(0xFF0F2439),
     selection = Color(0xFFD8AC43)
 )
 
@@ -81,15 +84,15 @@ private val RedSilverTheme = navalTheme(
     background = Color(0xFF0A1423), surface = Color(0xFF152338), foreground = Color(0xFFF0F3F6),
     work = Color(0xFF952B3B), workText = Color.White,
     free = Color(0xFFC9D0D7), freeText = Color(0xFF0A1423),
-    accent = Color(0xFFD5AF51), onAccent = Color(0xFF0A1423), outside = Color(0xFF283444)
+    accent = Color(0xFFD5AF51), onAccent = Color(0xFF0A1423), outside = Color(0xFF121F32)
 )
 
 private val NavalWhiteTheme = navalTheme(
     dark = false,
     background = Color(0xFFF1F4F7), surface = Color.White, foreground = Color(0xFF0B2E51),
     work = Color(0xFF0B2E51), workText = Color.White,
-    free = Color(0xFFDCE5ED), freeText = Color(0xFF0B2E51),
-    accent = Color(0xFF0B2E51), onAccent = Color.White, outside = Color(0xFFE1E4E8),
+    free = Color(0xFFC3D3E2), freeText = Color(0xFF0B2E51),
+    accent = Color(0xFF0B2E51), onAccent = Color.White, outside = Color(0xFFF5F7F9),
     selection = Color(0xFFCC9F2D)
 )
 
@@ -133,7 +136,8 @@ private val OledBlackTheme = ThemeDefinition(
         outsideMonth = Color.Black, outsideMonthText = Color(0xFF858585),
         selection = Color(0xFF2364CF), selectionOnFree = Color(0xFF2364CF),
         holiday = Color(0xFFFF8FA6), pay = Color(0xFF67D994),
-        add = Color.Black, onAdd = Color(0xFF82B1FF), flatSurfaces = true
+        add = Color.Black, onAdd = Color(0xFF82B1FF), flatSurfaces = true,
+        note = Color(0xFFB79CF0), onNote = Color(0xFF1A1A1A)
     )
 )
 

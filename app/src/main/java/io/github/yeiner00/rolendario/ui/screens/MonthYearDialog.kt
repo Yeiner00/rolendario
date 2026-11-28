@@ -6,12 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import io.github.yeiner00.rolendario.R
+import io.github.yeiner00.rolendario.ui.theme.Radius
+import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.anim.DialogFade
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -40,17 +41,16 @@ fun MonthYearSelectorDialog(
     Dialog(onDismissRequest = onDismiss) {
         DialogFade()
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            tonalElevation = 6.dp,
-            color = MaterialTheme.colorScheme.surface,
+            // Mismo contenedor que los demás diálogos (AlertDialog): forma, color y relleno.
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .widthIn(max = 400.dp)
                 .heightIn(max = maxHeight)
-                .padding(16.dp)
         ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(Spacing.xl),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Header: < Year >
@@ -69,7 +69,7 @@ fun MonthYearSelectorDialog(
                         text = selectedYear.toString(),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     IconButton(onClick = { selectedYear++ }) {
                         Icon(
@@ -79,17 +79,17 @@ fun MonthYearSelectorDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(Spacing.l))
 
                 // Grid 3 columns x 4 rows
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s)
                 ) {
                     for (row in 0 until 4) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.s)
                         ) {
                             for (col in 0 until 3) {
                                 val monthIndex = row * 3 + col
@@ -99,7 +99,7 @@ fun MonthYearSelectorDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .aspectRatio(1.5f)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(Radius.control)
                                         .background(
                                             if (isCurrentSelection) MaterialTheme.colorScheme.primaryContainer
                                             else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -110,7 +110,7 @@ fun MonthYearSelectorDialog(
                                         .border(
                                             width = if (isCurrentSelection) 2.dp else 0.dp,
                                             color = if (isCurrentSelection) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                            shape = RoundedCornerShape(8.dp)
+                                            shape = Radius.control
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -127,14 +127,14 @@ fun MonthYearSelectorDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(Spacing.xl))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Regresar", color = MaterialTheme.colorScheme.error)
+                        Text("Regresar")
                     }
                 }
             }

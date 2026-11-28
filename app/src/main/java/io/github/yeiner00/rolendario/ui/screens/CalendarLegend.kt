@@ -1,21 +1,23 @@
 package io.github.yeiner00.rolendario.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
+import io.github.yeiner00.rolendario.ui.theme.Radius
+import io.github.yeiner00.rolendario.ui.theme.Spacing
+import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 import io.github.yeiner00.rolendario.ui.theme.shiftLegendColor
+import io.github.yeiner00.rolendario.utils.CRHolidayConfig
 import io.github.yeiner00.rolendario.utils.PayDayConfig
 import java.time.YearMonth
 
@@ -24,44 +26,54 @@ fun CalendarColorLegend(
     config: ShiftConfig,
     modifier: Modifier = Modifier,
     month: YearMonth = YearMonth.now(),
-    showPayDates: Boolean = true
+    showPayDates: Boolean = true,
+    hasNotes: Boolean = false
 ) {
     val appearance = LocalCalendarAppearance.current
-    Row(
+    val hasHolidays = remember(month) {
+        (1..month.lengthOfMonth()).any { CRHolidayConfig.getHolidayForDate(month.atDay(it)) != null }
+    }
+    // Solo se muestran las entradas con datos; el grupo queda centrado y
+    // envuelve en otra línea si las etiquetas personalizadas no caben.
+    FlowRow(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp, horizontal = 12.dp)
-            .background(MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(6.dp))
-            .padding(8.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.CenterVertically
+            // Arriba 6dp + 2dp de la celda = 8dp, igual que el espacio hacia el panel.
+            .padding(start = Spacing.gutter, end = Spacing.gutter, top = 6.dp)
+            .background(MaterialTheme.colorScheme.surface, shape = Radius.control)
+            .padding(Spacing.s)
+            .testTag("calendar_legend"),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        itemVerticalAlignment = Alignment.CenterVertically
     ) {
         LegendItem(name = config.workLabel, color = appearance.shiftLegendColor(isWork = true))
         LegendItem(name = config.freeLabel, color = appearance.shiftLegendColor(isWork = false))
-        LegendItem(name = "Feriado", color = appearance.holiday)
-        // Reservar el mismo espacio evita desplazar las otras etiquetas entre años.
-        LegendItem(
-            name = "Pago",
-            color = appearance.pay,
-            modifier = if (showPayDates && PayDayConfig.hasPayDates(month.year)) {
-                Modifier
-            } else {
-                Modifier.alpha(0f).clearAndSetSemantics {}
-            }
-        )
+        if (hasHolidays) LegendItem(name = "Feriado", color = appearance.holiday)
+        if (showPayDates && PayDayConfig.hasPayDates(month.year)) {
+            LegendItem(name = "Pago", color = appearance.pay)
+        }
+        if (hasNotes) LegendItem(name = "Nota", color = appearance.note)
     }
 }
 
 @Composable
 fun LegendItem(name: String, color: Color, modifier: Modifier = Modifier) {
+    val surface = MaterialTheme.colorScheme.surface
+    val outline = MaterialTheme.colorScheme.outline
+    // Una muestra que se confunde con el fondo de la leyenda recibe contorno.
+    val needsOutline = remember(color, surface) {
+        ShiftPalette.contrastRatio(color.toArgb(), surface.toArgb()) < 3.0
+    }
+    val shape = Radius.swatch
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(10.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(color)
+                .background(color, shape)
+                .then(if (needsOutline) Modifier.border(1.dp, outline, shape) else Modifier)
         )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(text = name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(modifier = Modifier.width(Spacing.xs))
+        Text(text = name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }

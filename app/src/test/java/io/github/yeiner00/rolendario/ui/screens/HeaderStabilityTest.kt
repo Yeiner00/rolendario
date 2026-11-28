@@ -82,17 +82,21 @@ class HeaderStabilityTest {
     }
 
     @Test
-    fun `year x position does not move between short and long month names`() {
+    fun `year follows short and long month names without a gap`() {
         val viewModel = setUpMain()
-        viewModel.selectMonth(YearMonth.of(2026, 5))
-        composeTestRule.waitForIdle()
-        val xMayo = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot.left
-        viewModel.selectMonth(YearMonth.of(2026, 9))
-        composeTestRule.waitForIdle()
-        val xSep = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot.left
-        assertEquals(xMayo, xSep, 1f)
+        for (month in listOf(5, 9)) {
+            viewModel.selectMonth(YearMonth.of(2026, month))
+            composeTestRule.waitForIdle()
+            assertYearFollowsMonth()
+        }
+    }
+
+    /** El año va justo después del visor del mes, también a mitad de un gesto. */
+    private fun assertYearFollowsMonth() {
+        val viewport = composeTestRule.onNodeWithTag("header_date_viewport", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val year = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals("El año sigue al mes sin hueco", (viewport.right + 6.dp).value, year.left.value, 1f)
     }
 
     @Test
@@ -103,7 +107,6 @@ class HeaderStabilityTest {
         val title = composeTestRule.onNodeWithTag("header_date", useUnmergedTree = true)
         val titleStart = title.getUnclippedBoundsInRoot()
         val year = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true)
-        val yearStart = year.getUnclippedBoundsInRoot()
         val pagerBounds = pager.getUnclippedBoundsInRoot()
         val gridId = composeTestRule.onNodeWithTag("calendar_grid").fetchSemanticsNode().id
         val grid = composeTestRule.onNode(SemanticsMatcher("initial grid") { it.id == gridId })
@@ -119,7 +122,7 @@ class HeaderStabilityTest {
             assertTrue("La cuadrícula debe estar en movimiento", gridProgress > 0.05f)
             assertEquals("El título debe seguir el mismo progreso sin esperar al soltar", gridProgress, titleProgress, 0.02f)
             assertEquals("El mes confirmado debe esperar a terminar el gesto", initial, viewModel.currentMonth.value)
-            assertEquals("El año debe permanecer fijo durante todo el gesto", yearStart, year.getUnclippedBoundsInRoot())
+            assertYearFollowsMonth()
             year.assertTextEquals("2026")
         }
         pager.performTouchInput {
@@ -138,15 +141,13 @@ class HeaderStabilityTest {
         val initial = YearMonth.of(2026, 12)
         val viewModel = setUpMain(initialMonth = initial)
         val pager = composeTestRule.onNodeWithTag("month_pager")
-        val year = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true)
-        val yearStart = year.getUnclippedBoundsInRoot()
         pager.performTouchInput {
             down(Offset(width * 0.9f, centerY))
             moveTo(Offset(width * 0.15f, centerY), 500)
         }
         composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Enero")
         composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true).assertTextEquals("2027")
-        assertEquals(yearStart, year.getUnclippedBoundsInRoot())
+        assertYearFollowsMonth()
         assertEquals(initial, viewModel.currentMonth.value)
         pager.performTouchInput { advanceEventTime(200); up() }
         composeTestRule.waitForIdle()
@@ -158,7 +159,7 @@ class HeaderStabilityTest {
         }
         composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Diciembre")
         composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true).assertTextEquals("2026")
-        assertEquals(yearStart, year.getUnclippedBoundsInRoot())
+        assertYearFollowsMonth()
         assertEquals(initial.plusMonths(1), viewModel.currentMonth.value)
         pager.performTouchInput { advanceEventTime(200); up() }
         composeTestRule.waitForIdle()
@@ -273,7 +274,7 @@ class HeaderStabilityTest {
 
     @Test
     @Config(qualifiers = "w320dp-h800dp-mdpi")
-    fun `September with enlarged text fits separate controls and centers today before the menu`() {
+    fun `September with enlarged text fits separate controls and places today beside the menu`() {
         setUpMain(initialMonth = YearMonth.of(2025, 9), fontScale = 1.3f)
         composeTestRule.waitForIdle()
         val month = composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true)
@@ -308,7 +309,6 @@ class HeaderStabilityTest {
         assertTrue("El mes no debe invadir el año", monthBounds.right <= yearBounds.left)
         assertTrue("HOY no debe invadir el selector", selectorBounds.right <= todayBounds.left)
         assertTrue("HOY no debe invadir el menú", todayBounds.right <= menuBounds.left)
-        assertEquals("HOY debe quedar centrado entre el selector y el menú",
-            (selectorBounds.right + menuBounds.left) / 2f, todayBounds.center.x, 2f)
+        assertTrue("HOY queda junto al menú", menuBounds.left - todayBounds.right <= with(composeTestRule.density) { 16.dp.toPx() })
     }
 }

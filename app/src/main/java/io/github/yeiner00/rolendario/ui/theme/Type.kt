@@ -83,3 +83,16 @@ val Typography =
         letterSpacing = 0.5.sp,
       ),
   )
+
+/**
+ * Etiquetas de eventos dentro de una celda del calendario ampliado. Más pequeño que
+ * `labelSmall` a propósito: "Recordar" debe caber completo en la celda de un teléfono.
+ */
+val CalendarEventLabelStyle =
+  TextStyle(
+    fontFamily = FontFamily.Default,
+    fontWeight = FontWeight.Medium,
+    fontSize = 10.sp,
+    lineHeight = 13.sp,
+    letterSpacing = 0.sp,
+  )

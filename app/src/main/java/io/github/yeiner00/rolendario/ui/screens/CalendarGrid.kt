@@ -1,10 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -32,6 +30,7 @@ import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
+import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.ShiftMarkerColors
 import io.github.yeiner00.rolendario.ui.theme.oppositeShiftColors
 import io.github.yeiner00.rolendario.utils.CRHolidayConfig
@@ -91,7 +90,8 @@ internal fun CalendarDaysGrid(
             .semantics {
                 contentDescription = "Calendario de ${currentMonth.month.getDisplayName(TextStyle.FULL, localeCR)} de ${currentMonth.year}"
             }
-            .padding(horizontal = 4.dp)
+            // 6dp + 2dp de cada celda = margen común de 8dp con leyenda y panel.
+            .padding(horizontal = 6.dp)
     ) {
         // Week days row
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -102,11 +102,8 @@ internal fun CalendarDaysGrid(
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelSmall,
-                    color = when {
-                        day == "Dom" -> MaterialTheme.colorScheme.primary
-                        appearance.isDark -> MaterialTheme.colorScheme.onSurfaceVariant
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }
+                    color = if (appearance.isDark) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -240,8 +237,8 @@ private fun RowScope.CalendarDayCell(
     }
     // Marcos sin cambiar la caja, el tamaño del número ni el área de toque.
     val cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
-        .padding(1.5.dp)
-        .clip(RoundedCornerShape(4.dp))
+        .padding(2.dp)
+        .clip(Radius.cell)
         .clickable(
             interactionSource = null,
             indication = null,
@@ -292,18 +289,49 @@ private fun RowScope.CalendarDayCell(
                 noteCounts = noteCounts,
                 showLabels = showEventLabels,
                 emphasizeNumber = appearance.flatSurfaces && isInSelectedBlock,
-                modifier = Modifier.fillMaxSize().padding(vertical = 4.dp)
+                outlineColor = finalTextColor,
+                cellColor = baseColor,
+                noteColor = appearance.note,
+                onNoteColor = appearance.onNote,
+                modifier = Modifier.fillMaxSize().padding(vertical = DAY_CONTENT_PADDING)
             )
         }
         if (isSelected || isToday) {
             // Selección y hoy conservan su nodo y el área de toque completa.
+            // Selección: marco de la celda. Hoy: aro alrededor del número, para
+            // no depender solo del grosor del borde.
+            val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
+            val ringColor = if (appearance.flatSurfaces && isSelected) finalTextColor else borderColor
             Box(
                 Modifier.matchParentSize()
                     .testTag(if (isToday) "today_marker" else "selection_marker")
-                    .border(if (isSelected) 3.dp else 2.dp, borderColor, RoundedCornerShape(4.dp))
+                    .drawWithCache {
+                        val frame = 3.dp.toPx()
+                        val ring = 2.dp.toPx()
+                        val corner = 4.dp.toPx()
+                        val numberTop = DAY_CONTENT_PADDING.toPx()
+                        val numberHeight = minOf(numberLineHeight.toPx(), size.height - numberTop * 2f).coerceAtLeast(0f)
+                        val center = Offset(size.width / 2f, numberTop + numberHeight / 2f)
+                        val radius = minOf(numberLineHeight.toPx() / 2f + 1.dp.toPx(), size.width / 2f - frame - ring)
+                        onDrawBehind {
+                            if (isSelected) {
+                                drawRoundRect(
+                                    color = borderColor,
+                                    topLeft = Offset(frame / 2f, frame / 2f),
+                                    size = Size(size.width - frame, size.height - frame),
+                                    cornerRadius = CornerRadius(corner - frame / 2f),
+                                    style = Stroke(frame)
+                                )
+                            }
+                            if (isToday && radius > 0f) drawCircle(ringColor, radius, center, style = Stroke(ring))
+                        }
+                    }
             )
         }
     }
 }
+
+/** Relleno vertical del número; el aro de hoy se centra con la misma medida. */
+private val DAY_CONTENT_PADDING = 4.dp
 
 private data class DayCellData(val date: LocalDate, val isWork: Boolean, val holidayName: String?, val payInfo: String?)

@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
@@ -70,26 +71,32 @@ class CalendarCompatibilityTest {
         rule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
     }
 
-    @Test fun `legend hides unavailable payments without moving other labels`() {
+    @Test fun `legend hides unavailable payments and keeps the visible labels centered`() {
         val vm = vm()
         vm.selectMonth(YearMonth.of(2026, 12))
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
-        fun labelPositions() = listOf("Trabajo", "Libre", "Feriado").map { label ->
-            val bounds = rule.onNode(hasTextExactly(label)).fetchSemanticsNode().boundsInRoot
-            bounds.left to bounds.right
+        // La muestra de color (10dp + 4dp) precede al texto del primer elemento.
+        val swatch = with(rule.density) { 14.dp.toPx() }
+        fun assertCentered(last: String) {
+            val legend = rule.onNodeWithTag("calendar_legend").fetchSemanticsNode().boundsInRoot
+            val first = rule.onNode(hasTextExactly("Trabajo")).fetchSemanticsNode().boundsInRoot
+            val end = rule.onNode(hasTextExactly(last)).fetchSemanticsNode().boundsInRoot
+            assertEquals("El grupo visible queda centrado", legend.center.x, (first.left - swatch + end.right) / 2f, 2f)
         }
-        val positionsWithPayment = labelPositions()
         rule.onNode(hasTextExactly("Pago")).assertIsDisplayed()
         rule.onNodeWithText("Pago 2026").assertDoesNotExist()
+        assertCentered("Pago")
         for (year in listOf(2027, 2025)) {
             rule.runOnIdle { vm.selectMonth(YearMonth.of(year, 2)) }
             rule.onNode(hasTextExactly("Pago")).assertDoesNotExist()
             rule.onNodeWithText("Pagos: sin datos").assertDoesNotExist()
-            assertEquals(positionsWithPayment, labelPositions())
+            // Febrero no tiene feriados en Costa Rica: la leyenda tampoco los muestra.
+            rule.onNode(hasTextExactly("Feriado")).assertDoesNotExist()
+            assertCentered("Libre")
         }
         rule.runOnIdle { vm.selectMonth(YearMonth.of(2026, 9)) }
         rule.onNode(hasTextExactly("Pago")).assertIsDisplayed()
-        assertEquals(positionsWithPayment, labelPositions())
+        assertCentered("Pago")
     }
 
     @Test

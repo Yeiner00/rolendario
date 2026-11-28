@@ -142,7 +142,7 @@ class CalendarEventLayoutTest {
             DayDetailPanel(date.value, ShiftConfig.DEFAULT, Modifier.height(320.dp),
                 notes = notes.value, notesLoading = loading.value, notesError = error.value)
         } }
-        rule.onNodeWithText("No hay nada para hoy").assertIsDisplayed()
+        rule.onNodeWithText("Nada para este día").assertIsDisplayed()
         rule.runOnIdle { loading.value = true }
         rule.onNodeWithTag("day_empty_message").assertDoesNotExist()
         rule.onNodeWithText("Cargando detalles…").assertDoesNotExist()

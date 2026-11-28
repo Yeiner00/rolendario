@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +19,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import io.github.yeiner00.rolendario.ui.theme.Radius
+import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.anim.DialogFade
 import io.github.yeiner00.rolendario.ui.theme.ThemeMode
 import io.github.yeiner00.rolendario.ui.theme.themeDefinition
@@ -45,23 +46,23 @@ internal fun ThemePickerDialog(
                     val selected = theme == draftTheme
                     val definition = themeDefinition(theme)
                     Row(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        modifier = Modifier.fillMaxWidth().clip(Radius.control)
                             .background(if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
                             .selectable(selected = selected, role = Role.RadioButton, onClick = { draftTheme = theme })
-                            .testTag(theme.testTag).padding(horizontal = 8.dp, vertical = 10.dp),
+                            .testTag(theme.testTag).padding(horizontal = Spacing.s, vertical = Spacing.m),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         RadioButton(selected = selected, onClick = null)
                         Row(
                             modifier = Modifier.size(width = 42.dp, height = 28.dp)
-                                .background(definition.colors.background, RoundedCornerShape(5.dp))
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(5.dp))
+                                .background(definition.colors.background, Radius.cell)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, Radius.cell)
                                 .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
-                            Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.shiftLegendColor(isWork = true), RoundedCornerShape(2.dp)))
-                            Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.shiftLegendColor(isWork = false), RoundedCornerShape(2.dp)))
+                            Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.shiftLegendColor(isWork = true), Radius.swatch))
+                            Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.shiftLegendColor(isWork = false), Radius.swatch))
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(theme.displayName, style = MaterialTheme.typography.bodyMedium)

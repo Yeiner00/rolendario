@@ -20,7 +20,10 @@ data class CalendarAppearance(
     val pay: Color,
     val add: Color,
     val onAdd: Color,
-    val flatSurfaces: Boolean = false
+    val flatSurfaces: Boolean = false,
+    /** Notas y recordatorios: punto, etiqueta y leyenda. */
+    val note: Color = Color(0xFF9F72E5),
+    val onNote: Color = Color(0xFF1A1A1A)
 )
 
 val LightCalendarAppearance = CalendarAppearance(
@@ -30,13 +33,15 @@ val LightCalendarAppearance = CalendarAppearance(
     workText = Color(0xFFFFFCF5),
     freeText = Color(0xFF14110A),
     outsideMonth = Color(0xFFDCD2C2),
-    outsideMonthText = Color(0xFF938F86),
+    outsideMonthText = Color(0xFF756F64),
     selection = Color(0xFFF6C75F),
     selectionOnFree = Color(0xFF916521),
     holiday = Color(0xFFFF7393),
     pay = Color(0xFF23AA63),
     add = Color(0xFFF2C46B),
-    onAdd = Color(0xFF4B2E08)
+    onAdd = Color(0xFF4B2E08),
+    note = Color(0xFF7E57C2),
+    onNote = Color.White
 )
 
 val DarkCalendarAppearance = CalendarAppearance(
@@ -45,7 +50,7 @@ val DarkCalendarAppearance = CalendarAppearance(
     free = Color(ShiftPalette.FreeBgArgb),
     workText = Color(ShiftPalette.WorkTextArgb),
     freeText = Color(ShiftPalette.FreeTextArgb),
-    outsideMonth = Color(0xFF2B2C27),
+    outsideMonth = Color(0xFF1A1B17),
     outsideMonthText = Color(0xFF939185),
     selection = Color(0xFFD2AB61),
     selectionOnFree = Color(0xFF74571D),
@@ -84,3 +89,22 @@ internal fun CalendarAppearance.shiftLegendColor(isWork: Boolean): Color =
     } else {
         if (isWork) work else free
     }
+
+@Immutable
+internal data class HolidayCardColors(val container: Color, val content: Color, val icon: Color)
+
+/**
+ * Tarjeta de feriado con el color propio del calendario: el rojo de error queda
+ * para errores. El ícono se oscurece o aclara hasta contrastar 3:1 con la tarjeta.
+ */
+internal fun CalendarAppearance.holidayCardColors(surface: Color, onSurface: Color): HolidayCardColors {
+    if (flatSurfaces) return HolidayCardColors(surface, onSurface, holiday)
+    val container = androidx.compose.ui.graphics.lerp(surface, holiday, if (isDark) 0.22f else 0.16f)
+    var icon = holiday
+    var step = 0
+    while (ShiftPalette.contrastRatio(icon.toArgb(), container.toArgb()) < 3.0 && step < 10) {
+        step++
+        icon = androidx.compose.ui.graphics.lerp(holiday, onSurface, step / 10f)
+    }
+    return HolidayCardColors(container, onSurface, icon)
+}

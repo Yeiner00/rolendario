@@ -107,7 +107,8 @@ internal fun ShiftPatternSettings(
             }
         ) {
             Column(Modifier.padding(12.dp)) {
-                Text("Próximo inicio de trabajo", style = MaterialTheme.typography.labelMedium)
+                Text(if (draft.applyFromDate) "Primer día de trabajo del nuevo rol" else "Próximo inicio de trabajo",
+                    style = MaterialTheme.typography.labelMedium, modifier = Modifier.testTag("reference_date_label"))
                 Text(draft.referenceDate, style = MaterialTheme.typography.bodyLarge)
             }
         }
@@ -124,6 +125,13 @@ internal fun ShiftPatternSettings(
             Text("Aplicar solo a partir de esta fecha", modifier = Modifier.padding(start = 8.dp),
                 style = MaterialTheme.typography.bodyMedium)
         }
+        Text(
+            if (draft.applyFromDate) "El nuevo rol empieza ese día. Los días anteriores conservan el rol que tenían."
+            else "El nuevo rol reemplaza todo el calendario, incluido el pasado. Márcalo si cambiaste de rol " +
+                "y quieres conservar los días anteriores.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("apply_role_mode_help")
+        )
         val replacedMessage = remember(draft.baseline.changes, draft.referenceDate, draft.applyFromDate) {
             if (draft.applyFromDate) replacedChangesMessage(replacedChanges(draft.baseline, draft.referenceDate)) else null
         }

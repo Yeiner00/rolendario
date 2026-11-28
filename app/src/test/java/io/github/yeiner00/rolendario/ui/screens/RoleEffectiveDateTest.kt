@@ -298,6 +298,19 @@ class RoleEffectiveDateTest {
         rule.onNodeWithTag("role_history").assertDoesNotExist()
     }
 
+    @Test fun `date label and help text describe the selected mode`() {
+        val vm = viewModel()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        rule.onNodeWithTag("reference_date_label", useUnmergedTree = true).assertTextEquals("Próximo inicio de trabajo")
+        rule.onNodeWithTag("apply_role_mode_help").performScrollTo()
+            .assertTextContains("reemplaza todo el calendario", substring = true)
+        toggleEffectiveDate()
+        rule.onNodeWithTag("reference_date_label", useUnmergedTree = true).assertTextEquals("Primer día de trabajo del nuevo rol")
+        rule.onNodeWithTag("apply_role_mode_help").performScrollTo()
+            .assertTextContains("conservan el rol que tenían", substring = true)
+    }
+
     @Test fun `unchecked save without history does not ask`() {
         val vm = viewModel()
         rule.setContent { RolendarioTheme { MainScreen(vm) } }

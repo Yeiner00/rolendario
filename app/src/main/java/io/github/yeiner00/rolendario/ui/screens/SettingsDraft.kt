@@ -3,24 +3,18 @@ package io.github.yeiner00.rolendario.ui.screens
 import androidx.compose.runtime.saveable.listSaver
 import io.github.yeiner00.rolendario.data.ShiftChangeCodec
 import io.github.yeiner00.rolendario.data.ShiftConfigRules
-import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.changeStartAt
 import io.github.yeiner00.rolendario.data.entity.patternAt
+import io.github.yeiner00.rolendario.utils.ShiftCalculator
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
-/** Inicio equivalente, hoy o después; abrir el formulario no escribe datos. */
-internal fun nextWorkStart(config: ShiftConfig, today: LocalDate): LocalDate {
-    val pattern = config.patternAt(today)
-    val work = pattern.workDays.coerceIn(ShiftConfigRules.dayRange)
-    val free = pattern.freeDays.coerceIn(ShiftConfigRules.dayRange)
-    val anchor = ShiftConfigRules.parseReferenceDate(pattern.referenceDate) ?: ShiftConfigRules.defaultAnchor
-    val workOffset = if (pattern.referenceType == ReferenceType.FREE) free.toLong() else 0L
-    val cycle = (work + free).toLong()
-    val remainder = Math.floorMod(ChronoUnit.DAYS.between(anchor, today) - workOffset, cycle)
-    return today.plusDays(if (remainder == 0L) 0 else cycle - remainder)
-}
+/**
+ * Próximo inicio de trabajo, hoy o después, tal como lo pinta el calendario (incluye cambios
+ * futuros y descansos de transición); abrir el formulario no escribe datos.
+ */
+internal fun nextWorkStart(config: ShiftConfig, today: LocalDate): LocalDate =
+    ShiftCalculator.nextWorkStart(config, today)
 
 internal data class SettingsDraft(
     val workDays: String,
@@ -49,9 +43,11 @@ internal data class SettingsDraft(
 
     companion object {
         fun from(config: ShiftConfig, today: LocalDate): SettingsDraft {
-            val pattern = config.patternAt(today)
+            val start = nextWorkStart(config, today)
+            // El rol que rige esa fecha: guardar sin tocar nada no altera un cambio futuro.
+            val pattern = config.patternAt(start)
             return SettingsDraft(
-                pattern.workDays.toString(), pattern.freeDays.toString(), nextWorkStart(config, today).toString(),
+                pattern.workDays.toString(), pattern.freeDays.toString(), start.toString(),
                 config.workLabel, config.freeLabel, config, currentRoleStart = config.changeStartAt(today)
             )
         }

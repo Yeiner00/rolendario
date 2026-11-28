@@ -136,6 +136,44 @@ class ShiftCalculatorTimelineTest {
             List(8) { date("2026-06-15").plusDays(it.toLong()) }, config))
     }
 
+    @Test fun `next work start follows the transition rest of a saved future change`() {
+        val config = original.withSavedPattern(ShiftPattern(8, 8, "2026-06-08", ReferenceType.WORK), "2026-06-08")
+        // El rol viejo diría 06-04, pero el calendario pinta libres hasta el 06-07.
+        assertEquals(date("2026-06-04"), ShiftCalculator.nextWorkStart(original, date("2026-06-01")))
+        assertEquals(date("2026-06-08"), ShiftCalculator.nextWorkStart(config, date("2026-06-01")))
+        assertEquals(date("2026-06-08"), ShiftCalculator.nextWorkStart(config, date("2026-06-08")))
+        assertEquals(date("2026-06-24"), ShiftCalculator.nextWorkStart(config, date("2026-06-09")))
+    }
+
+    @Test fun `next work start uses the future pattern when the change comes first`() {
+        // Rol viejo 8x8: bloque libre del 06-12 al 06-19. Cambio 2x2 el 06-15 dentro de ese libre.
+        val config = original.withSavedPattern(ShiftPattern(2, 2, "2026-06-15", ReferenceType.WORK), "2026-06-15")
+        assertEquals(date("2026-06-20"), ShiftCalculator.nextWorkStart(original, date("2026-06-13")))
+        assertEquals(date("2026-06-15"), ShiftCalculator.nextWorkStart(config, date("2026-06-13")))
+        assertEquals(date("2026-06-19"), ShiftCalculator.nextWorkStart(config, date("2026-06-16")))
+    }
+
+    @Test fun `next work start always matches a painted start for many timelines`() {
+        val config = original.copy(changes = listOf(
+            ShiftChange("2026-06-06", ShiftPattern(3, 2, "2026-06-04", ReferenceType.FREE)),
+            ShiftChange("2026-06-13", ShiftPattern(1, 3, "2026-06-14", ReferenceType.WORK)),
+            ShiftChange("2026-06-28", ShiftPattern(8, 8, "2026-06-28", ReferenceType.WORK))
+        ))
+        for (offset in 0L..90L) {
+            val from = date("2026-05-20").plusDays(offset)
+            val start = ShiftCalculator.nextWorkStart(config, from)
+            assertFalse(start < from)
+            assertTrue(ShiftCalculator.isWorkDay(start, config))
+            assertTrue(start == from || !ShiftCalculator.isWorkDay(start.minusDays(1), config))
+            var day = from
+            while (day < start) {
+                assertFalse("$from -> $day", ShiftCalculator.isWorkDay(day, config) &&
+                    !ShiftCalculator.isWorkDay(day.minusDays(1), config))
+                day = day.plusDays(1)
+            }
+        }
+    }
+
     @Test fun `transition rest never crosses into an older historical segment`() {
         val config = original.withSavedPattern(ShiftPattern(8, 8, "2026-06-08", ReferenceType.WORK), "2026-06-08")
             .withSavedPattern(ShiftPattern(4, 4, "2026-06-11", ReferenceType.WORK), "2026-06-11")

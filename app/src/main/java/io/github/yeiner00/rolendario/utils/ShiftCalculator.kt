@@ -114,6 +114,27 @@ object ShiftCalculator {
         }
     }
 
+    /**
+     * Primer día, desde [from] incluido, que el calendario muestra como inicio de un bloque de
+     * trabajo: usa los mismos cambios y descansos de transición que la cuadrícula.
+     */
+    fun nextWorkStart(config: ShiftConfig, from: LocalDate): LocalDate {
+        val r = resolve(config)
+        // Tras el último cambio el patrón es periódico; dos ciclos máximos bastan para hallar un inicio.
+        val limit = maxOf(from, r.changes.lastOrNull()?.start ?: from)
+            .plusDays(4L * ShiftConfigRules.MAX_DAYS)
+        val dayBefore = from.minusDays(1)
+        var previousIsWork = isWorkDay(dayBefore, r, r.changeIndexAt(dayBefore))
+        var date = from
+        while (date <= limit) {
+            val work = isWorkDay(date, r, r.changeIndexAt(date))
+            if (work && !previousIsWork) return date
+            previousIsWork = work
+            date = date.plusDays(1)
+        }
+        return from
+    }
+
     /** Solo el bloque continuo de trabajo o libres; no los demás del mismo tipo. */
     fun blockContaining(date: LocalDate, config: ShiftConfig): ClosedRange<LocalDate> {
         val r = resolve(config)

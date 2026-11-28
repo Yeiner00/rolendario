@@ -254,6 +254,20 @@ class RoleEffectiveDateTest {
         rule.onNodeWithTag("replaced_changes_warning").assertDoesNotExist()
     }
 
+    @Test fun `checked date inside an old work block shows which days become free`() {
+        dao.row.value = ShiftConfig.DEFAULT.copy(referenceDate = "2026-06-04")
+        val vm = viewModel()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        chooseDate(LocalDate.parse("2026-06-08"))
+        rule.onNodeWithTag("transition_days_notice").assertDoesNotExist()
+        toggleEffectiveDate()
+        rule.onNodeWithTag("transition_days_notice").performScrollTo()
+            .assertTextContains("Del 2026-06-04 al 2026-06-07 quedarán como libres", substring = true)
+        chooseDate(LocalDate.parse("2026-06-12"))
+        rule.onNodeWithTag("transition_days_notice").assertDoesNotExist()
+    }
+
     @Test fun `unchecked save without history does not ask`() {
         val vm = viewModel()
         rule.setContent { RolendarioTheme { MainScreen(vm) } }

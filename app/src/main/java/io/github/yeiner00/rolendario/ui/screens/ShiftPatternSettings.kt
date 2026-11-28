@@ -102,5 +102,18 @@ internal fun ShiftPatternSettings(
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("replaced_changes_warning").semantics { liveRegion = LiveRegionMode.Polite })
         }
+        // Muestra antes de guardar qué días previos cambian (p. ej. salida a mitad de rol).
+        val transitionMessage = remember(draft.baseline, draft.workDays, draft.freeDays, draft.referenceDate,
+            draft.applyFromDate) {
+            val work = draft.workDays.trim().toIntOrNull()
+            val free = draft.freeDays.trim().toIntOrNull()
+            if (draft.applyFromDate && work != null && free != null && workError == null && freeError == null) {
+                transitionPreviewMessage(transitionPreview(draft.baseline, work, free, draft.referenceDate))
+            } else null
+        }
+        transitionMessage?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("transition_days_notice").semantics { liveRegion = LiveRegionMode.Polite })
+        }
     }
 }

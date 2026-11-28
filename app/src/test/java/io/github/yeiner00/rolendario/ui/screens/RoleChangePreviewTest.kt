@@ -35,3 +35,42 @@ class RoleChangePreviewTest {
         assertEquals(emptyList<ShiftChange>(), replacedChanges(history, "2026-02-30"))
     }
 }
+
+class TransitionPreviewTest {
+    private fun date(value: String) = java.time.LocalDate.parse(value)
+    private val original = ShiftConfig.DEFAULT.copy(referenceDate = "2026-06-04")
+
+    @Test fun `start in the middle of an old work block frees its prefix`() {
+        val preview = transitionPreview(original, 8, 8, "2026-06-08")!!
+        assertEquals(List(4) { date("2026-06-04").plusDays(it.toLong()) }, preview.becomeFree)
+        assertEquals(emptyList<java.time.LocalDate>(), preview.becomeWork)
+        assertEquals("Del 2026-06-04 al 2026-06-07 quedarán como libres (en el rol anterior eran de trabajo).",
+            transitionPreviewMessage(preview))
+    }
+
+    @Test fun `start during rest or at a block start changes nothing before it`() {
+        for (start in listOf("2026-06-04", "2026-06-12", "2026-06-15", "2026-06-20")) {
+            assertNull(start, transitionPreviewMessage(transitionPreview(original, 5, 3, start)))
+        }
+    }
+
+    @Test fun `single freed day uses the singular`() {
+        assertEquals("El 2026-06-04 quedará como libre (en el rol anterior era de trabajo).",
+            transitionPreviewMessage(transitionPreview(original, 8, 8, "2026-06-05")))
+    }
+
+    @Test fun `a second change only frees days of the role it interrupts`() {
+        // El cambio del 06-08 ya liberó del 05-27 al 06-07; uno nuevo el 06-10 solo libera 06-08 y 06-09.
+        val changed = original.withSavedPattern(ShiftPattern(8, 8, "2026-06-08", ReferenceType.WORK), "2026-06-08")
+        val preview = transitionPreview(changed, 8, 8, "2026-06-10")!!
+        assertEquals(listOf(date("2026-06-08"), date("2026-06-09")), preview.becomeFree)
+        assertEquals(emptyList<java.time.LocalDate>(), preview.becomeWork)
+        // Uno anterior que reemplaza al del 06-08 deja libres los mismos días que ya lo eran.
+        assertNull(transitionPreviewMessage(transitionPreview(changed, 4, 4, "2026-06-06")))
+    }
+
+    @Test fun `invalid input gives no preview`() {
+        assertNull(transitionPreview(original, 0, 8, "2026-06-08"))
+        assertNull(transitionPreview(original, 8, 8, "2026-02-30"))
+    }
+}

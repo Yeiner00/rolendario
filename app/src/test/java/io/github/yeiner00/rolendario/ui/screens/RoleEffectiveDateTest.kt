@@ -240,6 +240,20 @@ class RoleEffectiveDateTest {
         assertEquals(original, dao.row.value)
     }
 
+    @Test fun `checked date before a saved change warns that it will be replaced`() {
+        dao.row.value = withHistory()
+        val vm = viewModel()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        chooseDate(LocalDate.parse("2026-07-15"))
+        rule.onNodeWithTag("replaced_changes_warning").assertDoesNotExist()
+        toggleEffectiveDate()
+        rule.onNodeWithTag("replaced_changes_warning").performScrollTo()
+            .assertTextContains("Se reemplazará el cambio guardado del 2026-08-01.")
+        chooseDate(LocalDate.parse("2026-09-01"))
+        rule.onNodeWithTag("replaced_changes_warning").assertDoesNotExist()
+    }
+
     @Test fun `unchecked save without history does not ask`() {
         val vm = viewModel()
         rule.setContent { RolendarioTheme { MainScreen(vm) } }

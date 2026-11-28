@@ -95,5 +95,12 @@ internal fun ShiftPatternSettings(
             Text("Aplicar solo a partir de esta fecha", modifier = Modifier.padding(start = 8.dp),
                 style = MaterialTheme.typography.bodyMedium)
         }
+        val replacedMessage = remember(draft.baseline.changes, draft.referenceDate, draft.applyFromDate) {
+            if (draft.applyFromDate) replacedChangesMessage(replacedChanges(draft.baseline, draft.referenceDate)) else null
+        }
+        replacedMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("replaced_changes_warning").semantics { liveRegion = LiveRegionMode.Polite })
+        }
     }
 }

@@ -30,8 +30,9 @@ fun CalendarColorLegend(
     hasNotes: Boolean = false
 ) {
     val appearance = LocalCalendarAppearance.current
+    // Los días vecinos visibles también muestran sus feriados: la leyenda los explica.
     val hasHolidays = remember(month) {
-        (1..month.lengthOfMonth()).any { CRHolidayConfig.getHolidayForDate(month.atDay(it)) != null }
+        visibleGridDates(month).any { CRHolidayConfig.getHolidayForDate(it) != null }
     }
     // Solo se muestran las entradas con datos; el grupo queda centrado y
     // envuelve en otra línea si las etiquetas personalizadas no caben.

@@ -65,7 +65,11 @@ class OledThemeRenderingTest {
             for (x in pixels.width - 5 until pixels.width) assertEquals("Borde derecho ($x,$y)", Color.Black, pixels[x, y])
         }
         val selectedPixels = node("day_surface", selected.value).captureToImage().toPixelMap()
-        assertEquals(palette.selectionOnFree, selectedPixels[selectedPixels.width / 2, selectedPixels.height - 8])
+        // Selección como círculo detrás del número: la celda sigue negra debajo.
+        val circleX = selectedPixels.width / 2 - with(rule.density) { 11.dp.roundToPx() }
+        val circleY = with(rule.density) { (6.dp + 10.dp).roundToPx() }
+        assertEquals(palette.selectionOnFree, selectedPixels[circleX, circleY])
+        assertEquals(Color.Black, selectedPixels[selectedPixels.width / 2, selectedPixels.height - 4])
         assertEquals(palette.workText, numberColor(LocalDate.of(2026, 9, 2)))
         assertEquals(palette.freeText, numberColor(freeDay))
         assertEquals(Color.White, numberColor(selected.value))

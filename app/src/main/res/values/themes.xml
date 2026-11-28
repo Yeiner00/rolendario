@@ -18,12 +18,6 @@
     <style name="Theme.Rolendario.Splash.NavyGold">
         <item name="windowSplashScreenBackground">@color/splash_navy_gold</item>
     </style>
-    <style name="Theme.Rolendario.Splash.BlueSilver">
-        <item name="windowSplashScreenBackground">@color/splash_blue_silver</item>
-    </style>
-    <style name="Theme.Rolendario.Splash.RedSilver">
-        <item name="windowSplashScreenBackground">@color/splash_red_silver</item>
-    </style>
     <style name="Theme.Rolendario.Splash.NavalWhite">
         <item name="windowSplashScreenBackground">@color/splash_naval_white</item>
     </style>

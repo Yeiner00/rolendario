@@ -1,19 +1,21 @@
 package io.github.yeiner00.rolendario.ui.theme
 
+// Orden del selector: tres oscuros y luego tres claros; seis filas caben sin recorte.
 enum class ThemeMode(val displayName: String, val isDark: Boolean, val testTag: String) {
     NAVY_GOLD("Marino y oro", true, "theme_navy_gold"),
-    BLUE_SILVER("Azul y plata", true, "theme_blue_silver"),
-    RED_SILVER("Rojo y plata", true, "theme_red_silver"),
+    DARK("Carbón y oro", true, "theme_dark"),
+    OLED_BLACK("Negro OLED", true, "theme_oled_black"),
     NAVAL_WHITE("Blanco naval", false, "theme_naval_white"),
     PEARL_GOLD("Perla y dorado", false, "theme_pearl_gold"),
-    LIGHT("Crema y dorado", false, "theme_light"),
-    DARK("Carbón y oro", true, "theme_dark"),
-    OLED_BLACK("Negro OLED", true, "theme_oled_black");
+    LIGHT("Crema y dorado", false, "theme_light");
 
     companion object {
         val DEFAULT = DARK
 
+        /** Temas retirados que pudieron quedar guardados: pasan al marino más parecido. */
+        private val retired = mapOf("BLUE_SILVER" to NAVY_GOLD, "RED_SILVER" to NAVY_GOLD)
+
         fun fromPreference(value: String?): ThemeMode =
-            entries.firstOrNull { it.name == value } ?: DEFAULT
+            entries.firstOrNull { it.name == value } ?: retired[value] ?: DEFAULT
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +32,7 @@ import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.Radius
+import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 import io.github.yeiner00.rolendario.ui.theme.ShiftMarkerColors
 import io.github.yeiner00.rolendario.ui.theme.oppositeShiftColors
 import io.github.yeiner00.rolendario.utils.CRHolidayConfig
@@ -58,10 +60,7 @@ internal fun CalendarDaysGrid(
     // Base costosa (turno + feriado) solo depende de mes+config.
     // El detalle del día NO la invalida -> el swipe no recalcula Easter ni parses.
     val baseDays = remember(currentMonth, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes, showPayDates) {
-        val firstDay = LocalDate.of(currentMonth.year, currentMonth.month, 1)
-        val startOfWeekOffset = firstDay.dayOfWeek.value % 7
-        val startGridDate = firstDay.minusDays(startOfWeekOffset.toLong())
-        val dates = List(42) { index -> startGridDate.plusDays(index.toLong()) }
+        val dates = visibleGridDates(currentMonth)
         val isWorkList = ShiftCalculator.calculateGridIsWork(dates, config)
         List(42) { i ->
             val d = dates[i]
@@ -221,16 +220,12 @@ private fun RowScope.CalendarDayCell(
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
     val isToday = date == today
     val borderColor = if (isCurrentMonth) selectionColor else appearance.selection
-    val finalTextColor = when {
-        appearance.flatSurfaces && isSelected -> Color.White
-        isCurrentMonth -> textColor
-        else -> appearance.outsideMonthText
-    }
-    val baseColor = when {
-        appearance.flatSurfaces && isSelected -> borderColor
-        isCurrentMonth -> bgColor
-        else -> appearance.outsideMonth
-    }
+    val finalTextColor = if (isCurrentMonth) textColor else appearance.outsideMonthText
+    val baseColor = if (isCurrentMonth) bgColor else appearance.outsideMonth
+    // Seleccionado: número sobre el círculo relleno, con el color que mejor contraste.
+    // Cálculo directo (dos razones de contraste, solo en la celda seleccionada): un
+    // remember condicional aquí provocaba recomposiciones durante el arrastre del panel.
+    val numberColor = if (isSelected) numberOnSelection(borderColor, baseColor) else finalTextColor
     val periodOutline = if (isCurrentMonth) markerColors.background else markerColors.outsideMonthOutline
     val fullDate = remember(date) {
         "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year}"
@@ -278,10 +273,33 @@ private fun RowScope.CalendarDayCell(
                     }
                 }
         ) {
+            if (isSelected || isToday) {
+                // Como Google Calendar: selección = círculo relleno detrás del número;
+                // hoy = aro. Hoy seleccionado usa el círculo. Nodo con el área completa.
+                val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
+                Box(
+                    Modifier.matchParentSize()
+                        .testTag(if (isToday) "today_marker" else "selection_marker")
+                        .drawWithCache {
+                            val ring = 2.dp.toPx()
+                            val numberTop = DAY_CONTENT_PADDING.toPx()
+                            val numberHeight = minOf(numberLineHeight.toPx(), size.height - numberTop - 2.dp.toPx()).coerceAtLeast(0f)
+                            val center = Offset(size.width / 2f, numberTop + numberHeight / 2f)
+                            val radius = minOf(numberLineHeight.toPx() / 2f + SELECTION_RADIUS_EXTRA.toPx(),
+                                size.width / 2f - 1.dp.toPx(), center.y - 1.dp.toPx())
+                            onDrawBehind {
+                                if (radius <= 0f) return@onDrawBehind
+                                if (isSelected) drawCircle(borderColor, radius, center)
+                                else drawCircle(borderColor, radius - ring / 2f, center, style = Stroke(ring))
+                            }
+                        }
+                )
+            }
             CalendarDayEvents(
                 day = date.dayOfMonth.toString(),
                 isToday = isToday,
                 textColor = finalTextColor,
+                numberColor = numberColor,
                 payColor = appearance.pay,
                 holidayColor = appearance.holiday,
                 hasPay = payInfo != null,
@@ -293,45 +311,23 @@ private fun RowScope.CalendarDayCell(
                 cellColor = baseColor,
                 noteColor = appearance.note,
                 onNoteColor = appearance.onNote,
-                modifier = Modifier.fillMaxSize().padding(vertical = DAY_CONTENT_PADDING)
-            )
-        }
-        if (isSelected || isToday) {
-            // Selección y hoy conservan su nodo y el área de toque completa.
-            // Selección: marco de la celda. Hoy: aro alrededor del número, para
-            // no depender solo del grosor del borde.
-            val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
-            val ringColor = if (appearance.flatSurfaces && isSelected) finalTextColor else borderColor
-            Box(
-                Modifier.matchParentSize()
-                    .testTag(if (isToday) "today_marker" else "selection_marker")
-                    .drawWithCache {
-                        val frame = 3.dp.toPx()
-                        val ring = 2.dp.toPx()
-                        val corner = 4.dp.toPx()
-                        val numberTop = DAY_CONTENT_PADDING.toPx()
-                        val numberHeight = minOf(numberLineHeight.toPx(), size.height - numberTop * 2f).coerceAtLeast(0f)
-                        val center = Offset(size.width / 2f, numberTop + numberHeight / 2f)
-                        val radius = minOf(numberLineHeight.toPx() / 2f + 1.dp.toPx(), size.width / 2f - frame - ring)
-                        onDrawBehind {
-                            if (isSelected) {
-                                drawRoundRect(
-                                    color = borderColor,
-                                    topLeft = Offset(frame / 2f, frame / 2f),
-                                    size = Size(size.width - frame, size.height - frame),
-                                    cornerRadius = CornerRadius(corner - frame / 2f),
-                                    style = Stroke(frame)
-                                )
-                            }
-                            if (isToday && radius > 0f) drawCircle(ringColor, radius, center, style = Stroke(ring))
-                        }
-                    }
+                modifier = Modifier.fillMaxSize().padding(top = DAY_CONTENT_PADDING, bottom = 2.dp)
             )
         }
     }
 }
 
-/** Relleno vertical del número; el aro de hoy se centra con la misma medida. */
-private val DAY_CONTENT_PADDING = 4.dp
+/** Relleno superior del número; el círculo de selección y el aro de hoy se centran con él. */
+private val DAY_CONTENT_PADDING = 6.dp
+
+/** El círculo rodea el número con este margen sobre media línea de texto. */
+private val SELECTION_RADIUS_EXTRA = 3.dp
+
+/** Color del número sobre el círculo: el fondo de la celda si contrasta 4.5:1, si no blanco o casi negro. */
+internal fun numberOnSelection(fill: Color, cell: Color): Color {
+    fun contrast(c: Color) = ShiftPalette.contrastRatio(fill.toArgb(), c.toArgb())
+    if (contrast(cell) >= 4.5) return cell
+    return listOf(Color.White, Color(0xFF111111)).maxBy(::contrast)
+}
 
 private data class DayCellData(val date: LocalDate, val isWork: Boolean, val holidayName: String?, val payInfo: String?)

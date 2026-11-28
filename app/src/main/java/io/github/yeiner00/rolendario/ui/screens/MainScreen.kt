@@ -66,7 +66,9 @@ fun MainScreen(
     val noteSave by notesController.save.collectAsStateWithLifecycle()
     val noteCounts by notesController.calendarCounts.collectAsStateWithLifecycle()
     val monthHasNotes = remember(noteCounts, currentMonth) {
-        noteCounts.any { (date, counts) -> YearMonth.from(date) == currentMonth && counts.notes + counts.reminders > 0 }
+        val visible = visibleGridDates(currentMonth)
+        val range = visible.first()..visible.last()
+        noteCounts.any { (date, counts) -> date in range && counts.notes + counts.reminders > 0 }
     }
     var editorDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }

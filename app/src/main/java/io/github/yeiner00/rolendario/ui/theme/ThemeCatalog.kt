@@ -70,23 +70,6 @@ private val NavyGoldTheme = navalTheme(
     accent = Color(0xFFD8AC43), onAccent = Color(0xFF071526), outside = Color(0xFF0B1929)
 )
 
-private val BlueSilverTheme = navalTheme(
-    dark = true,
-    background = Color(0xFF091A2D), surface = Color(0xFF12283F), foreground = Color(0xFFEDF2F6),
-    work = Color(0xFF214B70), workText = Color.White,
-    free = Color(0xFFC8D0D8), freeText = Color(0xFF091A2D),
-    accent = Color(0xFFC8D0D8), onAccent = Color(0xFF091A2D), outside = Color(0xFF0F2439),
-    selection = Color(0xFFD8AC43)
-)
-
-private val RedSilverTheme = navalTheme(
-    dark = true,
-    background = Color(0xFF0A1423), surface = Color(0xFF152338), foreground = Color(0xFFF0F3F6),
-    work = Color(0xFF952B3B), workText = Color.White,
-    free = Color(0xFFC9D0D7), freeText = Color(0xFF0A1423),
-    accent = Color(0xFFD5AF51), onAccent = Color(0xFF0A1423), outside = Color(0xFF121F32)
-)
-
 private val NavalWhiteTheme = navalTheme(
     dark = false,
     background = Color(0xFFF1F4F7), surface = Color.White, foreground = Color(0xFF0B2E51),
@@ -143,8 +126,6 @@ private val OledBlackTheme = ThemeDefinition(
 
 internal fun themeDefinition(theme: ThemeMode): ThemeDefinition = when (theme) {
     ThemeMode.NAVY_GOLD -> NavyGoldTheme
-    ThemeMode.BLUE_SILVER -> BlueSilverTheme
-    ThemeMode.RED_SILVER -> RedSilverTheme
     ThemeMode.NAVAL_WHITE -> NavalWhiteTheme
     ThemeMode.PEARL_GOLD -> PearlGoldTheme
     ThemeMode.LIGHT -> CreamGoldTheme

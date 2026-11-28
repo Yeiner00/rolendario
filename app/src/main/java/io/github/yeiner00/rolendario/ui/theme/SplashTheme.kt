@@ -7,8 +7,6 @@ import io.github.yeiner00.rolendario.R
 @StyleRes
 internal fun ThemeMode.splashStyle(): Int = when (this) {
     ThemeMode.NAVY_GOLD -> R.style.Theme_Rolendario_Splash_NavyGold
-    ThemeMode.BLUE_SILVER -> R.style.Theme_Rolendario_Splash_BlueSilver
-    ThemeMode.RED_SILVER -> R.style.Theme_Rolendario_Splash_RedSilver
     ThemeMode.NAVAL_WHITE -> R.style.Theme_Rolendario_Splash_NavalWhite
     ThemeMode.PEARL_GOLD -> R.style.Theme_Rolendario_Splash_PearlGold
     ThemeMode.LIGHT -> R.style.Theme_Rolendario_Splash_Light

@@ -46,7 +46,8 @@ internal fun CalendarDayEvents(
     outlineColor: Color = Color.Unspecified,
     cellColor: Color = Color.Unspecified,
     noteColor: Color = DefaultNoteColor,
-    onNoteColor: Color = DefaultOnNoteColor
+    onNoteColor: Color = DefaultOnNoteColor,
+    numberColor: Color = textColor
 ) {
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
     val total = (if (hasPay) 1 else 0) + (if (hasHoliday) 1 else 0) + noteCounts.notes + noteCounts.reminders
@@ -69,7 +70,7 @@ internal fun CalendarDayEvents(
     Layout(
         modifier = modifier,
         content = {
-            Text(day, color = textColor, style = MaterialTheme.typography.bodyMedium,
+            Text(day, color = numberColor, style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (isToday || emphasizeNumber) FontWeight.ExtraBold else FontWeight.SemiBold,
                 textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.testTag("day_number"))
             events.forEach { event -> CalendarEventMarker(event) }

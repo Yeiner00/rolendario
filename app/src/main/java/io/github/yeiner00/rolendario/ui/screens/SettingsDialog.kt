@@ -34,6 +34,12 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
     LaunchedEffect(config) { draft = draft.merge(config, today) }
     val patternState by viewModel.patternSaveState.collectAsStateWithLifecycle()
     val labelsState by viewModel.labelsSaveState.collectAsStateWithLifecycle()
+    val historyState by viewModel.historySaveState.collectAsStateWithLifecycle()
+    var pendingDelete by rememberSaveable(viewModel, section) { mutableStateOf<String?>(null) }
+    LaunchedEffect(historyState) {
+        if (historyState is ConfigSaveState.Success) viewModel.consumeHistorySave(historyState)
+    }
+    val historyBusy = historyState == ConfigSaveState.Saving
     val state = if (section == SettingsSection.ROL) patternState else labelsState
     val saving = state == ConfigSaveState.Saving
     val consume: (ConfigSaveState) -> Unit = {
@@ -43,7 +49,13 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         if (state is ConfigSaveState.Success) { consume(state); onDismiss() }
     }
     val changeDraft: (SettingsDraft) -> Unit = { draft = it; if (state == ConfigSaveState.Error) consume(state) }
-    val cancel: () -> Unit = { if (!saving) { consume(state); onDismiss() } }
+    val cancel: () -> Unit = {
+        if (!saving) {
+            consume(state)
+            if (historyState == ConfigSaveState.Error) viewModel.consumeHistorySave(historyState)
+            onDismiss()
+        }
+    }
     val valid = if (section == SettingsSection.ROL) {
         validateDayCount(draft.workDays, "Días trabajados") == null &&
             validateDayCount(draft.freeDays, "Días libres") == null && validateReferenceDate(draft.referenceDate) == null
@@ -63,8 +75,14 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         title = { DialogFade(); Text(section.title) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (section == SettingsSection.ROL) ShiftPatternSettings(draft, changeDraft, saving, today)
+                if (section == SettingsSection.ROL) ShiftPatternSettings(draft, changeDraft, saving, today,
+                    historyBusy = historyBusy || configLoadState != ConfigLoadState.Ready,
+                    onDeleteChange = { pendingDelete = it.effectiveFrom })
                 else LabelSettings(draft, changeDraft, saving)
+                if (section == SettingsSection.ROL && historyState == ConfigSaveState.Error) Text(
+                    "No se pudo borrar el cambio. Inténtalo de nuevo.", color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("history_delete_error")
+                )
                 if (configLoadState == ConfigLoadState.Error) {
                     Text("No se pudo leer la configuración. Reintenta antes de guardar.", color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = viewModel::retryConfigLoad) { Text("Reintentar") }
@@ -92,6 +110,25 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         },
         modifier = Modifier.testTag("settings_dialog").semantics { testTagsAsResourceId = true }
     )
+    pendingDelete?.takeIf { section == SettingsSection.ROL }?.let { date ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { DialogFade(); Text("¿Borrar el cambio del $date?") },
+            text = { Text("Esos días volverán a calcularse con el rol anterior, hasta el siguiente cambio guardado.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    if (historyState == ConfigSaveState.Error) viewModel.consumeHistorySave(historyState)
+                    viewModel.deleteShiftChange(date)
+                }, modifier = Modifier.testTag("confirm_delete_change_button")) { Text("Borrar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null },
+                    modifier = Modifier.testTag("cancel_delete_change_button")) { Text("Volver") }
+            },
+            modifier = Modifier.testTag("confirm_delete_change_dialog").semantics { testTagsAsResourceId = true }
+        )
+    }
     if (confirmReset && section == SettingsSection.ROL) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },

@@ -74,6 +74,19 @@ class ShiftHistoryPersistenceTest {
         } finally { reopened.close(); context.deleteDatabase(name) }
     }
 
+    @Test fun `deleting one change keeps the base, the labels and every other change`() = runBlocking {
+        repository.savePattern(8, 8, "2026-07-15", ReferenceType.WORK, effectiveFrom = "2026-07-15")
+        repository.savePattern(6, 4, "2026-10-01", ReferenceType.WORK, effectiveFrom = "2026-10-01")
+        repository.savePattern(4, 4, "2027-01-04", ReferenceType.WORK, effectiveFrom = "2027-01-04")
+        val saved = repository.deleteChange(" 2026-10-01 ")
+        assertEquals(original.copy(changes = listOf(
+            ShiftChange("2026-07-15", ShiftPattern(8, 8, "2026-07-15", ReferenceType.WORK)),
+            ShiftChange("2027-01-04", ShiftPattern(4, 4, "2027-01-04", ReferenceType.WORK))
+        )), saved)
+        assertEquals(saved, database.shiftConfigDao().getShiftConfigSuspended())
+        assertEquals(saved, repository.deleteChange("2026-12-25"))
+    }
+
     @Test fun `inserting an earlier change retains the base and supersedes later changes`() = runBlocking {
         val late = ShiftChange("2026-10-01", ShiftPattern(6, 4, "2026-10-01", ReferenceType.FREE))
         val early = ShiftChange("2026-07-15", ShiftPattern(8, 8, "2026-07-15", ReferenceType.WORK))

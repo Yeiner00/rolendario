@@ -99,6 +99,8 @@ class MainViewModel(
     val patternSaveState: StateFlow<ConfigSaveState> = _patternSaveState.asStateFlow()
     private val _labelsSaveState = MutableStateFlow<ConfigSaveState>(ConfigSaveState.Idle)
     val labelsSaveState: StateFlow<ConfigSaveState> = _labelsSaveState.asStateFlow()
+    private val _historySaveState = MutableStateFlow<ConfigSaveState>(ConfigSaveState.Idle)
+    val historySaveState: StateFlow<ConfigSaveState> = _historySaveState.asStateFlow()
 
     // Calendar navigation states
     private val _currentMonth = MutableStateFlow(
@@ -196,6 +198,12 @@ class MainViewModel(
         launchSave(_labelsSaveState) { repository.saveLabels(workLabel, freeLabel) }
     }
 
+    /** Borra un cambio del historial sin cerrar el formulario. */
+    fun deleteShiftChange(effectiveFrom: String) {
+        launchSave(_historySaveState) { repository.deleteChange(effectiveFrom) }
+    }
+
+    fun consumeHistorySave(result: ConfigSaveState) { _historySaveState.compareAndSet(result, ConfigSaveState.Idle) }
     fun consumePatternSave(result: ConfigSaveState) { _patternSaveState.compareAndSet(result, ConfigSaveState.Idle) }
     fun consumeLabelsSave(result: ConfigSaveState) { _labelsSaveState.compareAndSet(result, ConfigSaveState.Idle) }
 

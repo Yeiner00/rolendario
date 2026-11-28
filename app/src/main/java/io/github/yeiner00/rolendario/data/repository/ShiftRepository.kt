@@ -27,6 +27,11 @@ class ShiftRepository(
         }
     }
 
+    suspend fun deleteChange(effectiveFrom: String): ShiftConfig {
+        val from = requireNotNull(ShiftConfigRules.parseReferenceDate(effectiveFrom)) { "Fecha de cambio inválida" }
+        return shiftConfigDao.deleteChange(from.toString())
+    }
+
     suspend fun saveLabels(workLabel: String, freeLabel: String): ShiftConfig =
         shiftConfigDao.saveLabels(
             workLabel.trim().ifEmpty { ShiftConfig.DEFAULT.workLabel },

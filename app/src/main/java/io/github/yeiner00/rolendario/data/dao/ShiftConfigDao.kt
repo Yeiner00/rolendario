@@ -10,6 +10,7 @@ import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftChange
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.entity.withSavedPattern
+import io.github.yeiner00.rolendario.data.entity.withoutChange
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -48,6 +49,14 @@ interface ShiftConfigDao {
         insertIfAbsent(ShiftConfig.DEFAULT)
         val saved = checkNotNull(getShiftConfigSuspended())
             .withSavedPattern(ShiftPattern(work, free, date, type), effectiveFrom)
+        updateTimeline(saved.workDays, saved.freeDays, saved.referenceDate, saved.referenceType, saved.changes)
+        return checkNotNull(getShiftConfigSuspended())
+    }
+
+    @Transaction
+    suspend fun deleteChange(effectiveFrom: String): ShiftConfig {
+        insertIfAbsent(ShiftConfig.DEFAULT)
+        val saved = checkNotNull(getShiftConfigSuspended()).withoutChange(effectiveFrom)
         updateTimeline(saved.workDays, saved.freeDays, saved.referenceDate, saved.referenceType, saved.changes)
         return checkNotNull(getShiftConfigSuspended())
     }

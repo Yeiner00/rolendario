@@ -77,3 +77,24 @@ class ShiftTimelineTest {
         assertEquals(listOf(ShiftChange("2026-07-15", summer)), config.changes)
     }
 }
+
+class ShiftChangeRemovalTest {
+    private val original = ShiftConfig.DEFAULT.copy(referenceDate = "2026-01-01", workLabel = "Guardia")
+    private val summer = ShiftPattern(8, 8, "2026-07-15", ReferenceType.WORK)
+    private val winter = ShiftPattern(3, 2, "2026-12-10", ReferenceType.WORK)
+
+    @Test fun `removing a change extends the previous role until the next change`() {
+        val config = original.withSavedPattern(summer, "2026-07-15").withSavedPattern(winter, "2026-12-10")
+        val removed = config.withoutChange("2026-07-15")
+        assertEquals(listOf(ShiftChange("2026-12-10", winter)), removed.changes)
+        assertEquals(original.patternAt(LocalDate.of(2026, 1, 1)), removed.patternAt(LocalDate.of(2026, 8, 1)))
+        assertEquals(winter, removed.patternAt(LocalDate.of(2026, 12, 10)))
+        assertEquals("Guardia", removed.workLabel)
+    }
+
+    @Test fun `removing an unknown date changes nothing`() {
+        val config = original.withSavedPattern(summer, "2026-07-15")
+        assertEquals(config, config.withoutChange("2026-07-16"))
+        assertEquals(config, config.withoutChange("no es fecha"))
+    }
+}

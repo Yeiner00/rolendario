@@ -6,6 +6,7 @@ import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftChange
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.entity.withSavedPattern
+import io.github.yeiner00.rolendario.data.entity.withoutChange
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.IOException
@@ -43,6 +44,11 @@ class ControlledShiftConfigDao : ShiftConfigDao {
     override suspend fun saveLabels(workLabel: String, freeLabel: String): ShiftConfig {
         beforeWrite()
         updateLabels(workLabel, freeLabel)
+        return checkNotNull(row.value)
+    }
+    override suspend fun deleteChange(effectiveFrom: String): ShiftConfig {
+        beforeWrite()
+        row.value = checkNotNull(row.value).withoutChange(effectiveFrom)
         return checkNotNull(row.value)
     }
     override suspend fun saveTimelinePattern(work: Int, free: Int, date: String, type: ReferenceType,

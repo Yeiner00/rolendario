@@ -15,16 +15,45 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.ShiftConfigRules
+import io.github.yeiner00.rolendario.data.entity.ShiftChange
 import io.github.yeiner00.rolendario.ui.anim.applyDialogFade
 import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
 import java.time.LocalDate
+
+internal fun roleSummary(work: Int, free: Int) =
+    "$work ${if (work == 1) "día" else "días"} de trabajo y $free ${if (free == 1) "libre" else "libres"}"
+
+/** Lista los tramos guardados; el rol original no se borra (se reemplaza guardando sin fecha). */
+@Composable
+private fun RoleHistory(
+    baseline: io.github.yeiner00.rolendario.data.entity.ShiftConfig,
+    enabled: Boolean,
+    onDeleteChange: (ShiftChange) -> Unit
+) {
+    Column(Modifier.fillMaxWidth().testTag("role_history"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+        Text("Historial del rol", style = MaterialTheme.typography.labelMedium)
+        Text("Rol original: ${roleSummary(baseline.workDays, baseline.freeDays)}",
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 4.dp))
+        baseline.changes.forEach { change ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text("Desde ${change.effectiveFrom}: ${roleSummary(change.pattern.workDays, change.pattern.freeDays)}",
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onDeleteChange(change) }, enabled = enabled,
+                    modifier = Modifier.testTag("delete_change_${change.effectiveFrom}")) { Text("Borrar") }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun ShiftPatternSettings(
     draft: SettingsDraft,
     onDraftChange: (SettingsDraft) -> Unit,
     patternSaving: Boolean,
-    today: LocalDate
+    today: LocalDate,
+    historyBusy: Boolean = false,
+    onDeleteChange: ((ShiftChange) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val currentDraft by rememberUpdatedState(draft)
@@ -114,6 +143,9 @@ internal fun ShiftPatternSettings(
         transitionMessage?.let {
             Text(it, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("transition_days_notice").semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        if (onDeleteChange != null && draft.baseline.changes.isNotEmpty()) {
+            RoleHistory(draft.baseline, enabled = !patternSaving && !historyBusy, onDeleteChange = onDeleteChange)
         }
     }
 }

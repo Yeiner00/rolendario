@@ -22,6 +22,12 @@ private fun ShiftConfig.changeAt(date: LocalDate): ShiftChange? {
     return selected
 }
 
+/** Quita un cambio guardado: el rol anterior sigue vigente hasta el siguiente cambio. */
+fun ShiftConfig.withoutChange(effectiveFrom: String): ShiftConfig {
+    val target = ShiftConfigRules.parseReferenceDate(effectiveFrom)
+    return copy(changes = changes.filterNot { ShiftConfigRules.parseReferenceDate(it.effectiveFrom) == target })
+}
+
 /**
  * Con fecha se sustituye el calendario desde ese día, conservando solo el historial anterior.
  * Sin fecha se configura un único rol para todo el calendario.

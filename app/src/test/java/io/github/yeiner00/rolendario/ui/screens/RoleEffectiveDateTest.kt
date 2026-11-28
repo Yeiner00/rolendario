@@ -268,6 +268,36 @@ class RoleEffectiveDateTest {
         rule.onNodeWithTag("transition_days_notice").assertDoesNotExist()
     }
 
+    @Test fun `history lists every change and deletes one after confirming without closing`() {
+        val original = withHistory()
+        dao.row.value = original
+        val vm = viewModel()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        rule.onNodeWithTag("role_history").performScrollTo()
+        rule.onNodeWithText("Rol original: 8 días de trabajo y 8 libres").assertExists()
+        rule.onNodeWithText("Desde 2026-05-01: 5 días de trabajo y 2 libres").assertExists()
+        rule.onNodeWithText("Desde 2026-08-01: 4 días de trabajo y 4 libres").assertExists()
+        rule.onNodeWithTag("delete_change_2026-08-01").performScrollTo().performClick()
+        rule.onNodeWithTag("cancel_delete_change_button").performClick()
+        rule.waitForIdle()
+        assertEquals(0, dao.writes)
+        rule.onNodeWithTag("delete_change_2026-08-01").performScrollTo().performClick()
+        rule.onNodeWithTag("confirm_delete_change_button").performClick()
+        rule.waitUntil(5_000) { dao.writes == 1 }
+        assertEquals(original.changes.take(1), dao.row.value!!.changes)
+        rule.onNodeWithTag("settings_dialog").assertExists()
+        rule.onNodeWithTag("delete_change_2026-08-01").assertDoesNotExist()
+        rule.onNodeWithTag("delete_change_2026-05-01").assertExists()
+    }
+
+    @Test fun `history is hidden without saved changes`() {
+        val vm = viewModel()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        rule.onNodeWithTag("role_history").assertDoesNotExist()
+    }
+
     @Test fun `unchecked save without history does not ask`() {
         val vm = viewModel()
         rule.setContent { RolendarioTheme { MainScreen(vm) } }

@@ -25,6 +25,7 @@ import io.github.yeiner00.rolendario.ui.theme.CalendarEventLabelStyle
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 
 private const val MAX_VISIBLE_EVENTS = 6
+private val MarkerTopGap = 7.dp
 private data class CalendarEvent(val label: String, val tag: String, val color: Color, val onColor: Color, val outline: Color = Color.Unspecified)
 private val DefaultNoteColor = Color(0xFF9F72E5)
 private val DefaultOnNoteColor = Color(0xFF1A1A1A)
@@ -89,11 +90,18 @@ internal fun CalendarDayEvents(
         val number = children[0].measure(Constraints(
             maxWidth = width, maxHeight = minOf(height, numberLineHeight.roundToPx())))
         val gap = 4.dp.roundToPx()
-        val top = number.height + gap
-        val available = (height - top).coerceAtLeast(0)
         val labelHeight = 17.sp.roundToPx()
         val dot = 6.dp.roundToPx()
-        val labels = showLabels() && height >= 70.dp.roundToPx() && available >= labelHeight
+        val labelsTop = number.height + gap
+        val labels = showLabels() && height >= 70.dp.roundToPx() && height - labelsTop >= labelHeight
+        // El círculo de hoy/selección se calcula con la línea completa del número
+        // (no con el texto medido, que puede ser más bajo) y sobresale 3dp bajo ella.
+        // Si la celda lo permite, los puntos empiezan 4dp después del círculo; en
+        // celdas pequeñas se conserva la separación mínima de antes.
+        val circleBase = maxOf(number.height, minOf(numberLineHeight.roundToPx(), height))
+        val top = if (labels) labelsTop
+            else (circleBase + MarkerTopGap.roundToPx()).coerceAtMost(height - dot).coerceAtLeast(number.height + gap)
+        val available = (height - top).coerceAtLeast(0)
         val overflowStart = 1 + events.size
         var visible = 0
         var overflow: androidx.compose.ui.layout.Placeable? = null

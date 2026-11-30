@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
@@ -112,6 +113,23 @@ class CalendarEventLayoutTest {
             assertFalse("La etiqueta de $tag debe caber en altura", result.didOverflowHeight)
         }
         rule.onNodeWithText("Recordar", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test fun `dots clear the today and selection circle when the cell has room`() {
+        rule.setContent { RolendarioTheme {
+            CalendarDayEvents("15", true, Color.Black, Color.Green, Color.Magenta,
+                true, false, DayNoteCounts(1, 0), { false },
+                Modifier.layout { measurable, _ ->
+                    val child = measurable.measure(Constraints.fixed(50, 50))
+                    layout(50, 50) { child.place(0, 0) }
+                })
+        } }
+        val number = rule.onNodeWithTag("day_number").fetchSemanticsNode().boundsInRoot
+        val dot = rule.onNodeWithTag("pay_marker", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // El círculo sobresale 3dp bajo la línea del número (20sp); los puntos
+        // empiezan 4dp más abajo, sin tocarlo.
+        val line = with(rule.density) { 20.sp.toPx() }
+        assertEquals(number.top + line + 7f, dot.top, 0.5f)
     }
 
     @Test fun `crowded dates reserve a counter and never draw labels beyond the cell`() {

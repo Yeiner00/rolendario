@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +14,9 @@ import io.github.yeiner00.rolendario.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
@@ -25,8 +29,8 @@ import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.holidayCardColors
 import java.time.LocalDate
 
-/** Botón cuadrado para agregar una nota o recordatorio al día marcado. */
-private val AddButtonSize = 36.dp
+/** Barra para agregar una nota o recordatorio: casi el alto de una tarjeta de nota, con el área táctil mínima de 48dp. */
+private val AddBarHeight = 48.dp
 
 @Composable
 internal fun DayDetailPanel(
@@ -60,6 +64,8 @@ internal fun DayDetailPanel(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         shape = Radius.panel,
+        // Borde ligero para separar el panel del fondo sin sombras.
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -67,42 +73,43 @@ internal fun DayDetailPanel(
                 .fillMaxSize()
                 .padding(Spacing.panelInset)
         ) {
-            // Sin fecha ni divisor: el encabezado ya muestra el día. La pestaña y
-            // el botón comparten una sola fila para dar más espacio a los días.
+            // Sin fecha ni divisor: el encabezado ya muestra el día.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // La fila mide lo que se ve del botón; su área táctil de 48dp
-                    // sobresale sobre el relleno del panel sin empujar la lista.
-                    .height(AddButtonSize)
-                    .testTag("day_detail_header")
+                    .padding(bottom = Spacing.s)
+                    .testTag("day_detail_header"),
+                contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
                         .size(width = 44.dp, height = 4.dp)
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
                 )
-                FilledTonalButton(
-                    onClick = onAddNote,
-                    shape = Radius.control,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = appearance.add,
-                        contentColor = appearance.onAdd
-                    ),
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .minimumInteractiveComponentSize()
-                        .size(AddButtonSize)
-                        .testTag("add_day_note")
+            }
+
+            // Agregar es siempre la primera barra, con las medidas de una tarjeta de
+            // nota; no se desplaza con la lista para tenerla siempre a mano.
+            Surface(
+                onClick = onAddNote,
+                shape = Radius.control,
+                // Los colores del antiguo botón +: cada tema ya los define con buen contraste.
+                color = appearance.add,
+                contentColor = appearance.onAdd,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AddBarHeight)
+                    .testTag("add_day_note")
+                    .semantics(mergeDescendants = true) { contentDescription = "Agregar nota o recordatorio" }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = Spacing.m),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.symbol_add),
-                        contentDescription = "Agregar nota o recordatorio",
-                        modifier = Modifier.size(24.dp)
-                    )
+                    Icon(painterResource(R.drawable.symbol_add), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(Spacing.s))
+                    Text("Agregar", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clearAndSetSemantics { })
                 }
             }
 

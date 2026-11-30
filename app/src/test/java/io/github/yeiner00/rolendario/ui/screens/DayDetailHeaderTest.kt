@@ -66,18 +66,21 @@ class DayDetailHeaderTest {
     }
 
     @Test
-    fun `panel omits the repeated date and keeps a square add action`() {
+    fun `panel omits the repeated date and leads with a full width add bar`() {
         var additions = 0
-        showPanel(onAdd = { additions++ })
+        val notes = listOf(DayNote("first", date.toString(), "Revisar motor"))
+        showPanel(notes, onAdd = { additions++ })
         val add = rule.onNodeWithTag("add_day_note")
         // La fecha ya está en el encabezado de la pantalla; el panel no la repite.
         rule.onAllNodesWithTag("day_detail_date", useUnmergedTree = true).assertCountEquals(0)
         rule.onAllNodesWithText("Miércoles, 30 de septiembre", useUnmergedTree = true).assertCountEquals(0)
-        // El fondo es cuadrado; los toques conservan su área mínima.
         add.assertIsDisplayed().assertIsEnabled()
             .assertContentDescriptionEquals("Agregar nota o recordatorio")
-            .assertWidthIsEqualTo(36.dp).assertHeightIsEqualTo(36.dp)
-            .assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
+            .assertHeightIsEqualTo(48.dp)
+        val addBounds = add.fetchSemanticsNode().boundsInRoot
+        val noteBounds = rule.onNodeWithTag("note_first").fetchSemanticsNode().boundsInRoot
+        assertEquals("Agregar ocupa el mismo ancho que las tarjetas", noteBounds.width, addBounds.width, 1f)
+        assertTrue("Agregar va antes que los detalles", addBounds.bottom <= noteBounds.top)
         add.performClick()
         rule.runOnIdle { assertEquals(1, additions) }
     }

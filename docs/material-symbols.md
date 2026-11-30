@@ -15,8 +15,8 @@ No hay descarga en ejecución ni fuente remota. Los recursos se cargan mediante 
 
 ## Material Icons Round
 
-`symbol_delete.xml` y `symbol_notifications.xml` proceden de la variante Round de
+`symbol_delete.xml`, `symbol_notifications.xml`, `symbol_search.xml` y `symbol_sticky_note.xml` proceden de la variante Round de
 [Material Icons](https://github.com/google/material-design-icons) incluida como
-clip art en Android Studio (`round_delete_24`, `round_notifications_24`). Mismos
+clip art en Android Studio (`round_delete_24`, `round_notifications_24`, `round_search_24`, `round_sticky_note_2_24`). Mismos
 cambios locales: nombre de archivo, comentario de procedencia y retirada del tint.
 Licencia Apache-2.0, la misma que ya se empaqueta en `assets/licenses/material-symbols.txt`.

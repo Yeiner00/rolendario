@@ -54,6 +54,8 @@ class DayNotesState(private val repository: DayNoteRepository, private val scope
             // Sin estado de carga intermedio: la ventana anterior sigue sirviendo
             // para fechas cubiertas mientras llega la siguiente consulta.
         }.stateIn(scope, SharingStarted.WhileSubscribed(5000), NoteWindowState())
+    /** Todos los apuntes; solo se consulta mientras la lista de Apuntes está abierta. */
+    fun observeAll(): Flow<List<DayNote>> = repository.observeAll().flowOn(Dispatchers.Default)
     private val _save = MutableStateFlow<NoteSaveState>(NoteSaveState.Idle)
     val save: StateFlow<NoteSaveState> = _save.asStateFlow()
 

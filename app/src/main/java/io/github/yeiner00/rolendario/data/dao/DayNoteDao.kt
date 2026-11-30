@@ -12,6 +12,10 @@ interface DayNoteDao {
     @Query("SELECT * FROM day_notes WHERE date >= :start AND date <= :endInclusive ORDER BY date, rowid")
     fun observeWindow(start: String, endInclusive: String): Flow<List<DayNote>>
 
+    /** Todos los apuntes, para la lista de Apuntes del menú. */
+    @Query("SELECT * FROM day_notes ORDER BY date, rowid")
+    fun observeAll(): Flow<List<DayNote>>
+
     @Query("""
         SELECT date,
             SUM(CASE WHEN reminderTime IS NULL THEN 1 ELSE 0 END) AS notes,

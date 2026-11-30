@@ -190,7 +190,7 @@ internal fun DayNoteEditor(
 }
 
 @Composable
-private fun NoteDialog(
+internal fun NoteDialog(
     onDismissRequest: () -> Unit,
     title: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit,

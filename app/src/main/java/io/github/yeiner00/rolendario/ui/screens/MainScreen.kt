@@ -96,11 +96,12 @@ fun MainScreen(
     var showMonthSelectorDialog by remember(viewModel) { mutableStateOf(false) }
     var showOptionsMenu by remember(viewModel) { mutableStateOf(false) }
     var showThemePicker by rememberSaveable(viewModel) { mutableStateOf(false) }
+    var showNotesList by rememberSaveable(viewModel) { mutableStateOf(false) }
     var settingsSection by rememberSaveable(viewModel) { mutableStateOf<SettingsSection?>(null) }
     val noteOpenRequest by viewModel.noteOpenRequest.collectAsStateWithLifecycle()
     LaunchedEffect(noteOpenRequest) {
         if (noteOpenRequest != null) {
-            settingsSection = null; showThemePicker = false; showOptionsMenu = false
+            settingsSection = null; showThemePicker = false; showOptionsMenu = false; showNotesList = false
             viewModel.consumeNoteOpenRequest()
         }
     }
@@ -230,6 +231,12 @@ fun MainScreen(
                             modifier = Modifier.testTag("options_menu").semantics { testTagsAsResourceId = true }
                         ) {
                             DropdownMenuItem(
+                                text = { Text("Apuntes") },
+                                leadingIcon = { Icon(painterResource(R.drawable.symbol_sticky_note), contentDescription = null) },
+                                onClick = { showOptionsMenu = false; showNotesList = true },
+                                modifier = Modifier.testTag("notes_list_button")
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Rol") },
                                 leadingIcon = {
                                     Icon(painterResource(R.drawable.symbol_calendar_month), contentDescription = null)
@@ -355,6 +362,17 @@ fun MainScreen(
 
         settingsSection?.let { section ->
             SettingsDialog(viewModel, section, onDismiss = { settingsSection = null })
+        }
+        if (showNotesList) {
+            // La consulta vive solo mientras la lista está abierta.
+            val allNotesFlow = remember(notesController) { notesController.observeAll() }
+            val allNotes by allNotesFlow.collectAsStateWithLifecycle(initialValue = null)
+            NotesListDialog(
+                notes = allNotes,
+                today = today,
+                onOpenDate = { date -> showNotesList = false; viewModel.openNoteDate(date) },
+                onDismiss = { showNotesList = false }
+            )
         }
         if (showThemePicker) {
             ThemePickerDialog(

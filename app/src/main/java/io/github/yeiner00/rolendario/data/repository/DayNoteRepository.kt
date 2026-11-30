@@ -31,6 +31,7 @@ class DayNoteRepository(
     private val dao = database.dayNoteDao()
     fun observeWindow(start: LocalDate, endInclusive: LocalDate) =
         dao.observeWindow(start.toString(), endInclusive.toString())
+    fun observeAll() = dao.observeAll()
     fun observeCalendarCounts() = dao.observeCalendarCounts()
         .map { rows -> rows.associate { LocalDate.parse(it.date) to DayNoteCounts(it.notes, it.reminders) } }
         .distinctUntilChanged()

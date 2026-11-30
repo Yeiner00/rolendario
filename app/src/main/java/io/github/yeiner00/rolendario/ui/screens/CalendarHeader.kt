@@ -12,7 +12,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -20,7 +19,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.ui.calendar.CENTER_PAGE
 import io.github.yeiner00.rolendario.ui.calendar.monthForPage
 import io.github.yeiner00.rolendario.ui.calendar.pagesBetween
@@ -38,11 +36,10 @@ import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 
 private class HeaderTextMetrics(val scale: Float, val monthWidths: IntArray, val yearWidth: Float)
 
-// Relleno del selector, separación mes-año, separación año-flecha y flecha.
+// Relleno del selector y separación mes-año. Sin flecha: todo el mes y año
+// sigue abriendo el selector al tocarlo.
 private val SelectorPadding = 4.dp
 private val MonthYearGap = 6.dp
-private val YearArrowGap = 4.dp
-private val ArrowSize = 24.dp
 
 @Composable
 internal fun CalendarDateHeader(
@@ -67,7 +64,7 @@ internal fun CalendarDateHeader(
         // La escala se calcula con el mes más ancho: ningún mes se recorta ni cambia
         // de tamaño al deslizar. El ancho real de cada mes deja el año junto a él.
         val metrics = remember(textMeasurer, monthStyle, monthNames, yearText, density, maxWidth) {
-            val fixedSelectorWidth = with(density) { (SelectorPadding * 2 + MonthYearGap + YearArrowGap + ArrowSize).toPx() }
+            val fixedSelectorWidth = with(density) { (SelectorPadding * 2 + MonthYearGap).toPx() }
             // TopAppBar puede dar al título unos dp más de los que deja libres antes
             // de las acciones; el margen evita que el selector toque HOY.
             val availableWidth = with(density) { (maxWidth - 8.dp).toPx() }
@@ -108,9 +105,6 @@ internal fun CalendarDateHeader(
                 Text(yearText, style = dateStyle, maxLines = 1, overflow = TextOverflow.Clip,
                     modifier = Modifier.testTag("header_year"))
             }
-            Spacer(Modifier.width(YearArrowGap))
-            Icon(painterResource(R.drawable.symbol_arrow_drop_down), contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(ArrowSize))
         }
         if (selectedDate != null && today != null) RelativeDayLabel(selectedDate, today)
         }
@@ -129,7 +123,7 @@ private fun RelativeDayLabel(selectedDate: LocalDate, today: LocalDate) {
     val style = MaterialTheme.typography.labelMedium
     val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
     Layout(
-        modifier = Modifier.padding(start = 2.dp).testTag("header_relative_day"),
+        modifier = Modifier.testTag("header_relative_day"),
         content = {
             Text(full, style = style, color = color, maxLines = 1, softWrap = false)
             Text(compact.orEmpty(), style = style, color = color, maxLines = 1, softWrap = false,

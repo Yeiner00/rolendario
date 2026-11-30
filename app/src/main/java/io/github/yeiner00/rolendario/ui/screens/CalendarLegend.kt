@@ -39,10 +39,8 @@ fun CalendarColorLegend(
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
-            // Arriba 6dp + 2dp de la celda = 8dp, igual que el espacio hacia el panel.
-            .padding(start = Spacing.gutter, end = Spacing.gutter, top = 6.dp)
-            .background(MaterialTheme.colorScheme.surface, shape = Radius.control)
-            .padding(Spacing.s)
+            // Sin barra de color: las etiquetas quedan sobre el fondo de la pantalla.
+            .padding(start = Spacing.gutter, end = Spacing.gutter, top = 10.dp, bottom = 6.dp)
             .testTag("calendar_legend"),
         horizontalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -60,11 +58,11 @@ fun CalendarColorLegend(
 
 @Composable
 fun LegendItem(name: String, color: Color, modifier: Modifier = Modifier) {
-    val surface = MaterialTheme.colorScheme.surface
+    val background = MaterialTheme.colorScheme.background
     val outline = MaterialTheme.colorScheme.outline
-    // Una muestra que se confunde con el fondo de la leyenda recibe contorno.
-    val needsOutline = remember(color, surface) {
-        ShiftPalette.contrastRatio(color.toArgb(), surface.toArgb()) < 3.0
+    // Una muestra que se confunde con el fondo de la pantalla recibe contorno.
+    val needsOutline = remember(color, background) {
+        ShiftPalette.contrastRatio(color.toArgb(), background.toArgb()) < 3.0
     }
     val shape = Radius.swatch
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -75,6 +73,6 @@ fun LegendItem(name: String, color: Color, modifier: Modifier = Modifier) {
                 .then(if (needsOutline) Modifier.border(1.dp, outline, shape) else Modifier)
         )
         Spacer(modifier = Modifier.width(Spacing.xs))
-        Text(text = name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(text = name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onBackground)
     }
 }

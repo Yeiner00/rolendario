@@ -40,7 +40,9 @@ fun CalendarColorLegend(
         modifier = modifier
             .fillMaxWidth()
             // Sin barra de color: las etiquetas quedan sobre el fondo de la pantalla.
-            .padding(start = Spacing.gutter, end = Spacing.gutter, top = 10.dp, bottom = 6.dp)
+            // Mismo aire arriba y abajo: 2dp de la celda + 6dp = 8dp hacia el
+            // calendario; 4dp de separación + 4dp del panel = 8dp hacia el panel.
+            .padding(start = Spacing.gutter, end = Spacing.gutter, top = 6.dp)
             .testTag("calendar_legend"),
         horizontalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),

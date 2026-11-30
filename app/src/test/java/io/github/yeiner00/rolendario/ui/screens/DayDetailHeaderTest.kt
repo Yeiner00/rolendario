@@ -66,36 +66,18 @@ class DayDetailHeaderTest {
     }
 
     @Test
-    fun `long date and add action remain complete and separate with enlarged text`() {
+    fun `panel omits the repeated date and keeps a square add action`() {
         var additions = 0
         showPanel(onAdd = { additions++ })
-        val dateNode = rule.onNodeWithTag("day_detail_date", useUnmergedTree = true)
         val add = rule.onNodeWithTag("add_day_note")
-        dateNode.assertTextEquals("Miércoles, 30 de septiembre")
-        // El fondo compacto puede ser menor; los toques conservan su área mínima.
+        // La fecha ya está en el encabezado de la pantalla; el panel no la repite.
+        rule.onAllNodesWithTag("day_detail_date", useUnmergedTree = true).assertCountEquals(0)
+        rule.onAllNodesWithText("Miércoles, 30 de septiembre", useUnmergedTree = true).assertCountEquals(0)
+        // El fondo es cuadrado; los toques conservan su área mínima.
         add.assertIsDisplayed().assertIsEnabled()
             .assertContentDescriptionEquals("Agregar nota o recordatorio")
-            .assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(30.dp)
+            .assertWidthIsEqualTo(36.dp).assertHeightIsEqualTo(36.dp)
             .assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
-        rule.onAllNodesWithText("Agregar", useUnmergedTree = true).assertCountEquals(0)
-
-        val layouts = mutableListOf<TextLayoutResult>()
-        dateNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        val layout = layouts.single()
-        val dateBounds = dateNode.fetchSemanticsNode().boundsInRoot
-        val addBounds = add.fetchSemanticsNode().boundsInRoot
-        assertTrue("La fecha debe ocupar como máximo dos líneas", layout.lineCount in 1..2)
-        assertFalse("La fecha no debe perder líneas", layout.multiParagraph.didExceedMaxLines)
-        assertEquals("La fecha debe verse completa", layout.layoutInput.text.length,
-            layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
-        for (line in 0 until layout.lineCount) {
-            assertFalse("La fecha no debe abreviarse", layout.isLineEllipsized(line))
-            assertTrue("Cada línea debe caber en su espacio", layout.getLineRight(line) <= dateBounds.width + 1f)
-        }
-        assertFalse("La fecha no debe recortarse en altura", layout.didOverflowHeight)
-        assertTrue("La fecha no debe invadir Agregar", dateBounds.right <= addBounds.left)
-        assertEquals("Fecha y botón deben quedar centrados verticalmente",
-            dateBounds.center.y, addBounds.center.y, 1f)
         add.performClick()
         rule.runOnIdle { assertEquals(1, additions) }
     }

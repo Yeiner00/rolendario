@@ -57,7 +57,8 @@ class DayDetailHeaderTest {
                         modifier = Modifier.height(320.dp),
                         notes = notes,
                         onAddNote = onAdd,
-                        onEditNote = onEdit
+                        onEditNote = onEdit,
+                        today = LocalDate.of(2026, 9, 10)
                     )
                 }
             }
@@ -71,7 +72,7 @@ class DayDetailHeaderTest {
         showPanel(onAdd = { additions++ })
         val dateNode = rule.onNodeWithTag("day_detail_date", useUnmergedTree = true)
         val add = rule.onNodeWithTag("add_day_note")
-        dateNode.assertTextEquals("Miércoles, 30 de septiembre")
+        dateNode.assertTextEquals("Miércoles 30 sep  ·  En 20 días")
         // El fondo compacto puede ser menor; los toques conservan su área mínima.
         add.assertIsDisplayed().assertIsEnabled()
             .assertContentDescriptionEquals("Agregar nota o recordatorio")

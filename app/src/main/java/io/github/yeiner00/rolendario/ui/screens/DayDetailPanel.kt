@@ -13,7 +13,10 @@ import io.github.yeiner00.rolendario.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
@@ -25,7 +28,6 @@ import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.holidayCardColors
 import java.time.LocalDate
-import java.time.format.TextStyle
 
 @Composable
 internal fun DayDetailPanel(
@@ -39,20 +41,26 @@ internal fun DayDetailPanel(
     onAddNote: () -> Unit = {},
     onEditNote: (DayNote) -> Unit = {},
     onRetryNotes: () -> Unit = {},
-    showPayDates: Boolean = true
+    showPayDates: Boolean = true,
+    today: LocalDate? = null
 ) {
     val appearance = LocalCalendarAppearance.current
     val surface = MaterialTheme.colorScheme.surface
     val onSurface = MaterialTheme.colorScheme.onSurface
     val holidayColors = remember(appearance, surface, onSurface) { appearance.holidayCardColors(surface, onSurface) }
-    val dayOfWeekName = remember(selectedDate) {
-        selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
-            .replaceFirstChar { it.titlecase() }
-    }
-    val formattedDate = remember(selectedDate, dayOfWeekName) {
-        "$dayOfWeekName, ${selectedDate.dayOfMonth} de ${
-            selectedDate.month.getDisplayName(TextStyle.FULL, localeCR)
-        }"
+    // "Lunes 30 nov · En 20 días": fecha corta y, en gris, su distancia a hoy.
+    val relativeColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+    val relativeSize = MaterialTheme.typography.labelLarge.fontSize
+    val formattedDate = remember(selectedDate, today, relativeColor, relativeSize) {
+        buildAnnotatedString {
+            append(shortDayLabel(selectedDate, (today ?: LocalDate.now()).year))
+            if (today != null) {
+                withStyle(SpanStyle(color = relativeColor, fontSize = relativeSize, fontWeight = FontWeight.Normal)) {
+                    append("  ·  ")
+                    append(relativeDayLabel(selectedDate, today) ?: "Hoy")
+                }
+            }
+        }
     }
 
     val holidayName = remember(selectedDate) { CRHolidayConfig.getHolidayForDate(selectedDate) }

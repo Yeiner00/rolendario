@@ -221,9 +221,7 @@ fun MainScreen(
                     CalendarDateHeader(
                         pagerState = pagerState,
                         anchorMonth = anchorMonth,
-                        onSelectMonth = { showMonthSelectorDialog = true },
-                        selectedDate = selectedDate,
-                        today = today
+                        onSelectMonth = { showMonthSelectorDialog = true }
                     )
                 },
                 actions = {
@@ -337,7 +335,8 @@ fun MainScreen(
                             notes = notesForDate, notesLoading = notesLoading,
                             notesError = noteList.error,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,
-                            showPayDates = showPayDates
+                            showPayDates = showPayDates,
+                            today = today
                         )
                     }
                 }
@@ -391,7 +390,8 @@ fun MainScreen(
                             notes = notesForDate, notesLoading = notesLoading,
                             notesError = noteList.error,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,
-                            showPayDates = showPayDates
+                            showPayDates = showPayDates,
+                            today = today
                         )
                     }
                 )

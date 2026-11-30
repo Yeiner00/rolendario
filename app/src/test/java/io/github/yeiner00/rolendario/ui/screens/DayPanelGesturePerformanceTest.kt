@@ -92,12 +92,12 @@ class DayPanelGesturePerformanceTest {
 
     @Test
     fun `work date and badge appear while opening with the finger still down`() {
-        assertDetailsDuringOpening(LocalDate.of(2026, 5, 19), "19 de mayo", "TRABAJO")
+        assertDetailsDuringOpening(LocalDate.of(2026, 5, 19), "19 may", "TRABAJO")
     }
 
     @Test
     fun `free date and badge appear while opening with the finger still down`() {
-        assertDetailsDuringOpening(LocalDate.of(2026, 5, 27), "27 de mayo", "LIBRE")
+        assertDetailsDuringOpening(LocalDate.of(2026, 5, 27), "27 may", "LIBRE")
     }
 
     @Test

@@ -46,9 +46,7 @@ internal fun CalendarDateHeader(
     pagerState: PagerState,
     anchorMonth: YearMonth,
     onSelectMonth: () -> Unit,
-    modifier: Modifier = Modifier,
-    selectedDate: LocalDate? = null,
-    today: LocalDate? = null
+    modifier: Modifier = Modifier
 ) {
     val monthStyle = MaterialTheme.typography.titleLarge
     val textMeasurer = rememberTextMeasurer()
@@ -88,7 +86,6 @@ internal fun CalendarDateHeader(
         val dateStyle = monthStyle.copy(fontSize = monthStyle.fontSize * metrics.scale, lineHeight = monthStyle.lineHeight * metrics.scale)
         val yearWidth = with(density) { metrics.yearWidth.toDp() } + 2.dp
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier = Modifier
                 .testTag("month_year_selector")
@@ -106,39 +103,6 @@ internal fun CalendarDateHeader(
                     modifier = Modifier.testTag("header_year"))
             }
         }
-        if (selectedDate != null && today != null) RelativeDayLabel(selectedDate, today)
-        }
-    }
-}
-
-/**
- * Texto discreto junto al selector: a cuántos días de hoy está el día marcado.
- * Usa solo el espacio que sobra; si no cabe completo se acorta y, si tampoco,
- * se omite. Así nunca cambia la escala del mes ni empuja a HOY.
- */
-@Composable
-private fun RelativeDayLabel(selectedDate: LocalDate, today: LocalDate) {
-    val full = remember(selectedDate, today) { relativeDayLabel(selectedDate, today) } ?: return
-    val compact = remember(selectedDate, today) { relativeDayLabel(selectedDate, today, compact = true) }
-    val style = MaterialTheme.typography.labelMedium
-    val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-    Layout(
-        modifier = Modifier.testTag("header_relative_day"),
-        content = {
-            Text(full, style = style, color = color, maxLines = 1, softWrap = false)
-            Text(compact.orEmpty(), style = style, color = color, maxLines = 1, softWrap = false,
-                modifier = Modifier.clearAndSetSemantics { contentDescription = full })
-        }
-    ) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity)
-        val fullPlaceable = measurables[0].measure(loose)
-        val compactPlaceable = measurables[1].measure(loose)
-        val chosen = when {
-            fullPlaceable.width <= constraints.maxWidth -> fullPlaceable
-            compactPlaceable.width <= constraints.maxWidth -> compactPlaceable
-            else -> null
-        }
-        layout(chosen?.width ?: 0, chosen?.height ?: 0) { chosen?.placeRelative(0, 0) }
     }
 }
 

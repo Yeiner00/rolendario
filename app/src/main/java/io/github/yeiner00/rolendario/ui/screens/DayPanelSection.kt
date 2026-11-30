@@ -62,7 +62,8 @@ internal fun DayPanelSection(
     onRetryNotes: () -> Unit = {},
     compactWeek: Boolean = false,
     dragHandledByParent: Boolean = false,
-    showPayDates: Boolean = true
+    showPayDates: Boolean = true,
+    today: LocalDate? = null
 ) {
     val reducedMotion = rememberReducedMotion()
     val snapSpec = remember(reducedMotion) { tween<Float>(if (reducedMotion) 0 else 150) }
@@ -206,7 +207,8 @@ internal fun DayPanelSection(
                     scrollEnabled = isPanelExpanded,
                     notes = notes, notesLoading = notesLoading, notesError = notesError,
                     onAddNote = onAddNote, onEditNote = onEditNote, onRetryNotes = onRetryNotes,
-                    showPayDates = showPayDates
+                    showPayDates = showPayDates,
+                    today = today
                 )
             }
         }

@@ -27,3 +27,17 @@ internal fun relativeDayLabel(date: java.time.LocalDate, today: java.time.LocalD
         else -> "Hace ${-days} $unit"
     }
 }
+
+private val ShortMonths = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+
+/**
+ * Fecha del panel del día: "Lunes 30 nov". El año solo aparece si no es el
+ * actual ("Martes 5 ene 2027"). Abreviaturas fijas de tres letras: las de Java
+ * para Costa Rica usan "set." y "sept.".
+ */
+internal fun shortDayLabel(date: java.time.LocalDate, currentYear: Int): String {
+    val weekday = date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, localeCR)
+        .replaceFirstChar { it.titlecase(localeCR) }
+    val base = "$weekday ${date.dayOfMonth} ${ShortMonths[date.monthValue - 1]}"
+    return if (date.year == currentYear) base else "$base ${date.year}"
+}

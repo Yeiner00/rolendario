@@ -21,4 +21,10 @@ class RelativeDayLabelTest {
         assertEquals("En 365 días", relativeDayLabel(today.plusYears(1), today))
         assertEquals("Hace 20 d", relativeDayLabel(today.minusDays(20), today, compact = true))
     }
+
+    @Test fun `panel date is short and shows the year only outside the current one`() {
+        assertEquals("Lunes 30 nov", shortDayLabel(today, 2026))
+        assertEquals("Miércoles 30 sep", shortDayLabel(LocalDate.of(2026, 9, 30), 2026))
+        assertEquals("Martes 5 ene 2027", shortDayLabel(LocalDate.of(2027, 1, 5), 2026))
+    }
 }

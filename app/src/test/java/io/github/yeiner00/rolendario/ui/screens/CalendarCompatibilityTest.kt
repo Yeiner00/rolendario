@@ -112,8 +112,7 @@ class CalendarCompatibilityTest {
         rule.onNodeWithTag("day_panel").assertDoesNotExist()
         rule.onNode(day(15)).performClick()
         assertEquals(LocalDate.of(2026, 9, 15), vm.selectedDate.value)
-        // El panel ya no repite la fecha; su acción sigue disponible junto al calendario.
-        rule.onNodeWithTag("add_day_note").assertIsDisplayed()
+        rule.onNodeWithText("Martes, 15 de septiembre").assertIsDisplayed()
         rule.onNodeWithTag("month_pager").performTouchInput { swipeLeft() }
         rule.waitForIdle()
         assertEquals(YearMonth.of(2026, 10), vm.currentMonth.value)

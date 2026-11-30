@@ -45,9 +45,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Altura del panel al abrir la app: deja más protagonismo a los días. */
-internal val DayPanelNormalHeight = 280.dp
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DayPanelSection(
@@ -72,14 +69,14 @@ internal fun DayPanelSection(
     val flingBehavior = rememberDayPanelFlingBehavior(panelDragState)
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().testTag("day_panel")) {
         val density = LocalDensity.current
-        // Hidden (48dp), Normal (280dp) y Expanded; con semana compacta,
+        // Hidden (48dp), Normal (320dp) y Expanded; con semana compacta,
         // Expanded ocupa el espacio restante después del calendario y leyenda.
         // La animación del snap vive AQUÍ: MainScreen no se recompone por frame.
         val availablePx = with(density) { minOf(maxHeight, contentMaxHeight).toPx() }
         fun heightFor(anchor: DayPanelAnchor) = panelHeightForAnchor(
             anchor, availableHeightPx = availablePx,
             hiddenPx = with(density) { 48.dp.toPx() },
-            normalPx = with(density) { DayPanelNormalHeight.toPx() },
+            normalPx = with(density) { 320.dp.toPx() },
             expandedExtraPx = with(density) { 64.dp.toPx() },
             expandedFraction = if (compactWeek) 1f else 0.7f,
             expansionReferenceHeightPx = if (compactWeek) availablePx else with(density) { contentMaxHeight.toPx() }

@@ -65,7 +65,7 @@ class DayPanelGesturePerformanceTest {
         val handle = rule.onNodeWithTag("day_panel_handle")
         handle.performTouchInput {
             down(center)
-            moveBy(Offset(0f, -110f), 800)
+            moveBy(Offset(0f, -140f), 800)
         }
         rule.waitForIdle()
         rule.runOnIdle {
@@ -75,17 +75,17 @@ class DayPanelGesturePerformanceTest {
             assertTrue("Content must appear before the snap threshold", drag.offset < midpoint)
             assertTrue(drag.offset > drag.anchors.positionOf(DayPanelAnchor.Hidden))
         }
-        rule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
+        rule.onNodeWithText(dateText, substring = true).assertIsDisplayed()
         rule.onNodeWithTag("add_day_note").assertIsDisplayed()
         rule.onNodeWithText(status).assertDoesNotExist()
         handle.performTouchInput {
-            moveBy(Offset(0f, -130f), 800)
+            moveBy(Offset(0f, -100f), 800)
             advanceEventTime(200)
             up()
         }
         rule.waitForIdle()
         rule.runOnIdle { assertEquals(DayPanelAnchor.Normal, drag.settledValue) }
-        rule.onNodeWithTag("day_detail_panel").assertIsDisplayed()
+        rule.onNodeWithText(dateText, substring = true).assertIsDisplayed()
         rule.onNodeWithTag("add_day_note").assertIsDisplayed()
         rule.onNodeWithText(status).assertDoesNotExist()
     }

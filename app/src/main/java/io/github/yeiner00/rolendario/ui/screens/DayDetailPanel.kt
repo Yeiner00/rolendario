@@ -1,8 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -15,11 +13,8 @@ import io.github.yeiner00.rolendario.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.utils.CRHolidayConfig
@@ -30,6 +25,7 @@ import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.holidayCardColors
 import java.time.LocalDate
+import java.time.format.TextStyle
 
 @Composable
 internal fun DayDetailPanel(
@@ -49,6 +45,16 @@ internal fun DayDetailPanel(
     val surface = MaterialTheme.colorScheme.surface
     val onSurface = MaterialTheme.colorScheme.onSurface
     val holidayColors = remember(appearance, surface, onSurface) { appearance.holidayCardColors(surface, onSurface) }
+    val dayOfWeekName = remember(selectedDate) {
+        selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, localeCR)
+            .replaceFirstChar { it.titlecase() }
+    }
+    val formattedDate = remember(selectedDate, dayOfWeekName) {
+        "$dayOfWeekName, ${selectedDate.dayOfMonth} de ${
+            selectedDate.month.getDisplayName(TextStyle.FULL, localeCR)
+        }"
+    }
+
     val holidayName = remember(selectedDate) { CRHolidayConfig.getHolidayForDate(selectedDate) }
     val payInfo = remember(selectedDate, showPayDates) {
         if (showPayDates) PayDayConfig.getPayInfo(selectedDate) else null
@@ -63,8 +69,6 @@ internal fun DayDetailPanel(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         shape = Radius.panel,
-        // Borde ligero para separar el panel del fondo sin sombras.
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -72,12 +76,10 @@ internal fun DayDetailPanel(
                 .fillMaxSize()
                 .padding(Spacing.panelInset)
         ) {
-            // Sin fecha ni divisor: el encabezado ya muestra el día.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = Spacing.s)
-                    .testTag("day_detail_header"),
+                    .padding(bottom = Spacing.s),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
@@ -88,29 +90,44 @@ internal fun DayDetailPanel(
                 )
             }
 
-            // Agregar va siempre primero, centrado: tan alto como una tarjeta de
-            // nota de una línea y tan ancho como su texto. No se desplaza con la lista.
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Row(
+            Row(
+                modifier = Modifier.fillMaxWidth().testTag("day_detail_header"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = formattedDate,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).testTag("day_detail_date")
+                )
+                FilledTonalButton(
+                    onClick = onAddNote,
+                    shape = Radius.control,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = appearance.add,
+                        contentColor = appearance.onAdd
+                    ),
+                    contentPadding = PaddingValues(0.dp),
                     modifier = Modifier
-                        .clip(Radius.control)
-                        // Los colores del antiguo botón +: cada tema ya los define con buen contraste.
-                        .background(appearance.add)
-                        .clickable(role = Role.Button, onClick = onAddNote)
+                        .minimumInteractiveComponentSize()
+                        .size(width = 48.dp, height = 30.dp)
                         .testTag("add_day_note")
-                        .semantics(mergeDescendants = true) { contentDescription = "Agregar nota o recordatorio" }
-                        .padding(horizontal = Spacing.l, vertical = Spacing.m),
-                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(painterResource(R.drawable.symbol_add), contentDescription = null,
-                        tint = appearance.onAdd, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(Spacing.s))
-                    Text("Agregar", style = MaterialTheme.typography.bodyMedium, color = appearance.onAdd,
-                        modifier = Modifier.clearAndSetSemantics { })
+                    Icon(
+                        painter = painterResource(R.drawable.symbol_add),
+                        contentDescription = "Agregar nota o recordatorio",
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
 
-            Spacer(Modifier.height(Spacing.s))
+            // Mismo aire arriba y abajo de la línea; sin línea en OLED, el mismo alto total.
+            if (appearance.flatSurfaces) Spacer(Modifier.height(Spacing.s * 2 + 1.dp))
+            else HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = Spacing.s))
+
             val scrollState = rememberLazyListState()
             val contentModifier = Modifier.fillMaxWidth().weight(1f).testTag("day_notes_content")
             if (holidayName == null && payInfo == null && notes.isEmpty() && !notesLoading && !notesError) {

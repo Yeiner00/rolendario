@@ -155,6 +155,83 @@ internal fun CalendarDaysGrid(
     }
 }
 
+/**
+ * Una sola semana a todo el alto disponible: lo mismo que deja el mes recogido
+ * con el panel al máximo, para que el modo semana se vea idéntico.
+ */
+@Composable
+internal fun CalendarWeekGrid(
+    weekStart: LocalDate,
+    currentMonth: YearMonth,
+    selectedDate: LocalDate,
+    config: ShiftConfig,
+    onDayClick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    today: LocalDate = LocalDate.now(),
+    noteCounts: Map<LocalDate, DayNoteCounts> = emptyMap(),
+    showPayDates: Boolean = true
+) {
+    val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
+    val days = remember(weekStart, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes, showPayDates) {
+        val dates = List(7) { weekStart.plusDays(it.toLong()) }
+        val isWorkList = ShiftCalculator.calculateGridIsWork(dates, config)
+        List(7) { i ->
+            val d = dates[i]
+            DayCellData(d, isWorkList[i], CRHolidayConfig.getHolidayForDate(d),
+                if (showPayDates) PayDayConfig.getPayInfo(d) else null)
+        }
+    }
+    val appearance = LocalCalendarAppearance.current
+    val workMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = true) }
+    val freeMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = false) }
+    val selectedBlock = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes) {
+        ShiftCalculator.blockContaining(selectedDate, config)
+    }
+    Column(
+        modifier = modifier
+            .testTag("calendar_week")
+            .semantics { contentDescription = "Semana del ${weekStart.dayOfMonth} de ${weekStart.month.getDisplayName(TextStyle.FULL, localeCR)} de ${weekStart.year}" }
+            .padding(horizontal = 6.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            daysOfWeek.forEach { day ->
+                Text(
+                    text = day,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (appearance.isDark) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            for ((date, isWork, holidayName, payInfo) in days) key(date) {
+                CalendarDayCell(
+                    date = date,
+                    currentMonth = currentMonth,
+                    isSelected = date == selectedDate,
+                    isInSelectedBlock = date in selectedBlock,
+                    today = today,
+                    bgColor = if (isWork) appearance.work else appearance.free,
+                    textColor = if (isWork) appearance.workText else appearance.freeText,
+                    selectionColor = if (isWork) appearance.selection else appearance.selectionOnFree,
+                    markerColors = if (isWork) workMarkers else freeMarkers,
+                    dayLabel = if (isWork) config.workLabel else config.freeLabel,
+                    holidayName = holidayName,
+                    payInfo = payInfo,
+                    noteCounts = noteCounts[date] ?: DayNoteCounts(),
+                    showEventLabels = { false },
+                    onDayClick = onDayClick,
+                    isExpanded = true
+                )
+            }
+        }
+    }
+}
+
 /** Recoge las mismas filas hacia la selección: sin reconstruir celdas ni animación extra. */
 @Composable
 internal fun CalendarWeekRows(

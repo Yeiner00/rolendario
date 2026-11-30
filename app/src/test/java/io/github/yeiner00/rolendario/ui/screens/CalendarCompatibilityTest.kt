@@ -96,7 +96,9 @@ class CalendarCompatibilityTest {
         }
         rule.runOnIdle { vm.selectMonth(YearMonth.of(2026, 9)) }
         rule.onNode(hasTextExactly("Pago")).assertIsDisplayed()
-        assertCentered("Pago")
+        // Otras pruebas comparten la base de datos de la app y pueden dejar notas en
+        // septiembre de 2026: entonces "Nota" es la última etiqueta del grupo.
+        assertCentered(if (rule.onAllNodes(hasTextExactly("Nota")).fetchSemanticsNodes().isNotEmpty()) "Nota" else "Pago")
     }
 
     @Test

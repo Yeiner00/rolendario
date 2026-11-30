@@ -19,7 +19,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.painterResource
 import io.github.yeiner00.rolendario.R
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -121,6 +123,8 @@ fun MainScreen(
     // HOY puede pulsarse durante un gesto cuando el VM todavía conserva su mes.
     // La petición explícita debe llegar al mismo coordinador aunque el mes no cambie.
     val todayRequests = remember(viewModel) { MutableStateFlow(0L) }
+    // En modo semana el carrusel de meses está oculto: sus cambios de mes no se animan.
+    val weekModeActive = remember(viewModel) { booleanArrayOf(false) }
     // Un solo escritor coordina ambos sentidos. Al volver de ajustes, el VM
     // prevalece sobre una página restaurada a mitad de un gesto/animación.
     LaunchedEffect(viewModel, pagerState, anchorMonth, reducedMotion) {
@@ -147,7 +151,7 @@ fun MainScreen(
                 synchronizedMonth = requestedMonth
                 handledTodayRequest = todayRequest
                 try {
-                    if (!reducedMotion && kotlin.math.abs(target - pagerState.settledPage) == 1) {
+                    if (!reducedMotion && !weekModeActive[0] && kotlin.math.abs(target - pagerState.settledPage) == 1) {
                         pagerState.animateScrollToPage(target, animationSpec = tween(400))
                     } else {
                         pagerState.scrollToPage(target)
@@ -190,6 +194,24 @@ fun MainScreen(
     // de gestos mientras el dedo todavía está arrastrando el panel.
     val isPanelExpanded by remember(panelDragState) {
         derivedStateOf { panelDragState.settledValue == DayPanelAnchor.Expanded }
+    }
+    // Modo semana: el panel está asentado al máximo y solo queda la semana marcada.
+    // Al empezar a bajarlo vuelve el mes, que se recoge y despliega con el dedo.
+    val isWeekMode by remember(panelDragState) {
+        derivedStateOf {
+            val expanded = panelDragState.anchors.positionOf(DayPanelAnchor.Expanded)
+            val offset = panelDragState.offset
+            panelDragState.settledValue == DayPanelAnchor.Expanded &&
+                !expanded.isNaN() && !offset.isNaN() && offset >= expanded - 1f
+        }
+    }
+    SideEffect { weekModeActive[0] = isWeekMode }
+    val onWeekChange = remember(viewModel) {
+        { date: LocalDate ->
+            viewModel.selectDate(date)
+            val month = YearMonth.from(date)
+            if (month != viewModel.currentMonth.value) viewModel.selectMonth(month)
+        }
     }
 
     Scaffold(
@@ -331,13 +353,29 @@ fun MainScreen(
                     ),
                     compactWeek = true,
                     calendar = {
-                        CalendarMonthPager(
-                            pagerState = pagerState, anchorMonth = anchorMonth,
-                            selectedDate = selectedDate, config = config, today = today,
-                            noteCounts = noteCounts, showPayDates = showPayDates, onDayClick = onDayClick,
-                            modifier = Modifier.fillMaxSize(),
-                            panelDragState = panelDragState
-                        )
+                        val weekMode = isWeekMode
+                        Box(Modifier.fillMaxSize()) {
+                            // El mes sigue compuesto bajo la semana: al bajar el panel
+                            // reaparece al instante, ya en el mes del día marcado.
+                            CalendarMonthPager(
+                                pagerState = pagerState, anchorMonth = anchorMonth,
+                                selectedDate = selectedDate, config = config, today = today,
+                                noteCounts = noteCounts, showPayDates = showPayDates, onDayClick = onDayClick,
+                                // Oculto también para TalkBack: la semana es lo único en pantalla.
+                                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (weekMode) 0f else 1f }
+                                    .then(if (weekMode) Modifier.clearAndSetSemantics { } else Modifier),
+                                panelDragState = panelDragState,
+                                userScrollEnabled = !weekMode
+                            )
+                            if (weekMode) {
+                                CalendarWeekPager(
+                                    selectedDate = selectedDate, config = config, today = today,
+                                    noteCounts = noteCounts, showPayDates = showPayDates,
+                                    onDayClick = onDayClick, onWeekChange = onWeekChange,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
                     },
                     legend = { CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes) },
                     panel = {
@@ -418,10 +456,12 @@ private fun CalendarMonthPager(
     showPayDates: Boolean,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
-    panelDragState: AnchoredDraggableState<DayPanelAnchor>? = null
+    panelDragState: AnchoredDraggableState<DayPanelAnchor>? = null,
+    userScrollEnabled: Boolean = true
 ) {
     HorizontalPager(
         state = pagerState,
+        userScrollEnabled = userScrollEnabled,
         beyondViewportPageCount = 0,
         modifier = modifier.testTag("month_pager"),
         key = { page -> monthForPage(anchorMonth, page).toString() }

@@ -110,7 +110,8 @@ class CalendarSurfaceDragTest {
         assertEquals(YearMonth.of(2026, 9), vm.currentMonth.value)
         assertEquals(date, vm.selectedDate.value)
         day(1).assertIsNotDisplayed()
-        rule.onNodeWithTag("calendar_grid").performTouchInput {
+        // Al máximo, el calendario está en modo semana.
+        rule.onNodeWithTag("week_pager").performTouchInput {
             down(center)
             moveBy(Offset(-20f, 600f), 1000)
             advanceEventTime(200)

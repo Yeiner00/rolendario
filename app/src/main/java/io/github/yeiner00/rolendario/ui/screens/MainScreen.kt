@@ -198,7 +198,9 @@ fun MainScreen(
                     CalendarDateHeader(
                         pagerState = pagerState,
                         anchorMonth = anchorMonth,
-                        onSelectMonth = { showMonthSelectorDialog = true }
+                        onSelectMonth = { showMonthSelectorDialog = true },
+                        selectedDate = selectedDate,
+                        today = today
                     )
                 },
                 actions = {

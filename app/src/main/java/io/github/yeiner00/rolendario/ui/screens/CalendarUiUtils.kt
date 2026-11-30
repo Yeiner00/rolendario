@@ -10,3 +10,20 @@ internal fun visibleGridDates(month: java.time.YearMonth): List<java.time.LocalD
     val start = firstDay.minusDays((firstDay.dayOfWeek.value % 7).toLong())
     return List(42) { start.plusDays(it.toLong()) }
 }
+
+/**
+ * Distancia del día marcado respecto de hoy, para el encabezado: "En 20 días",
+ * "Hace 3 días", "Mañana" o "Ayer". Hoy no lleva texto. Con [compact] se acorta
+ * "días" a "d" para pantallas estrechas.
+ */
+internal fun relativeDayLabel(date: java.time.LocalDate, today: java.time.LocalDate, compact: Boolean = false): String? {
+    val days = java.time.temporal.ChronoUnit.DAYS.between(today, date)
+    val unit = if (compact) "d" else "días"
+    return when {
+        days == 0L -> null
+        days == 1L -> "Mañana"
+        days == -1L -> "Ayer"
+        days > 0 -> "En $days $unit"
+        else -> "Hace ${-days} $unit"
+    }
+}

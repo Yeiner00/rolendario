@@ -68,7 +68,8 @@ class DayNoteEditorTest {
                 NoteSaveState.Idle, { _, time -> calls++; savedTime = time }, {}, {})
         } }
         rule.onNodeWithText("Avisarme").assertDoesNotExist()
-        rule.onNodeWithTag("note_reminder").assertDoesNotExist()
+        // Recordar sigue a la vista, pero un día pasado no admite avisos.
+        rule.onNodeWithTag("note_reminder").assertIsDisplayed().assertIsNotEnabled()
         rule.onNodeWithTag("note_time").assertDoesNotExist()
         rule.onNodeWithTag("note_save").performClick()
         assertEquals(1, calls)
@@ -123,11 +124,12 @@ class DayNoteEditorTest {
             DayNoteEditor(date, "existing", "Patrullaje", "23:59",
                 NoteSaveState.Idle, { _, time -> savedTime = time }, {}, {}, today = today.value)
         } }
-        rule.onNodeWithTag("note_reminder").assertIsOn()
+        rule.onNodeWithTag("note_reminder").assertIsSelected()
         restoration.emulateSavedInstanceStateRestore()
         rule.runOnIdle { today.value = date.plusDays(1) }
         rule.onNodeWithText("Avisarme").assertDoesNotExist()
-        rule.onNodeWithTag("note_reminder").assertDoesNotExist()
+        // Recordar sigue a la vista, pero un día pasado no admite avisos.
+        rule.onNodeWithTag("note_reminder").assertIsDisplayed().assertIsNotEnabled()
         rule.onNodeWithTag("note_time").assertDoesNotExist()
         rule.onNodeWithTag("note_save").performClick()
         assertNull(savedTime)
@@ -143,7 +145,7 @@ class DayNoteEditorTest {
         rule.onNodeWithTag("note_save").assertIsNotEnabled()
         rule.onNodeWithTag("note_text").assertIsNotEnabled()
         rule.runOnIdle { state.value = NoteSaveState.Idle }
-        rule.onNodeWithText("Eliminar detalle").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Eliminar detalle").performClick()
         assertFalse(deleted)
         rule.onNodeWithText("Eliminar", substring = false).performClick()
         assertTrue(deleted)
@@ -182,7 +184,7 @@ class DayNoteEditorTest {
             rule.waitUntil(10000) { rule.onAllNodesWithTag("note_text").fetchSemanticsNodes().isEmpty() }
             assertEquals("Mantenimiento del motor", runBlocking { db.dayNoteDao().find(note.id)!!.text })
             rule.onNodeWithTag("note_${note.id}").performClick()
-            rule.onNodeWithText("Eliminar detalle").performScrollTo().performClick()
+            rule.onNodeWithContentDescription("Eliminar detalle").performClick()
             rule.onNodeWithText("Eliminar", substring = false).performClick()
             rule.waitUntil(10000) { runBlocking { db.dayNoteDao().find(note.id) == null } || vm.notes.save.value is NoteSaveState.Error }
             assertNull("Delete state: ${vm.notes.save.value}", runBlocking { db.dayNoteDao().find(note.id) })

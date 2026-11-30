@@ -12,3 +12,11 @@ Los `app/src/main/res/drawable/symbol_*.xml` proceden de [Google Material Symbol
 - Copyright: Google / autores de Material Design Icons. Licencia Apache-2.0 original empaquetada en `app/src/main/assets/licenses/material-symbols.txt`.
 
 No hay descarga en ejecución ni fuente remota. Los recursos se cargan mediante `painterResource` y se tiñen en `Icon`, como el resto de la interfaz. La [guía oficial](https://developer.android.com/develop/ui/compose/graphics/images/material) recomienda estos vectores frente a la biblioteca Material Icons retirada.
+
+## Material Icons Round
+
+`symbol_delete.xml` y `symbol_notifications.xml` proceden de la variante Round de
+[Material Icons](https://github.com/google/material-design-icons) incluida como
+clip art en Android Studio (`round_delete_24`, `round_notifications_24`). Mismos
+cambios locales: nombre de archivo, comentario de procedencia y retirada del tint.
+Licencia Apache-2.0, la misma que ya se empaqueta en `assets/licenses/material-symbols.txt`.

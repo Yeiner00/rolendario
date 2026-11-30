@@ -99,6 +99,52 @@ class HeaderStabilityTest {
         assertEquals("El año sigue al mes sin hueco", (viewport.right + 6.dp).value, year.left.value, 1f)
     }
 
+    /**
+     * Dentro del visor los nombres nunca se pisan entre sí; en reposo, además,
+     * ningún vecino asoma junto al mes que se lee.
+     */
+    private fun assertMonthLabelsDoNotOverlap(context: String, atRest: Boolean) {
+        val viewport = composeTestRule.onNodeWithTag("header_date_viewport", useUnmergedTree = true)
+        val bounds = viewport.getUnclippedBoundsInRoot()
+        val labels = viewport.onChildren()
+        val currentId = composeTestRule.onNodeWithTag("header_date", useUnmergedTree = true).fetchSemanticsNode().id
+        val tolerance = 1.dp
+        val visible = (0 until labels.fetchSemanticsNodes().size).mapNotNull { index ->
+            val label = labels[index]
+            val box = label.getUnclippedBoundsInRoot()
+            val left = maxOf(box.left, bounds.left)
+            val right = minOf(box.right, bounds.right)
+            if (right - left <= tolerance) null else Triple(label.fetchSemanticsNode().id, left, right)
+        }
+        if (atRest) assertEquals("$context: solo el mes actual debe verse", listOf(currentId), visible.map { it.first })
+        val sorted = visible.sortedBy { it.second }
+        sorted.zipWithNext { a, b ->
+            assertTrue("$context: dos meses se solapan (${a.third} > ${b.second})", a.third <= b.second + tolerance)
+        }
+    }
+
+    @Test
+    fun `wider neighboring month never overlaps the visible month`() {
+        // Septiembre junto a Octubre o Diciembre junto a Enero asomaban dentro del visor.
+        val viewModel = setUpMain()
+        for (month in 1..12) {
+            composeTestRule.runOnIdle { viewModel.selectMonth(YearMonth.of(2026, month)) }
+            composeTestRule.waitForIdle()
+            assertMonthLabelsDoNotOverlap("Mes $month en reposo", atRest = true)
+        }
+        // A mitad del gesto hacia Febrero, Diciembre (al otro lado) sigue fuera.
+        composeTestRule.runOnIdle { viewModel.selectMonth(YearMonth.of(2027, 1)) }
+        composeTestRule.waitForIdle()
+        val pager = composeTestRule.onNodeWithTag("month_pager")
+        pager.performTouchInput { down(center) }
+        for (fraction in listOf(0.1f, 0.3f, 0.45f)) {
+            pager.performTouchInput { moveTo(Offset(centerX - width * fraction, centerY), 200) }
+            assertMonthLabelsDoNotOverlap("Enero hacia Febrero al ${(fraction * 100).toInt()} %", atRest = false)
+        }
+        pager.performTouchInput { moveTo(center, 200); advanceEventTime(200); up() }
+        composeTestRule.waitForIdle()
+    }
+
     @Test
     fun `title follows the grid during drag and reversal before month is committed`() {
         val initial = YearMonth.of(2026, 9)

@@ -190,14 +190,19 @@ private fun PagerMonthTitle(
         val neighborWidth = widthOf(neighbor)
         val width = (currentWidth + (neighborWidth - currentWidth) * abs(offset)).roundToInt()
             .coerceIn(constraints.minWidth, constraints.maxWidth)
-        val slide = max(currentWidth, neighborWidth)
+        // Cada vecino se separa por el más ancho entre él y el mes actual. Con una
+        // sola separación, el mes anterior más ancho (Septiembre junto a Octubre,
+        // Diciembre junto a Enero) asomaba dentro del visor y se solapaba.
+        fun spacing(target: Int) = max(currentWidth, widthOf(target))
+        val origin = -offset * max(currentWidth, neighborWidth)
         val labels = measurables.mapIndexed { index, measurable ->
             measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxWidth = minOf(widthOf(pages[index]), constraints.maxWidth)))
         }
         val height = labels.maxOf { it.height }
         layout(width, height) {
             labels.forEachIndexed { index, label ->
-                val x = ((pages[index] - page - offset) * slide).roundToInt()
+                val target = pages[index]
+                val x = (origin + (target - page) * spacing(target)).roundToInt()
                 label.placeRelative(x, (height - label.height) / 2)
             }
         }

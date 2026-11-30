@@ -2,6 +2,7 @@ package io.github.yeiner00.rolendario.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -14,6 +15,7 @@ import io.github.yeiner00.rolendario.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -28,9 +30,6 @@ import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.holidayCardColors
 import java.time.LocalDate
-
-/** Barra para agregar una nota o recordatorio: casi el alto de una tarjeta de nota, con el área táctil mínima de 48dp. */
-private val AddBarHeight = 48.dp
 
 @Composable
 internal fun DayDetailPanel(
@@ -89,27 +88,25 @@ internal fun DayDetailPanel(
                 )
             }
 
-            // Agregar es siempre la primera barra, con las medidas de una tarjeta de
-            // nota; no se desplaza con la lista para tenerla siempre a mano.
-            Surface(
-                onClick = onAddNote,
-                shape = Radius.control,
-                // Los colores del antiguo botón +: cada tema ya los define con buen contraste.
-                color = appearance.add,
-                contentColor = appearance.onAdd,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(AddBarHeight)
-                    .testTag("add_day_note")
-                    .semantics(mergeDescendants = true) { contentDescription = "Agregar nota o recordatorio" }
-            ) {
+            // Agregar va siempre primero, centrado: tan alto como una tarjeta de
+            // nota de una línea y tan ancho como su texto. No se desplaza con la lista.
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Row(
-                    modifier = Modifier.padding(horizontal = Spacing.m),
+                    modifier = Modifier
+                        .clip(Radius.control)
+                        // Los colores del antiguo botón +: cada tema ya los define con buen contraste.
+                        .background(appearance.add)
+                        .clickable(role = Role.Button, onClick = onAddNote)
+                        .testTag("add_day_note")
+                        .semantics(mergeDescendants = true) { contentDescription = "Agregar nota o recordatorio" }
+                        .padding(horizontal = Spacing.l, vertical = Spacing.m),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(painterResource(R.drawable.symbol_add), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(painterResource(R.drawable.symbol_add), contentDescription = null,
+                        tint = appearance.onAdd, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(Spacing.s))
-                    Text("Agregar", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clearAndSetSemantics { })
+                    Text("Agregar", style = MaterialTheme.typography.bodyMedium, color = appearance.onAdd,
+                        modifier = Modifier.clearAndSetSemantics { })
                 }
             }
 

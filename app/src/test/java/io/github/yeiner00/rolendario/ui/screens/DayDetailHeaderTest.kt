@@ -66,7 +66,7 @@ class DayDetailHeaderTest {
     }
 
     @Test
-    fun `panel omits the repeated date and leads with a full width add bar`() {
+    fun `panel omits the repeated date and leads with a centered compact add button`() {
         var additions = 0
         val notes = listOf(DayNote("first", date.toString(), "Revisar motor"))
         showPanel(notes, onAdd = { additions++ })
@@ -76,10 +76,11 @@ class DayDetailHeaderTest {
         rule.onAllNodesWithText("Miércoles, 30 de septiembre", useUnmergedTree = true).assertCountEquals(0)
         add.assertIsDisplayed().assertIsEnabled()
             .assertContentDescriptionEquals("Agregar nota o recordatorio")
-            .assertHeightIsEqualTo(48.dp)
         val addBounds = add.fetchSemanticsNode().boundsInRoot
         val noteBounds = rule.onNodeWithTag("note_first").fetchSemanticsNode().boundsInRoot
-        assertEquals("Agregar ocupa el mismo ancho que las tarjetas", noteBounds.width, addBounds.width, 1f)
+        assertEquals("Agregar mide lo mismo que una tarjeta de una línea", noteBounds.height, addBounds.height, 1f)
+        assertTrue("Agregar se ajusta a su texto", addBounds.width < noteBounds.width / 2)
+        assertEquals("Agregar queda centrado", noteBounds.center.x, addBounds.center.x, 1f)
         assertTrue("Agregar va antes que los detalles", addBounds.bottom <= noteBounds.top)
         add.performClick()
         rule.runOnIdle { assertEquals(1, additions) }

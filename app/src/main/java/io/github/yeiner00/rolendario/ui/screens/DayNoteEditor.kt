@@ -86,6 +86,16 @@ internal fun DayNoteEditor(
         if (granted) submit()
         else localError = "No se autorizó el aviso. Puedes activar las notificaciones en los ajustes del teléfono o guardar solo la nota desactivando «Recordar»."
     }
+    // Selector de hora del sistema. Solo cambia algo si se confirma una hora.
+    fun pickTime(onPicked: (String) -> Unit) {
+        val current = LocalTime.parse(time)
+        TimePickerDialog(context, { _, hour, minute ->
+            onPicked(LocalTime.of(hour, minute).toString()); localError = null
+        }, current.hour, current.minute, true).apply {
+            window?.applyDialogFade(reducedMotion)
+            show()
+        }
+    }
     fun dismiss() {
         if (busy) return
         if (text != initialText || hasReminder != initialReminder || (hasReminder && time != initialTime)) confirmDiscard = true
@@ -99,7 +109,7 @@ internal fun DayNoteEditor(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 Text("Nota o recordatorio", Modifier.weight(1f, fill = false).alignByBaseline())
                 Text(date.format(ShortDate), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier.alignByBaseline().testTag("note_date"))
             }
         },
@@ -111,13 +121,18 @@ internal fun DayNoteEditor(
                     minLines = 3, maxLines = 7, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().testTag("note_text")
                 )
-                // Recordar siempre está a la vista, también al editar una nota; en
-                // días pasados queda desactivado porque el aviso ya no puede llegar.
+                // Recordar siempre está a la vista, también al editar una nota: al
+                // tocarlo se elige la hora y, al guardar, la nota pasa a recordatorio.
+                // En días pasados queda desactivado porque el aviso ya no puede llegar.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s),
                     verticalAlignment = Alignment.CenterVertically) {
                     FilterChip(
                         selected = hasReminder, enabled = !busy && canRemind,
-                        onClick = { reminder = !hasReminder; localError = null },
+                        onClick = {
+                            localError = null
+                            if (hasReminder) reminder = false
+                            else pickTime { picked -> time = picked; reminder = true }
+                        },
                         label = { Text("Recordar") },
                         leadingIcon = { Icon(painterResource(R.drawable.symbol_notifications), contentDescription = null,
                             modifier = Modifier.size(FilterChipDefaults.IconSize)) },
@@ -132,15 +147,7 @@ internal fun DayNoteEditor(
                     if (!canRemind) Text("Solo para hoy o días futuros.", Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (hasReminder) AssistChip(
-                        onClick = {
-                            val current = LocalTime.parse(time)
-                            TimePickerDialog(context, { _, hour, minute ->
-                                time = LocalTime.of(hour, minute).toString(); localError = null
-                            }, current.hour, current.minute, true).apply {
-                                window?.applyDialogFade(reducedMotion)
-                                show()
-                            }
-                        },
+                        onClick = { pickTime { picked -> time = picked } },
                         enabled = !busy,
                         label = { Text("Hora: $time") },
                         modifier = Modifier.testTag("note_time")
@@ -151,14 +158,12 @@ internal fun DayNoteEditor(
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("note_error"))
             }
         },
-        // Eliminar queda como basurero en la fila de Cancelar y Guardar.
+        // Eliminar va en la misma fila que Cancelar y Guardar, separado a la izquierda.
         leadingAction = if (id == null) null else { {
-            IconButton(onClick = { confirmDelete = true }, enabled = !busy,
-                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                // Compensa el relleno del IconButton: el basurero se alinea con el texto.
-                modifier = Modifier.offset(x = -12.dp).testTag("note_delete")) {
-                Icon(painterResource(R.drawable.symbol_delete), contentDescription = "Eliminar detalle")
-            }
+            TextButton(onClick = { confirmDelete = true }, enabled = !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                // Compensa el relleno del botón: la palabra se alinea con el texto.
+                modifier = Modifier.offset(x = (-12).dp).testTag("note_delete")) { Text("Eliminar") }
         } },
         confirmButton = {
             TextButton(enabled = !busy && text.isNotBlank(), onClick = {
@@ -178,7 +183,8 @@ internal fun DayNoteEditor(
         onDismissRequest = { if (!busy) confirmDelete = false },
         title = { Text("¿Eliminar este detalle?") },
         text = { Text("También se cancelará su aviso, si tiene uno.") },
-        confirmButton = { TextButton(enabled = !busy, onClick = { confirmDelete = false; onDelete() }) { Text("Eliminar") } },
+        confirmButton = { TextButton(enabled = !busy, onClick = { confirmDelete = false; onDelete() },
+            modifier = Modifier.testTag("note_delete_confirm")) { Text("Eliminar") } },
         dismissButton = { TextButton(enabled = !busy, onClick = { confirmDelete = false }) { Text("Cancelar") } }
     )
     if (confirmDiscard) NoteDialog(

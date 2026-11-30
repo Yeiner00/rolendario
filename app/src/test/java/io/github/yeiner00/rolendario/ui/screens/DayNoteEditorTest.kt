@@ -84,8 +84,8 @@ class DayNoteEditorTest {
             DayNoteEditor(LocalDate.now().plusDays(2), null, "Revisar motor", null,
                 NoteSaveState.Idle, { _, time -> savedTime = time }, {}, {})
         } }
+        // Tocar Recordar abre directamente el selector de hora.
         rule.onNodeWithTag("note_reminder").performClick()
-        rule.onNodeWithTag("note_time").performClick()
         rule.runOnIdle {
             val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
             picker.updateTime(14, 35)
@@ -96,6 +96,30 @@ class DayNoteEditorTest {
         assertEquals(LocalTime.of(14, 35), savedTime)
     }
 
+    @Test fun `existing note becomes a reminder after choosing a time and stays a note if cancelled`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        var savedTime: LocalTime? = LocalTime.MIDNIGHT
+        rule.setContent { RolendarioTheme {
+            DayNoteEditor(LocalDate.now().plusDays(2), "existing", "Revisar motor", null,
+                NoteSaveState.Idle, { _, time -> savedTime = time }, {}, {})
+        } }
+        rule.onNodeWithTag("note_reminder").assertIsNotSelected().performClick()
+        rule.runOnIdle { (ShadowDialog.getLatestDialog() as TimePickerDialog).cancel() }
+        rule.onNodeWithTag("note_reminder").assertIsNotSelected()
+        rule.onNodeWithTag("note_time").assertDoesNotExist()
+
+        rule.onNodeWithTag("note_reminder").performClick()
+        rule.runOnIdle {
+            val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
+            picker.updateTime(9, 15)
+            picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        }
+        rule.onNodeWithTag("note_reminder").assertIsSelected()
+        rule.onNodeWithTag("note_time").assertTextContains("Hora: 09:15")
+        rule.onNodeWithTag("note_save").performClick()
+        assertEquals(LocalTime.of(9, 15), savedTime)
+    }
+
     @Test fun `today offers reminders but rejects a time that has already passed`() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         var calls = 0
@@ -103,8 +127,8 @@ class DayNoteEditorTest {
             DayNoteEditor(LocalDate.now(), null, "Revisión", null,
                 NoteSaveState.Idle, { _, _ -> calls++ }, {}, {})
         } }
+        // Tocar Recordar abre directamente el selector de hora.
         rule.onNodeWithTag("note_reminder").performClick()
-        rule.onNodeWithTag("note_time").performClick()
         rule.runOnIdle {
             val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
             picker.updateTime(0, 0)
@@ -145,9 +169,9 @@ class DayNoteEditorTest {
         rule.onNodeWithTag("note_save").assertIsNotEnabled()
         rule.onNodeWithTag("note_text").assertIsNotEnabled()
         rule.runOnIdle { state.value = NoteSaveState.Idle }
-        rule.onNodeWithContentDescription("Eliminar detalle").performClick()
+        rule.onNodeWithTag("note_delete").assertTextEquals("Eliminar").performClick()
         assertFalse(deleted)
-        rule.onNodeWithText("Eliminar", substring = false).performClick()
+        rule.onNodeWithTag("note_delete_confirm").performClick()
         assertTrue(deleted)
     }
 
@@ -184,8 +208,8 @@ class DayNoteEditorTest {
             rule.waitUntil(10000) { rule.onAllNodesWithTag("note_text").fetchSemanticsNodes().isEmpty() }
             assertEquals("Mantenimiento del motor", runBlocking { db.dayNoteDao().find(note.id)!!.text })
             rule.onNodeWithTag("note_${note.id}").performClick()
-            rule.onNodeWithContentDescription("Eliminar detalle").performClick()
-            rule.onNodeWithText("Eliminar", substring = false).performClick()
+            rule.onNodeWithTag("note_delete").assertTextEquals("Eliminar").performClick()
+            rule.onNodeWithTag("note_delete_confirm").performClick()
             rule.waitUntil(10000) { runBlocking { db.dayNoteDao().find(note.id) == null } || vm.notes.save.value is NoteSaveState.Error }
             assertNull("Delete state: ${vm.notes.save.value}", runBlocking { db.dayNoteDao().find(note.id) })
             rule.waitUntil(10000) { rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }

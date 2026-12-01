@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -34,6 +35,7 @@ internal fun ThemePickerDialog(
 ) {
     var draftTheme by rememberSaveable(selectedTheme) { mutableStateOf(selectedTheme) }
     AlertDialog(
+        containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         title = { DialogFade(); Text("Temas") },
         text = {

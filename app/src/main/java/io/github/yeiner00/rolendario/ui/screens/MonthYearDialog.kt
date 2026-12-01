@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,7 +44,7 @@ fun MonthYearSelectorDialog(
         Surface(
             // Mismo contenedor que los demás diálogos (AlertDialog): forma, color y relleno.
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = popupContainerColor(),
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .widthIn(max = 400.dp)

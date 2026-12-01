@@ -108,3 +108,8 @@ internal fun CalendarAppearance.holidayCardColors(surface: Color, onSurface: Col
     }
     return HolidayCardColors(container, onSurface, icon)
 }
+
+/** Fondo de diálogos y menús: mismo tono que los días de otro mes y el panel de detalles. */
+@androidx.compose.runtime.Composable
+@androidx.compose.runtime.ReadOnlyComposable
+internal fun popupContainerColor(): Color = LocalCalendarAppearance.current.outsideMonth

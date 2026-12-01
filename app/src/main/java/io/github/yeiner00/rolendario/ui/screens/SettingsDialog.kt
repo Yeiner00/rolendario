@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -70,6 +71,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         )
     }
     AlertDialog(
+        containerColor = popupContainerColor(),
         onDismissRequest = cancel,
         properties = DialogProperties(dismissOnBackPress = !saving, dismissOnClickOutside = !saving),
         title = { DialogFade(); Text(section.title) },
@@ -112,6 +114,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
     )
     pendingDelete?.takeIf { section == SettingsSection.ROL }?.let { date ->
         AlertDialog(
+            containerColor = popupContainerColor(),
             onDismissRequest = { pendingDelete = null },
             title = { DialogFade(); Text("¿Borrar el cambio del $date?") },
             text = { Text("Esos días volverán a calcularse con el rol anterior, hasta el siguiente cambio guardado.") },
@@ -131,6 +134,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
     }
     if (confirmReset && section == SettingsSection.ROL) {
         AlertDialog(
+            containerColor = popupContainerColor(),
             onDismissRequest = { confirmReset = false },
             title = { DialogFade(); Text("¿Reemplazar todo el calendario?") },
             text = {

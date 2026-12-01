@@ -68,9 +68,9 @@ internal fun NotesListDialog(
     onDismiss: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val entries = remember(notes) {
+    val entries = remember(notes, today) {
         notes.orEmpty().mapNotNull { note ->
-            runCatching { LocalDate.parse(note.date) }.getOrNull()?.let { NoteEntry(note, it, normalizeForSearch(note.text)) }
+            runCatching { listedDate(note, today) }.getOrNull()?.let { NoteEntry(note, it, normalizeForSearch(note.text)) }
         }
     }
     val sections = remember(entries, today, query) { noteSections(entries, today, query) }
@@ -172,6 +172,7 @@ private fun NoteListItem(entry: NoteEntry, today: LocalDate, onOpenDate: (LocalD
                 Text(
                     when {
                         reminder == null -> "Nota"
+                        note.repeatYearly -> "Cada año · $reminder"
                         note.delivered -> "Recordatorio enviado · $reminder"
                         else -> "Recordatorio · $reminder"
                     },
@@ -180,4 +181,12 @@ private fun NoteListItem(entry: NoteEntry, today: LocalDate, onOpenDate: (LocalD
             }
         }
     }
+}
+
+/** Un anual se lista en su próxima fecha (hoy incluido); el resto, en la suya. */
+internal fun listedDate(note: DayNote, today: LocalDate): LocalDate {
+    val origin = LocalDate.parse(note.date)
+    if (!note.isYearlyReminder || !origin.isBefore(today)) return origin
+    val thisYear = note.occurrenceIn(today.year)
+    return if (thisYear.isBefore(today)) note.occurrenceIn(today.year + 1) else thisYear
 }

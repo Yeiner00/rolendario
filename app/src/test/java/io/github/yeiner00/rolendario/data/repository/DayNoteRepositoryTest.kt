@@ -195,4 +195,31 @@ class DayNoteRepositoryTest {
         repository.delete(reminder)
         assertFalse(repository.observeCalendarCounts().first().containsKey(date))
     }
+
+    @Test fun `expired reminder saved unchanged stays a reminder without a new alarm`() = runBlocking {
+        val past = DayNote("old", date.minusDays(1).toString(), "Viejo", "08:00", "old-token", delivered = true)
+        db.dayNoteDao().save(past)
+        val saved = repository.save(date.minusDays(1), "Viejo editado", LocalTime.of(8, 0), past.id)
+        assertEquals(past.copy(text = "Viejo editado"), saved)
+        assertTrue(scheduled.isEmpty())
+        // Cambiar la hora a otra ya pasada sigue siendo un error.
+        try { repository.save(date.minusDays(1), "Viejo", LocalTime.of(9, 0), past.id); fail("Expected validation failure") }
+        catch (expected: IllegalArgumentException) { assertEquals("Elige una hora futura para el aviso.", expected.message) }
+    }
+
+    @Test fun `yearly reminder is scheduled and stays editable after its first date`() = runBlocking {
+        val yearly = repository.save(date.plusDays(1), "Cumpleaños", LocalTime.of(8, 0), repeatYearly = true)
+        assertTrue(yearly.repeatYearly)
+        assertNull(yearly.deliveredOccurrence)
+        assertEquals(yearly, scheduled[yearly.id])
+        // Visto desde un año después, la primera fecha ya pasó pero se puede editar.
+        val origin = DayNote("y", date.minusYears(1).toString(), "Aniversario", "08:00", "t", repeatYearly = true)
+        db.dayNoteDao().save(origin)
+        val edited = repository.save(date.minusYears(1), "Aniversario", LocalTime.of(7, 0), origin.id, repeatYearly = true)
+        assertTrue(edited.repeatYearly)
+        // La fecha de este año ya pasó a las 12:00: el próximo aviso es el año siguiente.
+        assertEquals(date.toString(), edited.deliveredOccurrence)
+        assertEquals(edited, scheduled[origin.id])
+        assertEquals(listOf(edited, yearly), repository.observeYearly().first())
+    }
 }

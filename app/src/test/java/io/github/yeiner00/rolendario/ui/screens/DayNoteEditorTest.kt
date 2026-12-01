@@ -47,7 +47,7 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.NOON
         restoration.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), null, "", null, state.value,
-                { text, time -> savedText = text; savedTime = time }, {}, {})
+                { text, time, _ -> savedText = text; savedTime = time }, {}, {})
         } }
         rule.onNodeWithTag("note_save").assertIsNotEnabled()
         rule.onNodeWithTag("note_text").performTextInput("Lavamos la lancha")
@@ -65,11 +65,11 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.NOON
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), null, "Patrullaje", null,
-                NoteSaveState.Idle, { _, time -> calls++; savedTime = time }, {}, {})
+                NoteSaveState.Idle, { _, time, _ -> calls++; savedTime = time }, {}, {})
         } }
         rule.onNodeWithText("Avisarme").assertDoesNotExist()
-        // Recordar sigue a la vista, pero un día pasado no admite avisos.
-        rule.onNodeWithTag("note_reminder").assertIsDisplayed().assertIsNotEnabled()
+        // En días pasados no aparece nada de recordatorios.
+        rule.onNodeWithTag("note_reminder").assertDoesNotExist()
         rule.onNodeWithTag("note_time").assertDoesNotExist()
         rule.onNodeWithTag("note_save").performClick()
         assertEquals(1, calls)
@@ -82,7 +82,7 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = null
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().plusDays(2), null, "Revisar motor", null,
-                NoteSaveState.Idle, { _, time -> savedTime = time }, {}, {})
+                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {})
         } }
         // Tocar Recordar abre directamente el selector de hora.
         rule.onNodeWithTag("note_reminder").performClick()
@@ -101,7 +101,7 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.MIDNIGHT
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().plusDays(2), "existing", "Revisar motor", null,
-                NoteSaveState.Idle, { _, time -> savedTime = time }, {}, {})
+                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {})
         } }
         rule.onNodeWithTag("note_reminder").assertIsNotSelected().performClick()
         rule.runOnIdle { (ShadowDialog.getLatestDialog() as TimePickerDialog).cancel() }
@@ -120,12 +120,45 @@ class DayNoteEditorTest {
         assertEquals(LocalTime.of(9, 15), savedTime)
     }
 
+    @Test fun `yearly option appears only with a reminder and is saved`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        var saved: Pair<LocalTime?, Boolean>? = null
+        rule.setContent { RolendarioTheme {
+            DayNoteEditor(LocalDate.now().plusDays(3), null, "Cumpleaños", null,
+                NoteSaveState.Idle, { _, time, yearly -> saved = time to yearly }, {}, {})
+        } }
+        rule.onNodeWithTag("note_yearly").assertDoesNotExist()
+        rule.onNodeWithTag("note_reminder").performClick()
+        rule.runOnIdle {
+            val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
+            picker.updateTime(8, 0)
+            picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        }
+        rule.onNodeWithTag("note_yearly").assertIsNotSelected().performClick()
+        rule.onNodeWithTag("note_yearly").assertIsSelected()
+        rule.onNodeWithTag("note_save").performClick()
+        assertEquals(LocalTime.of(8, 0) to true, saved)
+    }
+
+    @Test fun `yearly reminder from a past year keeps its controls`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        var saved: Pair<LocalTime?, Boolean>? = null
+        rule.setContent { RolendarioTheme {
+            DayNoteEditor(LocalDate.now().minusYears(1), "y", "Aniversario", "08:00",
+                NoteSaveState.Idle, { _, time, yearly -> saved = time to yearly }, {}, {}, initialYearly = true)
+        } }
+        rule.onNodeWithTag("note_reminder").assertIsSelected()
+        rule.onNodeWithTag("note_yearly").assertIsSelected()
+        rule.onNodeWithTag("note_save").performClick()
+        assertEquals(LocalTime.of(8, 0) to true, saved)
+    }
+
     @Test fun `today offers reminders but rejects a time that has already passed`() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         var calls = 0
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now(), null, "Revisión", null,
-                NoteSaveState.Idle, { _, _ -> calls++ }, {}, {})
+                NoteSaveState.Idle, { _, _, _ -> calls++ }, {}, {})
         } }
         // Tocar Recordar abre directamente el selector de hora.
         rule.onNodeWithTag("note_reminder").performClick()
@@ -139,24 +172,24 @@ class DayNoteEditorTest {
         assertEquals(0, calls)
     }
 
-    @Test fun `restored reminder is hidden and saved without alarm after its day passes`() {
+    @Test fun `reminder whose day passed hides its controls and stays a reminder`() {
         val date = LocalDate.now().plusDays(1)
         val today = mutableStateOf(date)
         val restoration = StateRestorationTester(rule)
         var savedTime: LocalTime? = LocalTime.NOON
         restoration.setContent { RolendarioTheme {
             DayNoteEditor(date, "existing", "Patrullaje", "23:59",
-                NoteSaveState.Idle, { _, time -> savedTime = time }, {}, {}, today = today.value)
+                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {}, today = today.value)
         } }
         rule.onNodeWithTag("note_reminder").assertIsSelected()
         restoration.emulateSavedInstanceStateRestore()
         rule.runOnIdle { today.value = date.plusDays(1) }
         rule.onNodeWithText("Avisarme").assertDoesNotExist()
-        // Recordar sigue a la vista, pero un día pasado no admite avisos.
-        rule.onNodeWithTag("note_reminder").assertIsDisplayed().assertIsNotEnabled()
+        // Sin controles de aviso, pero al guardar conserva su hora: sigue siendo recordatorio.
+        rule.onNodeWithTag("note_reminder").assertDoesNotExist()
         rule.onNodeWithTag("note_time").assertDoesNotExist()
         rule.onNodeWithTag("note_save").performClick()
-        assertNull(savedTime)
+        assertEquals(LocalTime.of(23, 59), savedTime)
     }
 
     @Test fun `pending write blocks duplicate submit and delete requires confirmation`() {
@@ -164,7 +197,7 @@ class DayNoteEditorTest {
         var deleted = false
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), "existing", "Mantenimiento", null,
-                state.value, { _, _ -> fail("duplicate write") }, { deleted = true }, {})
+                state.value, { _, _, _ -> fail("duplicate write") }, { deleted = true }, {})
         } }
         rule.onNodeWithTag("note_save").assertIsNotEnabled()
         rule.onNodeWithTag("note_text").assertIsNotEnabled()

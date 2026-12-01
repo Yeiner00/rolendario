@@ -23,7 +23,7 @@ import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.data.repository.NoteReminderScheduler
 import java.time.LocalDate
-import java.time.LocalTime
+import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,10 +35,8 @@ class DayNoteReminders(private val context: Context) : NoteReminderScheduler {
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
     override fun schedule(note: DayNote) {
-        val time = note.reminderTime ?: return
-        if (note.delivered) return
-        val millis = LocalDate.parse(note.date).atTime(LocalTime.parse(time))
-            .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val due = note.dueAt(LocalDateTime.now()) ?: return
+        val millis = due.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis.coerceAtLeast(System.currentTimeMillis()),
             pendingIntent(note.id, note.reminderToken))
     }
@@ -107,10 +105,10 @@ class DayNoteAlarmReceiver : BroadcastReceiver() {
         DayNoteRepository.operations.withLock {
             val dao = database.dayNoteDao()
             val note = dao.find(id) ?: return@withLock
-            if (note.delivered || note.reminderToken != token || note.reminderTime == null) return@withLock
+            if (note.reminderToken != token) return@withLock
+            val dueAt = note.dueAt(LocalDateTime.now()) ?: return@withLock
             val reminder = DayNoteReminders(context)
-            val due = LocalDate.parse(note.date).atTime(LocalTime.parse(note.reminderTime))
-                .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val due = dueAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             if (due > System.currentTimeMillis()) {
                 reminder.schedule(note)
                 return@withLock
@@ -119,20 +117,25 @@ class DayNoteAlarmReceiver : BroadcastReceiver() {
             val openDay = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 data = Uri.Builder().scheme("rolendario").authority("day").appendPath(note.id).build()
-                putExtra(DayNoteReminders.EXTRA_DATE, note.date)
+                putExtra(DayNoteReminders.EXTRA_DATE, dueAt.toLocalDate().toString())
             }
             val open = PendingIntent.getActivity(context, 0, openDay,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val notification = NotificationCompat.Builder(context, DayNoteReminders.CHANNEL)
                 .setSmallIcon(R.drawable.symbol_edit)
-                .setContentTitle("Detalle del ${LocalDate.parse(note.date).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))}")
+                .setContentTitle("Detalle del ${dueAt.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))}")
                 .setContentText(note.text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(note.text))
                 .setContentIntent(open).setAutoCancel(true).build()
             // Si publicar falla, no declarar una entrega que nunca ocurrió.
             // Tras una interrupción, el mismo tag/id reemplaza el aviso al reintentar.
             publish(id, 0, notification)
-            dao.markDelivered(id, token)
+            if (note.repeatYearly) {
+                // El anual sigue activo: queda programado para el año siguiente.
+                val occurrence = dueAt.toLocalDate().toString()
+                dao.markOccurrenceDelivered(id, token, occurrence)
+                reminder.schedule(note.copy(deliveredOccurrence = occurrence))
+            } else dao.markDelivered(id, token)
         }
     }
 }

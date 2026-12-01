@@ -2,6 +2,7 @@ package io.github.yeiner00.rolendario.ui.viewmodel
 
 import android.util.Log
 import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import java.time.LocalDate
 import java.time.LocalTime
@@ -38,17 +39,26 @@ sealed interface NoteSaveState {
 @OptIn(ExperimentalCoroutinesApi::class)
 class DayNotesState(private val repository: DayNoteRepository, private val scope: CoroutineScope, date: StateFlow<LocalDate>) {
     private val reload = MutableStateFlow(0)
-    val calendarCounts = reload.flatMapLatest {
-        repository.observeCalendarCounts().catch { emit(emptyMap()) }
-    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    private val yearly = reload.flatMapLatest {
+        repository.observeYearly().catch { emit(emptyList()) }
+    }
+    // Los anuales se repiten sin fin: solo se proyectan sobre los años cercanos al visible.
+    private val visibleYears = date.map { (it.year - 1)..(it.year + 1) }.distinctUntilChanged()
+    val calendarCounts = combine(
+        reload.flatMapLatest { repository.observeCalendarCounts().catch { emit(emptyMap()) } },
+        yearly, visibleYears
+    ) { counts, yearlyNotes, years -> withYearlyCounts(counts, yearlyNotes, years) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyMap())
     // Una consulta observable por mes, no por toque. Incluye ambos meses vecinos;
     // Room mantiene el contenido actualizado al guardar, editar o borrar notas.
     val window = combine(date.map { YearMonth.from(it) }.distinctUntilChanged(), reload) { month, _ -> month }
         .flatMapLatest { month ->
             val start = month.minusMonths(1).atDay(1)
             val end = month.plusMonths(1).atEndOfMonth()
-            repository.observeWindow(start, end)
-                .map { NoteWindowState(start, end, it.groupBy(DayNote::date)) }
+            combine(repository.observeWindow(start, end), yearly) { notes, yearlyNotes ->
+                NoteWindowState(start, end, groupWithYearly(notes, yearlyNotes, start, end))
+            }
                 .flowOn(Dispatchers.Default)
                 .catch { emit(NoteWindowState(start, end, error = true)) }
             // Sin estado de carga intermedio: la ventana anterior sigue sirviendo
@@ -61,8 +71,8 @@ class DayNotesState(private val repository: DayNoteRepository, private val scope
 
     fun retry() { reload.value++ }
     fun reset() { if (_save.value != NoteSaveState.Saving) _save.value = NoteSaveState.Idle }
-    fun save(date: LocalDate, text: String, time: LocalTime?, id: String?) = mutate {
-        repository.save(date, text, time, id)
+    fun save(date: LocalDate, text: String, time: LocalTime?, id: String?, repeatYearly: Boolean = false) = mutate {
+        repository.save(date, text, time, id, repeatYearly)
     }
     fun delete(note: DayNote) = mutate { repository.delete(note) }
     private var restoreRemindersJob: Job? = null
@@ -86,4 +96,38 @@ class DayNotesState(private val repository: DayNoteRepository, private val scope
             catch (_: Exception) { _save.value = NoteSaveState.Error("No se pudo guardar el cambio. Tu texto sigue aquí; inténtalo de nuevo.") }
         }
     }
+}
+
+/** Años posteriores al de origen en que un anual cae dentro del rango. */
+private fun DayNote.occurrencesIn(start: LocalDate, endInclusive: LocalDate): List<LocalDate> {
+    val origin = LocalDate.parse(date)
+    return (maxOf(start.year, origin.year + 1)..endInclusive.year)
+        .map(::occurrenceIn).filter { it in start..endInclusive }
+}
+
+/** Notas de la ventana más las repeticiones de los anuales, en orden de creación. */
+internal fun groupWithYearly(
+    notes: List<DayNote>, yearly: List<DayNote>, start: LocalDate, endInclusive: LocalDate
+): Map<String, List<DayNote>> {
+    val grouped = notes.groupByTo(mutableMapOf(), DayNote::date)
+    yearly.forEach { note ->
+        note.occurrencesIn(start, endInclusive).forEach { grouped.getOrPut(it.toString(), ::mutableListOf).add(note) }
+    }
+    return grouped
+}
+
+internal fun withYearlyCounts(
+    counts: Map<LocalDate, DayNoteCounts>, yearly: List<DayNote>, years: IntRange
+): Map<LocalDate, DayNoteCounts> {
+    if (yearly.isEmpty()) return counts
+    val result = counts.toMutableMap()
+    val start = LocalDate.of(years.first, 1, 1)
+    val end = LocalDate.of(years.last, 12, 31)
+    yearly.forEach { note ->
+        note.occurrencesIn(start, end).forEach { day ->
+            val current = result[day] ?: DayNoteCounts()
+            result[day] = current.copy(reminders = current.reminders + 1)
+        }
+    }
+    return result
 }

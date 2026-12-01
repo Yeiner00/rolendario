@@ -12,6 +12,10 @@ interface DayNoteDao {
     @Query("SELECT * FROM day_notes WHERE date >= :start AND date <= :endInclusive ORDER BY date, rowid")
     fun observeWindow(start: String, endInclusive: String): Flow<List<DayNote>>
 
+    /** Recordatorios anuales: se proyectan sobre cada año a partir de su fecha. */
+    @Query("SELECT * FROM day_notes WHERE repeatYearly = 1 AND reminderTime IS NOT NULL ORDER BY date, rowid")
+    fun observeYearly(): Flow<List<DayNote>>
+
     /** Todos los apuntes, para la lista de Apuntes del menú. */
     @Query("SELECT * FROM day_notes ORDER BY date, rowid")
     fun observeAll(): Flow<List<DayNote>>
@@ -38,4 +42,7 @@ interface DayNoteDao {
 
     @Query("UPDATE day_notes SET delivered = 1 WHERE id = :id AND reminderToken = :token AND delivered = 0")
     suspend fun markDelivered(id: String, token: String): Int
+
+    @Query("UPDATE day_notes SET deliveredOccurrence = :occurrence WHERE id = :id AND reminderToken = :token")
+    suspend fun markOccurrenceDelivered(id: String, token: String, occurrence: String): Int
 }

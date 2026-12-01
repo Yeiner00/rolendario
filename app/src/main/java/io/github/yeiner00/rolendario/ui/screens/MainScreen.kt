@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -76,15 +77,17 @@ fun MainScreen(
     var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorText by rememberSaveable(viewModel) { mutableStateOf("") }
     var editorTime by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
+    var editorYearly by rememberSaveable(viewModel) { mutableStateOf(false) }
     val notesForDate = noteList.notes
     val notesLoading = noteList.loading
     val addNote: () -> Unit = {
         notesController.reset()
-        editorId = null; editorText = ""; editorTime = null; editorDate = selectedDate.toString()
+        editorId = null; editorText = ""; editorTime = null; editorYearly = false; editorDate = selectedDate.toString()
     }
     val editNote: (DayNote) -> Unit = { note ->
         notesController.reset()
-        editorId = note.id; editorText = note.text; editorTime = note.reminderTime; editorDate = note.date
+        editorId = note.id; editorText = note.text; editorTime = note.reminderTime
+        editorYearly = note.repeatYearly; editorDate = note.date
     }
     LaunchedEffect(noteSave) {
         if (noteSave == NoteSaveState.Success) { editorDate = null; notesController.reset() }
@@ -259,6 +262,7 @@ fun MainScreen(
                         DropdownMenu(
                             expanded = showOptionsMenu,
                             onDismissRequest = { showOptionsMenu = false },
+                            containerColor = popupContainerColor(),
                             modifier = Modifier.testTag("options_menu").semantics { testTagsAsResourceId = true }
                         ) {
                             DropdownMenuItem(
@@ -430,8 +434,8 @@ fun MainScreen(
         editorDate?.let { date ->
             DayNoteEditor(
                 date = LocalDate.parse(date), id = editorId, initialText = editorText,
-                initialTime = editorTime, state = noteSave, today = today,
-                onSave = { text, time -> notesController.save(LocalDate.parse(date), text, time, editorId) },
+                initialTime = editorTime, state = noteSave, today = today, initialYearly = editorYearly,
+                onSave = { text, time, yearly -> notesController.save(LocalDate.parse(date), text, time, editorId, yearly) },
                 onDelete = { editorId?.let { notesController.delete(DayNote(it, date, editorText)) } },
                 onDismiss = { editorDate = null; notesController.reset() }
             )

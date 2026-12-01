@@ -9,7 +9,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
+import androidx.room.Room
 import io.github.yeiner00.rolendario.RolendarioApp
+import io.github.yeiner00.rolendario.data.database.AppDatabase
+import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
+import io.github.yeiner00.rolendario.data.repository.NoteReminderScheduler
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
@@ -36,10 +41,22 @@ class FullScreenPanelRecompositionTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("full-screen-panel", 0)
         prefs.edit().clear().commit()
+        val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
+        val notes = DayNoteRepository(db, object : NoteReminderScheduler {
+            override fun schedule(note: DayNote) = Unit
+            override fun cancel(id: String) = Unit
+        })
         val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs,
-            savedStateHandle = androidx.lifecycle.SavedStateHandle())
+            noteRepository = notes, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         try {
             rule.setContent { RolendarioTheme { RolendarioApp(vm) } }
+            // Las notas llegan de Room y Default fuera del reloj de Compose: drenar
+            // también el looper hasta que lleguen, para que no aterricen a mitad
+            // del arrastre y se cuenten como recomposición del gesto.
+            rule.waitUntil(10_000) {
+                rule.waitForIdle()
+                vm.notes.window.value.start != null
+            }
             rule.waitForIdle()
             val recomposer = Recomposer.runningRecomposers.value.single()
             val panel = rule.onNodeWithTag("day_panel")
@@ -57,6 +74,7 @@ class FullScreenPanelRecompositionTest {
             panel.performTouchInput { up() }
         } finally {
             vm.viewModelScope.cancel()
+            db.close()
         }
     }
 }

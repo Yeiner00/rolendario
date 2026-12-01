@@ -132,16 +132,31 @@ class CalendarEventLayoutTest {
         assertEquals(number.top + line + 7f, dot.top, 0.5f)
     }
 
+    @Test fun `labels of the enlarged month clear the today and selection circle`() {
+        rule.setContent { RolendarioTheme {
+            CalendarDayEvents("15", true, Color.Black, Color.Green, Color.Magenta,
+                true, false, DayNoteCounts(1, 0), { true },
+                Modifier.layout { measurable, _ ->
+                    val child = measurable.measure(Constraints.fixed(48, 108))
+                    layout(48, 108) { child.place(0, 0) }
+                })
+        } }
+        val number = rule.onNodeWithTag("day_number").fetchSemanticsNode().boundsInRoot
+        val label = rule.onNodeWithTag("pay_marker", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val line = with(rule.density) { 20.sp.toPx() }
+        assertEquals(number.top + line + 7f, label.top, 0.5f)
+    }
+
     @Test fun `crowded dates reserve a counter and never draw labels beyond the cell`() {
         rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", false, Color.Black, Color.Green, Color.Magenta,
                 true, true, DayNoteCounts(100, 2), { true },
                 Modifier.layout { measurable, _ ->
-                    val child = measurable.measure(Constraints.fixed(48, 100))
-                    layout(48, 100) { child.place(0, 0) }
+                    val child = measurable.measure(Constraints.fixed(48, 108))
+                    layout(48, 108) { child.place(0, 0) }
                 }.testTag("cell"))
         } }
-        // Cuatro filas disponibles: tres etiquetas y los 101 eventos restantes.
+        // Cuatro filas bajo el círculo del número: tres etiquetas y los 101 eventos restantes.
         rule.onNodeWithText("+101").assertIsDisplayed()
         val cell = rule.onNodeWithTag("cell").fetchSemanticsNode().boundsInRoot
         rule.onAllNodesWithTag("event_label").fetchSemanticsNodes().forEach {

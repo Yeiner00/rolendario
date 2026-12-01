@@ -92,15 +92,15 @@ internal fun CalendarDayEvents(
         val gap = 4.dp.roundToPx()
         val labelHeight = 17.sp.roundToPx()
         val dot = 6.dp.roundToPx()
-        val labelsTop = number.height + gap
-        val labels = showLabels() && height >= 70.dp.roundToPx() && height - labelsTop >= labelHeight
         // El círculo de hoy/selección se calcula con la línea completa del número
         // (no con el texto medido, que puede ser más bajo) y sobresale 3dp bajo ella.
-        // Si la celda lo permite, los puntos empiezan 4dp después del círculo; en
-        // celdas pequeñas se conserva la separación mínima de antes.
+        // Si la celda lo permite, puntos y etiquetas empiezan 4dp después del
+        // círculo; en celdas pequeñas se conserva la separación mínima de antes.
         val circleBase = maxOf(number.height, minOf(numberLineHeight.roundToPx(), height))
-        val top = if (labels) labelsTop
-            else (circleBase + MarkerTopGap.roundToPx()).coerceAtMost(height - dot).coerceAtLeast(number.height + gap)
+        fun clearTop(markerHeight: Int) = (circleBase + MarkerTopGap.roundToPx())
+            .coerceAtMost(height - markerHeight).coerceAtLeast(number.height + gap)
+        val labels = showLabels() && height >= 70.dp.roundToPx() && height - clearTop(labelHeight) >= labelHeight
+        val top = clearTop(if (labels) labelHeight else dot)
         val available = (height - top).coerceAtLeast(0)
         val overflowStart = 1 + events.size
         var visible = 0

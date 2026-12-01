@@ -2,6 +2,11 @@ package io.github.yeiner00.rolendario.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -82,6 +87,7 @@ internal fun CalendarDaysGrid(
         } else currentMonth.atDay(minOf(selectedDate.dayOfMonth, currentMonth.lengthOfMonth()))
         baseDays.indexOfFirst { it.date == date } / 7
     }
+    val pressedDate = remember { mutableStateOf<LocalDate?>(null) }
 
     Column(
         modifier = modifier
@@ -145,7 +151,8 @@ internal fun CalendarDaysGrid(
                                     panelDragState == null || (normal != null && offset != null && offset < normal)
                                 },
                                 onDayClick = onDayClick,
-                                isExpanded = isExpanded
+                                isExpanded = isExpanded,
+                                pressedDate = pressedDate
                             )
                         }
                     }
@@ -187,6 +194,7 @@ internal fun CalendarWeekGrid(
     val selectedBlock = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes) {
         ShiftCalculator.blockContaining(selectedDate, config)
     }
+    val pressedDate = remember { mutableStateOf<LocalDate?>(null) }
     Column(
         modifier = modifier
             .testTag("calendar_week")
@@ -225,7 +233,8 @@ internal fun CalendarWeekGrid(
                     noteCounts = noteCounts[date] ?: DayNoteCounts(),
                     showEventLabels = { false },
                     onDayClick = onDayClick,
-                    isExpanded = true
+                    isExpanded = true,
+                    pressedDate = pressedDate
                 )
             }
         }
@@ -291,7 +300,8 @@ private fun RowScope.CalendarDayCell(
     noteCounts: DayNoteCounts,
     showEventLabels: () -> Boolean,
     onDayClick: (LocalDate) -> Unit,
-    isExpanded: Boolean
+    isExpanded: Boolean,
+    pressedDate: MutableState<LocalDate?>
 ) {
     val appearance = LocalCalendarAppearance.current
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
@@ -300,10 +310,14 @@ private fun RowScope.CalendarDayCell(
     val finalTextColor = if (isCurrentMonth) textColor else appearance.outsideMonthText
     val baseColor = if (isCurrentMonth) bgColor else appearance.outsideMonth
     // Seleccionado: número sobre el círculo relleno, con el color que mejor contraste.
-    // Cálculo directo (dos razones de contraste, solo en la celda seleccionada): un
-    // remember condicional aquí provocaba recomposiciones durante el arrastre del panel.
-    val numberColor = if (isSelected) numberOnSelection(borderColor, baseColor) else finalTextColor
+    // Se calcula al dibujar y solo la celda que muestra el círculo lo usa.
+    val numberOnCircle = remember(borderColor, baseColor) { lazy { numberOnSelection(borderColor, baseColor) } }
+    // El dedo apoyado ya muestra la selección: leída solo al dibujar, sin recomponer.
+    // Al soltar se confirma con onDayClick; si el gesto pasa a deslizar, vuelve sola.
+    val showsSelection = { pressedDate.value?.let { it == date } ?: isSelected }
+    val numberColor = ColorProducer { if (showsSelection()) numberOnCircle.value else finalTextColor }
     val periodOutline = if (isCurrentMonth) markerColors.background else markerColors.outsideMonthOutline
+    val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
     val fullDate = remember(date) {
         "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year}"
     }
@@ -311,6 +325,18 @@ private fun RowScope.CalendarDayCell(
     val cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(2.dp)
         .clip(Radius.cell)
+        .pointerInput(date, pressedDate) {
+            // Sin consumir: el pager, el panel y clickable reciben el mismo gesto.
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                pressedDate.value = date
+                try {
+                    waitForUpOrCancellation()
+                } finally {
+                    if (pressedDate.value == date) pressedDate.value = null
+                }
+            }
+        }
         .clickable(
             interactionSource = null,
             indication = null,
@@ -336,6 +362,14 @@ private fun RowScope.CalendarDayCell(
                     val radius = CornerRadius(4.dp.toPx())
                     val stroke = 0.35.dp.toPx()
                     val inset = 2.dp.toPx() + stroke / 2f
+                    // Como Google Calendar: selección = círculo relleno detrás del número;
+                    // hoy = aro. Hoy seleccionado usa el círculo.
+                    val ring = 2.dp.toPx()
+                    val numberTop = DAY_CONTENT_PADDING.toPx()
+                    val numberHeight = minOf(numberLineHeight.toPx(), size.height - numberTop - 2.dp.toPx()).coerceAtLeast(0f)
+                    val center = Offset(size.width / 2f, numberTop + numberHeight / 2f)
+                    val circle = minOf(numberLineHeight.toPx() / 2f + SELECTION_RADIUS_EXTRA.toPx(),
+                        size.width / 2f - 1.dp.toPx(), center.y - 1.dp.toPx())
                     onDrawBehind {
                         drawRoundRect(baseColor, cornerRadius = radius)
                         if (!appearance.flatSurfaces && isInSelectedBlock && size.minDimension > inset * 2f) {
@@ -347,36 +381,22 @@ private fun RowScope.CalendarDayCell(
                                 style = Stroke(stroke)
                             )
                         }
+                        if (circle > 0f) {
+                            if (showsSelection()) drawCircle(borderColor, circle, center)
+                            else if (isToday) drawCircle(borderColor, circle - ring / 2f, center, style = Stroke(ring))
+                        }
                     }
                 }
         ) {
             if (isSelected || isToday) {
-                // Como Google Calendar: selección = círculo relleno detrás del número;
-                // hoy = aro. Hoy seleccionado usa el círculo. Nodo con el área completa.
-                val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
-                Box(
-                    Modifier.matchParentSize()
-                        .testTag(if (isToday) "today_marker" else "selection_marker")
-                        .drawWithCache {
-                            val ring = 2.dp.toPx()
-                            val numberTop = DAY_CONTENT_PADDING.toPx()
-                            val numberHeight = minOf(numberLineHeight.toPx(), size.height - numberTop - 2.dp.toPx()).coerceAtLeast(0f)
-                            val center = Offset(size.width / 2f, numberTop + numberHeight / 2f)
-                            val radius = minOf(numberLineHeight.toPx() / 2f + SELECTION_RADIUS_EXTRA.toPx(),
-                                size.width / 2f - 1.dp.toPx(), center.y - 1.dp.toPx())
-                            onDrawBehind {
-                                if (radius <= 0f) return@onDrawBehind
-                                if (isSelected) drawCircle(borderColor, radius, center)
-                                else drawCircle(borderColor, radius - ring / 2f, center, style = Stroke(ring))
-                            }
-                        }
-                )
+                // Marca con el área completa de la celda; el círculo se dibuja en la superficie.
+                Box(Modifier.matchParentSize().testTag(if (isToday) "today_marker" else "selection_marker"))
             }
             CalendarDayEvents(
                 day = date.dayOfMonth.toString(),
                 isToday = isToday,
                 textColor = finalTextColor,
-                numberColor = numberColor,
+                numberColorProducer = numberColor,
                 payColor = appearance.pay,
                 holidayColor = appearance.holiday,
                 hasPay = payInfo != null,

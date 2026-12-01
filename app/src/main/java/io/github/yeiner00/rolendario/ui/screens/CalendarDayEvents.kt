@@ -1,6 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -48,7 +50,9 @@ internal fun CalendarDayEvents(
     cellColor: Color = Color.Unspecified,
     noteColor: Color = DefaultNoteColor,
     onNoteColor: Color = DefaultOnNoteColor,
-    numberColor: Color = textColor
+    numberColor: Color = textColor,
+    /** Color del número leído al dibujar: la selección cambia sin recomponer. */
+    numberColorProducer: ColorProducer? = null
 ) {
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
     val total = (if (hasPay) 1 else 0) + (if (hasHoliday) 1 else 0) + noteCounts.notes + noteCounts.reminders
@@ -71,9 +75,11 @@ internal fun CalendarDayEvents(
     Layout(
         modifier = modifier,
         content = {
-            Text(day, color = numberColor, style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isToday || emphasizeNumber) FontWeight.ExtraBold else FontWeight.SemiBold,
-                textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.testTag("day_number"))
+            BasicText(day, color = numberColorProducer ?: ColorProducer { numberColor },
+                style = MaterialTheme.typography.bodyMedium.merge(
+                    fontWeight = if (isToday || emphasizeNumber) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    textAlign = TextAlign.Center),
+                maxLines = 1, modifier = Modifier.testTag("day_number"))
             events.forEach { event -> CalendarEventMarker(event) }
             // Opciones acotadas: solo se coloca el contador que cabe en esta altura.
             // El texto y las celdas conservan su identidad al invertir el gesto.

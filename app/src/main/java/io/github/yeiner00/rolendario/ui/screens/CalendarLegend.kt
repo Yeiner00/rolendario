@@ -3,11 +3,13 @@ package io.github.yeiner00.rolendario.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -30,6 +32,9 @@ fun CalendarColorLegend(
     hasNotes: Boolean = false
 ) {
     val appearance = LocalCalendarAppearance.current
+    // Barra tenue: contenedor visible que no compite con el panel del día.
+    val barColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
+        .compositeOver(MaterialTheme.colorScheme.background)
     // Los días vecinos visibles también muestran sus feriados: la leyenda los explica.
     val hasHolidays = remember(month) {
         visibleGridDates(month).any { CRHolidayConfig.getHolidayForDate(it) != null }
@@ -39,42 +44,46 @@ fun CalendarColorLegend(
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
-            // Sin barra de color: las etiquetas quedan sobre el fondo de la pantalla.
             // Mismo aire arriba y abajo: 2dp de la celda + 6dp = 8dp hacia el
             // calendario; 4dp de separación + 4dp del panel = 8dp hacia el panel.
             .padding(start = Spacing.gutter, end = Spacing.gutter, top = 6.dp)
+            .background(barColor, shape = Radius.control)
+            .padding(Spacing.s)
             .testTag("calendar_legend"),
         horizontalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        LegendItem(name = config.workLabel, color = appearance.shiftLegendColor(isWork = true))
-        LegendItem(name = config.freeLabel, color = appearance.shiftLegendColor(isWork = false))
-        if (hasHolidays) LegendItem(name = "Feriado", color = appearance.holiday)
+        LegendItem(name = config.workLabel, color = appearance.shiftLegendColor(isWork = true), against = barColor)
+        LegendItem(name = config.freeLabel, color = appearance.shiftLegendColor(isWork = false), against = barColor)
+        if (hasHolidays) LegendItem(name = "Feriado", color = appearance.holiday, against = barColor)
         if (showPayDates && PayDayConfig.hasPayDates(month.year)) {
-            LegendItem(name = "Pago", color = appearance.pay)
+            LegendItem(name = "Pago", color = appearance.pay, against = barColor)
         }
-        if (hasNotes) LegendItem(name = "Nota", color = appearance.note)
+        if (hasNotes) LegendItem(name = "Nota", color = appearance.note, against = barColor)
     }
 }
 
+/** Punto de color y nombre en gris; el punto recibe aro si se confunde con [against]. */
 @Composable
-fun LegendItem(name: String, color: Color, modifier: Modifier = Modifier) {
-    val background = MaterialTheme.colorScheme.background
+fun LegendItem(
+    name: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    against: Color = MaterialTheme.colorScheme.background
+) {
     val outline = MaterialTheme.colorScheme.outline
-    // Una muestra que se confunde con el fondo de la pantalla recibe contorno.
-    val needsOutline = remember(color, background) {
-        ShiftPalette.contrastRatio(color.toArgb(), background.toArgb()) < 3.0
+    val needsOutline = remember(color, against) {
+        ShiftPalette.contrastRatio(color.toArgb(), against.toArgb()) < 3.0
     }
-    val shape = Radius.swatch
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(10.dp)
-                .background(color, shape)
-                .then(if (needsOutline) Modifier.border(1.dp, outline, shape) else Modifier)
+                .background(color, CircleShape)
+                .then(if (needsOutline) Modifier.border(1.dp, outline, CircleShape) else Modifier)
         )
         Spacer(modifier = Modifier.width(Spacing.xs))
-        Text(text = name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onBackground)
+        Text(text = name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

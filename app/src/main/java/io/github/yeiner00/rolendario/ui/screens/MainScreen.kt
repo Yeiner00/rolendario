@@ -234,6 +234,17 @@ fun MainScreen(
                             todayRequests.value += 1
                         }
                     )
+                    // Apuntes a la vista, como en Google Calendar: fijo junto al menú.
+                    IconButton(
+                        onClick = { showNotesList = true },
+                        modifier = Modifier.testTag("notes_list_button")
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.symbol_manage_search),
+                            contentDescription = "Apuntes",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Box {
                         IconButton(
                             onClick = { showOptionsMenu = true },
@@ -250,12 +261,6 @@ fun MainScreen(
                             onDismissRequest = { showOptionsMenu = false },
                             modifier = Modifier.testTag("options_menu").semantics { testTagsAsResourceId = true }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text("Apuntes") },
-                                leadingIcon = { Icon(painterResource(R.drawable.symbol_sticky_note), contentDescription = null) },
-                                onClick = { showOptionsMenu = false; showNotesList = true },
-                                modifier = Modifier.testTag("notes_list_button")
-                            )
                             DropdownMenuItem(
                                 text = { Text("Rol") },
                                 leadingIcon = {

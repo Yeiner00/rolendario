@@ -320,7 +320,7 @@ class HeaderStabilityTest {
 
     @Test
     @Config(qualifiers = "w320dp-h800dp-mdpi")
-    fun `September with enlarged text fits separate controls and places today beside the menu`() {
+    fun `September with enlarged text fits separate controls and places today beside apuntes and the menu`() {
         setUpMain(initialMonth = YearMonth.of(2025, 9), fontScale = 1.3f)
         composeTestRule.waitForIdle()
         val month = composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true)
@@ -354,7 +354,11 @@ class HeaderStabilityTest {
         val menuBounds = composeTestRule.onNodeWithTag("more_options_button").fetchSemanticsNode().boundsInRoot
         assertTrue("El mes no debe invadir el año", monthBounds.right <= yearBounds.left)
         assertTrue("HOY no debe invadir el selector", selectorBounds.right <= todayBounds.left)
-        assertTrue("HOY no debe invadir el menú", todayBounds.right <= menuBounds.left)
-        assertTrue("HOY queda junto al menú", menuBounds.left - todayBounds.right <= with(composeTestRule.density) { 16.dp.toPx() })
+        // Orden de la barra: HOY · Apuntes · menú, cada uno junto al siguiente.
+        val notesBounds = composeTestRule.onNodeWithTag("notes_list_button").fetchSemanticsNode().boundsInRoot
+        assertTrue("HOY no debe invadir Apuntes", todayBounds.right <= notesBounds.left)
+        assertTrue("Apuntes no debe invadir el menú", notesBounds.right <= menuBounds.left)
+        assertTrue("HOY queda junto a Apuntes", notesBounds.left - todayBounds.right <= with(composeTestRule.density) { 16.dp.toPx() })
+        assertTrue("Apuntes queda junto al menú", menuBounds.left - notesBounds.right <= with(composeTestRule.density) { 16.dp.toPx() })
     }
 }

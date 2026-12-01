@@ -45,7 +45,8 @@ internal fun DayDetailPanel(
     today: LocalDate? = null
 ) {
     val appearance = LocalCalendarAppearance.current
-    val surface = MaterialTheme.colorScheme.surface
+    // Mismo tono que los días de otro mes: más sobrio, deja el protagonismo al calendario.
+    val surface = appearance.outsideMonth
     val onSurface = MaterialTheme.colorScheme.onSurface
     val holidayColors = remember(appearance, surface, onSurface) { appearance.holidayCardColors(surface, onSurface) }
     // "Lunes 30 nov · En 20 días": fecha corta y, en gris, su distancia a hoy.
@@ -74,7 +75,7 @@ internal fun DayDetailPanel(
             .testTag("day_detail_panel")
             .padding(horizontal = Spacing.gutter, vertical = Spacing.xs),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = surface
         ),
         shape = Radius.panel,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)

@@ -9,7 +9,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -32,9 +31,8 @@ fun CalendarColorLegend(
     hasNotes: Boolean = false
 ) {
     val appearance = LocalCalendarAppearance.current
-    // Barra tenue: contenedor visible que no compite con el panel del día.
-    val barColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
-        .compositeOver(MaterialTheme.colorScheme.background)
+    // Barra con el tono de los días de otro mes, igual que el panel del día.
+    val barColor = appearance.outsideMonth
     // Los días vecinos visibles también muestran sus feriados: la leyenda los explica.
     val hasHolidays = remember(month) {
         visibleGridDates(month).any { CRHolidayConfig.getHolidayForDate(it) != null }

@@ -271,14 +271,24 @@ private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
         colors = CardDefaults.cardColors(containerColor = noteBackground, contentColor = colors.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth().testTag("note_${note.id}")) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(note.text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-            note.reminderTime?.let { Text(when {
-                    note.repeatYearly -> "Cada año · $it"
-                    note.delivered -> "Aviso enviado · $it"
-                    else -> "Aviso · $it"
-                },
-                style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant) }
+        // Mismo icono que la lista de Apuntes: campana si avisa, nota adhesiva si no.
+        val reminder = note.reminderTime
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Icon(
+                painterResource(if (reminder != null) R.drawable.symbol_notifications else R.drawable.symbol_sticky_note),
+                contentDescription = if (reminder != null) "Recordatorio" else "Nota",
+                tint = if (reminder != null) appearance.add else colors.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(note.text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                reminder?.let { Text(when {
+                        note.repeatYearly -> "Cada año · $it"
+                        note.delivered -> "Aviso enviado · $it"
+                        else -> "Aviso · $it"
+                    },
+                    style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant) }
+            }
         }
     }
 }

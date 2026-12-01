@@ -84,6 +84,7 @@ fun LegendItem(
                 .then(if (needsOutline) Modifier.border(1.dp, outline, CircleShape) else Modifier)
         )
         Spacer(modifier = Modifier.width(Spacing.xs))
-        Text(text = name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Mismo tamaño (11sp) que los días de la semana sobre el calendario.
+        Text(text = name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

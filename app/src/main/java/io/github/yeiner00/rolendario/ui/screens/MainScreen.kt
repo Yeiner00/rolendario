@@ -21,6 +21,7 @@ import androidx.compose.ui.res.painterResource
 import io.github.yeiner00.rolendario.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.background
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.launch
@@ -234,7 +235,12 @@ fun MainScreen(
         }
     }
 
-    Box(modifier.fillMaxSize()) {
+    // Fondo propio: mientras la tarjeta del mes crece y el año se apaga, no debe verse la ventana.
+    Box(
+        modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .onGloballyPositioned { yearView.screenCoordinates = it }
+    ) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -334,7 +340,10 @@ fun MainScreen(
                 }
             }
         },
-        modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }
+        modifier = Modifier.fillMaxSize()
+            // Al volver de la vista de año, el mes se abre como tarjeta (lectura solo en la capa).
+            .graphicsLayer { yearView.applyMonthCard(this, reducedMotion) }
+            .semantics { testTagsAsResourceId = true }
             // Con la vista de año encima, TalkBack no debe recorrer el mes oculto.
             .then(if (yearView.isOpen && !yearView.isClosing) Modifier.clearAndSetSemantics { } else Modifier)
     ) { innerPadding ->

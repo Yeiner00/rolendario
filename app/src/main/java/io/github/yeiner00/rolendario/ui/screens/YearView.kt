@@ -20,8 +20,13 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -89,9 +94,18 @@ internal class YearViewState {
         private set
     internal val progress = Animatable(0f)
 
+    /**
+     * Regreso al mes: el mes se abre como tarjeta desde el mini mes elegido y el año
+     * retrocede debajo. Vale durante el cierre y mientras se arrastra el gesto atrás.
+     */
+    internal var cardMode by mutableStateOf(false)
+        private set
+
     /** Filas del mes en pantalla; se leen solo al animar, sin recomponer. */
     internal var monthCells: LayoutCoordinates? = null
     internal var pagerCoordinates: LayoutCoordinates? = null
+    /** Pantalla del mes (raíz de MainScreen): marco de la tarjeta. */
+    internal var screenCoordinates: LayoutCoordinates? = null
     internal var source: Rect? = null
         private set
 
@@ -106,6 +120,7 @@ internal class YearViewState {
         origin = month
         target = month
         isClosing = false
+        cardMode = false
         isOpen = true
         progress.snapTo(0f)
         progress.animateTo(1f, if (reducedMotion) tween(150) else tween(480, easing = EmphasizedDecelerate))
@@ -114,19 +129,94 @@ internal class YearViewState {
     suspend fun close(month: YearMonth, reducedMotion: Boolean) {
         if (!isOpen || isClosing) return
         isClosing = true
-        target = month
+        // Con el gesto atrás la tarjeta ya salió de su mes: no cambiar de origen a mitad.
+        if (!cardMode) target = month
+        cardMode = true
         captureSource()
         try {
-            progress.animateTo(0f, if (reducedMotion) tween(150) else tween(420, easing = Emphasized))
+            progress.animateTo(0f, if (reducedMotion) tween(150) else tween(450, easing = Emphasized))
         } finally {
             isOpen = false
             isClosing = false
+            cardMode = false
         }
     }
 
-    /** El gesto atrás predictivo acerca un poco el mes de origen mientras se arrastra. */
-    internal suspend fun followBack(fraction: Float) = progress.snapTo(1f - 0.25f * fraction)
-    internal suspend fun cancelBack() = progress.animateTo(1f, tween(200))
+    /** El gesto atrás predictivo empieza a abrir la tarjeta del mes de origen. */
+    internal suspend fun followBack(fraction: Float) {
+        if (!cardMode) {
+            target = origin
+            captureSource()
+            cardMode = true
+        }
+        progress.snapTo(1f - 0.2f * fraction)
+    }
+
+    internal suspend fun cancelBack() {
+        progress.animateTo(1f, tween(200))
+        cardMode = false
+    }
+
+    /** Celdas del mini mes [target] en coordenadas de la raíz. */
+    internal fun targetSlotInRoot(density: Density): Rect? {
+        val pager = pagerCoordinates?.takeIf { it.isAttached } ?: return null
+        val size = pager.size
+        val slot = yearGridGeometry(size.width.toFloat(), size.height.toFloat(), density).cellsRect(target.monthValue - 1)
+        return slot.translate(pager.positionInRoot())
+    }
+
+    /**
+     * Capa de la pantalla del mes durante [cardMode]: parte encogida sobre el mini mes,
+     * recortada como tarjeta redondeada, y crece hasta ocupar la pantalla. Fuera de ese
+     * modo deja la capa sin transformar.
+     */
+    internal fun applyMonthCard(scope: GraphicsLayerScope, reducedMotion: Boolean) = with(scope) {
+        if (!cardMode) {
+            alpha = 1f; scaleX = 1f; scaleY = 1f; translationX = 0f; translationY = 0f; clip = false
+            return@with
+        }
+        val reveal = 1f - progress.value
+        alpha = (reveal / 0.25f).coerceIn(0f, 1f)
+        val screen = screenCoordinates?.takeIf { it.isAttached }
+        val source = source
+        val slot = targetSlotInRoot(this)
+        if (reducedMotion || screen == null || source == null || slot == null) {
+            scaleX = 1f; scaleY = 1f; translationX = 0f; translationY = 0f; clip = false
+            return@with
+        }
+        val origin = screen.positionInRoot()
+        val startX = slot.width / source.width
+        val startY = (slot.height / source.height).coerceIn(startX * 0.8f, startX * 1.2f)
+        val sx = lerp(startX, 1f, reveal)
+        val sy = lerp(startY, 1f, reveal)
+        transformOrigin = TransformOrigin(0f, 0f)
+        scaleX = sx
+        scaleY = sy
+        // Al inicio las filas del mes caen sobre las celdas del mini mes.
+        translationX = lerp(slot.left - origin.x - startX * (source.left - origin.x), 0f, reveal)
+        translationY = lerp(slot.top - origin.y - startY * (source.top - origin.y), 0f, reveal)
+        // Recorte en coordenadas de la capa: del mini mes (con su nombre) a toda la pantalla.
+        val label = 26.dp.toPx() / startY
+        val margin = 4.dp.toPx() / startX
+        val from = Rect(
+            source.left - origin.x - margin, source.top - origin.y - label,
+            source.right - origin.x + margin, source.bottom - origin.y + margin
+        )
+        val to = Rect(Offset.Zero, size)
+        val rect = Rect(
+            lerp(from.left, to.left, reveal), lerp(from.top, to.top, reveal),
+            lerp(from.right, to.right, reveal), lerp(from.bottom, to.bottom, reveal)
+        )
+        val radius = lerp(12.dp.toPx() / startX, 0f, reveal)
+        shape = CardClipShape(rect, CornerRadius(radius))
+        clip = true
+    }
+}
+
+/** Rectángulo redondeado en cualquier parte de la capa (RoundedCornerShape solo cubre la capa entera). */
+private class CardClipShape(private val rect: Rect, private val radius: CornerRadius) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(RoundRect(rect, radius))
 }
 
 @Composable
@@ -155,12 +245,16 @@ internal fun YearView(
         }
     }
 
+    val density = LocalDensity.current
     Column(
         modifier
+            // Al volver, la tarjeta del mes se abre por encima del año.
+            .zIndex(if (state.cardMode) -1f else 0f)
             .fillMaxSize()
             .testTag("year_view")
+            .graphicsLayer { applyRecede(state, density) }
             // El fondo aparece con el zoom: debajo se sigue viendo el mes que se aleja.
-            .drawBehind { drawRect(background, alpha = fadeFor(state.progress.value)) }
+            .drawBehind { drawRect(background, alpha = if (state.cardMode) 1f else fadeFor(state.progress.value)) }
             // Ningún toque llega al calendario de abajo mientras la vista está encima.
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
             .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -170,7 +264,9 @@ internal fun YearView(
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
                 .padding(horizontal = 4.dp)
-                .graphicsLayer { alpha = ((state.progress.value - 0.3f) / 0.7f).coerceIn(0f, 1f) },
+                .graphicsLayer {
+                    alpha = if (state.cardMode) 1f else ((state.progress.value - 0.3f) / 0.7f).coerceIn(0f, 1f)
+                },
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } }) {
@@ -206,7 +302,6 @@ internal fun YearView(
         }
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val density = LocalDensity.current
             val width = constraints.maxWidth.toFloat()
             val height = constraints.maxHeight.toFloat()
             val geometry = remember(width, height, density) { yearGridGeometry(width, height, density) }
@@ -251,7 +346,23 @@ internal fun YearView(
     }
 }
 
-/** Fondo y meses aparecen en el primer 40 % del zoom y se van en el último 40 % al volver. */
+/** Mientras la tarjeta del mes crece, el año se aleja un poco y se apaga hacia el mini mes. */
+private fun GraphicsLayerScope.applyRecede(state: YearViewState, density: Density) {
+    if (!state.cardMode) {
+        alpha = 1f; scaleX = 1f; scaleY = 1f
+        return
+    }
+    val reveal = 1f - state.progress.value
+    alpha = 1f - (reveal / 0.6f).coerceIn(0f, 1f)
+    val scale = lerp(1f, 0.94f, reveal)
+    scaleX = scale
+    scaleY = scale
+    state.targetSlotInRoot(density)?.center?.let { center ->
+        if (size.width > 0f && size.height > 0f) transformOrigin = TransformOrigin(center.x / size.width, center.y / size.height)
+    }
+}
+
+/** Fondo y meses aparecen en el primer 40 % del zoom de apertura. */
 private fun fadeFor(progress: Float): Float = (progress / 0.4f).coerceIn(0f, 1f)
 
 /**
@@ -261,6 +372,11 @@ private fun fadeFor(progress: Float): Float = (progress / 0.4f).coerceIn(0f, 1f)
  */
 private fun GraphicsLayerScope.applyZoom(state: YearViewState, reducedMotion: Boolean) {
     val progress = state.progress.value
+    if (state.cardMode) {
+        // El retroceso lo hace toda la vista (applyRecede); los meses quedan quietos.
+        alpha = 1f; scaleX = 1f; scaleY = 1f; translationX = 0f; translationY = 0f
+        return
+    }
     alpha = fadeFor(progress)
     if (reducedMotion) return
     val pager = state.pagerCoordinates?.takeIf { it.isAttached } ?: return

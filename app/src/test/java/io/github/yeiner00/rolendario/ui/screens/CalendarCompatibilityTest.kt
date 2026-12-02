@@ -121,39 +121,41 @@ class CalendarCompatibilityTest {
         rule.onNodeWithContentDescription("Calendario de octubre de 2026").assertIsDisplayed()
     }
 
-    @Test fun `month dialog selects across years and cancellation preserves its caller`() {
-        val visible = mutableStateOf(true)
-        var result: YearMonth? = null
-        rule.setContent { RolendarioTheme {
-            if (visible.value) MonthYearSelectorDialog(YearMonth.of(2026, 12),
-                { visible.value = false }, { result = it; visible.value = false })
-        } }
-        rule.onNodeWithContentDescription("Año Siguiente").performClick()
-        rule.onNodeWithText("2027").assertExists()
-        rule.onNodeWithText("Feb").performClick()
-        assertEquals(YearMonth.of(2027, 2), result)
-        rule.runOnIdle { visible.value = true; result = null }
-        rule.onNodeWithContentDescription("Año Anterior").performClick()
-        rule.onNodeWithText("2025").assertExists()
-        rule.onNodeWithText("Regresar").performClick()
-        assertNull(result)
-        rule.onNodeWithText("Ene").assertDoesNotExist()
-    }
-
-    @Test fun `dialog selection reaches the displayed grid and cancel leaves it unchanged`() {
+    @Test fun `year view selects across years and closing preserves the month`() {
         val vm = vm()
-        vm.selectMonth(YearMonth.of(2026, 9))
+        vm.selectMonth(YearMonth.of(2026, 12))
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.onNodeWithContentDescription("Seleccionar mes y año actual").performClick()
-        rule.onNodeWithContentDescription("Año Siguiente").performClick()
-        rule.onNodeWithText("Feb").performClick()
+        rule.onNodeWithTag("year_view").assertExists()
+        rule.onNodeWithContentDescription("Año siguiente").performClick()
+        rule.onNodeWithTag("year_view_title").assertTextEquals("2027")
+        rule.onNodeWithContentDescription("Febrero de 2027").performClick()
         rule.waitForIdle()
+        rule.onNodeWithTag("year_view").assertDoesNotExist()
         assertEquals(YearMonth.of(2027, 2), vm.currentMonth.value)
         rule.onNodeWithContentDescription("Calendario de febrero de 2027").assertIsDisplayed()
+
         rule.onNodeWithContentDescription("Seleccionar mes y año actual").performClick()
-        rule.onNodeWithContentDescription("Año Anterior").performClick()
-        rule.onNodeWithText("Regresar").performClick()
+        rule.onNodeWithContentDescription("Año anterior").performClick()
+        rule.onNodeWithTag("year_view_title").assertTextEquals("2026")
+        rule.onNodeWithContentDescription("Cerrar vista de año").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("year_view").assertDoesNotExist()
         assertEquals(YearMonth.of(2027, 2), vm.currentMonth.value)
         rule.onNodeWithContentDescription("Calendario de febrero de 2027").assertIsDisplayed()
+    }
+
+    @Test fun `year view hides the calendar from accessibility and jumps back to the current year`() {
+        val vm = vm()
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        val today = vm.today.value
+        rule.onNodeWithContentDescription("Seleccionar mes y año actual").performClick()
+        rule.onNodeWithTag("month_pager").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Ir al año actual").assertDoesNotExist()
+        repeat(3) { rule.onNodeWithContentDescription("Año siguiente").performClick() }
+        rule.onNodeWithTag("year_view_title").assertTextEquals((today.year + 3).toString())
+        rule.onNodeWithContentDescription("Ir al año actual").performClick()
+        rule.onNodeWithTag("year_view_title").assertTextEquals(today.year.toString())
+        rule.onNodeWithTag("year_month_${YearMonth.from(today)}").assertIsDisplayed()
     }
 }

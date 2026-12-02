@@ -21,6 +21,9 @@ import androidx.compose.ui.res.painterResource
 import io.github.yeiner00.rolendario.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -98,7 +101,10 @@ fun MainScreen(
     }
     ObserveToday(viewModel)
 
-    var showMonthSelectorDialog by remember(viewModel) { mutableStateOf(false) }
+    val yearView = remember(viewModel) { YearViewState() }
+    val yearScope = rememberCoroutineScope()
+    // Al elegir un mes en la vista de año el carrusel salta sin deslizar: el zoom ya es la transición.
+    val instantMonthJump = remember(viewModel) { booleanArrayOf(false) }
     var showOptionsMenu by remember(viewModel) { mutableStateOf(false) }
     var showThemePicker by rememberSaveable(viewModel) { mutableStateOf(false) }
     var showNotesList by rememberSaveable(viewModel) { mutableStateOf(false) }
@@ -154,7 +160,7 @@ fun MainScreen(
                 synchronizedMonth = requestedMonth
                 handledTodayRequest = todayRequest
                 try {
-                    if (!reducedMotion && !weekModeActive[0] && kotlin.math.abs(target - pagerState.settledPage) == 1) {
+                    if (!reducedMotion && !weekModeActive[0] && !instantMonthJump[0] && kotlin.math.abs(target - pagerState.settledPage) == 1) {
                         pagerState.animateScrollToPage(target, animationSpec = tween(400))
                     } else {
                         pagerState.scrollToPage(target)
@@ -217,6 +223,18 @@ fun MainScreen(
         }
     }
 
+    val onCellsPositioned = remember(yearView) { { coordinates: LayoutCoordinates -> yearView.monthCells = coordinates } }
+    val closeYearView: (YearMonth) -> Unit = { month ->
+        yearScope.launch {
+            try {
+                yearView.close(month, reducedMotion)
+            } finally {
+                instantMonthJump[0] = false
+            }
+        }
+    }
+
+    Box(modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -224,7 +242,9 @@ fun MainScreen(
                     CalendarDateHeader(
                         pagerState = pagerState,
                         anchorMonth = anchorMonth,
-                        onSelectMonth = { showMonthSelectorDialog = true }
+                        onSelectMonth = {
+                            yearScope.launch { yearView.open(viewModel.currentMonth.value, reducedMotion) }
+                        }
                     )
                 },
                 actions = {
@@ -314,7 +334,9 @@ fun MainScreen(
                 }
             }
         },
-        modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true }
+        modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }
+            // Con la vista de año encima, TalkBack no debe recorrer el mes oculto.
+            .then(if (yearView.isOpen && !yearView.isClosing) Modifier.clearAndSetSemantics { } else Modifier)
     ) { innerPadding ->
         BoxWithConstraints(
             modifier = Modifier
@@ -332,7 +354,8 @@ fun MainScreen(
                         pagerState = pagerState, anchorMonth = anchorMonth,
                         selectedDate = selectedDate, config = config, today = today,
                         noteCounts = noteCounts, showPayDates = showPayDates, onDayClick = onDayClick,
-                        modifier = Modifier.weight(1.2f).fillMaxHeight()
+                        modifier = Modifier.weight(1.2f).fillMaxHeight(),
+                        onCellsPositioned = onCellsPositioned
                     )
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                         CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes)
@@ -373,7 +396,8 @@ fun MainScreen(
                                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (weekMode) 0f else 1f }
                                     .then(if (weekMode) Modifier.clearAndSetSemantics { } else Modifier),
                                 panelDragState = panelDragState,
-                                userScrollEnabled = !weekMode
+                                userScrollEnabled = !weekMode,
+                                onCellsPositioned = onCellsPositioned
                             )
                             if (weekMode) {
                                 CalendarWeekPager(
@@ -440,16 +464,23 @@ fun MainScreen(
                 onDismiss = { editorDate = null; notesController.reset() }
             )
         }
-        if (showMonthSelectorDialog) {
-            MonthYearSelectorDialog(
-                initialMonth = currentMonth,
-                onDismiss = { showMonthSelectorDialog = false },
-                onMonthSelected = { selected ->
-                    viewModel.selectMonth(selected)
-                    showMonthSelectorDialog = false
+    }
+    if (yearView.isOpen) {
+        YearView(
+            state = yearView,
+            config = config,
+            today = today,
+            reducedMotion = reducedMotion,
+            onPickMonth = { month ->
+                if (!yearView.isClosing) {
+                    instantMonthJump[0] = true
+                    viewModel.selectMonth(month)
+                    closeYearView(month)
                 }
-            )
-        }
+            },
+            onClose = { closeYearView(viewModel.currentMonth.value) }
+        )
+    }
     }
 }
 
@@ -466,7 +497,8 @@ private fun CalendarMonthPager(
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     panelDragState: AnchoredDraggableState<DayPanelAnchor>? = null,
-    userScrollEnabled: Boolean = true
+    userScrollEnabled: Boolean = true,
+    onCellsPositioned: ((LayoutCoordinates) -> Unit)? = null
 ) {
     HorizontalPager(
         state = pagerState,
@@ -486,7 +518,11 @@ private fun CalendarMonthPager(
             showPayDates = showPayDates,
             isExpanded = true,
             onDayClick = onDayClick,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            // Solo la página asentada: es la que la vista de año amplía y reduce.
+            cellsModifier = if (onCellsPositioned == null) Modifier else Modifier.onGloballyPositioned {
+                if (pagerState.settledPage == page) onCellsPositioned(it)
+            }
         )
     }
 }

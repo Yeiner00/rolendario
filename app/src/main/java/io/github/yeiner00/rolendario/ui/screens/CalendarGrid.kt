@@ -59,7 +59,9 @@ internal fun CalendarDaysGrid(
     today: LocalDate = LocalDate.now(),
     noteCounts: Map<LocalDate, DayNoteCounts> = emptyMap(),
     panelDragState: AnchoredDraggableState<DayPanelAnchor>? = null,
-    showPayDates: Boolean = true
+    showPayDates: Boolean = true,
+    /** Se aplica a las seis filas de días (la vista de año mide aquí su zoom). */
+    cellsModifier: Modifier = Modifier
 ) {
     val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     // Base costosa (turno + feriado) solo depende de mes+config.
@@ -119,7 +121,7 @@ internal fun CalendarDaysGrid(
             selectedRow = selectedRow,
             panelDragState = panelDragState,
             isExpanded = isExpanded,
-            modifier = if (isExpanded) Modifier.weight(1f) else Modifier,
+            modifier = (if (isExpanded) Modifier.weight(1f) else Modifier).then(cellsModifier),
         ) {
             for (row in 0 until 6) {
                 Row(modifier = Modifier.fillMaxWidth()) {

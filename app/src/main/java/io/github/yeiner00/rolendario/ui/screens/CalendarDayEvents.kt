@@ -57,7 +57,7 @@ internal fun CalendarDayEvents(
     noteColor: Color = DefaultNoteColor,
     onNoteColor: Color = DefaultOnNoteColor,
     guardDayColor: Color = Color(0xFFFF8A3D),
-    guardNightColor: Color = Color(0xFF5C6BC0),
+    guardNightColor: Color = Color(0xFF2563C9),
     numberColor: Color = textColor,
     /** Color del número leído al dibujar: la selección cambia sin recomponer. */
     numberColorProducer: ColorProducer? = null,

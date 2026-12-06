@@ -347,7 +347,7 @@ private fun EntryGlyph(guard: GuardShift?, reminder: Boolean) {
  */
 internal fun entryGlyphColor(guard: GuardShift?, reminder: Boolean, dark: Boolean): Color = when {
     guard == GuardShift.DAY -> if (dark) Color(0xFFFF8A3D) else Color(0xFFD35400)
-    guard == GuardShift.NIGHT -> if (dark) Color(0xFFA9B2F5) else Color(0xFF3C3489)
+    guard == GuardShift.NIGHT -> if (dark) Color(0xFF8EB8FF) else Color(0xFF2563C9)
     reminder -> if (dark) Color(0xFFE0B84F) else Color(0xFFA86F00)
     else -> if (dark) Color(0xFFB48CF0) else Color(0xFF6A3FB5)
 }

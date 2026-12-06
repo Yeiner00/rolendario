@@ -26,7 +26,7 @@ data class CalendarAppearance(
     val onNote: Color = Color(0xFF1A1A1A),
     /** Guardia de oficial: triángulo naranja de día, índigo de noche. */
     val guardDay: Color = Color(0xFFFF8A3D),
-    val guardNight: Color = Color(0xFF5C6BC0)
+    val guardNight: Color = Color(0xFF2563C9)
 )
 
 val LightCalendarAppearance = CalendarAppearance(

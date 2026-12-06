@@ -5,7 +5,12 @@ import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class EntryGlyphColorTest {
     private val kinds = listOf(GuardShift.DAY to false, GuardShift.NIGHT to false, null to false, null to true)
 
@@ -25,5 +30,18 @@ class EntryGlyphColorTest {
                 assertTrue("$guard/$reminder claro: $ratio", ratio >= 3.0)
             }
         }
+    }
+
+    /** La noche y la nota no deben confundirse: tonos separados al menos 40° en la rueda de color. */
+    @Test fun `night and note badges have clearly different hues`() {
+        fun hue(color: androidx.compose.ui.graphics.Color): Float {
+            val hsv = FloatArray(3)
+            android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+            return hsv[0]
+        }
+        fun distance(a: Float, b: Float) = kotlin.math.abs(a - b).let { minOf(it, 360f - it) }
+        assertTrue(distance(hue(GuardNightBadge), hue(NoteBadge)) >= 40f)
+        assertTrue(distance(hue(entryGlyphColor(GuardShift.NIGHT, false, true)), hue(entryGlyphColor(null, false, true))) >= 40f)
+        assertTrue(distance(hue(entryGlyphColor(GuardShift.NIGHT, false, false)), hue(entryGlyphColor(null, false, false))) >= 40f)
     }
 }

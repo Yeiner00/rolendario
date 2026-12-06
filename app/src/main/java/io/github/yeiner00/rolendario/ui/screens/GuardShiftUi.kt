@@ -49,7 +49,7 @@ internal enum class DayEntryKind { NOTE, GUARD }
 /** Insignias de color propio: se ven igual sobre cualquier celda y tema. */
 internal val GuardDayBadge = Color(0xFFD35400)
 internal val GuardDayGlyph = Color.White
-internal val GuardNightBadge = Color(0xFF3C3489)
+internal val GuardNightBadge = Color(0xFF2563C9)
 internal val GuardNightGlyph = Color(0xFFFFF3C4)
 internal val NoteBadge = Color(0xFF6A3FB5)
 internal val NoteGlyph = Color.White

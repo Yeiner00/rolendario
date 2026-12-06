@@ -121,7 +121,7 @@ private val OledBlackTheme = ThemeDefinition(
         holiday = Color(0xFFFF8FA6), pay = Color(0xFF67D994),
         add = Color.Black, onAdd = Color(0xFF82B1FF), flatSurfaces = true,
         note = Color(0xFFB79CF0), onNote = Color(0xFF1A1A1A),
-        guardNight = Color(0xFF8C9EFF)
+        guardNight = Color(0xFF8EB8FF)
     )
 )
 

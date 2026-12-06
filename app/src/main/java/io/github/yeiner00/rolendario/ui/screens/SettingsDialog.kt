@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -110,7 +111,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         dismissButton = {
             TextButton(onClick = cancel, enabled = !saving, modifier = Modifier.testTag("cancel_settings_button")) { Text("Cancelar") }
         },
-        modifier = Modifier.testTag("settings_dialog").semantics { testTagsAsResourceId = true }
+        modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("settings_dialog").semantics { testTagsAsResourceId = true }
     )
     pendingDelete?.takeIf { section == SettingsSection.ROL }?.let { date ->
         AlertDialog(
@@ -129,7 +130,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
                 TextButton(onClick = { pendingDelete = null },
                     modifier = Modifier.testTag("cancel_delete_change_button")) { Text("Volver") }
             },
-            modifier = Modifier.testTag("confirm_delete_change_dialog").semantics { testTagsAsResourceId = true }
+            modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("confirm_delete_change_dialog").semantics { testTagsAsResourceId = true }
         )
     }
     if (confirmReset && section == SettingsSection.ROL) {
@@ -153,7 +154,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
                 TextButton(onClick = { confirmReset = false },
                     modifier = Modifier.testTag("cancel_reset_button")) { Text("Volver") }
             },
-            modifier = Modifier.testTag("confirm_reset_dialog").semantics { testTagsAsResourceId = true }
+            modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("confirm_reset_dialog").semantics { testTagsAsResourceId = true }
         )
     }
 }

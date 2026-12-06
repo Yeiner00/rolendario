@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.ui.anim.DialogFade
+import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import java.time.LocalTime
 
@@ -68,7 +69,8 @@ private fun AppTimePickerDialog(initial: LocalTime, onDismiss: () -> Unit, onCon
                 displayMode = mode
             )
         },
-        containerColor = popupContainerColor()
+        containerColor = popupContainerColor(),
+        modifier = Modifier.popupBorder(popupBorder(), TimePickerDialogDefaults.shape)
     ) {
         DialogFade()
         if (mode == TimePickerDisplayMode.Picker) MaterialTimePicker(state = state) else TimeInput(state = state)

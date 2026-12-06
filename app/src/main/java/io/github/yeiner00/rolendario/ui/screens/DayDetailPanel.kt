@@ -6,13 +6,13 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.stateDescription
 import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
+import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -288,10 +288,8 @@ private fun AddDayEntryButton(onAdd: (DayEntryKind) -> Unit, currentGuard: Guard
                     color = popupContainerColor(),
                     shadowElevation = 3.dp,
                     tonalElevation = 3.dp,
-                    // En temas oscuros la sombra no se ve y el menú tiene el mismo tono que el
-                    // panel: sin borde se funde con él (negro sobre negro en OLED).
-                    border = if (appearance.isDark || appearance.flatSurfaces)
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+                    // Mismo tono que el panel: en temas oscuros el borde lo separa de él.
+                    border = popupBorder(),
                     modifier = Modifier.semantics { paneTitle = "Agregar al día" }.testTag("add_entry_menu")
                 ) {
                     Column(Modifier.width(IntrinsicSize.Max).padding(vertical = 8.dp)) {

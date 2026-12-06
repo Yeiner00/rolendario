@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -305,6 +306,7 @@ fun MainScreen(
                             expanded = showOptionsMenu,
                             onDismissRequest = { showOptionsMenu = false },
                             containerColor = popupContainerColor(),
+                            border = popupBorder(),
                             modifier = Modifier.testTag("options_menu").semantics { testTagsAsResourceId = true }
                         ) {
                             DropdownMenuItem(

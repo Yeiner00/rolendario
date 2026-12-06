@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import android.Manifest
 import android.os.Build
@@ -239,7 +240,7 @@ internal fun NoteDialog(
         DialogFade()
         Surface(shape = MaterialTheme.shapes.extraLarge,
             modifier = Modifier.width(dialogWidth).heightIn(max = maxHeight),
-            color = popupContainerColor()) {
+            color = popupContainerColor(), border = popupBorder()) {
             // Relleno y título iguales a AlertDialog (Ajustes y Temas).
             Column(Modifier.padding(Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
                 ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }

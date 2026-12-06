@@ -1,9 +1,15 @@
 package io.github.yeiner00.rolendario.ui.theme
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 
 @Immutable
 data class CalendarAppearance(
@@ -123,3 +129,19 @@ private fun CalendarAppearance.noticeCardColors(accent: Color, surface: Color, o
 @androidx.compose.runtime.Composable
 @androidx.compose.runtime.ReadOnlyComposable
 internal fun popupContainerColor(): Color = LocalCalendarAppearance.current.outsideMonth
+
+/**
+ * Contorno de diálogos y menús en temas oscuros: ahí la sombra no se ve y el fondo del
+ * menú se funde con lo de atrás (negro sobre negro en OLED). En temas claros basta la sombra.
+ */
+@androidx.compose.runtime.Composable
+@androidx.compose.runtime.ReadOnlyComposable
+internal fun popupBorder(): BorderStroke? {
+    val appearance = LocalCalendarAppearance.current
+    return if (appearance.isDark || appearance.flatSurfaces)
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+}
+
+/** Para los diálogos de Material que no reciben borde: lo dibuja con la forma del diálogo. */
+internal fun Modifier.popupBorder(stroke: BorderStroke?, shape: Shape): Modifier =
+    if (stroke == null) this else border(stroke, shape)

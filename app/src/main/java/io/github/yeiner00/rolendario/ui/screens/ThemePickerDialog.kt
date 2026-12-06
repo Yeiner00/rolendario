@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,6 +82,6 @@ internal fun ThemePickerDialog(
         },
         confirmButton = { TextButton(onClick = { onSelected(draftTheme) }, modifier = Modifier.testTag("save_theme_button")) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("close_theme_picker")) { Text("Cancelar") } },
-        modifier = Modifier.testTag("theme_picker").semantics { testTagsAsResourceId = true }
+        modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("theme_picker").semantics { testTagsAsResourceId = true }
     )
 }

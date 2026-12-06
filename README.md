@@ -17,7 +17,7 @@
 
 ## Capturas
 
-Dos de sus ocho temas, con el mismo calendario y la misma fecha seleccionada.
+Dos de sus seis temas, con el mismo calendario y la misma fecha seleccionada.
 
 <table>
   <tr>
@@ -35,7 +35,7 @@ Dos de sus ocho temas, con el mismo calendario y la misma fecha seleccionada.
 - Cálculo de días de trabajo y descanso a partir de un ciclo configurable.
 - Consulta de feriados de Costa Rica y de las fechas de pago del Gobierno, que se pueden ocultar.
 - Notas y recordatorios para cada día.
-- Ocho temas y etiquetas personalizables para trabajo y descanso.
+- Seis temas y etiquetas personalizables para trabajo y descanso.
 - Almacenamiento en el dispositivo, sin conexión ni cuenta.
 
 ## Configurar el rol

@@ -93,10 +93,13 @@ class HeaderStabilityTest {
 
     /** El año va justo después del visor del mes, también a mitad de un gesto. */
     private fun assertYearFollowsMonth() {
+        // Límites de layout, no getUnclippedBoundsInRoot: desde Compose Material 3 1.5.0
+        // esa medida pone el año 34 dp más a la derecha de donde se dibuja.
         val viewport = composeTestRule.onNodeWithTag("header_date_viewport", useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        val year = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertEquals("El año sigue al mes sin hueco", (viewport.right + 6.dp).value, year.left.value, 1f)
+            .fetchSemanticsNode().boundsInRoot
+        val year = composeTestRule.onNodeWithTag("header_year", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val gap = with(composeTestRule.density) { 6.dp.toPx() }
+        assertEquals("El año sigue al mes sin hueco", viewport.right + gap, year.left, with(composeTestRule.density) { 1.dp.toPx() })
     }
 
     /**

@@ -1,6 +1,7 @@
 package io.github.yeiner00.rolendario.ui.theme
 
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -93,6 +94,12 @@ fun RolendarioTheme(
     CompositionLocalProvider(
         LocalCalendarAppearance provides definition.calendar
     ) {
-        MaterialTheme(colorScheme = definition.colors, typography = Typography, content = content)
+        // Expressive: animaciones de resorte y valores por defecto expresivos en los componentes.
+        MaterialExpressiveTheme(
+            colorScheme = definition.colors,
+            motionScheme = MotionScheme.expressive(),
+            typography = Typography,
+            content = content
+        )
     }
 }

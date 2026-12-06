@@ -305,8 +305,13 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
             modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             header?.invoke()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                EntryGlyph(guard, reminder != null)
+            // La figura se centra en la primera línea del texto, no en todo el bloque:
+            // en un apunte de dos líneas queda junto al inicio, como el ícono gris con la fecha.
+            val lineHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.height(lineHeight).testTag("entry_glyph"), contentAlignment = Alignment.Center) {
+                    EntryGlyph(guard, reminder != null)
+                }
                 Text(guard?.label ?: note.text, style = MaterialTheme.typography.bodyMedium,
                     maxLines = maxTextLines, overflow = TextOverflow.Ellipsis)
             }

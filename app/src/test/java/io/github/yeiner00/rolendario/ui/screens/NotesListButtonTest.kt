@@ -32,21 +32,21 @@ class NotesListButtonTest {
         return vm
     }
 
-    @Test fun `apuntes sits in the top bar between today and the menu and opens the list`() {
+    @Test fun `bitacora sits in the top bar between today and the menu and opens the list`() {
         show()
         val today = rule.onNodeWithTag("today_button").fetchSemanticsNode().boundsInRoot
-        val notes = rule.onNodeWithTag("notes_list_button").assertContentDescriptionEquals("Apuntes")
+        val notes = rule.onNodeWithTag("notes_list_button").assertContentDescriptionEquals("Bitácora")
         val menu = rule.onNodeWithTag("more_options_button").fetchSemanticsNode().boundsInRoot
         val bounds = notes.fetchSemanticsNode().boundsInRoot
-        assertTrue("HOY · Apuntes · menú", today.right <= bounds.left && bounds.right <= menu.left)
+        assertTrue("HOY · Bitácora · menú", today.right <= bounds.left && bounds.right <= menu.left)
         notes.performClick()
         rule.onNodeWithTag("notes_list_close").assertIsDisplayed()
     }
 
-    @Test fun `the overflow menu no longer lists apuntes`() {
+    @Test fun `the overflow menu no longer lists the bitacora`() {
         show()
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("settings_button").assertIsDisplayed()
-        rule.onAllNodesWithText("Apuntes").assertCountEquals(0)
+        rule.onAllNodesWithText("Bitácora").assertCountEquals(0)
     }
 }

@@ -24,6 +24,12 @@ import io.github.yeiner00.rolendario.ui.theme.Spacing
 import java.text.Normalizer
 import java.time.LocalDate
 import java.time.format.TextStyle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.stateDescription
+import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
+import java.time.YearMonth
 
 /** Un apunte con su fecha ya interpretada, listo para mostrar y filtrar. */
 internal data class NoteEntry(val note: DayNote, val date: LocalDate, val searchKey: String)
@@ -32,14 +38,16 @@ internal data class NoteSections(val upcoming: List<NoteEntry>, val past: List<N
     val isEmpty get() = upcoming.isEmpty() && past.isEmpty()
 }
 
-/** Filtros de la lista: todo, o solo un tipo de apunte. */
+/**
+ * Filtros de la lista, los mismos dos tipos del menú +: apuntes (con o sin recordar; la
+ * campana ya distingue los recordatorios) y guardias.
+ */
 internal enum class NoteFilter(val label: String) {
-    ALL("Todo"), NOTES("Apuntes"), REMINDERS("Recordar"), GUARDS("Guardias");
+    ALL("Todo"), NOTES("Apuntes"), GUARDS("Guardias");
 
     fun matches(note: DayNote): Boolean = when (this) {
         ALL -> true
         NOTES -> note.guardShift == null
-        REMINDERS -> note.reminderTime != null
         GUARDS -> note.guardShift != null
     }
 }
@@ -66,17 +74,74 @@ internal fun noteSections(entries: List<NoteEntry>, today: LocalDate, query: Str
     )
 }
 
-/** "Jue 3 dic 2026": corto, sin los puntos de las abreviaturas. */
+/** "Jue 3": el mes y el año ya están en el encabezado del grupo. */
 private fun noteDateLabel(date: LocalDate): String {
-    fun short(text: String) = text.replace(".", "").replaceFirstChar { it.titlecase(localeCR) }
-    val day = short(date.dayOfWeek.getDisplayName(TextStyle.SHORT, localeCR))
-    val month = date.month.getDisplayName(TextStyle.SHORT, localeCR).replace(".", "")
-    return "$day ${date.dayOfMonth} $month ${date.year}"
+    val day = date.dayOfWeek.getDisplayName(TextStyle.SHORT, localeCR).replace(".", "")
+        .replaceFirstChar { it.titlecase(localeCR) }
+    return "$day ${date.dayOfMonth}"
+}
+
+/** "Diciembre 2026". */
+internal fun monthHeaderLabel(month: YearMonth): String =
+    month.month.getDisplayName(TextStyle.FULL_STANDALONE, localeCR).replaceFirstChar { it.titlecase(localeCR) } + " ${month.year}"
+
+/**
+ * Distancia en palabras: días hasta dos meses; después meses y luego años, para que
+ * una entrada vieja no diga "Hace 412 días".
+ */
+internal fun listRelativeLabel(date: LocalDate, today: LocalDate): String {
+    val days = java.time.temporal.ChronoUnit.DAYS.between(today, date)
+    if (kotlin.math.abs(days) < 60) return relativeDayLabel(date, today) ?: "Hoy"
+    val months = kotlin.math.abs(java.time.temporal.ChronoUnit.MONTHS.between(today, date))
+    val amount = if (months >= 12) (months / 12).let { if (it == 1L) "1 año" else "$it años" } else "$months meses"
+    return if (days > 0) "En $amount" else "Hace $amount"
+}
+
+/** Filas de la bitácora ya agrupadas, en el orden en que se muestran. */
+internal sealed interface BitacoraRow {
+    val key: String
+    data class Section(val title: String) : BitacoraRow { override val key get() = "header_$title" }
+    /** [count] solo dentro de un año anterior desplegado. */
+    data class Month(val section: String, val month: YearMonth, val count: Int?) : BitacoraRow {
+        override val key get() = "month_${section}_$month"
+    }
+    data class Year(val year: Int, val count: Int, val expanded: Boolean) : BitacoraRow { override val key get() = "year_$year" }
+    data class Item(val entry: NoteEntry) : BitacoraRow { override val key get() = "entry_${entry.note.id}" }
 }
 
 /**
- * Lista de todos los apuntes del calendario para repasar pendientes o encontrar
- * uno por su texto. Al tocar un apunte se abre su día en el calendario.
+ * Próximos y Anteriores agrupados por mes. En Anteriores, los años antes del actual
+ * van plegados en una fila con su total, salvo los de [expandedYears] o si [expandAll]
+ * (al buscar o filtrar, para no esconder coincidencias).
+ */
+internal fun bitacoraRows(sections: NoteSections, today: LocalDate, expandedYears: Set<Int>, expandAll: Boolean): List<BitacoraRow> =
+    buildList {
+        fun months(section: String, entries: List<NoteEntry>, counted: Boolean) {
+            entries.groupBy { YearMonth.from(it.date) }.forEach { (month, items) ->
+                add(BitacoraRow.Month(section, month, if (counted) items.size else null))
+                items.forEach { add(BitacoraRow.Item(it)) }
+            }
+        }
+        if (sections.upcoming.isNotEmpty()) {
+            add(BitacoraRow.Section("Próximos"))
+            months("up", sections.upcoming, counted = false)
+        }
+        if (sections.past.isNotEmpty()) {
+            add(BitacoraRow.Section("Anteriores"))
+            sections.past.groupBy { it.date.year }.forEach { (year, entries) ->
+                if (year >= today.year) months("past", entries, counted = false)
+                else {
+                    val expanded = expandAll || year in expandedYears
+                    add(BitacoraRow.Year(year, entries.size, expanded))
+                    if (expanded) months("past", entries, counted = true)
+                }
+            }
+        }
+    }
+
+/**
+ * Bitácora: todos los apuntes y guardias del calendario, para repasar pendientes o
+ * encontrar uno por su texto. Al tocar un apunte se abre su día en el calendario.
  */
 @Composable
 internal fun NotesListDialog(
@@ -87,6 +152,8 @@ internal fun NotesListDialog(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(NoteFilter.ALL) }
+    // Años anteriores abiertos; se olvidan al cerrar la bitácora.
+    var expandedYears by rememberSaveable { mutableStateOf(listOf<Int>()) }
     val entries = remember(notes, today) {
         notes.orEmpty().mapNotNull { note ->
             runCatching { listedDate(note, today) }.getOrNull()?.let { NoteEntry(note, it, searchKeyOf(note)) }
@@ -99,15 +166,15 @@ internal fun NotesListDialog(
     NoteDialog(
         onDismissRequest = onDismiss,
         title = {
-            // El total va en el filtro «Todo», junto a los demás contadores.
-            Text("Apuntes")
+            // Bitácora: el registro de apuntes y guardias. El total va en el filtro «Todo».
+            Text("Bitácora")
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 when {
                     notes == null -> Unit
                     entries.isEmpty() -> Text(
-                        "Aún no hay apuntes. Toca + en un día para agregar un apunte o una guardia.",
+                        "La bitácora está vacía. Toca + en un día para agregar un apunte o una guardia.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("notes_list_empty")
@@ -123,7 +190,7 @@ internal fun NotesListDialog(
                         )
                         // Solo aparecen los filtros con apuntes; con un solo tipo no hacen falta.
                         val available = NoteFilter.entries.filter { it == NoteFilter.ALL || counts.getValue(it) > 0 }
-                        // Si no caben en una fila (letra o pantalla más grande), bajan a la siguiente.
+                        // Caben en una fila; con letra o pantalla más grande bajan a la siguiente.
                         if (available.size > 2) FlowRow(
                             Modifier.fillMaxWidth().testTag("notes_list_filters"),
                             horizontalArrangement = Arrangement.spacedBy(Spacing.s)
@@ -138,15 +205,19 @@ internal fun NotesListDialog(
                                 )
                             }
                         }
-                        if (sections.isEmpty) Text(if (query.isBlank()) "No hay apuntes de este tipo." else "Ningún apunte coincide con la búsqueda.",
+                        if (sections.isEmpty) Text(if (query.isBlank()) "No hay nada de este tipo." else "Nada coincide con la búsqueda.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         else LazyColumn(
                             modifier = Modifier.fillMaxWidth().weight(1f, fill = false).testTag("notes_list"),
                             verticalArrangement = Arrangement.spacedBy(Spacing.s)
                         ) {
-                            noteSection("Próximos", sections.upcoming, today, onOpenDate)
-                            noteSection("Anteriores", sections.past, today, onOpenDate)
+                            bitacoraRows(sections, today, expandedYears.toSet(),
+                                expandAll = query.isNotBlank() || filter != NoteFilter.ALL).forEach { row ->
+                                bitacoraRow(row, today, onOpenDate) { year ->
+                                    expandedYears = if (year in expandedYears) expandedYears - year else expandedYears + year
+                                }
+                            }
                         }
                     }
                 }
@@ -157,19 +228,58 @@ internal fun NotesListDialog(
     )
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.noteSection(
-    title: String,
-    entries: List<NoteEntry>,
+private fun LazyListScope.bitacoraRow(
+    row: BitacoraRow,
     today: LocalDate,
-    onOpenDate: (LocalDate) -> Unit
+    onOpenDate: (LocalDate) -> Unit,
+    onToggleYear: (Int) -> Unit
 ) {
-    if (entries.isEmpty()) return
-    item(key = "header_$title", contentType = "header") {
-        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = Spacing.xs).semantics { heading() })
+    when (row) {
+        is BitacoraRow.Section -> item(key = row.key, contentType = "header") {
+            Text(row.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = Spacing.xs).semantics { heading() })
+        }
+        // El mes queda fijo arriba mientras se recorren sus tarjetas.
+        is BitacoraRow.Month -> stickyHeader(key = row.key, contentType = "month") {
+            Row(Modifier.fillMaxWidth().background(popupContainerColor()).padding(vertical = 4.dp)
+                .testTag(row.key).semantics { heading() }) {
+                Text(monthHeaderLabel(row.month), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                row.count?.let {
+                    Text(it.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        is BitacoraRow.Year -> item(key = row.key, contentType = "year") { YearRow(row) { onToggleYear(row.year) } }
+        is BitacoraRow.Item -> item(key = row.key, contentType = "entry") { NoteListItem(row.entry, today, onOpenDate) }
     }
-    items(entries, key = { "entry_${it.note.id}" }, contentType = { "entry" }) { entry ->
-        NoteListItem(entry, today, onOpenDate)
+}
+
+/** Un año anterior plegado: "2025 · 48". Al tocarlo se abren sus meses. */
+@Composable
+private fun YearRow(row: BitacoraRow.Year, onToggle: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val appearance = LocalCalendarAppearance.current
+    Card(
+        onClick = onToggle,
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = colors.onSurface.copy(alpha = if (appearance.isDark) 0.04f else 0.03f),
+            contentColor = colors.onSurface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier.fillMaxWidth().testTag(row.key).semantics {
+            stateDescription = if (row.expanded) "Desplegado" else "Plegado"
+        }
+    ) {
+        Row(Modifier.padding(horizontal = Spacing.m, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Text(row.year.toString(), style = MaterialTheme.typography.titleSmall)
+            Text("· ${row.count}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f))
+            Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = null,
+                tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp).rotate(if (row.expanded) 90f else 0f))
+        }
     }
 }
 
@@ -180,7 +290,7 @@ private fun NoteListItem(entry: NoteEntry, today: LocalDate, onOpenDate: (LocalD
     val muted = colors.onSurfaceVariant
     val note = entry.note
     val dateLabel = remember(entry.date) { noteDateLabel(entry.date) }
-    val relative = remember(entry.date, today) { relativeDayLabel(entry.date, today) ?: "Hoy" }
+    val relative = remember(entry.date, today) { listRelativeLabel(entry.date, today) }
     Card(
         onClick = { onOpenDate(entry.date) },
         shape = RoundedCornerShape(8.dp),

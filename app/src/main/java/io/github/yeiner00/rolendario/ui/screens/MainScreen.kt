@@ -286,7 +286,7 @@ fun MainScreen(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.symbol_manage_search),
-                            contentDescription = "Apuntes",
+                            contentDescription = "Bitácora",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

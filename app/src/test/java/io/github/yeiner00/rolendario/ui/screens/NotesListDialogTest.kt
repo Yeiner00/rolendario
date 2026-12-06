@@ -1,11 +1,13 @@
 package io.github.yeiner00.rolendario.ui.screens
 
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,7 +56,6 @@ class NotesListDialogTest {
         fun ids(filter: NoteFilter, query: String = "") = noteSections(entries, today, query, filter).upcoming.map { it.note.id }
         assertEquals(listOf("g", "r", "n"), ids(NoteFilter.ALL))
         assertEquals(listOf("r", "n"), ids(NoteFilter.NOTES))
-        assertEquals(listOf("r"), ids(NoteFilter.REMINDERS))
         assertEquals(listOf("g"), ids(NoteFilter.GUARDS))
         assertEquals(listOf("g"), ids(NoteFilter.ALL, "guardia noche"))
     }
@@ -88,7 +89,7 @@ class NotesListDialogTest {
         rule.onNodeWithTag("notes_list_search").assertDoesNotExist()
     }
 
-    @Test fun `the four filters fit in one row at phone width with their counts`() {
+    @Test fun `the three filters fit in one row at phone width with their counts`() {
         val notes = listOf(
             DayNote("g", today.plusDays(1).toString(), "", guard = GuardShift.NIGHT.name, guardHours = "00:00–11:00"),
             DayNote("r", today.plusDays(2).toString(), "Pagar luz", reminderTime = "08:00"),
@@ -96,12 +97,85 @@ class NotesListDialogTest {
         )
         rule.setContent { RolendarioTheme { NotesListDialog(notes, today, onOpenDate = {}, onDismiss = {}) } }
         val row = rule.onNodeWithTag("notes_list_filters").fetchSemanticsNode().boundsInRoot
-        listOf("all" to "Todo 3", "notes" to "Apuntes 2", "reminders" to "Recordar 1", "guards" to "Guardias 1").forEach { (tag, label) ->
+        val chips = listOf("all" to "Todo 3", "notes" to "Apuntes 2", "guards" to "Guardias 1").map { (tag, label) ->
             val chip = rule.onNodeWithTag("notes_filter_$tag").assert(hasText(label)).fetchSemanticsNode().boundsInRoot
             assertTrue("$label debe caber en la fila: $chip / $row", chip.right <= row.right + 0.5f)
+            chip
         }
+        chips.forEach { assertEquals("Los tres en la misma fila", chips.first().top, it.top, 0.5f) }
+        rule.onNodeWithTag("notes_filter_reminders").assertDoesNotExist()
         // La guardia muestra el horario con el que se guardó.
         rule.onNodeWithText("Guardia de noche").assertIsDisplayed()
         rule.onNodeWithText("00:00–11:00").assertIsDisplayed()
+    }
+
+    @Test fun `the colored glyph lines up with the first line of a long note`() {
+        val notes = listOf(DayNote("n", today.plusDays(1).toString(),
+            "Charla de parto. Llevar paño, agua, merienda y la carpeta con los papeles del control"))
+        rule.setContent { RolendarioTheme { NotesListDialog(notes, today, onOpenDate = {}, onDismiss = {}) } }
+        val glyph = rule.onNodeWithTag("entry_glyph", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val text = rule.onNodeWithText("Charla de parto", substring = true, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val line = with(rule.density) { 20.sp.toPx() }
+        assertTrue("El texto debe ocupar dos líneas: $text", text.height > line * 1.5f)
+        assertEquals("La figura va con la primera línea", text.top + line / 2f, glyph.center.y, 1f)
+    }
+
+    private fun entry(id: String, date: LocalDate, guard: GuardShift? = null) =
+        DayNote(id, date.toString(), "Apunte $id", guard = guard?.name).let { NoteEntry(it, date, searchKeyOf(it)) }
+
+    @Test fun `entries group by month and older years fold into one row`() {
+        val entries = listOf(
+            entry("up1", today.plusDays(1)), entry("up2", today.plusMonths(2)),
+            entry("p1", today.minusDays(2)), entry("p2", today.minusMonths(1)),
+            entry("y1", LocalDate.of(today.year - 1, 12, 24)), entry("y2", LocalDate.of(today.year - 1, 11, 2)),
+            entry("y3", LocalDate.of(today.year - 2, 3, 1))
+        )
+        val sections = noteSections(entries, today, "")
+        val folded = bitacoraRows(sections, today, emptySet(), expandAll = false)
+        assertEquals(listOf(
+            "header_Próximos", "month_up_${YearMonth.from(today.plusDays(1))}", "entry_up1",
+            "month_up_${YearMonth.from(today.plusMonths(2))}", "entry_up2",
+            "header_Anteriores", "month_past_${YearMonth.from(today.minusDays(2))}", "entry_p1",
+            "month_past_${YearMonth.from(today.minusMonths(1))}", "entry_p2",
+            "year_${today.year - 1}", "year_${today.year - 2}"
+        ), folded.map { it.key })
+        assertEquals(2, (folded.single { it.key == "year_${today.year - 1}" } as BitacoraRow.Year).count)
+
+        val open = bitacoraRows(sections, today, setOf(today.year - 1), expandAll = false)
+        val lastYear = open.dropWhile { it.key != "year_${today.year - 1}" }.drop(1).takeWhile { it !is BitacoraRow.Year }
+        assertEquals(listOf("month_past_${today.year - 1}-12", "entry_y1", "month_past_${today.year - 1}-11", "entry_y2"),
+            lastYear.map { it.key })
+        assertEquals(1, (lastYear.first() as BitacoraRow.Month).count)
+        // Al buscar o filtrar, todos los años se abren para no esconder coincidencias.
+        assertTrue(bitacoraRows(sections, today, emptySet(), expandAll = true).any { it.key == "entry_y3" })
+    }
+
+    @Test fun `tapping a folded year opens it and search opens matching years`() {
+        val old = LocalDate.of(today.year - 1, 6, 10)
+        val notes = listOf(
+            DayNote("now", today.minusDays(1).toString(), "Reciente"),
+            DayNote("old", old.toString(), "Revisar radios")
+        )
+        rule.setContent { RolendarioTheme { NotesListDialog(notes, today, onOpenDate = {}, onDismiss = {}) } }
+        rule.onNodeWithTag("year_${today.year - 1}").assertIsDisplayed()
+        rule.onNodeWithText("Revisar radios").assertDoesNotExist()
+        rule.onNodeWithTag("year_${today.year - 1}").performClick()
+        rule.onNodeWithText("Revisar radios").assertIsDisplayed()
+        rule.onNodeWithText("Junio ${today.year - 1}", substring = true).assertExists()
+        rule.onNodeWithTag("year_${today.year - 1}").performClick()
+        rule.onNodeWithText("Revisar radios").assertDoesNotExist()
+        rule.onNodeWithTag("notes_list_search").performTextInput("radios")
+        rule.onNodeWithText("Revisar radios").assertIsDisplayed()
+    }
+
+    @Test fun `distant dates read in months and years`() {
+        assertEquals("Hoy", listRelativeLabel(today, today))
+        assertEquals("Hace 59 días", listRelativeLabel(today.minusDays(59), today))
+        assertEquals("Hace 3 meses", listRelativeLabel(today.minusMonths(3), today))
+        assertEquals("Hace 1 año", listRelativeLabel(today.minusMonths(13), today))
+        assertEquals("Hace 2 años", listRelativeLabel(today.minusYears(2), today))
+        assertEquals("En 5 meses", listRelativeLabel(today.plusMonths(5), today))
+        assertEquals("Diciembre 2026", monthHeaderLabel(YearMonth.of(2026, 12)))
     }
 }

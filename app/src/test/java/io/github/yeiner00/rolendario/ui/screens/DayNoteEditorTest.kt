@@ -2,8 +2,6 @@ package io.github.yeiner00.rolendario.ui.screens
 
 import android.app.Application
 import android.Manifest
-import android.app.TimePickerDialog
-import android.content.DialogInterface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -32,13 +30,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowDialog
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
 class DayNoteEditorTest {
     @get:Rule val rule = createComposeRule()
+
+    /** Hora que entrega el selector al abrirse; null equivale a cancelarlo. */
+    private var nextTime: LocalTime? = null
+    private val picker: TimePicker = { _, onPicked -> nextTime?.let(onPicked) }
 
     @Test fun `draft survives recreation and retry keeps typed text after failure`() {
         val restoration = StateRestorationTester(rule)
@@ -47,7 +48,7 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.NOON
         restoration.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), null, "", null, state.value,
-                { text, time, _ -> savedText = text; savedTime = time }, {}, {})
+                { text, time, _ -> savedText = text; savedTime = time }, {}, {}, pickTime = picker)
         } }
         rule.onNodeWithTag("note_save").assertIsNotEnabled()
         rule.onNodeWithTag("note_text").performTextInput("Lavamos la lancha")
@@ -65,7 +66,7 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.NOON
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), null, "Patrullaje", null,
-                NoteSaveState.Idle, { _, time, _ -> calls++; savedTime = time }, {}, {})
+                NoteSaveState.Idle, { _, time, _ -> calls++; savedTime = time }, {}, {}, pickTime = picker)
         } }
         rule.onNodeWithText("Avisarme").assertDoesNotExist()
         // En días pasados no aparece nada de recordatorios.
@@ -77,20 +78,16 @@ class DayNoteEditorTest {
     }
 
     @Test
-    fun `future note uses the hour selected in the system time picker`() {
+    fun `future note uses the hour selected in the time picker`() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         var savedTime: LocalTime? = null
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().plusDays(2), null, "Revisar motor", null,
-                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {})
+                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {}, pickTime = picker)
         } }
         // Tocar Recordar abre directamente el selector de hora.
+        nextTime = LocalTime.of(14, 35)
         rule.onNodeWithTag("note_reminder").performClick()
-        rule.runOnIdle {
-            val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
-            picker.updateTime(14, 35)
-            picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        }
         rule.onNodeWithTag("note_time").assertTextContains("Hora: 14:35")
         rule.onNodeWithTag("note_save").performClick()
         assertEquals(LocalTime.of(14, 35), savedTime)
@@ -101,19 +98,15 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.MIDNIGHT
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().plusDays(2), "existing", "Revisar motor", null,
-                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {})
+                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {}, pickTime = picker)
         } }
+        // Sin hora elegida: el selector se cerró sin confirmar.
         rule.onNodeWithTag("note_reminder").assertIsNotSelected().performClick()
-        rule.runOnIdle { (ShadowDialog.getLatestDialog() as TimePickerDialog).cancel() }
         rule.onNodeWithTag("note_reminder").assertIsNotSelected()
         rule.onNodeWithTag("note_time").assertDoesNotExist()
 
+        nextTime = LocalTime.of(9, 15)
         rule.onNodeWithTag("note_reminder").performClick()
-        rule.runOnIdle {
-            val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
-            picker.updateTime(9, 15)
-            picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        }
         rule.onNodeWithTag("note_reminder").assertIsSelected()
         rule.onNodeWithTag("note_time").assertTextContains("Hora: 09:15")
         rule.onNodeWithTag("note_save").performClick()
@@ -125,15 +118,11 @@ class DayNoteEditorTest {
         var saved: Pair<LocalTime?, Boolean>? = null
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().plusDays(3), null, "Cumpleaños", null,
-                NoteSaveState.Idle, { _, time, yearly -> saved = time to yearly }, {}, {})
+                NoteSaveState.Idle, { _, time, yearly -> saved = time to yearly }, {}, {}, pickTime = picker)
         } }
         rule.onNodeWithTag("note_yearly").assertDoesNotExist()
+        nextTime = LocalTime.of(8, 0)
         rule.onNodeWithTag("note_reminder").performClick()
-        rule.runOnIdle {
-            val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
-            picker.updateTime(8, 0)
-            picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        }
         rule.onNodeWithTag("note_yearly").assertIsNotSelected().performClick()
         rule.onNodeWithTag("note_yearly").assertIsSelected()
         rule.onNodeWithTag("note_save").performClick()
@@ -145,7 +134,7 @@ class DayNoteEditorTest {
         var saved: Pair<LocalTime?, Boolean>? = null
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().minusYears(1), "y", "Aniversario", "08:00",
-                NoteSaveState.Idle, { _, time, yearly -> saved = time to yearly }, {}, {}, initialYearly = true)
+                NoteSaveState.Idle, { _, time, yearly -> saved = time to yearly }, {}, {}, initialYearly = true, pickTime = picker)
         } }
         rule.onNodeWithTag("note_reminder").assertIsSelected()
         rule.onNodeWithTag("note_yearly").assertIsSelected()
@@ -158,15 +147,11 @@ class DayNoteEditorTest {
         var calls = 0
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now(), null, "Revisión", null,
-                NoteSaveState.Idle, { _, _, _ -> calls++ }, {}, {})
+                NoteSaveState.Idle, { _, _, _ -> calls++ }, {}, {}, pickTime = picker)
         } }
         // Tocar Recordar abre directamente el selector de hora.
+        nextTime = LocalTime.of(0, 0)
         rule.onNodeWithTag("note_reminder").performClick()
-        rule.runOnIdle {
-            val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
-            picker.updateTime(0, 0)
-            picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        }
         rule.onNodeWithTag("note_save").performClick()
         rule.onNodeWithTag("note_error").assertTextContains("Elige una hora futura para el aviso.")
         assertEquals(0, calls)
@@ -179,7 +164,7 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.NOON
         restoration.setContent { RolendarioTheme {
             DayNoteEditor(date, "existing", "Patrullaje", "23:59",
-                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {}, today = today.value)
+                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {}, today = today.value, pickTime = picker)
         } }
         rule.onNodeWithTag("note_reminder").assertIsSelected()
         restoration.emulateSavedInstanceStateRestore()
@@ -197,7 +182,7 @@ class DayNoteEditorTest {
         var deleted = false
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), "existing", "Mantenimiento", null,
-                state.value, { _, _, _ -> fail("duplicate write") }, { deleted = true }, {})
+                state.value, { _, _, _ -> fail("duplicate write") }, { deleted = true }, {}, pickTime = picker)
         } }
         rule.onNodeWithTag("note_save").assertIsNotEnabled()
         rule.onNodeWithTag("note_text").assertIsNotEnabled()

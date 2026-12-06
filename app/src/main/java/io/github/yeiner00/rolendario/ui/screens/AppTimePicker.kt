@@ -1,0 +1,76 @@
+package io.github.yeiner00.rolendario.ui.screens
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePicker as MaterialTimePicker
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.TimePickerDialogDefaults
+import androidx.compose.material3.TimePickerDisplayMode
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import io.github.yeiner00.rolendario.ui.anim.DialogFade
+import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
+import java.time.LocalTime
+
+/**
+ * Selector de hora de Material 3, con los colores y la animación de los demás
+ * diálogos de la app. Entrega la hora solo si se confirma.
+ */
+@Composable
+internal fun rememberAppTimePicker(): TimePicker {
+    var request by remember { mutableStateOf<TimeRequest?>(null) }
+    request?.let { current ->
+        AppTimePickerDialog(
+            initial = current.initial,
+            onDismiss = { request = null },
+            onConfirm = { picked -> request = null; current.onPicked(picked) }
+        )
+    }
+    return remember { { initial, onPicked -> request = TimeRequest(initial, onPicked) } }
+}
+
+private class TimeRequest(val initial: LocalTime, val onPicked: (LocalTime) -> Unit)
+
+@Composable
+private fun AppTimePickerDialog(initial: LocalTime, onDismiss: () -> Unit, onConfirm: (LocalTime) -> Unit) {
+    val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
+    // Reloj por defecto; el botón alterna con el teclado, como el selector del sistema.
+    var mode by remember { mutableStateOf(TimePickerDisplayMode.Picker) }
+    TimePickerDialog(
+        onDismissRequest = onDismiss,
+        // Título propio: el de Material sigue el idioma del teléfono y la app es toda en español.
+        title = {
+            Text(if (mode == TimePickerDisplayMode.Picker) "Selecciona la hora" else "Escribe la hora",
+                style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 20.dp))
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) },
+                modifier = Modifier.testTag("time_picker_confirm")) { Text("Aceptar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("time_picker_cancel")) { Text("Cancelar") }
+        },
+        modeToggleButton = {
+            TimePickerDialogDefaults.DisplayModeToggle(
+                onDisplayModeChange = {
+                    mode = if (mode == TimePickerDisplayMode.Picker) TimePickerDisplayMode.Input else TimePickerDisplayMode.Picker
+                },
+                displayMode = mode
+            )
+        },
+        containerColor = popupContainerColor()
+    ) {
+        DialogFade()
+        if (mode == TimePickerDisplayMode.Picker) MaterialTimePicker(state = state) else TimeInput(state = state)
+    }
+}

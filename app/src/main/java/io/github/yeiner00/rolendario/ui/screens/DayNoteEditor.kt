@@ -2,7 +2,6 @@ package io.github.yeiner00.rolendario.ui.screens
 
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import android.Manifest
-import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,8 +31,6 @@ import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.notifications.DayNoteReminders
 import io.github.yeiner00.rolendario.ui.anim.DialogFade
-import io.github.yeiner00.rolendario.ui.anim.applyDialogFade
-import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.viewmodel.NoteSaveState
 import java.time.LocalDate
@@ -63,10 +60,10 @@ internal fun DayNoteEditor(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
     today: LocalDate = LocalDate.now(),
-    initialYearly: Boolean = false
+    initialYearly: Boolean = false,
+    pickTime: TimePicker = rememberAppTimePicker()
 ) {
     val context = LocalContext.current
-    val reducedMotion = rememberReducedMotion()
     var text by rememberSaveable(date, id) { mutableStateOf(initialText) }
     val initialYearlyReminder = initialYearly && initialTime != null
     // Un aviso único ya vencido no se edita: se conserva como registro al guardar.
@@ -108,15 +105,9 @@ internal fun DayNoteEditor(
         if (granted) submit()
         else localError = "No se autorizó el aviso. Puedes activar las notificaciones en los ajustes del teléfono o guardar solo la nota desactivando «Recordar»."
     }
-    // Selector de hora del sistema. Solo cambia algo si se confirma una hora.
-    fun pickTime(onPicked: (String) -> Unit) {
-        val current = LocalTime.parse(time)
-        TimePickerDialog(context, { _, hour, minute ->
-            onPicked(LocalTime.of(hour, minute).toString()); localError = null
-        }, current.hour, current.minute, true).apply {
-            window?.applyDialogFade(reducedMotion)
-            show()
-        }
+    // Solo cambia algo si se confirma una hora.
+    fun chooseTime(onPicked: (String) -> Unit) = pickTime(LocalTime.parse(time)) { picked ->
+        onPicked(picked.toString()); localError = null
     }
     fun dismiss() {
         if (busy) return
@@ -160,7 +151,7 @@ internal fun DayNoteEditor(
                             localError = null
                             if (hasReminder) { reminder = false; yearly = false }
                             // En un anual de fecha pasada, el aviso solo puede volver como anual.
-                            else pickTime { picked -> time = picked; reminder = true; if (date.isBefore(today)) yearly = true }
+                            else chooseTime { picked -> time = picked; reminder = true; if (date.isBefore(today)) yearly = true }
                         },
                         label = { Text("Recordar") },
                         leadingIcon = { Icon(painterResource(R.drawable.symbol_notifications), contentDescription = null,
@@ -169,7 +160,7 @@ internal fun DayNoteEditor(
                         modifier = Modifier.testTag("note_reminder")
                     )
                     if (hasReminder) AssistChip(
-                        onClick = { pickTime { picked -> time = picked } },
+                        onClick = { chooseTime { picked -> time = picked } },
                         enabled = !busy,
                         label = { Text("Hora: $time") },
                         modifier = Modifier.testTag("note_time")

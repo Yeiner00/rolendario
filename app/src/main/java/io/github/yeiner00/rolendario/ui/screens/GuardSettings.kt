@@ -1,6 +1,5 @@
 package io.github.yeiner00.rolendario.ui.screens
 
-import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,12 +10,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.GuardHours
@@ -38,7 +35,7 @@ internal fun GuardSettingsDialog(
     initial: GuardSchedule,
     onSave: (GuardSchedule) -> Unit,
     onDismiss: () -> Unit,
-    pickTime: TimePicker = systemTimePicker()
+    pickTime: TimePicker = rememberAppTimePicker()
 ) {
     var dayText by rememberSaveable { mutableStateOf(initial.day.text) }
     var nightText by rememberSaveable { mutableStateOf(initial.night.text) }
@@ -95,13 +92,3 @@ private fun TimeButton(time: LocalTime, tag: String, onClick: () -> Unit) {
 
 private val HourFormat = DateTimeFormatter.ofPattern("HH:mm")
 
-@Composable
-private fun systemTimePicker(): TimePicker {
-    val context = LocalContext.current
-    return remember(context) {
-        { current, onPicked ->
-            TimePickerDialog(context, { _, hour, minute -> onPicked(LocalTime.of(hour, minute)) },
-                current.hour, current.minute, true).show()
-        }
-    }
-}

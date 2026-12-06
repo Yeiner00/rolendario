@@ -213,7 +213,7 @@ fun MainScreen(
             // su fecha y borrador hasta que se guarde o se confirme descartarlo.
             snapshotFlow { panelDragState.anchors.positionOf(DayPanelAnchor.Normal) }
                 .first { !it.isNaN() }
-            panelDragState.animateTo(DayPanelAnchor.Normal, tween(if (reducedMotion) 0 else 150))
+            panelDragState.animateTo(DayPanelAnchor.Normal, dayPanelSnapSpec(reducedMotion))
         }
     }
     // Activar scroll interior después del snap, sin cambiar el detector

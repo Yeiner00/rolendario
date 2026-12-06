@@ -2,6 +2,7 @@ package io.github.yeiner00.rolendario.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -66,7 +67,7 @@ internal fun DayPanelSection(
     today: LocalDate? = null
 ) {
     val reducedMotion = rememberReducedMotion()
-    val snapSpec = remember(reducedMotion) { tween<Float>(if (reducedMotion) 0 else 150) }
+    val snapSpec = remember(reducedMotion) { dayPanelSnapSpec(reducedMotion) }
     val flingBehavior = rememberDayPanelFlingBehavior(panelDragState)
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().testTag("day_panel")) {
         val density = LocalDensity.current
@@ -134,8 +135,8 @@ internal fun DayPanelSection(
             }
         }
         // Altura pilotada por el offset del gesto (follow-finger 1:1).
-        // El snap usa el mismo FlingBehavior del arrastre y del nested scroll (150ms);
-        // NADA de animateDpAsState aquí (doble tween = salto/torpeza).
+        // El snap usa el mismo FlingBehavior del arrastre y del nested scroll;
+        // NADA de animateDpAsState aquí (doble animación = salto/torpeza).
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -222,9 +223,17 @@ internal fun rememberDayPanelFlingBehavior(state: AnchoredDraggableState<DayPane
     return AnchoredDraggableDefaults.flingBehavior(
         state = state,
         positionalThreshold = { distance -> distance * 0.5f },
-        animationSpec = remember(reducedMotion) { tween<Float>(if (reducedMotion) 0 else 150) }
+        animationSpec = remember(reducedMotion) { dayPanelSnapSpec(reducedMotion) }
     )
 }
+
+/**
+ * Cómo se acomoda el panel en un ancla. Un resorte parte de la velocidad con que
+ * se soltó el dedo, así el movimiento sigue sin cortes; un tween la ignoraba.
+ * Es el resorte rápido del esquema estándar de Material: el expresivo rebota.
+ */
+internal fun dayPanelSnapSpec(reducedMotion: Boolean): AnimationSpec<Float> =
+    if (reducedMotion) tween(0) else MotionScheme.standard().fastSpatialSpec()
 
 /** Run nested-scroll flings under the same mutation lock as direct panel drags. */
 private suspend fun AnchoredDraggableState<DayPanelAnchor>.consumeFling(

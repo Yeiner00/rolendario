@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.yeiner00.rolendario.ui.theme.Spacing
+import io.github.yeiner00.rolendario.ui.theme.morphingChipShapes
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.notifications.DayNoteReminders
@@ -153,6 +154,7 @@ internal fun DayNoteEditor(
                         selectedLeadingIconColor = appearance.onAdd
                     )
                     FilterChip(
+                        shapes = morphingChipShapes(),
                         selected = hasReminder, enabled = !busy,
                         onClick = {
                             localError = null
@@ -173,6 +175,7 @@ internal fun DayNoteEditor(
                         modifier = Modifier.testTag("note_time")
                     )
                     if (hasReminder) FilterChip(
+                        shapes = morphingChipShapes(),
                         selected = yearly, enabled = !busy,
                         onClick = {
                             localError = null

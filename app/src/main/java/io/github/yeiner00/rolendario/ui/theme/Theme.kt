@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.ui.theme
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ChipShapes
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
@@ -103,3 +106,7 @@ fun RolendarioTheme(
         )
     }
 }
+
+/** Chips de filtro que se redondean del todo al quedar elegidos. */
+@Composable
+internal fun morphingChipShapes(): ChipShapes = FilterChipDefaults.shapes(selectedShape = CircleShape)

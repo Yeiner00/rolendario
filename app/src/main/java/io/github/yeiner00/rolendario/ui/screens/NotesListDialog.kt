@@ -21,6 +21,7 @@ import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.Spacing
+import io.github.yeiner00.rolendario.ui.theme.morphingChipShapes
 import java.text.Normalizer
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -198,6 +199,7 @@ internal fun NotesListDialog(
                             available.forEach { option ->
                                 // Sin íconos: nombres cortos y contador, los cuatro caben en una fila.
                                 FilterChip(
+                                    shapes = morphingChipShapes(),
                                     selected = filter == option,
                                     onClick = { filter = option },
                                     label = { Text("${option.label} ${counts.getValue(option)}") },

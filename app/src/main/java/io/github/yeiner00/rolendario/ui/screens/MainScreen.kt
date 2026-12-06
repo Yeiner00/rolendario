@@ -440,7 +440,22 @@ fun MainScreen(
                             }
                         }
                     },
-                    legend = { CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes, hasGuards = monthHasGuards) },
+                    legend = {
+                        // Ampliado (modo semana) la leyenda no se ve: tampoco se anuncia.
+                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes, hasGuards = monthHasGuards,
+                            modifier = if (isPanelExpanded) Modifier.clearAndSetSemantics { } else Modifier)
+                    },
+                    // Se lee al medir, como la altura del panel: sin recomponer por píxel.
+                    legendVisibility = {
+                        val offset = panelDragState.offset
+                        if (offset.isNaN()) {
+                            if (panelDragState.targetValue == DayPanelAnchor.Expanded) 0f else 1f
+                        } else legendVisibilityFor(
+                            offset,
+                            normalPx = panelDragState.anchors.positionOf(DayPanelAnchor.Normal),
+                            expandedPx = panelDragState.anchors.positionOf(DayPanelAnchor.Expanded)
+                        )
+                    },
                     panel = {
                         DayPanelSection(
                             contentMaxHeight = contentMaxHeight,

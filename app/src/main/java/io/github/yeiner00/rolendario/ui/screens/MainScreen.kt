@@ -432,7 +432,7 @@ fun MainScreen(
                             )
                             if (weekMode) {
                                 CalendarWeekPager(
-                                    selectedDate = selectedDate, config = config, today = today,
+                                    selectedDate = selectedDate, month = currentMonth, config = config, today = today,
                                     noteCounts = noteCounts, showPayDates = showPayDates,
                                     onDayClick = onDayClick, onWeekChange = onWeekChange,
                                     modifier = Modifier.fillMaxSize()

@@ -82,11 +82,9 @@ internal fun CalendarDaysGrid(
     val selectedBlock = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes) {
         ShiftCalculator.blockContaining(selectedDate, config)
     }
-    val selectedRow = remember(baseDays, selectedDate, currentMonth) {
-        // También conserva la semana al tocar un día adyacente al mes.
-        val date = if (selectedDate >= baseDays.first().date && selectedDate <= baseDays.last().date) {
-            selectedDate
-        } else currentMonth.atDay(minOf(selectedDate.dayOfMonth, currentMonth.lengthOfMonth()))
+    val selectedRow = remember(baseDays, selectedDate, currentMonth, today) {
+        // La misma regla que el modo semana: el mes se recoge en la semana que luego aparece.
+        val date = weekFocusDate(selectedDate, currentMonth, today)
         baseDays.indexOfFirst { it.date == date } / 7
     }
     val pressedDate = remember { mutableStateOf<LocalDate?>(null) }

@@ -27,6 +27,19 @@ internal fun weekStartOf(date: LocalDate): LocalDate = date.minusDays((date.dayO
 internal fun sameWeekdayIn(date: LocalDate, weeks: Long): LocalDate = date.plusWeeks(weeks)
 
 /**
+ * Día cuya semana queda al recoger [month] y al entrar al modo semana. El mes
+ * visible puede no contener el día marcado (se deslizó el mes sin tocar un día):
+ * entonces se usa hoy si es el mes de hoy, o el día 1. Si el día marcado se ve
+ * en la cuadrícula del mes, aunque sea de un mes vecino, se conserva.
+ */
+internal fun weekFocusDate(selectedDate: LocalDate, month: YearMonth, today: LocalDate): LocalDate {
+    val firstDay = month.atDay(1)
+    val gridStart = weekStartOf(firstDay)
+    if (selectedDate >= gridStart && selectedDate < gridStart.plusDays(42)) return selectedDate
+    return if (YearMonth.from(today) == month) today else firstDay
+}
+
+/**
  * Modo semana: con el panel al máximo, deslizar pasa de semana en semana. El
  * día marcado se mueve al mismo día de la semana y el mes del encabezado lo
  * sigue cuando la semana cruza de mes.
@@ -34,6 +47,7 @@ internal fun sameWeekdayIn(date: LocalDate, weeks: Long): LocalDate = date.plusW
 @Composable
 internal fun CalendarWeekPager(
     selectedDate: LocalDate,
+    month: YearMonth,
     config: ShiftConfig,
     today: LocalDate,
     noteCounts: Map<LocalDate, DayNoteCounts>,
@@ -42,11 +56,20 @@ internal fun CalendarWeekPager(
     onWeekChange: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // La página central es la semana marcada al entrar en el modo semana.
-    val anchorWeek = remember { weekStartOf(selectedDate) }
+    // Al entrar se abre la semana que dejó el mes recogido y se marca ese día.
+    // Hasta que la selección nueva llegue se muestra la de entrada: así el primer
+    // cuadro ya es la semana correcta y la fecha vieja no arrastra el carrusel.
+    val entryDate = remember { weekFocusDate(selectedDate, month, today) }
+    val initialSelected = remember { selectedDate }
+    var entered by remember { mutableStateOf(selectedDate == entryDate) }
+    LaunchedEffect(Unit) { if (!entered) onWeekChange(entryDate) }
+    val shownDate = if (entered) selectedDate else entryDate
+
+    // La página central es la semana de entrada.
+    val anchorWeek = remember { weekStartOf(entryDate) }
     val state = rememberPagerState(initialPage = CENTER_WEEK_PAGE, pageCount = { TOTAL_WEEK_PAGES })
     val reducedMotion = rememberReducedMotion()
-    val latestSelected by rememberUpdatedState(selectedDate)
+    val latestSelected by rememberUpdatedState(shownDate)
     fun pageOf(date: LocalDate) =
         (CENTER_WEEK_PAGE + ChronoUnit.WEEKS.between(anchorWeek, weekStartOf(date)).toInt()).coerceIn(0, TOTAL_WEEK_PAGES - 1)
 
@@ -60,6 +83,12 @@ internal fun CalendarWeekPager(
     }
     // Cambios externos (HOY, un aviso): llevar el carrusel a la semana marcada.
     LaunchedEffect(selectedDate) {
+        if (!entered) {
+            // La fecha previa a la entrada no mueve el carrusel; la primera
+            // selección distinta (la de entrada u otra, como HOY) sí cuenta.
+            if (selectedDate == initialSelected) return@LaunchedEffect
+            entered = true
+        }
         val target = pageOf(selectedDate)
         if (state.isScrollInProgress || state.settledPage == target) return@LaunchedEffect
         try {
@@ -80,11 +109,11 @@ internal fun CalendarWeekPager(
     ) { page ->
         val weekStart = remember(page) { anchorWeek.plusWeeks((page - CENTER_WEEK_PAGE).toLong()) }
         // Cada semana se pinta respecto del mes que tendría el día marcado en ella.
-        val month = YearMonth.from(weekStart.plusDays((selectedDate.dayOfWeek.value % 7).toLong()))
+        val pageMonth = YearMonth.from(weekStart.plusDays((shownDate.dayOfWeek.value % 7).toLong()))
         CalendarWeekGrid(
             weekStart = weekStart,
-            currentMonth = month,
-            selectedDate = selectedDate,
+            currentMonth = pageMonth,
+            selectedDate = shownDate,
             config = config,
             onDayClick = onDayClick,
             today = today,

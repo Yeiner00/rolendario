@@ -29,14 +29,14 @@ class CalendarWeekModeTest {
     private lateinit var vm: MainViewModel
     private val today = LocalDate.of(2026, 11, 18)
 
-    private fun show(anchor: DayPanelAnchor, selected: LocalDate = today) {
+    private fun show(anchor: DayPanelAnchor, selected: LocalDate = today, month: YearMonth = YearMonth.from(selected)) {
         val app = ApplicationProvider.getApplicationContext<Application>()
         vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
             app.getSharedPreferences("week_mode", 0).apply { edit().clear().commit() },
             clockProvider = { Clock.fixed(Instant.parse("2026-11-18T12:00:00Z"), ZoneOffset.UTC) },
             savedStateHandle = SavedStateHandle()).apply {
             rememberPanelAnchor(anchor)
-            selectMonth(YearMonth.from(selected))
+            selectMonth(month)
             selectDate(selected)
         }
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
@@ -47,6 +47,41 @@ class CalendarWeekModeTest {
         assertEquals(LocalDate.of(2026, 11, 15), weekStartOf(LocalDate.of(2026, 11, 18)))
         assertEquals(LocalDate.of(2026, 11, 15), weekStartOf(LocalDate.of(2026, 11, 15)))
         assertEquals(LocalDate.of(2026, 12, 2), sameWeekdayIn(LocalDate.of(2026, 11, 25), 1))
+    }
+
+    @Test fun `week focus keeps a visible selection, else today or the first day`() {
+        val november = YearMonth.of(2026, 11)
+        // Marcado dentro del mes, o en un día vecino que se ve en la cuadrícula.
+        assertEquals(LocalDate.of(2026, 11, 25), weekFocusDate(LocalDate.of(2026, 11, 25), november, today))
+        assertEquals(LocalDate.of(2026, 12, 3), weekFocusDate(LocalDate.of(2026, 12, 3), november, today))
+        // Fuera de la cuadrícula: hoy en el mes de hoy, el día 1 en otro mes.
+        assertEquals(today, weekFocusDate(LocalDate.of(2027, 1, 13), november, today))
+        assertEquals(LocalDate.of(2027, 3, 1), weekFocusDate(today, YearMonth.of(2027, 3), today))
+    }
+
+    @Test fun `expanding in another month enters its first week and marks the first day`() {
+        show(DayPanelAnchor.Normal)
+        rule.onNodeWithTag("month_pager").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        assertEquals(YearMonth.of(2026, 12), vm.currentMonth.value)
+        rule.onNodeWithTag("month_pager").performTouchInput { swipeUp(durationMillis = 600) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("week_pager").assertIsDisplayed()
+        assertEquals(LocalDate.of(2026, 12, 1), vm.selectedDate.value)
+        assertEquals(YearMonth.of(2026, 12), vm.currentMonth.value)
+        rule.onNode(hasContentDescription("Día 1, diciembre de 2026", substring = true)).assertIsDisplayed()
+        rule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Diciembre")
+    }
+
+    @Test fun `entering week mode in today's month without its selection goes to today`() {
+        show(DayPanelAnchor.Expanded, selected = LocalDate.of(2027, 1, 13), month = YearMonth.of(2026, 11))
+        rule.onNodeWithTag("week_pager").assertIsDisplayed()
+        assertEquals(today, vm.selectedDate.value)
+        rule.onNode(hasContentDescription("Día 18, noviembre de 2026", substring = true)).assertIsDisplayed()
+        // El carrusel sigue desde la semana de entrada.
+        rule.onNodeWithTag("week_pager").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        assertEquals(LocalDate.of(2026, 11, 25), vm.selectedDate.value)
     }
 
     @Test fun `normal panel keeps swiping between months`() {

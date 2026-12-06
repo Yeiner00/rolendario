@@ -197,8 +197,11 @@ class CalendarWeekTransitionTest {
         rule.runOnIdle { selected.value = LocalDate.of(2026, 10, 10) }
         for (date in 4..10) day(date, "octubre").assertIsDisplayed()
         day(30).assertIsNotDisplayed()
+        // Un día marcado fuera de la cuadrícula recoge el mes en su primera semana.
         rule.runOnIdle { selected.value = LocalDate.of(2027, 1, 15) }
-        for (date in 13..19) day(date).assertIsDisplayed()
+        day(30, "agosto").assertIsDisplayed()
+        for (date in 1..5) day(date).assertIsDisplayed()
+        day(6).assertIsNotDisplayed()
     }
 
     @Test fun `short window and large text keep week legend and panel separated`() {

@@ -100,14 +100,21 @@ internal data class HolidayCardColors(val container: Color, val content: Color, 
  * Tarjeta de feriado con el color propio del calendario: el rojo de error queda
  * para errores. El ícono se oscurece o aclara hasta contrastar 3:1 con la tarjeta.
  */
-internal fun CalendarAppearance.holidayCardColors(surface: Color, onSurface: Color): HolidayCardColors {
-    if (flatSurfaces) return HolidayCardColors(surface, onSurface, holiday)
-    val container = androidx.compose.ui.graphics.lerp(surface, holiday, if (isDark) 0.22f else 0.16f)
-    var icon = holiday
+internal fun CalendarAppearance.holidayCardColors(surface: Color, onSurface: Color): HolidayCardColors =
+    noticeCardColors(holiday, surface, onSurface)
+
+/** Tarjeta de pago con el mismo verde que marca la quincena en la celda, no el tertiary de Material. */
+internal fun CalendarAppearance.payCardColors(surface: Color, onSurface: Color): HolidayCardColors =
+    noticeCardColors(pay, surface, onSurface)
+
+private fun CalendarAppearance.noticeCardColors(accent: Color, surface: Color, onSurface: Color): HolidayCardColors {
+    if (flatSurfaces) return HolidayCardColors(surface, onSurface, accent)
+    val container = androidx.compose.ui.graphics.lerp(surface, accent, if (isDark) 0.22f else 0.16f)
+    var icon = accent
     var step = 0
     while (ShiftPalette.contrastRatio(icon.toArgb(), container.toArgb()) < 3.0 && step < 10) {
         step++
-        icon = androidx.compose.ui.graphics.lerp(holiday, onSurface, step / 10f)
+        icon = androidx.compose.ui.graphics.lerp(accent, onSurface, step / 10f)
     }
     return HolidayCardColors(container, onSurface, icon)
 }

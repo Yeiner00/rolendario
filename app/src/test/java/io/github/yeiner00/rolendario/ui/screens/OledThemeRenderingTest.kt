@@ -93,7 +93,7 @@ class OledThemeRenderingTest {
         checkBlackCard("day_detail_panel")
         checkBlackCard("note_oled")
         checkBlackCard("holiday_card")
-        rule.onNodeWithContentDescription("Feriado Oficial CR").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Feriado").assertIsDisplayed()
         rule.onNodeWithText("Revisar equipo").assertIsDisplayed()
         rule.runOnIdle { date.value = LocalDate.of(2026, 9, 14) }
         checkBlackCard("pay_card")

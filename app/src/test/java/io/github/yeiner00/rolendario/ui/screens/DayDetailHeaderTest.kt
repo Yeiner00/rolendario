@@ -72,7 +72,7 @@ class DayDetailHeaderTest {
         showPanel(onAdd = { additions++ })
         val dateNode = rule.onNodeWithTag("day_detail_date", useUnmergedTree = true)
         val add = rule.onNodeWithTag("add_day_note")
-        dateNode.assertTextEquals("Miércoles 30 sep  ·  En 20 días")
+        dateNode.assertTextEquals("Miércoles 30 sep  ·  En 20 días  ·  Trabajo")
         // El fondo compacto puede ser menor; los toques conservan su área mínima.
         add.assertIsDisplayed().assertIsEnabled()
             .assertContentDescriptionEquals("Agregar apunte o guardia")

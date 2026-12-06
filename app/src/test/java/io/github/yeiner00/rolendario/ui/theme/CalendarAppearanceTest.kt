@@ -105,4 +105,24 @@ class CalendarAppearanceTest {
             }
         }
     }
+
+    @Test fun `day panel text and notice cards stay readable in every theme`() {
+        fun ratio(a: Color, b: Color) = ShiftPalette.contrastRatio(a.toArgb(), b.toArgb())
+        for (theme in ThemeMode.entries) {
+            val definition = themeDefinition(theme)
+            val panel = definition.calendar.outsideMonth
+            val colors = definition.colors
+            // Fecha relativa ("En 9 días"), mensaje vacío y error usan onSurfaceVariant sobre el panel.
+            assertTrue("${theme.name}: texto secundario del panel",
+                ratio(colors.onSurfaceVariant, panel) >= 4.5)
+            assertTrue("${theme.name}: botón Reintentar", ratio(colors.onSurface, panel) >= 4.5)
+            for ((name, card) in listOf(
+                "feriado" to definition.calendar.holidayCardColors(panel, colors.onSurface),
+                "pago" to definition.calendar.payCardColors(panel, colors.onSurface)
+            )) {
+                assertTrue("${theme.name}: texto de $name", ratio(card.content, card.container) >= 4.5)
+                assertTrue("${theme.name}: ícono de $name", ratio(card.icon, card.container) >= 3.0)
+            }
+        }
+    }
 }

@@ -42,8 +42,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import io.github.yeiner00.rolendario.data.entity.GuardShift
 
 /** Fecha corta del título del editor: 30/11/26. */
@@ -256,8 +257,20 @@ internal fun NoteDialog(
 
 internal fun LazyListScope.dayNotesItems(notes: List<DayNote>, loading: Boolean, error: Boolean, onRetry: () -> Unit, onEdit: (DayNote) -> Unit) {
     when {
+        // Mensaje y acción separados: el texto dice qué pasó y el botón, con ícono, cómo
+        // seguir. En onSurface: el primary del tema crema no llega a 4.5:1 sobre el panel.
         error -> item(key = "notes_error", contentType = "status") {
-            TextButton(onClick = onRetry) { Text("No se pudieron cargar los detalles. Reintentar") }
+            Row(Modifier.fillMaxWidth().testTag("notes_error"), verticalAlignment = Alignment.CenterVertically) {
+                Text("No se pudieron cargar los apuntes.", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                TextButton(onClick = onRetry,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+                    Icon(painterResource(R.drawable.symbol_refresh), contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text("Reintentar")
+                }
+            }
         }
         // La guardia va primero: es lo que define el día.
         !loading -> items(notes.sortedBy { it.guardShift == null }, key = { "note_${it.id}" }, contentType = { "note" }) { note -> DayNoteCard(note, onEdit) }
@@ -270,10 +283,16 @@ private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
     val appearance = LocalCalendarAppearance.current
     val noteBackground = if (appearance.flatSurfaces) colors.surface
         else colors.onSurface.copy(alpha = if (appearance.isDark) 0.08f else 0.04f)
-    Card(onClick = { onEdit(note) }, shape = RoundedCornerShape(8.dp),
+    val shape = RoundedCornerShape(8.dp)
+    // clickable propio en vez de Card(onClick): TalkBack anuncia qué hace el toque
+    // ("doble toque para cambiar guardia") en lugar de un "activar" genérico.
+    val clickLabel = if (note.guardShift != null) "Cambiar guardia" else "Editar apunte"
+    Card(shape = shape,
         colors = CardDefaults.cardColors(containerColor = noteBackground, contentColor = colors.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth().testTag("note_${note.id}")) {
+        modifier = Modifier.fillMaxWidth().clip(shape)
+            .clickable(onClickLabel = clickLabel, role = Role.Button) { onEdit(note) }
+            .testTag("note_${note.id}")) {
         // Misma tarjeta que la lista de apuntes, sin la línea de fecha: el panel ya la muestra.
         DayEntryContent(note, Modifier.padding(12.dp))
     }
@@ -281,8 +300,8 @@ private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
 
 /**
  * Contenido de una tarjeta de apunte o guardia, igual en el panel del día y en la lista:
- * a la izquierda el ícono gris del menú + (escudo o lápiz); a la derecha, la figura de
- * color junto al texto (sol, luna, nota o campana) y debajo el horario o el aviso.
+ * la figura de color junto al texto (sol, luna, nota o campana) y debajo el horario o el aviso.
+ * Una sola figura por fila: ya dice si es guardia o apunte, y el texto dice el resto.
  * Sin círculo: la tarjeta tiene un fondo fijo y la figura sola contrasta; en la celda,
  * cuyo fondo cambia, sí va dentro de su insignia.
  * [header] es la línea de fecha de la lista; el panel no la usa.
@@ -293,33 +312,31 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val guard = note.guardShift
     val reminder = note.reminderTime
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(painterResource(if (guard != null) R.drawable.symbol_shield else R.drawable.symbol_edit),
-            contentDescription = if (guard != null) "Guardia" else "Apunte", tint = muted,
-            modifier = Modifier.size(20.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            header?.invoke()
-            // La figura se centra en la primera línea del texto, no en todo el bloque:
-            // en un apunte de dos líneas queda junto al inicio, como el ícono gris con la fecha.
-            val lineHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.height(lineHeight).testTag("entry_glyph"), contentAlignment = Alignment.Center) {
-                    EntryGlyph(guard, reminder != null)
-                }
-                Text(guard?.label ?: note.text, style = MaterialTheme.typography.bodyMedium,
-                    maxLines = maxTextLines, overflow = TextOverflow.Ellipsis)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        header?.invoke()
+        // La figura se centra en la primera línea del texto, no en todo el bloque:
+        // en un apunte de dos líneas queda junto al inicio.
+        val lineHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.height(lineHeight).testTag("entry_glyph"), contentAlignment = Alignment.Center) {
+                EntryGlyph(guard, reminder != null)
             }
-            val detail = when {
-                guard != null -> note.guardHoursText
-                reminder != null -> reminderDetail(note, reminder)
-                else -> null
-            }
-            if (detail != null) Text(detail, style = MaterialTheme.typography.labelSmall, color = muted)
+            Text(guard?.label ?: note.text, style = MaterialTheme.typography.bodyMedium,
+                maxLines = maxTextLines, overflow = TextOverflow.Ellipsis)
         }
+        val detail = when {
+            guard != null -> note.guardHoursText
+            reminder != null -> reminderDetail(note, reminder)
+            else -> null
+        }
+        if (detail != null) Text(detail, style = MaterialTheme.typography.labelSmall, color = muted)
     }
 }
 
-/** Figura de color de la segunda línea: sol, luna, nota adhesiva o campana. */
+/**
+ * Figura de color junto al texto: sol, luna, nota adhesiva o campana. Decorativa para
+ * TalkBack: el texto ya dice "Guardia de noche" y el detalle "Aviso · 08:00".
+ */
 @Composable
 private fun EntryGlyph(guard: GuardShift?, reminder: Boolean) {
     val dark = LocalCalendarAppearance.current.isDark
@@ -327,11 +344,10 @@ private fun EntryGlyph(guard: GuardShift?, reminder: Boolean) {
     when {
         guard != null -> {
             val color = entryGlyphColor(guard, reminder, dark)
-            Canvas(glyph.semantics { contentDescription = guard.label }) { drawGuardSymbol(guard, color) }
+            Canvas(glyph) { drawGuardSymbol(guard, color) }
         }
         else -> Icon(painterResource(if (reminder) R.drawable.symbol_notifications else R.drawable.symbol_sticky_note),
-            contentDescription = if (reminder) "Recordar" else null,
-            tint = entryGlyphColor(null, reminder, dark), modifier = glyph)
+            contentDescription = null, tint = entryGlyphColor(null, reminder, dark), modifier = glyph)
     }
 }
 

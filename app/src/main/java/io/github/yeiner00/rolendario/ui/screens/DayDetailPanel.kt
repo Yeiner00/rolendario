@@ -1,6 +1,19 @@
 package io.github.yeiner00.rolendario.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.stateDescription
+import io.github.yeiner00.rolendario.data.entity.GuardShift
+import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
+import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -13,6 +26,8 @@ import io.github.yeiner00.rolendario.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import io.github.yeiner00.rolendario.utils.ShiftCalculator
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -27,11 +42,8 @@ import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.holidayCardColors
+import io.github.yeiner00.rolendario.ui.theme.payCardColors
 import java.time.LocalDate
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Surface
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -60,16 +72,25 @@ internal fun DayDetailPanel(
     val surface = appearance.outsideMonth
     val onSurface = MaterialTheme.colorScheme.onSurface
     val holidayColors = remember(appearance, surface, onSurface) { appearance.holidayCardColors(surface, onSurface) }
-    // "Lunes 30 nov · En 20 días": fecha corta y, en gris, su distancia a hoy.
-    val relativeColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+    val payColors = remember(appearance, surface, onSurface) { appearance.payCardColors(surface, onSurface) }
+    // El turno del día (el nombre de la leyenda) es lo primero que se busca al abrirlo.
+    val shiftLabel = remember(selectedDate, config) {
+        if (ShiftCalculator.isWorkDay(selectedDate, config)) config.workLabel else config.freeLabel
+    }
+    // "Lunes 30 nov · En 20 días · Bravo": fecha corta y, en gris, su distancia a hoy y su turno.
+    // Todo en un mismo texto: con letra grande pasa a dos líneas en vez de cortarse.
+    // Sin transparencia: con alpha bajaba de 4.5:1 en los temas claros.
+    val relativeColor = MaterialTheme.colorScheme.onSurfaceVariant
     val relativeSize = MaterialTheme.typography.labelLarge.fontSize
-    val formattedDate = remember(selectedDate, today, relativeColor, relativeSize) {
+    val formattedDate = remember(selectedDate, today, shiftLabel, relativeColor, relativeSize) {
         buildAnnotatedString {
             append(shortDayLabel(selectedDate, (today ?: LocalDate.now()).year))
             if (today != null) {
                 withStyle(SpanStyle(color = relativeColor, fontSize = relativeSize, fontWeight = FontWeight.Normal)) {
                     append("  ·  ")
                     append(relativeDayLabel(selectedDate, today) ?: "Hoy")
+                    append("  ·  ")
+                    append(shiftLabel)
                 }
             }
         }
@@ -123,7 +144,7 @@ internal fun DayDetailPanel(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).testTag("day_detail_date")
                 )
-                AddDayEntryButton(onAdd = onAddNote)
+                AddDayEntryButton(onAdd = onAddNote, currentGuard = notes.firstNotNullOfOrNull { it.guardShift })
             }
 
             // Mismo aire arriba y abajo de la línea; sin línea en OLED, el mismo alto total.
@@ -154,7 +175,8 @@ internal fun DayDetailPanel(
                             colors = CardDefaults.cardColors(containerColor = holidayColors.container),
                             shape = Radius.control,
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            modifier = Modifier.fillMaxWidth().testTag("holiday_card")
+                            // Una sola parada de TalkBack: "Feriado, Navidad".
+                            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag("holiday_card")
                         ) {
                             Row(
                                 modifier = Modifier.padding(Spacing.m),
@@ -162,7 +184,7 @@ internal fun DayDetailPanel(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.symbol_star),
-                                    contentDescription = "Feriado Oficial CR",
+                                    contentDescription = "Feriado",
                                     tint = holidayColors.icon,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -181,11 +203,12 @@ internal fun DayDetailPanel(
                 if (payInfo != null) {
                     item(key = "pay", contentType = "notice") {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                            colors = CardDefaults.cardColors(containerColor = payColors.container),
                             shape = Radius.control,
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {}
                                 .testTag("pay_card")
                         ) {
                             Row(
@@ -195,7 +218,7 @@ internal fun DayDetailPanel(
                                 Icon(
                                     painter = painterResource(R.drawable.symbol_payments),
                                     contentDescription = "Pago de salario",
-                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    tint = payColors.icon,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(Spacing.s))
@@ -203,7 +226,7 @@ internal fun DayDetailPanel(
                                     text = payInfo,
                                     fontWeight = FontWeight.SemiBold,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    color = payColors.content,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -216,9 +239,12 @@ internal fun DayDetailPanel(
     }
 }
 
-/** Botón + del día: abre un menú para elegir apunte o guardia. */
+/**
+ * Botón + del día: abre un menú para elegir apunte o guardia. Si el día ya tiene guardia,
+ * su sol o luna aparece a la derecha de «Guardia».
+ */
 @Composable
-private fun AddDayEntryButton(onAdd: (DayEntryKind) -> Unit) {
+private fun AddDayEntryButton(onAdd: (DayEntryKind) -> Unit, currentGuard: GuardShift? = null) {
     val appearance = LocalCalendarAppearance.current
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -249,28 +275,49 @@ private fun AddDayEntryButton(onAdd: (DayEntryKind) -> Unit) {
             properties = PopupProperties(focusable = true)
         ) {
             fun pick(kind: DayEntryKind) { expanded = false; onAdd(kind) }
-            Surface(
-                shape = Radius.control,
-                color = io.github.yeiner00.rolendario.ui.theme.popupContainerColor(),
-                shadowElevation = 3.dp,
-                tonalElevation = 3.dp
+            // Crece desde la esquina del botón; con animaciones desactivadas aparece ya abierto.
+            val reducedMotion = rememberReducedMotion()
+            val shown = remember { MutableTransitionState(reducedMotion) }.apply { targetState = true }
+            AnimatedVisibility(
+                visibleState = shown,
+                enter = fadeIn(tween(120)) + scaleIn(tween(160), initialScale = 0.9f,
+                    transformOrigin = TransformOrigin(1f, 1f))
             ) {
-                Column(Modifier.width(IntrinsicSize.Max).padding(vertical = 8.dp)) {
-                    // Un apunte puede llevar recordar desde su editor; la guardia tiene su selector.
-                    DropdownMenuItem(
-                        text = { Text("Apunte") },
-                        leadingIcon = { Icon(painterResource(R.drawable.symbol_edit), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                        onClick = { pick(DayEntryKind.NOTE) },
-                        modifier = Modifier.testTag("add_entry_note")
-                    )
-                    DropdownMenuItem(
-                        // Siempre «Guardia», como «Apunte»: si el día ya tiene una, el selector
-                        // lo indica en su título y permite cambiarla o eliminarla.
-                        text = { Text("Guardia") },
-                        leadingIcon = { Icon(painterResource(R.drawable.symbol_shield), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                        onClick = { pick(DayEntryKind.GUARD) },
-                        modifier = Modifier.testTag("add_entry_guard")
-                    )
+                Surface(
+                    shape = Radius.control,
+                    color = popupContainerColor(),
+                    shadowElevation = 3.dp,
+                    tonalElevation = 3.dp,
+                    // En temas oscuros la sombra no se ve y el menú tiene el mismo tono que el
+                    // panel: sin borde se funde con él (negro sobre negro en OLED).
+                    border = if (appearance.isDark || appearance.flatSurfaces)
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+                    modifier = Modifier.semantics { paneTitle = "Agregar al día" }.testTag("add_entry_menu")
+                ) {
+                    Column(Modifier.width(IntrinsicSize.Max).padding(vertical = 8.dp)) {
+                        // Un apunte puede llevar recordar desde su editor; la guardia tiene su selector.
+                        DropdownMenuItem(
+                            text = { Text("Apunte") },
+                            leadingIcon = { Icon(painterResource(R.drawable.symbol_edit), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                            onClick = { pick(DayEntryKind.NOTE) },
+                            modifier = Modifier.testTag("add_entry_note")
+                        )
+                        DropdownMenuItem(
+                            // Siempre «Guardia», como «Apunte»; si el día ya tiene una, su figura
+                            // a la derecha lo dice sin cambiar la palabra.
+                            text = { Text("Guardia") },
+                            leadingIcon = { Icon(painterResource(R.drawable.symbol_shield), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                            trailingIcon = currentGuard?.let { guard -> {
+                                Canvas(Modifier.size(16.dp).testTag("add_entry_current_guard")) {
+                                    drawGuardSymbol(guard, entryGlyphColor(guard, false, appearance.isDark))
+                                }
+                            } },
+                            onClick = { pick(DayEntryKind.GUARD) },
+                            modifier = Modifier.testTag("add_entry_guard").semantics {
+                                if (currentGuard != null) stateDescription = "Ya tiene ${currentGuard.label.lowercase()}"
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -282,7 +329,9 @@ internal class AboveAnchorPositionProvider : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize
     ): IntOffset {
-        val x = (anchorBounds.right - popupContentSize.width).coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        // Solo se limita por la izquierda: en horizontal, windowSize descuenta el recorte de la
+        // cámara pero el ancla no, y limitar por la derecha corría el menú ~25dp del botón.
+        val x = (anchorBounds.right - popupContentSize.width).coerceAtLeast(0)
         val above = anchorBounds.top - popupContentSize.height
         val y = if (above >= 0) above else anchorBounds.bottom
         return IntOffset(x, y)

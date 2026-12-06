@@ -123,10 +123,7 @@ internal fun DayDetailPanel(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).testTag("day_detail_date")
                 )
-                AddDayEntryButton(
-                    hasGuard = notes.any { it.guardShift != null },
-                    onAdd = onAddNote
-                )
+                AddDayEntryButton(onAdd = onAddNote)
             }
 
             // Mismo aire arriba y abajo de la línea; sin línea en OLED, el mismo alto total.
@@ -221,7 +218,7 @@ internal fun DayDetailPanel(
 
 /** Botón + del día: abre un menú para elegir apunte o guardia. */
 @Composable
-private fun AddDayEntryButton(hasGuard: Boolean, onAdd: (DayEntryKind) -> Unit) {
+private fun AddDayEntryButton(onAdd: (DayEntryKind) -> Unit) {
     val appearance = LocalCalendarAppearance.current
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -267,7 +264,9 @@ private fun AddDayEntryButton(hasGuard: Boolean, onAdd: (DayEntryKind) -> Unit) 
                         modifier = Modifier.testTag("add_entry_note")
                     )
                     DropdownMenuItem(
-                        text = { Text(if (hasGuard) "Cambiar guardia" else "Guardia") },
+                        // Siempre «Guardia», como «Apunte»: si el día ya tiene una, el selector
+                        // lo indica en su título y permite cambiarla o eliminarla.
+                        text = { Text("Guardia") },
                         leadingIcon = { Icon(painterResource(R.drawable.symbol_shield), contentDescription = null, modifier = Modifier.size(20.dp)) },
                         onClick = { pick(DayEntryKind.GUARD) },
                         modifier = Modifier.testTag("add_entry_guard")

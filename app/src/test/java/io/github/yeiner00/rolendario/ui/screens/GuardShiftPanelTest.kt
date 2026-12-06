@@ -71,11 +71,12 @@ class GuardShiftPanelTest {
             provider.calculatePosition(IntRect(40, 40, 100, 70), window, LayoutDirection.Ltr, menu))
     }
 
-    @Test fun `a day with guard offers to change it`() {
+    @Test fun `the menu says Guardia even when the day already has one`() {
         val past = today.minusDays(3)
         show(past, listOf(DayNote("g", past.toString(), "", guard = GuardShift.DAY.name)))
         rule.onNodeWithTag("add_day_note").performClick()
         rule.onNodeWithTag("add_entry_note").assertIsDisplayed()
-        rule.onNodeWithText("Cambiar guardia").assertIsDisplayed()
+        rule.onNodeWithTag("add_entry_guard").assert(hasText("Guardia"))
+        rule.onNodeWithText("Cambiar guardia").assertDoesNotExist()
     }
 }

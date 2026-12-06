@@ -28,7 +28,8 @@ fun CalendarColorLegend(
     modifier: Modifier = Modifier,
     month: YearMonth = YearMonth.now(),
     showPayDates: Boolean = true,
-    hasNotes: Boolean = false
+    hasNotes: Boolean = false,
+    hasGuards: Boolean = false
 ) {
     val appearance = LocalCalendarAppearance.current
     // Barra con el tono de los días de otro mes, igual que el panel del día.
@@ -58,7 +59,15 @@ fun CalendarColorLegend(
         if (showPayDates && PayDayConfig.hasPayDates(month.year)) {
             LegendItem(name = "Pago", color = appearance.pay, against = barColor)
         }
-        if (hasNotes) LegendItem(name = "Nota", color = appearance.note, against = barColor)
+        // Con el sol y la luna en la esquina, la guardia se reconoce por su forma.
+        val iconStyle = GUARD_MARKER_STYLE == GuardMarkerStyle.ICONS
+        if (hasNotes && !iconStyle) LegendItem(name = "Nota", color = appearance.note, against = barColor)
+        if (hasGuards && !iconStyle) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("legend_guard")) {
+            GuardTriangle(io.github.yeiner00.rolendario.data.entity.GuardShift.DAY, size = 10.dp)
+            GuardTriangle(io.github.yeiner00.rolendario.data.entity.GuardShift.NIGHT, size = 10.dp, modifier = Modifier.padding(start = 2.dp))
+            Spacer(modifier = Modifier.width(Spacing.xs))
+            Text(text = "Guardia", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

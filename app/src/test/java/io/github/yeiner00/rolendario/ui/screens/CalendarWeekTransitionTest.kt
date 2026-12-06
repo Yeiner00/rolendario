@@ -133,14 +133,16 @@ class CalendarWeekTransitionTest {
         val holiday = rule.onNode(hasTestTag("holiday_marker") and hasAnyAncestor(target), useUnmergedTree = true)
         val note = rule.onNode(hasTestTag("note_marker") and hasAnyAncestor(target), useUnmergedTree = true)
         holiday.assertHeightIsEqualTo(6.dp)
-        note.assertHeightIsEqualTo(6.dp)
+        // El apunte es una insignia de esquina: mismo tamaño con o sin etiquetas.
+        note.assertHeightIsEqualTo(13.dp)
         snap(DayPanelAnchor.Hidden)
         rule.onNode(hasText("Feriado") and hasAnyAncestor(target), useUnmergedTree = true).assertIsDisplayed()
-        rule.onNode(hasText("Nota") and hasAnyAncestor(target), useUnmergedTree = true).assertIsDisplayed()
+        rule.onNode(hasText("Nota") and hasAnyAncestor(target), useUnmergedTree = true).assertDoesNotExist()
+        note.assertHeightIsEqualTo(13.dp)
         assertTrue(holiday.fetchSemanticsNode().boundsInRoot.bottom < note.fetchSemanticsNode().boundsInRoot.top)
         snap(DayPanelAnchor.Normal)
         holiday.assertHeightIsEqualTo(6.dp)
-        note.assertHeightIsEqualTo(6.dp)
+        note.assertHeightIsEqualTo(13.dp)
     }
 
     @Test fun `last week remains fully visible throughout the collapse`() {

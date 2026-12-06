@@ -39,7 +39,8 @@ class DayNoteMarkerTest {
             hasContentDescription("Día 27, mayo de 2026", substring = true)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val payMarker = rule.onNode(hasTestTag("pay_marker") and hasAnyAncestor(
             hasContentDescription("Día 27, mayo de 2026", substring = true)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue("Note and pay indicators must stay apart", payMarker.right < noteMarker.left)
+        // Pago arriba a la derecha del número; la insignia del apunte, abajo a la izquierda.
+        assertTrue("Note and pay indicators must stay apart", !payMarker.overlaps(noteMarker))
         rule.runOnIdle { marked.value = emptySet() }
         rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).assertCountEquals(0)
         holidayCell.assert(!hasContentDescription("con notas", substring = true))

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
+import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
@@ -39,6 +40,31 @@ import kotlin.math.roundToInt
 class CalendarEventLayoutTest {
     @get:Rule val rule = createComposeRule()
 
+    @Test fun `guard chip takes its own row above the dots and falls back to a dot when space is short`() {
+        val height = mutableStateOf(56)
+        rule.setContent { RolendarioTheme {
+            CalendarDayEvents("15", false, Color.Black, Color.Green, Color.Magenta,
+                true, false, DayNoteCounts(1, 0, GuardShift.NIGHT), { false }, markerStyle = GuardMarkerStyle.CHIP,
+                modifier = Modifier.layout { measurable, _ ->
+                    val child = measurable.measure(Constraints.fixed(48, height.value))
+                    layout(48, height.value) { child.place(0, 0) }
+                })
+        } }
+        val number = rule.onNodeWithTag("day_number").fetchSemanticsNode().boundsInRoot
+        val chip = rule.onNodeWithTag("guard_marker").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val pay = rule.onNodeWithTag("pay_marker").fetchSemanticsNode().boundsInRoot
+        val note = rule.onNodeWithTag("note_marker").fetchSemanticsNode().boundsInRoot
+        assertEquals(48f, chip.width, 0.1f)
+        assertTrue(chip.top > number.bottom)
+        assertTrue("Los puntos van debajo del chip", pay.top >= chip.bottom && note.top >= chip.bottom)
+        rule.onNodeWithText("Guardia").assertExists()
+
+        rule.runOnIdle { height.value = 36 }
+        rule.waitForIdle()
+        val dot = rule.onNodeWithTag("guard_marker").fetchSemanticsNode().boundsInRoot
+        assertEquals(6f, dot.width, 0.1f)
+    }
+
     @Test fun `markers sit below number then stack as labels during downward drag without recomposing`() {
         val drag = AnchoredDraggableState(DayPanelAnchor.Normal).apply {
             updateAnchors(DraggableAnchors {
@@ -48,8 +74,8 @@ class CalendarEventLayoutTest {
         }
         rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", false, Color.Black, Color.Green, Color.Magenta,
-                true, true, DayNoteCounts(1, 1), { drag.offset < 160f },
-                Modifier.layout { measurable, _ ->
+                true, true, DayNoteCounts(1, 1), { drag.offset < 160f }, markerStyle = GuardMarkerStyle.TRIANGLE,
+                modifier = Modifier.layout { measurable, _ ->
                     val height = (50 + (160 - drag.offset) * 0.4f).roundToInt()
                     val child = measurable.measure(Constraints.fixed(48, height))
                     layout(48, height) { child.place(0, 0) }
@@ -94,7 +120,10 @@ class CalendarEventLayoutTest {
             CalendarDaysGrid(YearMonth.of(2026, 11), date, ShiftConfig.DEFAULT,
                 true, {}, Modifier.fillMaxSize(), noteCounts = mapOf(date to DayNoteCounts(1, 1)))
         } }
-        for (tag in listOf("pay_marker", "note_marker", "reminder_marker")) {
+        // Con insignias solo pago lleva etiqueta; el apunte con recordar es una campana.
+        rule.onAllNodesWithTag("reminder_marker", useUnmergedTree = true).onFirst().assertIsDisplayed()
+        rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).assertCountEquals(0)
+        for (tag in listOf("pay_marker")) {
             val marker = rule.onAllNodesWithTag(tag, useUnmergedTree = true).onFirst()
                 .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             val label = rule.onAllNodes(hasTestTag("event_label") and hasAnyAncestor(hasTestTag(tag)),
@@ -112,14 +141,65 @@ class CalendarEventLayoutTest {
                 result.multiParagraph.maxIntrinsicWidth <= bounds.width + 1f)
             assertFalse("La etiqueta de $tag debe caber en altura", result.didOverflowHeight)
         }
-        rule.onNodeWithText("Recordar", useUnmergedTree = true).assertIsDisplayed()
+        rule.onAllNodesWithText("Pago", useUnmergedTree = true).onFirst().assertIsDisplayed()
+        rule.onNodeWithText("Recordar", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test fun `badges sit in the bottom corner and pay moves beside the number`() {
+        val height = mutableStateOf(44)
+        val width = mutableStateOf(50)
+        rule.setContent { RolendarioTheme {
+            CalendarDayEvents("15", true, Color.Black, Color.Green, Color.Magenta,
+                true, true, DayNoteCounts(2, 1, GuardShift.DAY), { false },
+                modifier = Modifier.layout { measurable, _ ->
+                    val child = measurable.measure(Constraints.fixed(width.value, height.value))
+                    layout(width.value, height.value) { child.place(0, 0) }
+                }, markerStyle = GuardMarkerStyle.ICONS)
+        } }
+        fun bounds(tag: String) = rule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val number = rule.onNodeWithTag("day_number").fetchSemanticsNode().boundsInRoot
+        val guard = bounds("guard_marker")
+        // Guardia y apunte: esquina inferior izquierda, dentro de la línea del bloque.
+        assertEquals(4f, guard.left, 0.5f)
+        assertEquals(42f, guard.bottom, 0.5f)
+        assertTrue(guard.top > number.bottom)
+        // Con recordar, la insignia del apunte es la campana; una sola por día.
+        val apunte = bounds("reminder_marker")
+        rule.onNodeWithTag("note_marker").assertDoesNotExist()
+        assertEquals(guard.top, apunte.top, 0.1f)
+        assertEquals(guard.right + 2f, apunte.left, 0.5f)
+        // Pago y feriado: esquina superior derecha a 4dp de los bordes, como las insignias
+        // abajo a la izquierda; el segundo punto va debajo del primero.
+        val pay = bounds("pay_marker")
+        val holiday = bounds("holiday_marker")
+        assertEquals(46f, pay.right, 0.5f)
+        assertEquals(4f, pay.top, 0.5f)
+        assertEquals(pay.left, holiday.left, 0.1f)
+        assertEquals(pay.bottom + 2f, holiday.top, 0.5f)
+        assertTrue("Fuera del círculo de hoy (radio 13): $pay", pay.left >= 25f + 13f)
+        rule.onAllNodesWithTag("event_overflow").fetchSemanticsNodes()
+            .forEach { assertFalse(it.layoutInfo.isPlaced) }
+
+        rule.runOnIdle { height.value = 80 }
+        rule.waitForIdle()
+        assertEquals(78f, bounds("guard_marker").bottom, 0.5f)
+        assertEquals(pay.top, bounds("pay_marker").top, 0.1f)
+
+        // Celda angosta: los puntos vuelven bajo el número sin tapar las insignias.
+        rule.runOnIdle { width.value = 40 }
+        rule.waitForIdle()
+        val narrowGuard = bounds("guard_marker")
+        val narrowBell = bounds("reminder_marker")
+        val narrowPay = bounds("pay_marker")
+        assertTrue(narrowPay.top > number.bottom)
+        assertFalse(narrowPay.overlaps(narrowGuard) || narrowPay.overlaps(narrowBell))
     }
 
     @Test fun `dots clear the today and selection circle when the cell has room`() {
         rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", true, Color.Black, Color.Green, Color.Magenta,
-                true, false, DayNoteCounts(1, 0), { false },
-                Modifier.layout { measurable, _ ->
+                true, false, DayNoteCounts(1, 0), { false }, markerStyle = GuardMarkerStyle.TRIANGLE,
+                modifier = Modifier.layout { measurable, _ ->
                     val child = measurable.measure(Constraints.fixed(50, 50))
                     layout(50, 50) { child.place(0, 0) }
                 })
@@ -135,8 +215,8 @@ class CalendarEventLayoutTest {
     @Test fun `labels of the enlarged month clear the today and selection circle`() {
         rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", true, Color.Black, Color.Green, Color.Magenta,
-                true, false, DayNoteCounts(1, 0), { true },
-                Modifier.layout { measurable, _ ->
+                true, false, DayNoteCounts(1, 0), { true }, markerStyle = GuardMarkerStyle.TRIANGLE,
+                modifier = Modifier.layout { measurable, _ ->
                     val child = measurable.measure(Constraints.fixed(48, 108))
                     layout(48, 108) { child.place(0, 0) }
                 })
@@ -150,8 +230,8 @@ class CalendarEventLayoutTest {
     @Test fun `crowded dates reserve a counter and never draw labels beyond the cell`() {
         rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", false, Color.Black, Color.Green, Color.Magenta,
-                true, true, DayNoteCounts(100, 2), { true },
-                Modifier.layout { measurable, _ ->
+                true, true, DayNoteCounts(100, 2), { true }, markerStyle = GuardMarkerStyle.TRIANGLE,
+                modifier = Modifier.layout { measurable, _ ->
                     val child = measurable.measure(Constraints.fixed(48, 108))
                     layout(48, 108) { child.place(0, 0) }
                 }.testTag("cell"))

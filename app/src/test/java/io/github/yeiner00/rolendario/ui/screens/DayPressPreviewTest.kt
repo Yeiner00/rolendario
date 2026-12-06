@@ -62,6 +62,7 @@ class DayPressPreviewTest {
         assertNotEquals(selectedNumber, plainNumber)
 
         rule.onNode(day(target)).performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(200)
         rule.waitForIdle()
         // Aún sin confirmar, pero el número ya va sobre el círculo y el anterior lo soltó.
         assertEquals(initial, selected.value)
@@ -73,6 +74,23 @@ class DayPressPreviewTest {
         assertEquals(target, selected.value)
         assertEquals(selectedNumber, numberColor(target))
         rule.onNode(day(target)).assertIsSelected()
+    }
+
+    @Test fun `a swipe that starts right away never moves the selection`() {
+        setContent()
+        val selectedNumber = numberColor(initial)
+        rule.onNode(day(target)).performTouchInput { down(center) }
+        rule.waitForIdle()
+        // Recién apoyado: la selección anterior sigue en su lugar.
+        assertEquals(selectedNumber, numberColor(initial))
+        assertNotEquals(selectedNumber, numberColor(target))
+
+        rule.onNode(day(target)).performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(viewConfiguration.touchSlop * 3, 0f)) }
+        rule.mainClock.advanceTimeBy(200)
+        rule.waitForIdle()
+        assertEquals(selectedNumber, numberColor(initial))
+        assertNotEquals(selectedNumber, numberColor(target))
+        rule.onNode(day(target)).performTouchInput { cancel() }
     }
 
     @Test fun `a gesture that is cancelled restores the previous selection`() {

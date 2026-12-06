@@ -1,6 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,22 @@ internal data class NoteSections(val upcoming: List<NoteEntry>, val past: List<N
     val isEmpty get() = upcoming.isEmpty() && past.isEmpty()
 }
 
+/** Filtros de la lista: todo, o solo un tipo de apunte. */
+internal enum class NoteFilter(val label: String) {
+    ALL("Todo"), NOTES("Apuntes"), REMINDERS("Recordar"), GUARDS("Guardias");
+
+    fun matches(note: DayNote): Boolean = when (this) {
+        ALL -> true
+        NOTES -> note.guardShift == null
+        REMINDERS -> note.reminderTime != null
+        GUARDS -> note.guardShift != null
+    }
+}
+
+/** Texto que se busca: la guardia se encuentra por su nombre ("guardia noche"). */
+internal fun searchKeyOf(note: DayNote): String =
+    normalizeForSearch(note.guardShift?.let { "${it.label} ${note.guardHoursText}" } ?: note.text)
+
 /** Minúsculas y sin tildes: "reunion" encuentra "Reunión". */
 internal fun normalizeForSearch(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(localeCR)
@@ -38,9 +56,9 @@ internal fun normalizeForSearch(text: String): String =
  * Próximos (hoy en adelante, del más cercano al más lejano) y anteriores (del más
  * reciente al más antiguo): lo pendiente queda arriba sin perder lo ya pasado.
  */
-internal fun noteSections(entries: List<NoteEntry>, today: LocalDate, query: String): NoteSections {
+internal fun noteSections(entries: List<NoteEntry>, today: LocalDate, query: String, filter: NoteFilter = NoteFilter.ALL): NoteSections {
     val terms = normalizeForSearch(query).split(' ').filter { it.isNotBlank() }
-    val matching = if (terms.isEmpty()) entries else entries.filter { entry -> terms.all { it in entry.searchKey } }
+    val matching = entries.filter { entry -> filter.matches(entry.note) && terms.all { it in entry.searchKey } }
     val (upcoming, past) = matching.partition { !it.date.isBefore(today) }
     return NoteSections(
         upcoming = upcoming.sortedBy { it.date },
@@ -68,28 +86,28 @@ internal fun NotesListDialog(
     onDismiss: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(NoteFilter.ALL) }
     val entries = remember(notes, today) {
         notes.orEmpty().mapNotNull { note ->
-            runCatching { listedDate(note, today) }.getOrNull()?.let { NoteEntry(note, it, normalizeForSearch(note.text)) }
+            runCatching { listedDate(note, today) }.getOrNull()?.let { NoteEntry(note, it, searchKeyOf(note)) }
         }
     }
-    val sections = remember(entries, today, query) { noteSections(entries, today, query) }
+    val sections = remember(entries, today, query, filter) { noteSections(entries, today, query, filter) }
+    // Cuántos hay de cada tipo, para contar guardias sin sumar a mano.
+    val counts = remember(entries) { NoteFilter.entries.associateWith { f -> entries.count { f.matches(it.note) } } }
 
     NoteDialog(
         onDismissRequest = onDismiss,
         title = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                Text("Apuntes", Modifier.weight(1f, fill = false).alignByBaseline())
-                if (entries.isNotEmpty()) Text(entries.size.toString(), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.alignByBaseline())
-            }
+            // El total va en el filtro «Todo», junto a los demás contadores.
+            Text("Apuntes")
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 when {
                     notes == null -> Unit
                     entries.isEmpty() -> Text(
-                        "Aún no hay apuntes. Toca + en un día para agregar una nota o un recordatorio.",
+                        "Aún no hay apuntes. Toca + en un día para agregar un apunte o una guardia.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("notes_list_empty")
@@ -103,7 +121,24 @@ internal fun NotesListDialog(
                             shape = RoundedCornerShape(50),
                             modifier = Modifier.fillMaxWidth().testTag("notes_list_search")
                         )
-                        if (sections.isEmpty) Text("Ningún apunte coincide con la búsqueda.",
+                        // Solo aparecen los filtros con apuntes; con un solo tipo no hacen falta.
+                        val available = NoteFilter.entries.filter { it == NoteFilter.ALL || counts.getValue(it) > 0 }
+                        // Si no caben en una fila (letra o pantalla más grande), bajan a la siguiente.
+                        if (available.size > 2) FlowRow(
+                            Modifier.fillMaxWidth().testTag("notes_list_filters"),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.s)
+                        ) {
+                            available.forEach { option ->
+                                // Sin íconos: nombres cortos y contador, los cuatro caben en una fila.
+                                FilterChip(
+                                    selected = filter == option,
+                                    onClick = { filter = option },
+                                    label = { Text("${option.label} ${counts.getValue(option)}") },
+                                    modifier = Modifier.testTag("notes_filter_${option.name.lowercase()}")
+                                )
+                            }
+                        }
+                        if (sections.isEmpty) Text(if (query.isBlank()) "No hay apuntes de este tipo." else "Ningún apunte coincide con la búsqueda.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         else LazyColumn(
@@ -156,28 +191,11 @@ private fun NoteListItem(entry: NoteEntry, today: LocalDate, onOpenDate: (LocalD
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth().testTag("notes_list_${note.id}")
     ) {
-        Column(Modifier.padding(horizontal = Spacing.m, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // Misma tarjeta que el panel del día, con la fecha arriba.
+        DayEntryContent(note, Modifier.padding(horizontal = Spacing.m, vertical = 10.dp), maxTextLines = 2) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(dateLabel, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 Text(relative, style = MaterialTheme.typography.labelSmall, color = muted)
-            }
-            Text(note.text, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                val reminder = note.reminderTime
-                Icon(
-                    painterResource(if (reminder != null) R.drawable.symbol_notifications else R.drawable.symbol_sticky_note),
-                    contentDescription = null, tint = if (reminder != null) appearance.add else muted,
-                    modifier = Modifier.size(14.dp)
-                )
-                Text(
-                    when {
-                        reminder == null -> "Nota"
-                        note.repeatYearly -> "Cada año · $reminder"
-                        note.delivered -> "Recordatorio enviado · $reminder"
-                        else -> "Recordatorio · $reminder"
-                    },
-                    style = MaterialTheme.typography.labelSmall, color = muted
-                )
             }
         }
     }

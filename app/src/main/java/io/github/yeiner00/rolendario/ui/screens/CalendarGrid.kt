@@ -330,7 +330,19 @@ private fun RowScope.CalendarDayCell(
         .pointerInput(date, pressedDate) {
             // Sin consumir: el pager, el panel y clickable reciben el mismo gesto.
             awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
+                val down = awaitFirstDown(requireUnconsumed = false)
+                // Como Android en contenedores deslizables: el círculo espera un instante a
+                // que el gesto se defina. Si en ese tiempo el dedo se suelta (lo confirma
+                // onDayClick) o empieza a deslizar, la selección actual no parpadea.
+                val settled = withTimeoutOrNull(PRESS_PREVIEW_DELAY_MS) {
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                        if (change == null || !change.pressed || change.isConsumed ||
+                            (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                        ) return@withTimeoutOrNull
+                    }
+                }
+                if (settled != null) return@awaitEachGesture
                 pressedDate.value = date
                 try {
                     waitForUpOrCancellation()
@@ -354,6 +366,7 @@ private fun RowScope.CalendarDayCell(
                 (payInfo?.let { ", pago $it" } ?: "") +
                 (if (noteCounts.notes + noteCounts.reminders > 0) ", con notas" else "") +
                 (if (noteCounts.reminders > 0) ", ${noteCounts.reminders} recordatorios" else "") +
+                (noteCounts.guard?.let { ", ${it.label.lowercase(localeCR)}" } ?: "") +
                 if (isSelected) ", seleccionado" else ""
         }
     Box(modifier = cellMod) {
@@ -410,11 +423,17 @@ private fun RowScope.CalendarDayCell(
                 cellColor = baseColor,
                 noteColor = appearance.note,
                 onNoteColor = appearance.onNote,
+                guardDayColor = appearance.guardDay,
+                guardNightColor = appearance.guardNight,
+                contentTop = DAY_CONTENT_PADDING,
                 modifier = Modifier.fillMaxSize().padding(top = DAY_CONTENT_PADDING, bottom = 2.dp)
             )
         }
     }
 }
+
+/** Espera antes de mover el círculo al dedo apoyado: el tap timeout de Android (100 ms). */
+private const val PRESS_PREVIEW_DELAY_MS = 100L
 
 /** Relleno superior del número; el círculo de selección y el aro de hoy se centran con él. */
 private val DAY_CONTENT_PADDING = 6.dp

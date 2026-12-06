@@ -26,6 +26,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import io.github.yeiner00.rolendario.data.entity.GuardHours
+import io.github.yeiner00.rolendario.data.entity.GuardSchedule
 
 sealed interface ConfigSaveState {
     data object Idle : ConfigSaveState
@@ -64,6 +66,8 @@ class MainViewModel(
         const val KEY_FREE_LABEL = "quick_free_label"
         const val KEY_THEME_MODE = "app_theme"
         const val KEY_SHOW_PAY_DATES = "show_pay_dates"
+        const val KEY_GUARD_DAY_HOURS = "guard_day_hours"
+        const val KEY_GUARD_NIGHT_HOURS = "guard_night_hours"
         private const val STATE_MONTH = "calendar_month"
         private const val STATE_DATE = "calendar_date"
         private const val STATE_PANEL = "calendar_panel"
@@ -91,6 +95,24 @@ class MainViewModel(
         if (_showPayDates.value == show) return
         prefs.edit { putBoolean(KEY_SHOW_PAY_DATES, show) }
         _showPayDates.value = show
+    }
+
+    // Horario de las guardias nuevas; cada guardia guarda el suyo al registrarse.
+    private val _guardSchedule = MutableStateFlow(GuardSchedule(
+        day = GuardHours.parse(prefs.getString(KEY_GUARD_DAY_HOURS, null)) ?: GuardSchedule.DEFAULT.day,
+        night = GuardHours.parse(prefs.getString(KEY_GUARD_NIGHT_HOURS, null)) ?: GuardSchedule.DEFAULT.night
+    ))
+    val guardSchedule: StateFlow<GuardSchedule> = _guardSchedule.asStateFlow()
+
+    /** Guarda el horario si es válido; devuelve false si se solapa o no dura nada. */
+    fun setGuardSchedule(schedule: GuardSchedule): Boolean {
+        if (schedule.problem != null) return false
+        prefs.edit {
+            putString(KEY_GUARD_DAY_HOURS, schedule.day.text)
+            putString(KEY_GUARD_NIGHT_HOURS, schedule.night.text)
+        }
+        _guardSchedule.value = schedule
+        return true
     }
 
     private val _today = MutableStateFlow(LocalDate.now(clockProvider()))

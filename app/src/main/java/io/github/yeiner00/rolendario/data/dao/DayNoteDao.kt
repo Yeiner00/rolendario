@@ -22,14 +22,19 @@ interface DayNoteDao {
 
     @Query("""
         SELECT date,
-            SUM(CASE WHEN reminderTime IS NULL THEN 1 ELSE 0 END) AS notes,
-            SUM(CASE WHEN reminderTime IS NOT NULL THEN 1 ELSE 0 END) AS reminders
+            SUM(CASE WHEN reminderTime IS NULL AND guard IS NULL THEN 1 ELSE 0 END) AS notes,
+            SUM(CASE WHEN reminderTime IS NOT NULL THEN 1 ELSE 0 END) AS reminders,
+            MAX(guard) AS guard
         FROM day_notes GROUP BY date
     """)
     fun observeCalendarCounts(): Flow<List<DatedDayNoteCounts>>
 
     @Query("SELECT * FROM day_notes WHERE id = :id")
     suspend fun find(id: String): DayNote?
+
+    /** La guardia del día, si ya hay una: cada día tiene a lo sumo una. */
+    @Query("SELECT * FROM day_notes WHERE date = :date AND guard IS NOT NULL ORDER BY rowid LIMIT 1")
+    suspend fun findGuard(date: String): DayNote?
 
     @Query("SELECT * FROM day_notes WHERE reminderTime IS NOT NULL AND delivered = 0")
     suspend fun pendingReminders(): List<DayNote>

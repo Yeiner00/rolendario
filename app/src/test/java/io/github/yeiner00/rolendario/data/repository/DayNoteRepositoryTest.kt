@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
+import io.github.yeiner00.rolendario.data.entity.GuardHours
+import io.github.yeiner00.rolendario.data.entity.GuardShift
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -221,5 +223,32 @@ class DayNoteRepositoryTest {
         assertEquals(date.toString(), edited.deliveredOccurrence)
         assertEquals(edited, scheduled[origin.id])
         assertEquals(listOf(edited, yearly), repository.observeYearly().first())
+    }
+
+    @Test fun `a day keeps a single guard that can switch shift and be deleted`() = runBlocking {
+        repository.save(date, "Relevo a las 18:00", null)
+        val first = repository.saveGuard(date, GuardShift.DAY)
+        val switched = repository.saveGuard(date, GuardShift.NIGHT)
+        assertEquals(first.id, switched.id)
+        val day = repository.observeWindow(date, date).first()
+        assertEquals(1, day.count { it.guardShift != null })
+        assertEquals(GuardShift.NIGHT, day.single { it.guardShift != null }.guardShift)
+        // La guardia no cuenta como nota en el calendario: tiene su propio marcador.
+        assertEquals(DayNoteCounts(notes = 1, reminders = 0, guard = GuardShift.NIGHT), repository.observeCalendarCounts().first()[date])
+        assertTrue(scheduled.isEmpty())
+        repository.delete(switched)
+        assertEquals(DayNoteCounts(notes = 1, reminders = 0), repository.observeCalendarCounts().first()[date])
+    }
+
+    @Test fun `each guard keeps the hours it was saved with`() = runBlocking {
+        val evening = GuardHours(java.time.LocalTime.of(14, 0), java.time.LocalTime.of(1, 0))
+        val first = repository.saveGuard(date, GuardShift.DAY, evening)
+        assertEquals("14:00–01:00", first.guardHours)
+        // Mismo turno con otro horario configurado: conserva el que se trabajó.
+        val again = repository.saveGuard(date, GuardShift.DAY, GuardShift.DAY.defaultHours)
+        assertEquals("14:00–01:00", again.guardHours)
+        // Cambiar a noche toma el horario configurado para la noche.
+        val night = repository.saveGuard(date, GuardShift.NIGHT, GuardShift.NIGHT.defaultHours)
+        assertEquals("00:00–11:00", night.guardHoursText)
     }
 }

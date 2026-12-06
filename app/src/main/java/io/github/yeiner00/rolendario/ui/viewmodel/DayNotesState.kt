@@ -3,6 +3,8 @@ package io.github.yeiner00.rolendario.ui.viewmodel
 import android.util.Log
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
+import io.github.yeiner00.rolendario.data.entity.GuardHours
+import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import java.time.LocalDate
 import java.time.LocalTime
@@ -74,6 +76,7 @@ class DayNotesState(private val repository: DayNoteRepository, private val scope
     fun save(date: LocalDate, text: String, time: LocalTime?, id: String?, repeatYearly: Boolean = false) = mutate {
         repository.save(date, text, time, id, repeatYearly)
     }
+    fun saveGuard(date: LocalDate, shift: GuardShift, hours: GuardHours) = mutate { repository.saveGuard(date, shift, hours) }
     fun delete(note: DayNote) = mutate { repository.delete(note) }
     private var restoreRemindersJob: Job? = null
     fun restoreReminders(): Job {

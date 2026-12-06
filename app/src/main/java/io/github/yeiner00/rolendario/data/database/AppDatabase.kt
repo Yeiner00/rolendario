@@ -14,6 +14,7 @@ import io.github.yeiner00.rolendario.data.entity.ShiftChange
 import io.github.yeiner00.rolendario.data.dao.ShiftConfigDao
 import io.github.yeiner00.rolendario.data.dao.DayNoteDao
 import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 
@@ -31,9 +32,9 @@ class Converters {
     fun toRef(s: String?): ReferenceType = ShiftConfigRules.parseReferenceType(s)
 }
 
-@Database(entities = [ShiftConfig::class, DayNote::class], version = 2, exportSchema = true)
+@Database(entities = [ShiftConfig::class, DayNote::class], version = 4, exportSchema = true)
 @TypeConverters(Converters::class)
-// v2: recordatorios anuales. Cada cambio futuro de entidades debe subir la versión y
+// v2: recordatorios anuales. v3: guardias de oficial. v4: horario de cada guardia. Cada cambio futuro de entidades debe subir la versión y
 // añadir una Migration probada: los datos de los usuarios no se descartan.
 abstract class AppDatabase : RoomDatabase() {
     abstract fun shiftConfigDao(): ShiftConfigDao
@@ -48,6 +49,23 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Agrega la guardia de oficial; los apuntes existentes quedan como notas. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE day_notes ADD COLUMN guard TEXT")
+            }
+        }
+
+        /** Cada guardia guarda su horario; las existentes toman el que tenían hasta ahora. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE day_notes ADD COLUMN guardHours TEXT")
+                GuardShift.entries.forEach {
+                    db.execSQL("UPDATE day_notes SET guardHours = ? WHERE guard = ?", arrayOf(it.hours, it.name))
+                }
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -58,7 +76,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "rolendario_database"
-                ).addMigrations(MIGRATION_1_2).build()
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
                 INSTANCE = instance
                 instance
             }

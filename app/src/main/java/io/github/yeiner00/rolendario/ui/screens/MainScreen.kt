@@ -62,6 +62,8 @@ fun MainScreen(
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val showPayDates by viewModel.showPayDates.collectAsStateWithLifecycle()
+    val guardSchedule by viewModel.guardSchedule.collectAsStateWithLifecycle()
+    var showGuardSettings by rememberSaveable { mutableStateOf(false) }
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
@@ -77,24 +79,38 @@ fun MainScreen(
         val range = visible.first()..visible.last()
         noteCounts.any { (date, counts) -> date in range && counts.notes + counts.reminders > 0 }
     }
+    val monthHasGuards = remember(noteCounts, currentMonth) {
+        val visible = visibleGridDates(currentMonth)
+        val range = visible.first()..visible.last()
+        noteCounts.any { (date, counts) -> date in range && counts.guard != null }
+    }
     var editorDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorText by rememberSaveable(viewModel) { mutableStateOf("") }
     var editorTime by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorYearly by rememberSaveable(viewModel) { mutableStateOf(false) }
+    var guardDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     val notesForDate = noteList.notes
     val notesLoading = noteList.loading
-    val addNote: () -> Unit = {
+    val addNote: (DayEntryKind) -> Unit = { kind ->
         notesController.reset()
-        editorId = null; editorText = ""; editorTime = null; editorYearly = false; editorDate = selectedDate.toString()
+        if (kind == DayEntryKind.GUARD) guardDate = selectedDate.toString()
+        else {
+            editorId = null; editorText = ""; editorTime = null; editorYearly = false
+            editorDate = selectedDate.toString()
+        }
     }
     val editNote: (DayNote) -> Unit = { note ->
         notesController.reset()
-        editorId = note.id; editorText = note.text; editorTime = note.reminderTime
-        editorYearly = note.repeatYearly; editorDate = note.date
+        // La guardia se cambia en su propio selector, no en el editor de texto.
+        if (note.guardShift != null) guardDate = note.date
+        else {
+            editorId = note.id; editorText = note.text; editorTime = note.reminderTime
+            editorYearly = note.repeatYearly; editorDate = note.date
+        }
     }
     LaunchedEffect(noteSave) {
-        if (noteSave == NoteSaveState.Success) { editorDate = null; notesController.reset() }
+        if (noteSave == NoteSaveState.Success) { editorDate = null; guardDate = null; notesController.reset() }
     }
     androidx.lifecycle.compose.LifecycleResumeEffect(notesController) {
         notesController.restoreReminders()
@@ -308,6 +324,12 @@ fun MainScreen(
                                 onClick = { showOptionsMenu = false; settingsSection = SettingsSection.LABELS },
                                 modifier = Modifier.testTag("labels_button")
                             )
+                            DropdownMenuItem(
+                                text = { Text("Guardia") },
+                                leadingIcon = { Icon(painterResource(R.drawable.symbol_shield), contentDescription = null) },
+                                onClick = { showOptionsMenu = false; showGuardSettings = true },
+                                modifier = Modifier.testTag("guard_settings_button")
+                            )
                             ThemeMenuItems(
                                 onOpenThemes = {
                                     showOptionsMenu = false
@@ -367,7 +389,7 @@ fun MainScreen(
                         onCellsPositioned = onCellsPositioned
                     )
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes)
+                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes, hasGuards = monthHasGuards)
                         Spacer(modifier = Modifier.height(4.dp))
                         DayDetailPanel(
                             selectedDate = selectedDate,
@@ -418,7 +440,7 @@ fun MainScreen(
                             }
                         }
                     },
-                    legend = { CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes) },
+                    legend = { CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes, hasGuards = monthHasGuards) },
                     panel = {
                         DayPanelSection(
                             contentMaxHeight = contentMaxHeight,
@@ -473,6 +495,27 @@ fun MainScreen(
                 onDismiss = { editorDate = null; notesController.reset() }
             )
         }
+    }
+    guardDate?.let { date ->
+        // La guardia del día se lee de la ventana de notas, que ya incluye el día abierto.
+        val day = LocalDate.parse(date)
+        val current = noteWindow.forDate(day).notes.firstOrNull { it.guardShift != null }
+        GuardDialog(
+            date = day, current = current?.guardShift, state = noteSave,
+            hoursFor = { shift ->
+                current?.takeIf { it.guardShift == shift }?.guardHoursText ?: guardSchedule.hours(shift).text
+            },
+            onPick = { shift -> notesController.saveGuard(day, shift, guardSchedule.hours(shift)) },
+            onDelete = { current?.let(notesController::delete) },
+            onDismiss = { guardDate = null; notesController.reset() }
+        )
+    }
+    if (showGuardSettings) {
+        GuardSettingsDialog(
+            initial = guardSchedule,
+            onSave = { if (viewModel.setGuardSchedule(it)) showGuardSettings = false },
+            onDismiss = { showGuardSettings = false }
+        )
     }
     if (yearView.isOpen) {
         YearView(

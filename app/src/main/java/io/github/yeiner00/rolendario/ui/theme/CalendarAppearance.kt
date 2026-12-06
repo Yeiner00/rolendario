@@ -23,7 +23,10 @@ data class CalendarAppearance(
     val flatSurfaces: Boolean = false,
     /** Notas y recordatorios: punto, etiqueta y leyenda. */
     val note: Color = Color(0xFF9F72E5),
-    val onNote: Color = Color(0xFF1A1A1A)
+    val onNote: Color = Color(0xFF1A1A1A),
+    /** Guardia de oficial: triángulo naranja de día, índigo de noche. */
+    val guardDay: Color = Color(0xFFFF8A3D),
+    val guardNight: Color = Color(0xFF5C6BC0)
 )
 
 val LightCalendarAppearance = CalendarAppearance(

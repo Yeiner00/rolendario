@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
+import io.github.yeiner00.rolendario.data.entity.GuardHours
+import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.lastPassedOccurrence
 import java.time.Clock
 import java.time.LocalDate
@@ -34,7 +36,7 @@ class DayNoteRepository(
         dao.observeWindow(start.toString(), endInclusive.toString())
     fun observeAll() = dao.observeAll()
     fun observeCalendarCounts() = dao.observeCalendarCounts()
-        .map { rows -> rows.associate { LocalDate.parse(it.date) to DayNoteCounts(it.notes, it.reminders) } }
+        .map { rows -> rows.associate { LocalDate.parse(it.date) to DayNoteCounts(it.notes, it.reminders, GuardShift.parse(it.guard)) } }
         .distinctUntilChanged()
 
     fun observeYearly() = dao.observeYearly()
@@ -83,6 +85,22 @@ class DayNoteRepository(
             throw failure
         }
         note
+    }
+
+    /**
+     * Marca la guardia del día con [hours], el horario configurado para ese turno. Si ya
+     * había una del mismo turno conserva su horario; si cambia de día a noche (o al revés),
+     * toma el del turno nuevo.
+     */
+    suspend fun saveGuard(date: LocalDate, shift: GuardShift, hours: GuardHours = shift.defaultHours): DayNote = operations.withLock {
+        database.withTransaction {
+            val existing = dao.findGuard(date.toString())
+            val keep = existing?.takeIf { it.guard == shift.name }?.guardHours
+            val guard = existing?.copy(guard = shift.name, guardHours = keep ?: hours.text)
+                ?: DayNote(UUID.randomUUID().toString(), date.toString(), "", guard = shift.name, guardHours = hours.text)
+            dao.save(guard)
+            guard
+        }
     }
 
     suspend fun delete(note: DayNote) = operations.withLock {

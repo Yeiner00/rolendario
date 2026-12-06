@@ -28,6 +28,17 @@ import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.holidayCardColors
 import java.time.LocalDate
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 
 @Composable
 internal fun DayDetailPanel(
@@ -38,7 +49,7 @@ internal fun DayDetailPanel(
     notes: List<DayNote> = emptyList(),
     notesLoading: Boolean = false,
     notesError: Boolean = false,
-    onAddNote: () -> Unit = {},
+    onAddNote: (DayEntryKind) -> Unit = {},
     onEditNote: (DayNote) -> Unit = {},
     onRetryNotes: () -> Unit = {},
     showPayDates: Boolean = true,
@@ -112,25 +123,10 @@ internal fun DayDetailPanel(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).testTag("day_detail_date")
                 )
-                FilledTonalButton(
-                    onClick = onAddNote,
-                    shape = Radius.control,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = appearance.add,
-                        contentColor = appearance.onAdd
-                    ),
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .size(width = 48.dp, height = 30.dp)
-                        .testTag("add_day_note")
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.symbol_add),
-                        contentDescription = "Agregar nota o recordatorio",
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                AddDayEntryButton(
+                    hasGuard = notes.any { it.guardShift != null },
+                    onAdd = onAddNote
+                )
             }
 
             // Mismo aire arriba y abajo de la línea; sin línea en OLED, el mismo alto total.
@@ -220,5 +216,76 @@ internal fun DayDetailPanel(
                 dayNotesItems(notes, notesLoading, notesError, onRetryNotes, onEditNote)
             }
         }
+    }
+}
+
+/** Botón + del día: abre un menú para elegir apunte o guardia. */
+@Composable
+private fun AddDayEntryButton(hasGuard: Boolean, onAdd: (DayEntryKind) -> Unit) {
+    val appearance = LocalCalendarAppearance.current
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        FilledTonalButton(
+            onClick = { expanded = true },
+            shape = Radius.control,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = appearance.add,
+                contentColor = appearance.onAdd
+            ),
+            contentPadding = PaddingValues(0.dp),
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .size(width = 48.dp, height = 30.dp)
+                .testTag("add_day_note")
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.symbol_add),
+                contentDescription = "Agregar apunte o guardia",
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        // Menú propio en lugar de DropdownMenu: siempre se abre arriba del botón,
+        // alineado a su borde derecho, aunque abajo haya espacio.
+        if (expanded) Popup(
+            popupPositionProvider = remember { AboveAnchorPositionProvider() },
+            onDismissRequest = { expanded = false },
+            properties = PopupProperties(focusable = true)
+        ) {
+            fun pick(kind: DayEntryKind) { expanded = false; onAdd(kind) }
+            Surface(
+                shape = Radius.control,
+                color = io.github.yeiner00.rolendario.ui.theme.popupContainerColor(),
+                shadowElevation = 3.dp,
+                tonalElevation = 3.dp
+            ) {
+                Column(Modifier.width(IntrinsicSize.Max).padding(vertical = 8.dp)) {
+                    // Un apunte puede llevar recordar desde su editor; la guardia tiene su selector.
+                    DropdownMenuItem(
+                        text = { Text("Apunte") },
+                        leadingIcon = { Icon(painterResource(R.drawable.symbol_edit), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                        onClick = { pick(DayEntryKind.NOTE) },
+                        modifier = Modifier.testTag("add_entry_note")
+                    )
+                    DropdownMenuItem(
+                        text = { Text(if (hasGuard) "Cambiar guardia" else "Guardia") },
+                        leadingIcon = { Icon(painterResource(R.drawable.symbol_shield), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                        onClick = { pick(DayEntryKind.GUARD) },
+                        modifier = Modifier.testTag("add_entry_guard")
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Coloca el menú encima del ancla, alineado a su borde derecho y dentro de la ventana. */
+internal class AboveAnchorPositionProvider : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize
+    ): IntOffset {
+        val x = (anchorBounds.right - popupContentSize.width).coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        val above = anchorBounds.top - popupContentSize.height
+        val y = if (above >= 0) above else anchorBounds.bottom
+        return IntOffset(x, y)
     }
 }

@@ -15,20 +15,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
+import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.ui.theme.CalendarEventLabelStyle
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 
 private const val MAX_VISIBLE_EVENTS = 6
 private val MarkerTopGap = 7.dp
-private data class CalendarEvent(val label: String, val tag: String, val color: Color, val onColor: Color, val outline: Color = Color.Unspecified)
+private data class CalendarEvent(
+    val label: String, val tag: String, val color: Color, val onColor: Color,
+    val outline: Color = Color.Unspecified, val guard: GuardShift? = null
+)
 private val DefaultNoteColor = Color(0xFF9F72E5)
 private val DefaultOnNoteColor = Color(0xFF1A1A1A)
 
@@ -50,25 +56,51 @@ internal fun CalendarDayEvents(
     cellColor: Color = Color.Unspecified,
     noteColor: Color = DefaultNoteColor,
     onNoteColor: Color = DefaultOnNoteColor,
+    guardDayColor: Color = Color(0xFFFF8A3D),
+    guardNightColor: Color = Color(0xFF5C6BC0),
     numberColor: Color = textColor,
     /** Color del número leído al dibujar: la selección cambia sin recomponer. */
-    numberColorProducer: ColorProducer? = null
+    numberColorProducer: ColorProducer? = null,
+    markerStyle: GuardMarkerStyle = GUARD_MARKER_STYLE,
+    /** Distancia del borde superior de la celda a este contenido: los puntos de esquina la descuentan. */
+    contentTop: Dp = 0.dp
 ) {
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
-    val total = (if (hasPay) 1 else 0) + (if (hasHoliday) 1 else 0) + noteCounts.notes + noteCounts.reminders
-    val events = remember(hasPay, hasHoliday, noteCounts, payColor, holidayColor, outlineColor, cellColor, noteColor, onNoteColor) {
+    // Insignias abajo a la izquierda: guardia (sol o luna) y apunte (lápiz, o campana
+    // si alguno tiene recordar). Pago y feriado siguen siendo puntos de color.
+    val iconStyle = markerStyle == GuardMarkerStyle.ICONS
+    val corner = remember(iconStyle, noteCounts) {
+        if (!iconStyle) emptyList() else buildList {
+            noteCounts.guard?.let { add(CornerBadge(guard = it)) }
+            if (noteCounts.notes + noteCounts.reminders > 0) add(CornerBadge(reminder = noteCounts.reminders > 0))
+        }
+    }
+    val total = (if (hasPay) 1 else 0) + (if (hasHoliday) 1 else 0) +
+        if (iconStyle) 0 else noteCounts.notes + noteCounts.reminders + if (noteCounts.guard == null) 0 else 1
+    val events = remember(iconStyle, hasPay, hasHoliday, noteCounts, payColor, holidayColor, outlineColor, cellColor, noteColor, onNoteColor,
+        guardDayColor, guardNightColor) {
         // Solo los puntos que no contrastan 3:1 con la celda reciben aro.
-        fun event(label: String, tag: String, color: Color, onColor: Color = Color(0xFF1A1A1A)) = CalendarEvent(label, tag, color, onColor,
-            if (outlineColor.isSpecified && cellColor.isSpecified &&
-                ShiftPalette.contrastRatio(color.toArgb(), cellColor.toArgb()) < 3.0) outlineColor else Color.Unspecified)
+        fun event(label: String, tag: String, color: Color, onColor: Color = Color(0xFF1A1A1A), guard: GuardShift? = null) =
+            CalendarEvent(label, tag, color, onColor,
+                if (outlineColor.isSpecified && cellColor.isSpecified &&
+                    ShiftPalette.contrastRatio(color.toArgb(), cellColor.toArgb()) < 3.0) outlineColor else Color.Unspecified,
+                guard)
         buildList {
+            // La guardia va primero: nunca queda escondida en el +N.
+            if (!iconStyle) noteCounts.guard?.let { shift ->
+                val color = if (shift == GuardShift.DAY) guardDayColor else guardNightColor
+                val label = if (markerStyle == GuardMarkerStyle.CHIP) "Guardia" else shift.shortLabel
+                add(event(label, "guard_marker", color, onGuardColor(color), shift))
+            }
             if (hasPay) add(event("Pago", "pay_marker", payColor))
             if (hasHoliday) add(event("Feriado", "holiday_marker", holidayColor))
-            repeat(minOf(noteCounts.notes, MAX_VISIBLE_EVENTS - size)) {
-                add(event("Nota", "note_marker", noteColor, onNoteColor))
-            }
-            repeat(minOf(noteCounts.reminders, MAX_VISIBLE_EVENTS - size)) {
-                add(event("Recordar", "reminder_marker", noteColor, onNoteColor))
+            if (!iconStyle) {
+                repeat(minOf(noteCounts.notes, MAX_VISIBLE_EVENTS - size)) {
+                    add(event("Nota", "note_marker", noteColor, onNoteColor))
+                }
+                repeat(minOf(noteCounts.reminders, MAX_VISIBLE_EVENTS - size)) {
+                    add(event("Recordar", "reminder_marker", noteColor, onNoteColor))
+                }
             }
         }
     }
@@ -80,7 +112,7 @@ internal fun CalendarDayEvents(
                     fontWeight = if (isToday || emphasizeNumber) FontWeight.ExtraBold else FontWeight.SemiBold,
                     textAlign = TextAlign.Center),
                 maxLines = 1, modifier = Modifier.testTag("day_number"))
-            events.forEach { event -> CalendarEventMarker(event) }
+            events.forEach { event -> CalendarEventMarker(event, markerStyle) }
             // Opciones acotadas: solo se coloca el contador que cabe en esta altura.
             // El texto y las celdas conservan su identidad al invertir el gesto.
             repeat(minOf(events.size + 1, total)) { count ->
@@ -89,6 +121,8 @@ internal fun CalendarDayEvents(
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                     modifier = Modifier.testTag("event_overflow"))
             }
+            // Al final: los índices de puntos y contadores no cambian.
+            corner.forEach { CornerBadgeIcon(it) }
         }
     ) { children, constraints ->
         val width = constraints.maxWidth
@@ -106,12 +140,42 @@ internal fun CalendarDayEvents(
         fun clearTop(markerHeight: Int) = (circleBase + MarkerTopGap.roundToPx())
             .coerceAtMost(height - markerHeight).coerceAtLeast(number.height + gap)
         val labels = showLabels() && height >= 70.dp.roundToPx() && height - clearTop(labelHeight) >= labelHeight
-        val top = clearTop(if (labels) labelHeight else dot)
-        val available = (height - top).coerceAtLeast(0)
+        // Íconos de esquina abajo a la izquierda, dentro de la línea del bloque (2dp).
+        val cornerStart = 1 + events.size + minOf(events.size + 1, total)
+        val icon = CornerIconSize.roundToPx()
+        val iconGap = 2.dp.roundToPx()
+        val inset = 4.dp.roundToPx()
+        val bottomMargin = 2.dp.roundToPx()
+        val iconsWidth = if (corner.isEmpty()) 0 else corner.size * icon + (corner.size - 1) * iconGap
+        // Chip de guardia: fila propia sobre los puntos. Si no cabe junto con ellos,
+        // la guardia vuelve a ser un triángulo del tamaño de un punto.
+        val chipHeight = GuardChipHeight.roundToPx()
+        val chipGap = 3.dp.roundToPx()
+        val hasGuard = events.firstOrNull()?.guard != null
+        val othersTotal = total - (if (hasGuard) 1 else 0)
+        val chipBlock = chipHeight + if (othersTotal > 0) chipGap + dot else 0
+        val chip = !labels && hasGuard && markerStyle == GuardMarkerStyle.CHIP &&
+            height - clearTop(chipBlock) >= chipBlock
+        val lead = if (chip) 1 else 0
+        // Con íconos, la fila de puntos los comparte: íconos a la izquierda, puntos después.
+        val top = clearTop(when {
+            labels -> labelHeight
+            chip -> chipBlock
+            else -> dot
+        })
+        // Los íconos van siempre abajo en la esquina; los puntos, en su fila de siempre.
+        // Solo si en una celda baja ambos se cruzan, los puntos se corren a la derecha.
+        val iconsTop = height - bottomMargin - icon
+        val shareRow = !labels && corner.isNotEmpty() && top + dot > iconsTop
+        val rowTop = if (chip) top + chipHeight + chipGap else top
+        val iconsReserve = if (labels && corner.isNotEmpty()) icon + bottomMargin + gap else 0
+        val available = (height - rowTop - iconsReserve).coerceAtLeast(0)
+        val dotsStart = if (shareRow) inset + iconsWidth + gap else 0
+        val dotsWidth = (width - dotsStart - if (shareRow) inset else 0).coerceAtLeast(0)
         val overflowStart = 1 + events.size
-        var visible = 0
+        var visible = lead
         var overflow: androidx.compose.ui.layout.Placeable? = null
-        if (total > 0 && available >= dot) {
+        if (total > visible && available >= dot) {
             if (labels) {
                 val capacity = minOf(MAX_VISIBLE_EVENTS, (available + gap) / (labelHeight + gap))
                 visible = if (total <= capacity) total else (capacity - 1).coerceAtLeast(0)
@@ -120,52 +184,106 @@ internal fun CalendarDayEvents(
                         Constraints(maxWidth = width, maxHeight = labelHeight))
                 }
             } else {
-                visible = minOf(events.size, (width + gap) / (dot + gap))
-                if (visible < total) {
+                var row = minOf(events.size - lead, (dotsWidth + gap) / (dot + gap))
+                if (lead + row < total) {
                     // Reservar el ancho real de +N incluso con cientos de entradas.
                     while (true) {
-                        val candidate = children[overflowStart + visible].measure(
-                            Constraints(maxWidth = width, maxHeight = available))
-                        if (visible == 0 || visible * (dot + gap) + candidate.width <= width) {
+                        val candidate = children[overflowStart + lead + row].measure(
+                            Constraints(maxWidth = dotsWidth, maxHeight = available))
+                        if (row == 0 || row * (dot + gap) + candidate.width <= dotsWidth) {
                             overflow = candidate
                             break
                         }
-                        visible--
+                        row--
                     }
                 }
+                visible = lead + row
             }
         }
+        // Con insignias, pago y feriado van a la esquina superior derecha, a la misma
+        // distancia del borde que las insignias abajo a la izquierda, apilados hacia abajo
+        // y fuera del círculo de hoy/selección. Si no caben, vuelven a su fila de siempre.
+        val circleRadius = minOf(numberLineHeight.toPx() / 2f + 3.dp.toPx(), width / 2f - 1.dp.toPx())
+        val circleRight = (width / 2f + circleRadius + 1.dp.toPx()).toInt()
+        val sideRight = width - inset - dot
+        val stackGap = 2.dp.roundToPx()
+        val side = iconStyle && !labels && total > 0 && circleRight <= sideRight &&
+            total * dot + (total - 1) * stackGap <= height
+        if (side) {
+            visible = total
+            overflow = null
+        }
         val markerHeight = if (labels) labelHeight else dot
-        val markers = (0 until visible).map {
+        val guardChip = if (chip) children[1].measure(Constraints.fixed(width, chipHeight)) else null
+        val markers = (lead until visible).map {
             children[1 + it].measure(Constraints.fixed(if (labels) width else dot, markerHeight))
         }
-        val rowWidth = visible * dot + (visible - 1).coerceAtLeast(0) * gap +
-            (overflow?.let { it.width + if (visible > 0) gap else 0 } ?: 0)
+        val icons = corner.indices.map { children[cornerStart + it].measure(Constraints.fixed(icon, icon)) }
+        val row = visible - lead
+        val rowWidth = row * dot + (row - 1).coerceAtLeast(0) * gap +
+            (overflow?.let { it.width + if (row > 0) gap else 0 } ?: 0)
         layout(width, height) {
             number.placeRelative((width - number.width) / 2, 0)
             if (labels) {
                 markers.forEachIndexed { index, marker -> marker.placeRelative(0, top + index * (labelHeight + gap)) }
                 overflow?.placeRelative((width - overflow.width) / 2, top + visible * (labelHeight + gap))
+                icons.forEachIndexed { index, it -> it.placeRelative(inset + index * (icon + iconGap), iconsTop) }
+            } else if (side) {
+                val x = sideRight
+                val y = inset - contentTop.roundToPx()
+                markers.forEachIndexed { index, marker -> marker.placeRelative(x, y + index * (dot + stackGap)) }
+                icons.forEachIndexed { index, it -> it.placeRelative(inset + index * (icon + iconGap), iconsTop) }
             } else {
-                val start = (width - rowWidth) / 2
-                val rowHeight = maxOf(dot, overflow?.height ?: 0)
+                guardChip?.placeRelative(0, top)
+                val start = if (shareRow) dotsStart else (width - rowWidth) / 2
+                val lineHeight = maxOf(dot, overflow?.height ?: 0)
                 markers.forEachIndexed { index, marker ->
-                    marker.placeRelative(start + index * (dot + gap), top + (rowHeight - dot) / 2)
+                    marker.placeRelative(start + index * (dot + gap), rowTop + (lineHeight - dot) / 2)
                 }
-                overflow?.placeRelative(start + visible * (dot + gap), top)
+                overflow?.placeRelative(start + row * (dot + gap), rowTop + (lineHeight - overflow.height) / 2)
+                icons.forEachIndexed { index, it -> it.placeRelative(inset + index * (icon + iconGap), iconsTop) }
             }
         }
     }
 }
 
+private data class CornerBadge(val guard: GuardShift? = null, val reminder: Boolean = false)
+
+/**
+ * Insignia de esquina: círculo de color propio con el sol, la luna, el lápiz o la
+ * campana adentro. No depende del color de la celda: se ve igual en cualquier día y tema.
+ */
 @Composable
-private fun CalendarEventMarker(event: CalendarEvent) {
+private fun CornerBadgeIcon(badge: CornerBadge) {
+    val tag = when {
+        badge.guard != null -> "guard_marker"
+        badge.reminder -> "reminder_marker"
+        else -> "note_marker"
+    }
+    Spacer(Modifier.testTag(tag).drawWithCache {
+        onDrawBehind {
+            if (badge.guard != null) drawGuardBadge(badge.guard) else drawNoteBadge(badge.reminder)
+        }
+    })
+}
+
+private val CornerIconSize = 13.dp
+
+@Composable
+private fun CalendarEventMarker(event: CalendarEvent, style: GuardMarkerStyle) {
+    val guardIcon = event.guard != null && style == GuardMarkerStyle.CHIP
     Layout(
         modifier = Modifier.testTag(event.tag).drawWithCache {
             val isDot = size.height <= 6.dp.toPx()
             val radius = if (isDot) 1.dp.toPx() else 3.dp.toPx()
             val ring = 1.dp.toPx()
+            val icon = minOf(size.height - 4.dp.toPx(), 9.dp.toPx())
             onDrawBehind {
+                if (isDot && event.guard != null) {
+                    // Mismo espacio que un punto: triángulo arriba de día, abajo de noche.
+                    drawGuardTriangle(event.guard, event.color, outline = event.outline, ring = ring)
+                    return@onDrawBehind
+                }
                 // El punto de 6dp se pierde sobre celdas de luminancia parecida;
                 // un aro fuera del punto, del color del número, lo separa del fondo.
                 if (isDot && event.outline.isSpecified) {
@@ -174,6 +292,10 @@ private fun CalendarEventMarker(event: CalendarEvent) {
                         cornerRadius = CornerRadius(radius + ring))
                 }
                 drawRoundRect(event.color, cornerRadius = CornerRadius(radius))
+                if (!isDot && guardIcon && event.guard != null) {
+                    drawGuardSymbol(event.guard, event.onColor,
+                        Offset(GuardChipInset.toPx(), (size.height - icon) / 2f), Size(icon, icon))
+                }
             }
         },
         content = {
@@ -181,16 +303,28 @@ private fun CalendarEventMarker(event: CalendarEvent) {
                 style = CalendarEventLabelStyle, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.testTag("event_label"))
+            // Celda angosta: "Guar." en vez de "Guardia" cortada con puntos suspensivos.
+            if (guardIcon) Text("Guar.", color = event.onColor,
+                style = CalendarEventLabelStyle, maxLines = 1, overflow = TextOverflow.Clip,
+                textAlign = TextAlign.Center)
         }
     ) { children, constraints ->
+        // El chip deja a la izquierda el espacio del sol o la luna.
+        val iconSpace = if (guardIcon) (GuardChipInset + 9.dp + 1.dp).roundToPx() else 0
         val label = if (constraints.maxHeight > 6.dp.roundToPx()) {
-            val textWidth = (constraints.maxWidth - 2.dp.roundToPx()).coerceAtLeast(0)
-            children[0].measure(Constraints(
+            val textWidth = (constraints.maxWidth - 2.dp.roundToPx() - iconSpace).coerceAtLeast(0)
+            val fits = !guardIcon || children[0].maxIntrinsicWidth(constraints.maxHeight) <= textWidth
+            children[if (fits) 0 else 1].measure(Constraints(
                 minWidth = textWidth, maxWidth = textWidth,
                 maxHeight = constraints.maxHeight))
         } else null
         layout(constraints.maxWidth, constraints.maxHeight) {
-            label?.placeRelative((constraints.maxWidth - label.width) / 2, (constraints.maxHeight - label.height) / 2)
+            label?.placeRelative(iconSpace + (constraints.maxWidth - iconSpace - label.width) / 2,
+                (constraints.maxHeight - label.height) / 2)
         }
     }
 }
+
+/** Alto del chip de guardia en la celda normal: una línea de texto de 10sp. */
+private val GuardChipHeight = 13.dp
+private val GuardChipInset = 3.dp

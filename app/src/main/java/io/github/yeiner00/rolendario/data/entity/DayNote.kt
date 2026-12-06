@@ -21,9 +21,19 @@ data class DayNote(
     /** Recordatorio que vuelve el mismo día cada año. */
     @ColumnInfo(defaultValue = "0") val repeatYearly: Boolean = false,
     /** Anuales: última fecha cuyo aviso ya se entregó o quedó atrás al guardar. */
-    val deliveredOccurrence: String? = null
+    val deliveredOccurrence: String? = null,
+    /** Guardia de oficial ([GuardShift.name]); null en notas y recordatorios. */
+    val guard: String? = null,
+    /**
+     * Horario de esa guardia ([GuardHours.text]), guardado al registrarla: si después
+     * cambia el horario de las guardias, el historial conserva el que se trabajó.
+     */
+    val guardHours: String? = null
 ) {
     val isYearlyReminder get() = repeatYearly && reminderTime != null
+    val guardShift: GuardShift? get() = GuardShift.parse(guard)
+    /** Horario mostrado de la guardia: el guardado o, si falta, el original del turno. */
+    val guardHoursText: String? get() = guardShift?.let { guardHours ?: it.hours }
 
     /** Fecha de este apunte en el año dado; un 29 de febrero cae el 28 en años no bisiestos. */
     fun occurrenceIn(year: Int): LocalDate = yearlyOccurrence(LocalDate.parse(date), year)
@@ -52,3 +62,61 @@ internal fun lastPassedOccurrence(origin: LocalDate, time: LocalTime, now: Local
     (now.year downTo origin.year).asSequence().take(2)
         .map { yearlyOccurrence(origin, it) }
         .firstOrNull { !it.atTime(time).isAfter(now) }
+
+/** Puesto de oficial de guarda: uno por día, de día o de noche. [hours] es el horario original. */
+enum class GuardShift(val label: String, val shortLabel: String, val hours: String) {
+    DAY("Guardia de día", "G. día", "13:00–00:00"),
+    NIGHT("Guardia de noche", "G. noche", "00:00–11:00");
+
+    val defaultHours: GuardHours get() = GuardHours.parse(hours)!!
+
+    companion object {
+        fun parse(value: String?): GuardShift? = entries.firstOrNull { it.name == value }
+    }
+}
+
+/** Horario de una guardia; el fin puede caer al día siguiente (fin ≤ inicio cruza la medianoche). */
+data class GuardHours(val start: LocalTime, val end: LocalTime) {
+    val text: String get() = "${start.format(HourFormat)}–${end.format(HourFormat)}"
+
+    /** Minutos del día que cubre, de 0 a 1439; inicio igual a fin no cubre nada. */
+    private fun covers(minute: Int): Boolean {
+        val from = start.toSecondOfDay() / 60
+        val to = end.toSecondOfDay() / 60
+        return when {
+            from < to -> minute in from until to
+            from > to -> minute >= from || minute < to
+            else -> false
+        }
+    }
+
+    /** Se solapan si comparten algún minuto; tocarse en un extremo (11:00 y 11:00) no cuenta. */
+    fun overlaps(other: GuardHours): Boolean = (0 until 24 * 60).any { covers(it) && other.covers(it) }
+
+    companion object {
+        private val HourFormat = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+
+        fun parse(value: String?): GuardHours? = runCatching {
+            val (from, to) = value!!.split('–')
+            GuardHours(LocalTime.parse(from), LocalTime.parse(to))
+        }.getOrNull()
+    }
+}
+
+/** Horario configurado para las guardias nuevas de día y de noche. */
+data class GuardSchedule(
+    val day: GuardHours = GuardShift.DAY.defaultHours,
+    val night: GuardHours = GuardShift.NIGHT.defaultHours
+) {
+    fun hours(shift: GuardShift): GuardHours = if (shift == GuardShift.DAY) day else night
+
+    /** null si se puede guardar; si no, el motivo para mostrar. */
+    val problem: String? get() = when {
+        day.start == day.end -> "La guardia de día debe terminar a otra hora."
+        night.start == night.end -> "La guardia de noche debe terminar a otra hora."
+        day.overlaps(night) -> "Los horarios de día y noche no deben solaparse."
+        else -> null
+    }
+
+    companion object { val DEFAULT = GuardSchedule() }
+}

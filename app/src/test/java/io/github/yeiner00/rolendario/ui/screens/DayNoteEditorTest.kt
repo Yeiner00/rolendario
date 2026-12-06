@@ -222,6 +222,7 @@ class DayNoteEditorTest {
         try {
             rule.setContent { RolendarioTheme { MainScreen(vm) } }
             rule.onNodeWithTag("add_day_note").performClick()
+            rule.onNodeWithTag("add_entry_note").performClick()
             rule.onNodeWithTag("note_text").performTextInput("Mantenimiento")
             rule.onNodeWithTag("note_save").performClick()
             rule.waitUntil(10000) { vm.notes.save.value == NoteSaveState.Success ||
@@ -265,6 +266,7 @@ class DayNoteEditorTest {
         try {
             rule.setContent { RolendarioTheme { MainScreen(vm) } }
             rule.onNodeWithTag("add_day_note").performClick()
+            rule.onNodeWithTag("add_entry_note").performClick()
             rule.onNodeWithTag("note_text").performTextInput("Borrador conservado")
             rule.runOnIdle { vm.openNoteDate(requestedDate) }
             rule.onNodeWithTag("note_text").assertTextContains("Borrador conservado")

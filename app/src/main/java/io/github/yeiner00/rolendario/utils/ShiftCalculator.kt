@@ -15,8 +15,18 @@ import java.time.temporal.ChronoUnit
  * tramos, bloque y tramo coinciden.
  */
 object ShiftCalculator {
-    /** Lo que toca un día: el tramo que lo cubre, cuál de sus días es (desde 1) y cuántos tiene. */
-    data class DayState(val segment: ShiftSegment, val dayOfSegment: Int, val segmentDays: Int) {
+    /**
+     * Lo que toca un día: el tramo que lo cubre ([segmentIndex] en el ciclo del rol vigente ese día),
+     * cuál de sus días es (desde 1) y cuántos tiene. En los libres de transición antes de un cambio
+     * ([transitionRest]), la posición se cuenta dentro de ese descanso.
+     */
+    data class DayState(
+        val segment: ShiftSegment,
+        val dayOfSegment: Int,
+        val segmentDays: Int,
+        val segmentIndex: Int = 0,
+        val transitionRest: Boolean = false
+    ) {
         val isWork: Boolean get() = segment.isWork
     }
 
@@ -83,10 +93,12 @@ object ShiftCalculator {
 
         fun segmentOf(position: Int): ShiftSegment = segments[segmentAt[position]]
 
+        fun segmentIndexOf(position: Int): Int = segmentAt[position]
+
         fun state(date: LocalDate): DayState {
             val p = position(date)
             val segment = segmentOf(p)
-            return DayState(segment, dayInSegment[p] + 1, segment.days)
+            return DayState(segment, dayInSegment[p] + 1, segment.days, segmentAt[p])
         }
 
         /** El bloque natural del patrón, sin recortar por cambios de rol. */
@@ -101,8 +113,9 @@ object ShiftCalculator {
         val pattern: ResolvedPattern,
         /** Desde aquí hasta [start] el rol anterior se pinta libre (salida a mitad de un bloque). */
         val precedingRestStart: LocalDate? = null,
-        /** El tramo libre con que se pintan los días de trabajo convertidos en libres. */
-        val restSegment: ShiftSegment? = null
+        /** El tramo libre (y su índice) con que se pintan los días de trabajo convertidos en libres. */
+        val restSegment: ShiftSegment? = null,
+        val restSegmentIndex: Int = 0
     )
 
     private class ResolvedConfig(
@@ -149,6 +162,7 @@ object ShiftCalculator {
                 // mitad de un bloque del rol nuevo (p. ej. la noche de 2D-2N), los días previos no cambian.
                 var restStart: LocalDate? = null
                 var restSegment: ShiftSegment? = null
+                var restSegmentIndex = 0
                 if (pattern.anchorStartsWorkBlock && pattern.anchor == start && oldPattern.isWork(start)) {
                     val workStart = oldPattern.blockContaining(start).start
                     if (workStart < start) {
@@ -156,9 +170,10 @@ object ShiftCalculator {
                         val freeStart = oldPattern.blockContaining(lastFree).start
                         restStart = previous?.start?.let { maxOf(freeStart, it) } ?: freeStart
                         restSegment = oldPattern.segmentOf(oldPattern.position(lastFree))
+                        restSegmentIndex = oldPattern.segmentIndexOf(oldPattern.position(lastFree))
                     }
                 }
-                resolvedChanges += ResolvedChange(start, pattern, restStart, restSegment)
+                resolvedChanges += ResolvedChange(start, pattern, restStart, restSegment, restSegmentIndex)
             }
             val resolved = ResolvedConfig(config, base, resolvedChanges)
             cachedResolved = resolved
@@ -189,9 +204,14 @@ object ShiftCalculator {
         val restStart = next?.precedingRestStart
         if (restStart != null && date >= restStart) {
             val p = pattern.position(date)
-            val segment = if (pattern.workAt[p]) checkNotNull(next.restSegment) else pattern.segmentOf(p)
-            return DayState(segment, ChronoUnit.DAYS.between(restStart, date).toInt() + 1,
-                ChronoUnit.DAYS.between(restStart, next.start).toInt())
+            val converted = pattern.workAt[p]
+            return DayState(
+                if (converted) checkNotNull(next.restSegment) else pattern.segmentOf(p),
+                ChronoUnit.DAYS.between(restStart, date).toInt() + 1,
+                ChronoUnit.DAYS.between(restStart, next.start).toInt(),
+                if (converted) next.restSegmentIndex else pattern.segmentIndexOf(p),
+                transitionRest = true
+            )
         }
         return pattern.state(date)
     }

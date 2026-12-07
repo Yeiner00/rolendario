@@ -171,7 +171,11 @@ class SettingsStateRegressionTest {
                 dialog.datePicker.updateDate(2027, 0, 2)
                 dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             }
-            rule.onNodeWithText("2027-01-02").assertExists()
+            rule.onNodeWithTag("reference_date_value", useUnmergedTree = true)
+                .assertTextEquals(shortDayLabel(LocalDate.of(2027, 1, 2), vm.today.value.year))
+            // El día elegido es el primero de trabajo: el ancla es esa fecha en ISO.
+            rule.onNodeWithTag("anchor_segment_0").performScrollTo().performClick()
+            repeat(31) { rule.onNodeWithTag("anchor_day_previous").performScrollTo().performClick() }
             rule.onNodeWithTag("save_pattern_button").performClick()
             rule.waitUntil(5_000) { dao.row.value!!.referenceDate == "2027-01-02" }
         } finally {
@@ -202,7 +206,8 @@ class SettingsStateRegressionTest {
                 picker.datePicker.updateDate(2027, 0, 2)
                 picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             }
-            rule.onNodeWithText("2027-01-02").assertExists()
+            rule.onNodeWithTag("reference_date_value", useUnmergedTree = true)
+                .assertTextEquals(shortDayLabel(LocalDate.of(2027, 1, 2), today.year))
             rule.onNodeWithTag("work_days_input").assertTextContains("6")
             rule.onNodeWithTag("free_days_input").assertTextContains("4")
             rule.runOnIdle {
@@ -227,7 +232,6 @@ class SettingsStateRegressionTest {
         rule.waitUntil(5_000) { dao.writes == 1 }
         rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
         val saved = dao.row.value!!
-        assertEquals(io.github.yeiner00.rolendario.data.entity.ReferenceType.WORK, saved.referenceType)
         assertEquals("Guardia", saved.workLabel)
         for (delta in -100..100) {
             val date = LocalDate.now().plusDays(delta.toLong())

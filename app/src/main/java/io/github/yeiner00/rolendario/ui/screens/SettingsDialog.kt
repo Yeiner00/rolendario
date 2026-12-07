@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.ui.anim.DialogFade
 import io.github.yeiner00.rolendario.ui.viewmodel.ConfigSaveState
 import io.github.yeiner00.rolendario.ui.viewmodel.ConfigLoadState
@@ -58,18 +57,13 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
             onDismiss()
         }
     }
-    val valid = if (section == SettingsSection.ROL) {
-        validateDayCount(draft.workDays, "Días trabajados") == null &&
-            validateDayCount(draft.freeDays, "Días libres") == null && validateReferenceDate(draft.referenceDate) == null
-    } else draft.workLabel.isNotBlank() && draft.freeLabel.isNotBlank()
+    val valid = if (section == SettingsSection.ROL) draft.toPattern() != null
+    else draft.workLabel.isNotBlank() && draft.freeLabel.isNotBlank()
     // Sin fecha se reemplaza todo el calendario: con historial guardado se confirma antes.
     var confirmReset by rememberSaveable(viewModel, section) { mutableStateOf(false) }
     val savedChanges = draft.baseline.changes.size
     val savePattern = {
-        viewModel.saveShiftConfig(
-            draft.workDays.trim().toInt(), draft.freeDays.trim().toInt(), draft.referenceDate, ReferenceType.WORK,
-            effectiveFrom = draft.referenceDate.takeIf { draft.applyFromDate }
-        )
+        draft.toPattern()?.let { viewModel.saveShiftPattern(it, effectiveFrom = draft.date.takeIf { draft.applyFromDate }) }
     }
     AlertDialog(
         containerColor = popupContainerColor(),

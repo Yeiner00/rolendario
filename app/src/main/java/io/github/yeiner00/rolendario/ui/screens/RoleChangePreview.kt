@@ -29,11 +29,13 @@ internal data class TransitionPreview(val becomeFree: List<LocalDate>, val becom
 /** Un ciclo completo como máximo: más atrás un cambio nunca altera días. */
 private const val LOOKBACK_DAYS = ShiftConfigRules.MAX_CYCLE_DAYS.toLong()
 
-internal fun transitionPreview(baseline: ShiftConfig, work: Int, free: Int, effectiveFrom: String): TransitionPreview? {
+/** Rol de dos tramos que empieza con trabajo el día del cambio. */
+internal fun transitionPreview(baseline: ShiftConfig, work: Int, free: Int, effectiveFrom: String): TransitionPreview? =
+    transitionPreview(baseline, ShiftPattern(work, free, effectiveFrom, ReferenceType.WORK), effectiveFrom)
+
+internal fun transitionPreview(baseline: ShiftConfig, pattern: ShiftPattern, effectiveFrom: String): TransitionPreview? {
     val start = ShiftConfigRules.parseReferenceDate(effectiveFrom) ?: return null
-    val updated = runCatching {
-        baseline.withSavedPattern(ShiftPattern(work, free, start.toString(), ReferenceType.WORK), start.toString())
-    }.getOrNull() ?: return null
+    val updated = runCatching { baseline.withSavedPattern(pattern, start.toString()) }.getOrNull() ?: return null
     val days = List(LOOKBACK_DAYS.toInt()) { start.minusDays(LOOKBACK_DAYS - it) }
     val before = ShiftCalculator.calculateGridIsWork(days, baseline)
     val after = ShiftCalculator.calculateGridIsWork(days, updated)

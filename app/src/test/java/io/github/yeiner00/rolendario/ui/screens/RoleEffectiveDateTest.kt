@@ -62,6 +62,13 @@ class RoleEffectiveDateTest {
         }
     }
 
+    /** Responde "¿qué te toca ese día?" con el tramo [segment] y su día [day]. */
+    private fun answer(segment: Int = 0, day: Int = 1) {
+        rule.onNodeWithTag("anchor_segment_$segment").performScrollTo().performClick()
+        repeat(31) { rule.onNodeWithTag("anchor_day_previous").performScrollTo().performClick() }
+        repeat(day - 1) { rule.onNodeWithTag("anchor_day_next").performScrollTo().performClick() }
+    }
+
     private fun toggleEffectiveDate() {
         rule.onNodeWithTag("apply_role_from_date").performScrollTo().performClick()
     }
@@ -69,7 +76,7 @@ class RoleEffectiveDateTest {
     @Test fun `confirmed history selects active segment when user already edited stale cached draft`() {
         val cached = ShiftConfig.DEFAULT
         val draft = SettingsDraft.from(cached, today).copy(
-            workDays = "6", freeDays = "3", referenceDate = "2026-06-09"
+            workDays = "6", freeDays = "3", date = "2026-06-09"
         )
         val confirmed = withHistory().copy(workLabel = "Guardia")
 
@@ -78,7 +85,7 @@ class RoleEffectiveDateTest {
         assertEquals("2026-05-01", merged.currentRoleStart)
         assertEquals("6", merged.workDays)
         assertEquals("3", merged.freeDays)
-        assertEquals("2026-06-09", merged.referenceDate)
+        assertEquals("2026-06-09", merged.date)
         assertEquals("Guardia", merged.workLabel)
         assertEquals(false, merged.applyFromDate)
         assertEquals(confirmed, merged.baseline)
@@ -94,6 +101,7 @@ class RoleEffectiveDateTest {
         rule.onNodeWithTag("free_days_input").performTextReplacement("4")
         val start = LocalDate.parse("2026-07-15")
         chooseDate(start)
+        answer(segment = 0, day = 1)
         toggleEffectiveDate()
         rule.onNodeWithTag("save_pattern_button").performClick()
         rule.waitUntil(5_000) { dao.writes == 1 }
@@ -132,7 +140,7 @@ class RoleEffectiveDateTest {
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("apply_role_from_date").performScrollTo().assertIsOn()
         rule.onNodeWithTag("work_days_input").performScrollTo().assertTextContains("4")
-        rule.onNodeWithText(start.toString()).assertExists()
+        rule.onNodeWithTag("reference_date_value", useUnmergedTree = true).assertTextEquals(shortDayLabel(start, today.year))
         assertEquals(0, dao.writes)
         assertEquals(original.changes, dao.row.value!!.changes)
         rule.onNodeWithTag("cancel_settings_button").performClick()
@@ -172,6 +180,7 @@ class RoleEffectiveDateTest {
             open()
             rule.onNodeWithTag("apply_role_from_date").assertIsOff()
             chooseDate(LocalDate.parse(date))
+            answer(segment = 0, day = 1)
             if (checked) toggleEffectiveDate()
             rule.onNodeWithTag("save_pattern_button").performClick()
             if (!checked && dao.row.value!!.changes.isNotEmpty()) rule.onNodeWithTag("confirm_reset_button").performClick()
@@ -261,6 +270,7 @@ class RoleEffectiveDateTest {
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         open()
         chooseDate(LocalDate.parse("2026-06-08"))
+        answer(segment = 0, day = 1)
         rule.onNodeWithTag("transition_days_notice").assertDoesNotExist()
         toggleEffectiveDate()
         rule.onNodeWithTag("transition_days_notice").performScrollTo()
@@ -303,13 +313,39 @@ class RoleEffectiveDateTest {
         val vm = viewModel()
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         open()
-        rule.onNodeWithTag("reference_date_label", useUnmergedTree = true).assertTextEquals("Próximo inicio de trabajo")
+        rule.onNodeWithTag("anchor_question_title").assertTextEquals("¿Qué te toca hoy?")
+        rule.onNodeWithTag("reference_date_label", useUnmergedTree = true).assertTextEquals("Hoy")
         rule.onNodeWithTag("apply_role_mode_help").performScrollTo()
             .assertTextContains("reemplaza todo el calendario", substring = true)
+        chooseDate(LocalDate.parse("2026-06-20"))
+        rule.onNodeWithTag("anchor_question_title").performScrollTo().assertTextEquals("¿Qué te toca ese día?")
+        rule.onNodeWithTag("reference_date_label", useUnmergedTree = true).assertTextEquals("Otro día")
         toggleEffectiveDate()
-        rule.onNodeWithTag("reference_date_label", useUnmergedTree = true).assertTextEquals("Primer día de trabajo del nuevo rol")
+        rule.onNodeWithTag("reference_date_label", useUnmergedTree = true).assertTextEquals("El nuevo rol empieza el")
         rule.onNodeWithTag("apply_role_mode_help").performScrollTo()
             .assertTextContains("conservan el rol que tenían", substring = true)
+    }
+
+    @Test fun `today question starts with what the calendar paints and saves the answered anchor`() {
+        val vm = viewModel()
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent { RolendarioTheme { MainScreen(vm) } }
+        open()
+        // 8x8 desde el 19 de mayo: el 1 de junio es el 6.º de 8 días libres.
+        rule.onNodeWithTag("anchor_question_title").assertTextEquals("¿Qué te toca hoy?")
+        rule.onNodeWithTag("anchor_segment_1").assertIsSelected()
+        rule.onNodeWithTag("anchor_day_value").assertTextEquals("6.º de 8")
+        rule.onNodeWithTag("anchor_summary").assertTextEquals("Próximo inicio de trabajo: jueves 4 jun.")
+        answer(segment = 0, day = 2)
+        rule.onNodeWithTag("anchor_day_value").assertTextEquals("2.º de 8")
+        rule.onNodeWithTag("anchor_day_previous").assertIsEnabled()
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithTag("anchor_segment_0").assertIsSelected()
+        rule.onNodeWithTag("anchor_day_value").assertTextEquals("2.º de 8")
+        rule.onNodeWithTag("save_pattern_button").performClick()
+        rule.waitUntil(5_000) { dao.writes == 1 }
+        // Hoy es el 2.º día de trabajo: el bloque empezó ayer.
+        assertEquals(ShiftPattern(8, 8, "2026-05-31", ReferenceType.WORK), dao.row.value!!.base)
     }
 
     @Test fun `unchecked save without history does not ask`() {

@@ -15,8 +15,8 @@ import io.github.yeiner00.rolendario.data.dao.ShiftConfigDao
 import io.github.yeiner00.rolendario.data.dao.DayNoteDao
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.GuardShift
-import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 
 class Converters {
     @TypeConverter
@@ -26,15 +26,15 @@ class Converters {
     fun toChanges(value: String): List<ShiftChange> = ShiftChangeCodec.decode(value)
 
     @TypeConverter
-    fun fromRef(v: ReferenceType): String = v.name
+    fun fromPattern(pattern: ShiftPattern): String = ShiftChangeCodec.encodePattern(pattern)
 
     @TypeConverter
-    fun toRef(s: String?): ReferenceType = ShiftConfigRules.parseReferenceType(s)
+    fun toPattern(value: String): ShiftPattern = ShiftChangeCodec.decodePattern(value)
 }
 
-@Database(entities = [ShiftConfig::class, DayNote::class], version = 4, exportSchema = true)
+@Database(entities = [ShiftConfig::class, DayNote::class], version = 5, exportSchema = true)
 @TypeConverters(Converters::class)
-// v2: recordatorios anuales. v3: guardias de oficial. v4: horario de cada guardia. Cada cambio futuro de entidades debe subir la versión y
+// v2: recordatorios anuales. v3: guardias de oficial. v4: horario de cada guardia. v5: roles por tramos. Cada cambio futuro de entidades debe subir la versión y
 // añadir una Migration probada: los datos de los usuarios no se descartan.
 abstract class AppDatabase : RoomDatabase() {
     abstract fun shiftConfigDao(): ShiftConfigDao
@@ -66,6 +66,38 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * El rol pasa de "N de trabajo + M libres" a un ciclo de tramos. Cada rol, el original y cada
+         * cambio del historial, queda como [Trabajo ×N, Libre ×M] con la misma ancla: el calendario
+         * no cambia. Las etiquetas siguen siendo las compartidas de trabajo y libres.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `shift_config_new` (`id` INTEGER NOT NULL, " +
+                    "`base` TEXT NOT NULL, `workLabel` TEXT NOT NULL, `freeLabel` TEXT NOT NULL, " +
+                    "`changes` TEXT NOT NULL DEFAULT '[]', PRIMARY KEY(`id`))")
+                db.query("SELECT id, workDays, freeDays, referenceDate, referenceType, workLabel, freeLabel, " +
+                    "changes FROM shift_config").use { row ->
+                    while (row.moveToNext()) {
+                        // Igual que la lectura anterior: el rol original no se valida, se acota al calcular.
+                        val base = ShiftPattern(row.getInt(1), row.getInt(2), row.getString(3),
+                            ShiftConfigRules.parseReferenceType(row.getString(4)))
+                        val legacyChanges = row.getString(7)
+                        // Un historial ilegible ya fallaba al leerse; se conserva tal cual en vez de perderlo.
+                        val changes = runCatching { ShiftChangeCodec.encode(ShiftChangeCodec.decode(legacyChanges)) }
+                            .getOrDefault(legacyChanges)
+                        db.execSQL(
+                            "INSERT INTO shift_config_new (id, base, workLabel, freeLabel, changes) VALUES (?, ?, ?, ?, ?)",
+                            arrayOf(row.getInt(0), ShiftChangeCodec.encodePattern(base), row.getString(5),
+                                row.getString(6), changes)
+                        )
+                    }
+                }
+                db.execSQL("DROP TABLE shift_config")
+                db.execSQL("ALTER TABLE shift_config_new RENAME TO shift_config")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -76,7 +108,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "rolendario_database"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
                 INSTANCE = instance
                 instance
             }

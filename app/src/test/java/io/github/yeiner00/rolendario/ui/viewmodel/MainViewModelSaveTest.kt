@@ -7,6 +7,7 @@ import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.dao.ShiftConfigDao
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -144,10 +145,10 @@ class MainViewModelSaveTest {
         // El rol queda en pausa hasta que se guardan las etiquetas; al reanudarse
         // no debe sobrescribir las etiquetas guardadas mientras tanto.
         val pausedDao = object : ShiftConfigDao by dao {
-            override suspend fun savePattern(work: Int, free: Int, date: String, type: ReferenceType): ShiftConfig {
+            override suspend fun savePattern(pattern: ShiftPattern, effectiveFrom: String?): ShiftConfig {
                 firstWriteStarted.complete(Unit)
                 releaseFirstWrite.await()
-                return dao.savePattern(work, free, date, type)
+                return dao.savePattern(pattern, effectiveFrom)
             }
         }
         val viewModel = MainViewModel(app(), ShiftRepository(pausedDao), app().getSharedPreferences(MainViewModel.PREFS_NAME, 0), savedStateHandle = androidx.lifecycle.SavedStateHandle())

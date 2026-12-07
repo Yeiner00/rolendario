@@ -1,28 +1,111 @@
 package io.github.yeiner00.rolendario.utils
 
 import io.github.yeiner00.rolendario.data.ShiftConfigRules
-import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
+import io.github.yeiner00.rolendario.data.entity.ShiftSegment
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
+/**
+ * Calcula qué toca cada día a partir del ciclo de tramos de cada rol y de su historial.
+ *
+ * Un "bloque" es la racha continua de días del mismo tipo (trabajo o libres), aunque abarque
+ * varios tramos: con 2D-2N-4L los cuatro días de trabajo forman un bloque. En un rol de dos
+ * tramos, bloque y tramo coinciden.
+ */
 object ShiftCalculator {
-    private data class ResolvedPattern(
-        val anchor: LocalDate,
-        val work: Int,
-        val free: Int,
-        val cycle: Int,
-        val referenceType: ReferenceType
-    )
+    /** Lo que toca un día: el tramo que lo cubre, cuál de sus días es (desde 1) y cuántos tiene. */
+    data class DayState(val segment: ShiftSegment, val dayOfSegment: Int, val segmentDays: Int) {
+        val isWork: Boolean get() = segment.isWork
+    }
 
-    private data class ResolvedChange(
+    private class ResolvedPattern(pattern: ShiftPattern) {
+        val segments: List<ShiftSegment>
+        val cycle: Int
+        val anchor: LocalDate
+        /** El ancla es el primer día de un bloque de trabajo (su tramo sigue a uno libre). */
+        val anchorStartsWorkBlock: Boolean
+        private val cycleStart: LocalDate
+        private val segmentAt: IntArray
+        private val dayInSegment: IntArray
+        val workAt: BooleanArray
+        /** Días transcurridos desde el inicio del bloque (0 = primer día). */
+        private val blockBack: IntArray
+        /** Días que quedan hasta el final del bloque (0 = último día). */
+        private val blockForward: IntArray
+
+        init {
+            // Datos dañados no deben romper el calendario: se acotan como antes de los tramos.
+            val usable = if (ShiftConfigRules.isUsableCycle(pattern.segments)) pattern.segments
+            else ShiftConfig.DEFAULT.base.segments
+            segments = usable.map { it.copy(days = it.days.coerceIn(ShiftConfigRules.dayRange)) }
+            cycle = segments.sumOf { it.days }
+            val anchorIndex = pattern.anchorSegment.coerceIn(segments.indices)
+            anchorStartsWorkBlock = segments[anchorIndex].isWork &&
+                !segments[Math.floorMod(anchorIndex - 1, segments.size)].isWork
+            anchor = ShiftConfigRules.parseReferenceDate(pattern.referenceDate) ?: ShiftConfigRules.defaultAnchor
+            cycleStart = anchor.minusDays(segments.take(anchorIndex).sumOf { it.days }.toLong())
+            segmentAt = IntArray(cycle)
+            dayInSegment = IntArray(cycle)
+            workAt = BooleanArray(cycle)
+            var position = 0
+            segments.forEachIndexed { index, segment ->
+                repeat(segment.days) { day ->
+                    segmentAt[position] = index
+                    dayInSegment[position] = day
+                    workAt[position] = segment.isWork
+                    position++
+                }
+            }
+            // Hay trabajo y libres, así que existe un día donde empieza un bloque.
+            val firstStart = (0 until cycle).first { workAt[it] != workAt[Math.floorMod(it - 1, cycle)] }
+            blockBack = IntArray(cycle)
+            var back = 0
+            for (step in 0 until cycle) {
+                val p = (firstStart + step) % cycle
+                back = if (step == 0 || workAt[p] != workAt[Math.floorMod(p - 1, cycle)]) 0 else back + 1
+                blockBack[p] = back
+            }
+            blockForward = IntArray(cycle)
+            var forward = 0
+            for (step in 0 until cycle) {
+                val p = Math.floorMod(firstStart - 1 - step, cycle)
+                forward = if (step == 0 || workAt[p] != workAt[(p + 1) % cycle]) 0 else forward + 1
+                blockForward[p] = forward
+            }
+        }
+
+        fun position(date: LocalDate): Int =
+            Math.floorMod(ChronoUnit.DAYS.between(cycleStart, date), cycle.toLong()).toInt()
+
+        fun isWork(date: LocalDate): Boolean = workAt[position(date)]
+
+        fun segmentOf(position: Int): ShiftSegment = segments[segmentAt[position]]
+
+        fun state(date: LocalDate): DayState {
+            val p = position(date)
+            val segment = segmentOf(p)
+            return DayState(segment, dayInSegment[p] + 1, segment.days)
+        }
+
+        /** El bloque natural del patrón, sin recortar por cambios de rol. */
+        fun blockContaining(date: LocalDate): ClosedRange<LocalDate> {
+            val p = position(date)
+            return date.minusDays(blockBack[p].toLong())..date.plusDays(blockForward[p].toLong())
+        }
+    }
+
+    private class ResolvedChange(
         val start: LocalDate,
         val pattern: ResolvedPattern,
-        val precedingRestStart: LocalDate? = null
+        /** Desde aquí hasta [start] el rol anterior se pinta libre (salida a mitad de un bloque). */
+        val precedingRestStart: LocalDate? = null,
+        /** El tramo libre con que se pintan los días de trabajo convertidos en libres. */
+        val restSegment: ShiftSegment? = null
     )
 
-    private data class ResolvedConfig(
+    private class ResolvedConfig(
         val source: ShiftConfig,
         val base: ResolvedPattern,
         val changes: List<ResolvedChange>
@@ -50,42 +133,37 @@ object ShiftCalculator {
         synchronized(this) {
             val hit2 = cachedResolved
             if (hit2 != null && config == hit2.source) return hit2
-            val base = resolvePattern(ShiftPattern(config.workDays, config.freeDays,
-                config.referenceDate, config.referenceType))
+            val base = ResolvedPattern(config.base)
             val changes = config.changes.mapNotNull { change ->
                 ShiftConfigRules.parseReferenceDate(change.effectiveFrom)?.let { start ->
-                    ResolvedChange(start, resolvePattern(change.pattern))
+                    start to ResolvedPattern(change.pattern)
                 }
-            }.associateBy { it.start }.values.sortedBy { it.start }
-            val resolved = ResolvedConfig(
-                source = config,
-                base = base,
-                changes = changes.mapIndexed { index, change ->
-                    val previous = changes.getOrNull(index - 1)
-                    val oldPattern = previous?.pattern ?: base
-                    // Un nuevo primer día dentro del bloque anterior convierte su prefijo en libres.
-                    // Se incluye el descanso contiguo para que selección y colores usen el mismo bloque.
-                    val restStart = if (change.pattern.referenceType == ReferenceType.WORK &&
-                        change.pattern.anchor == change.start && isWorkDay(change.start, oldPattern)) {
-                        val workStart = naturalBlockContaining(change.start, oldPattern).start
-                        if (workStart < change.start) {
-                            val freeStart = workStart.minusDays(oldPattern.free.toLong())
-                            previous?.start?.let { maxOf(freeStart, it) } ?: freeStart
-                        } else null
-                    } else null
-                    change.copy(precedingRestStart = restStart)
+            }.associateBy { it.first }.values.sortedBy { it.first }
+            val resolvedChanges = ArrayList<ResolvedChange>(changes.size)
+            changes.forEachIndexed { index, (start, pattern) ->
+                val previous = resolvedChanges.getOrNull(index - 1)
+                val oldPattern = previous?.pattern ?: base
+                // Un rol nuevo que empieza un bloque de trabajo justo en su fecha, dentro de un bloque de
+                // trabajo del anterior, convierte en libres los días ya trabajados de ese bloque. Se incluye
+                // el descanso contiguo para que selección y colores usen el mismo bloque. Si el ancla cae a
+                // mitad de un bloque del rol nuevo (p. ej. la noche de 2D-2N), los días previos no cambian.
+                var restStart: LocalDate? = null
+                var restSegment: ShiftSegment? = null
+                if (pattern.anchorStartsWorkBlock && pattern.anchor == start && oldPattern.isWork(start)) {
+                    val workStart = oldPattern.blockContaining(start).start
+                    if (workStart < start) {
+                        val lastFree = workStart.minusDays(1)
+                        val freeStart = oldPattern.blockContaining(lastFree).start
+                        restStart = previous?.start?.let { maxOf(freeStart, it) } ?: freeStart
+                        restSegment = oldPattern.segmentOf(oldPattern.position(lastFree))
+                    }
                 }
-            )
+                resolvedChanges += ResolvedChange(start, pattern, restStart, restSegment)
+            }
+            val resolved = ResolvedConfig(config, base, resolvedChanges)
             cachedResolved = resolved
             return resolved
         }
-    }
-
-    private fun resolvePattern(pattern: ShiftPattern): ResolvedPattern {
-        val anchor = ShiftConfigRules.parseReferenceDate(pattern.referenceDate) ?: ShiftConfigRules.defaultAnchor
-        val work = pattern.workDays.coerceIn(ShiftConfigRules.dayRange)
-        val free = pattern.freeDays.coerceIn(ShiftConfigRules.dayRange)
-        return ResolvedPattern(anchor, work, free, work + free, pattern.referenceType)
     }
 
     /** Fast path para el grid: solo booleano, sin alocar strings de summary. */
@@ -96,13 +174,26 @@ object ShiftCalculator {
 
     private fun isWorkDay(date: LocalDate, config: ResolvedConfig, index: Int): Boolean {
         val restStart = config.changes.getOrNull(index + 1)?.precedingRestStart
-        return (restStart == null || date < restStart) && isWorkDay(date, config.patternAt(index))
+        return (restStart == null || date < restStart) && config.patternAt(index).isWork(date)
     }
 
-    private fun isWorkDay(date: LocalDate, pattern: ResolvedPattern): Boolean {
-        val daysBetween = ChronoUnit.DAYS.between(pattern.anchor, date)
-        val rem = Math.floorMod(daysBetween, pattern.cycle.toLong()).toInt()
-        return if (pattern.referenceType == ReferenceType.WORK) rem < pattern.work else rem >= pattern.free
+    /** Qué toca ese día según el rol vigente, con los mismos cambios y descansos que la cuadrícula. */
+    fun stateAt(date: LocalDate, config: ShiftConfig): DayState {
+        val r = resolve(config)
+        return stateAt(date, r, r.changeIndexAt(date))
+    }
+
+    private fun stateAt(date: LocalDate, config: ResolvedConfig, index: Int): DayState {
+        val pattern = config.patternAt(index)
+        val next = config.changes.getOrNull(index + 1)
+        val restStart = next?.precedingRestStart
+        if (restStart != null && date >= restStart) {
+            val p = pattern.position(date)
+            val segment = if (pattern.workAt[p]) checkNotNull(next.restSegment) else pattern.segmentOf(p)
+            return DayState(segment, ChronoUnit.DAYS.between(restStart, date).toInt() + 1,
+                ChronoUnit.DAYS.between(restStart, next.start).toInt())
+        }
+        return pattern.state(date)
     }
 
     /** Calcula 42 días con un solo resolve (evita 42 parses). */
@@ -114,6 +205,15 @@ object ShiftCalculator {
         }
     }
 
+    /** Como [calculateGridIsWork], pero con el tramo de cada día. */
+    fun calculateGridStates(dates: List<LocalDate>, config: ShiftConfig): List<DayState> {
+        val r = resolve(config)
+        return List(dates.size) { i ->
+            val date = dates[i]
+            stateAt(date, r, r.changeIndexAt(date))
+        }
+    }
+
     /**
      * Primer día, desde [from] incluido, que el calendario muestra como inicio de un bloque de
      * trabajo: usa los mismos cambios y descansos de transición que la cuadrícula.
@@ -122,7 +222,7 @@ object ShiftCalculator {
         val r = resolve(config)
         // Tras el último cambio el patrón es periódico; dos ciclos máximos bastan para hallar un inicio.
         val limit = maxOf(from, r.changes.lastOrNull()?.start ?: from)
-            .plusDays(4L * ShiftConfigRules.MAX_DAYS)
+            .plusDays(2L * ShiftConfigRules.MAX_CYCLE_DAYS)
         val dayBefore = from.minusDays(1)
         var previousIsWork = isWorkDay(dayBefore, r, r.changeIndexAt(dayBefore))
         var date = from
@@ -139,7 +239,7 @@ object ShiftCalculator {
     fun blockContaining(date: LocalDate, config: ShiftConfig): ClosedRange<LocalDate> {
         val r = resolve(config)
         val index = r.changeIndexAt(date)
-        val natural = naturalBlockContaining(date, r.patternAt(index))
+        val natural = r.patternAt(index).blockContaining(date)
         val validFrom = r.changes.getOrNull(index)?.start
         val next = r.changes.getOrNull(index + 1)
         val validUntil = next?.start?.minusDays(1)
@@ -150,16 +250,5 @@ object ShiftCalculator {
         val start = if (validFrom != null) maxOf(natural.start, validFrom) else natural.start
         val end = if (validUntil != null) minOf(natural.endInclusive, validUntil) else natural.endInclusive
         return start..(if (restStart != null) minOf(end, restStart.minusDays(1)) else end)
-    }
-
-    private fun naturalBlockContaining(date: LocalDate, pattern: ResolvedPattern): ClosedRange<LocalDate> {
-        val position = Math.floorMod(ChronoUnit.DAYS.between(pattern.anchor, date), pattern.cycle.toLong()).toInt()
-        val firstLength = if (pattern.referenceType == ReferenceType.WORK) pattern.work else pattern.free
-        val inFirstBlock = position < firstLength
-        val offset = if (inFirstBlock) position else position - firstLength
-        val length = if (inFirstBlock) firstLength else pattern.cycle - firstLength
-        val naturalStart = date.minusDays(offset.toLong())
-        val naturalEnd = date.plusDays((length - offset - 1).toLong())
-        return naturalStart..naturalEnd
     }
 }

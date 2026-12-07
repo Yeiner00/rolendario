@@ -26,8 +26,8 @@ internal fun replacedChangesMessage(replaced: List<ShiftChange>): String? = when
 /** Días anteriores al cambio cuyo tipo cambia al guardarlo (descanso de transición o cambios borrados). */
 internal data class TransitionPreview(val becomeFree: List<LocalDate>, val becomeWork: List<LocalDate>)
 
-/** Un bloque de trabajo y uno libre como máximo: más atrás un cambio nunca altera días. */
-private const val LOOKBACK_DAYS = 2L * ShiftConfigRules.MAX_DAYS
+/** Un ciclo completo como máximo: más atrás un cambio nunca altera días. */
+private const val LOOKBACK_DAYS = ShiftConfigRules.MAX_CYCLE_DAYS.toLong()
 
 internal fun transitionPreview(baseline: ShiftConfig, work: Int, free: Int, effectiveFrom: String): TransitionPreview? {
     val start = ShiftConfigRules.parseReferenceDate(effectiveFrom) ?: return null

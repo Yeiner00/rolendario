@@ -66,7 +66,7 @@ internal fun CalendarDaysGrid(
     val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     // Base costosa (turno + feriado) solo depende de mes+config.
     // El detalle del día NO la invalida -> el swipe no recalcula Easter ni parses.
-    val baseDays = remember(currentMonth, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes, showPayDates) {
+    val baseDays = remember(currentMonth, config.base, config.changes, showPayDates) {
         val dates = visibleGridDates(currentMonth)
         val isWorkList = ShiftCalculator.calculateGridIsWork(dates, config)
         List(42) { i ->
@@ -79,7 +79,7 @@ internal fun CalendarDaysGrid(
     val appearance = LocalCalendarAppearance.current
     val workMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = true) }
     val freeMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = false) }
-    val selectedBlock = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes) {
+    val selectedBlock = remember(selectedDate, config.base, config.changes) {
         ShiftCalculator.blockContaining(selectedDate, config)
     }
     val selectedRow = remember(baseDays, selectedDate, currentMonth, today) {
@@ -179,7 +179,7 @@ internal fun CalendarWeekGrid(
     showPayDates: Boolean = true
 ) {
     val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
-    val days = remember(weekStart, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes, showPayDates) {
+    val days = remember(weekStart, config.base, config.changes, showPayDates) {
         val dates = List(7) { weekStart.plusDays(it.toLong()) }
         val isWorkList = ShiftCalculator.calculateGridIsWork(dates, config)
         List(7) { i ->
@@ -191,7 +191,7 @@ internal fun CalendarWeekGrid(
     val appearance = LocalCalendarAppearance.current
     val workMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = true) }
     val freeMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = false) }
-    val selectedBlock = remember(selectedDate, config.workDays, config.freeDays, config.referenceDate, config.referenceType, config.changes) {
+    val selectedBlock = remember(selectedDate, config.base, config.changes) {
         ShiftCalculator.blockContaining(selectedDate, config)
     }
     val pressedDate = remember { mutableStateOf<LocalDate?>(null) }

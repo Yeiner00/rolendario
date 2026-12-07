@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.utils
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftChange
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
@@ -11,7 +12,7 @@ import java.time.LocalDate
 
 class ShiftCalculatorTimelineTest {
     private fun date(value: String) = LocalDate.parse(value)
-    private val original = ShiftConfig.DEFAULT.copy(referenceDate = "2026-06-04")
+    private val original = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-06-04")
 
     @Test fun `moving an eight by eight role frees only the prefix of the previous work block`() {
         val config = original.withSavedPattern(ShiftPattern(8, 8, "2026-06-08", ReferenceType.WORK), "2026-06-08")
@@ -42,13 +43,13 @@ class ShiftCalculatorTimelineTest {
     }
 
     @Test fun `changes across leap day and year boundaries keep independent expectations`() {
-        val leap = original.copy(workDays = 1, freeDays = 1, referenceDate = "2028-02-27", changes = listOf(
+        val leap = original.copyRole(workDays = 1, freeDays = 1, referenceDate = "2028-02-27", changes = listOf(
             ShiftChange("2028-03-02", ShiftPattern(2, 1, "2028-03-02", ReferenceType.WORK)),
             ShiftChange("2028-02-29", ShiftPattern(2, 1, "2028-02-29", ReferenceType.FREE))
         ))
         assertEquals(listOf(true, false, false, false, true, true, false, true), ShiftCalculator.calculateGridIsWork(
             List(8) { date("2028-02-27").plusDays(it.toLong()) }, leap))
-        val year = original.copy(workDays = 1, freeDays = 1, referenceDate = "2026-12-29", changes = listOf(
+        val year = original.copyRole(workDays = 1, freeDays = 1, referenceDate = "2026-12-29", changes = listOf(
             ShiftChange("2026-12-31", ShiftPattern(1, 2, "2026-12-31", ReferenceType.FREE)),
             ShiftChange("2027-01-03", ShiftPattern(2, 1, "2027-01-03", ReferenceType.WORK))
         ))
@@ -85,9 +86,9 @@ class ShiftCalculatorTimelineTest {
             val expected = ordered.map { day ->
                 val segment = when {
                     day < date("2026-06-06") -> original
-                    day < date("2026-06-13") -> original.copy(workDays = 3, freeDays = 2, referenceType = ReferenceType.FREE)
-                    day < date("2026-06-28") -> original.copy(workDays = 1, freeDays = 3, referenceDate = "2026-06-14")
-                    else -> original.copy(referenceDate = "2026-06-28")
+                    day < date("2026-06-13") -> original.copyRole(workDays = 3, freeDays = 2, referenceType = ReferenceType.FREE)
+                    day < date("2026-06-28") -> original.copyRole(workDays = 1, freeDays = 3, referenceDate = "2026-06-14")
+                    else -> original.copyRole(referenceDate = "2026-06-28")
                 }
                 ShiftCalculator.isWorkDay(day, segment)
             }
@@ -108,7 +109,7 @@ class ShiftCalculatorTimelineTest {
     }
 
     @Test fun `november seventh followed by november third never joins two eight day work blocks`() {
-        val base = original.copy(referenceDate = "2026-11-03")
+        val base = original.copyRole(referenceDate = "2026-11-03")
         val seventh = base.withSavedPattern(ShiftPattern(8, 8, "2026-11-07", ReferenceType.WORK), "2026-11-07")
         val third = seventh.withSavedPattern(ShiftPattern(8, 8, "2026-11-03", ReferenceType.WORK), "2026-11-03")
         val november = List(24) { date("2026-11-03").plusDays(it.toLong()) }
@@ -119,7 +120,7 @@ class ShiftCalculatorTimelineTest {
     }
 
     @Test fun `normal save after several dated changes restores the original calendar in both directions`() {
-        val base = original.copy(referenceDate = "2026-11-03", workLabel = "Guardia", freeLabel = "Descanso")
+        val base = original.copyRole(referenceDate = "2026-11-03", workLabel = "Guardia", freeLabel = "Descanso")
         val changed = base.withSavedPattern(ShiftPattern(5, 3, "2026-08-03", ReferenceType.WORK), "2026-08-03")
             .withSavedPattern(ShiftPattern(8, 8, "2026-11-07", ReferenceType.WORK), "2026-11-07")
         val restored = changed.withSavedPattern(ShiftPattern(8, 8, "2026-11-03", ReferenceType.WORK))

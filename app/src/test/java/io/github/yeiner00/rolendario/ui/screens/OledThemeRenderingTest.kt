@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +54,7 @@ class OledThemeRenderingTest {
         rule.setContent { RolendarioTheme(ThemeMode.OLED_BLACK) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 CalendarDaysGrid(YearMonth.of(2026, 9), selected.value,
-                    ShiftConfig.DEFAULT.copy(referenceDate = "2026-09-01"), false,
+                    ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-09-01"), false,
                     { selected.value = it }, today = LocalDate.of(2026, 9, 20))
             }
         } }

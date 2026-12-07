@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.dao.ShiftConfigDao
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
@@ -47,13 +48,13 @@ class MainViewModelStateTest {
         vm.saveShiftConfig(6, 4, "2026-01-05", ReferenceType.FREE)
         runCurrent()
         assertEquals(ConfigSaveState.Error, vm.patternSaveState.value)
-        assertEquals(8, prefs.getInt(MainViewModel.KEY_WORK_DAYS, -1))
+        assertEquals(8, cachedWorkDays(prefs))
         assertEquals(ShiftConfig.DEFAULT, dao.row.value)
         dao.failWrites = false
         vm.saveShiftConfig(6, 4, "2026-01-05", ReferenceType.FREE)
         runCurrent()
         assertTrue(vm.patternSaveState.value is ConfigSaveState.Success)
-        assertEquals(6, prefs.getInt(MainViewModel.KEY_WORK_DAYS, -1))
+        assertEquals(6, cachedWorkDays(prefs))
         assertEquals(6, vm.shiftConfig.value.workDays)
     }
 
@@ -190,7 +191,7 @@ class MainViewModelStateTest {
         vm.saveShiftConfig(6, 4, "2026-01-05", ReferenceType.FREE)
         runCurrent()
         assertEquals(initialWrites + 1, writes)
-        assertEquals(6, realPrefs.getInt(MainViewModel.KEY_WORK_DAYS, -1))
+        assertEquals(6, cachedWorkDays(realPrefs))
     }
 
     @Test fun `late save result cannot overwrite a newer committed cache`() = runTest {
@@ -199,8 +200,8 @@ class MainViewModelStateTest {
         val gate = CompletableDeferred<Unit>()
         val started = CompletableDeferred<Unit>()
         val dao = object : ShiftConfigDao by underlying {
-            override suspend fun savePattern(work: Int, free: Int, date: String, type: ReferenceType): ShiftConfig {
-                val saved = underlying.savePattern(work, free, date, type)
+            override suspend fun savePattern(pattern: ShiftPattern, effectiveFrom: String?): ShiftConfig {
+                val saved = underlying.savePattern(pattern, effectiveFrom)
                 started.complete(Unit)
                 gate.await()
                 return saved
@@ -221,14 +222,14 @@ class MainViewModelStateTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals("Guardia", prefs.getString(MainViewModel.KEY_WORK_LABEL, null))
-        assertEquals(6, prefs.getInt(MainViewModel.KEY_WORK_DAYS, -1))
+        assertEquals(6, cachedWorkDays(prefs))
     }
 
     @Test fun `cancellation is not reported as a failed write`() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val underlying = ControlledShiftConfigDao()
         val dao = object : ShiftConfigDao by underlying {
-            override suspend fun savePattern(work: Int, free: Int, date: String, type: ReferenceType): ShiftConfig {
+            override suspend fun savePattern(pattern: ShiftPattern, effectiveFrom: String?): ShiftConfig {
                 throw CancellationException("Cancelled operation")
             }
         }

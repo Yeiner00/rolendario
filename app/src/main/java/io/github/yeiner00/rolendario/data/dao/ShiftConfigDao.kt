@@ -5,9 +5,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import io.github.yeiner00.rolendario.data.entity.ReferenceType
-import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftChange
+import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.entity.withSavedPattern
 import io.github.yeiner00.rolendario.data.entity.withoutChange
@@ -25,31 +24,18 @@ interface ShiftConfigDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(config: ShiftConfig)
 
-    @Query("UPDATE shift_config SET workDays = :work, freeDays = :free, referenceDate = :date, referenceType = :type, changes = '[]' WHERE id = 1")
-    suspend fun updatePattern(work: Int, free: Int, date: String, type: ReferenceType)
-
-    @Query("UPDATE shift_config SET workDays = :work, freeDays = :free, referenceDate = :date, referenceType = :type, changes = :changes WHERE id = 1")
-    suspend fun updateTimeline(work: Int, free: Int, date: String, type: ReferenceType, changes: List<ShiftChange>)
+    @Query("UPDATE shift_config SET base = :base, changes = :changes WHERE id = 1")
+    suspend fun updateTimeline(base: ShiftPattern, changes: List<ShiftChange>)
 
     @Query("UPDATE shift_config SET workLabel = :workLabel, freeLabel = :freeLabel WHERE id = 1")
     suspend fun updateLabels(workLabel: String, freeLabel: String)
 
+    /** Sin fecha reemplaza todo el calendario; con fecha, desde ese día (ver [withSavedPattern]). */
     @Transaction
-    suspend fun savePattern(work: Int, free: Int, date: String, type: ReferenceType): ShiftConfig {
+    suspend fun savePattern(pattern: ShiftPattern, effectiveFrom: String?): ShiftConfig {
         insertIfAbsent(ShiftConfig.DEFAULT)
-        updatePattern(work, free, date, type)
-        return checkNotNull(getShiftConfigSuspended())
-    }
-
-    @Transaction
-    suspend fun saveTimelinePattern(
-        work: Int, free: Int, date: String, type: ReferenceType,
-        effectiveFrom: String?
-    ): ShiftConfig {
-        insertIfAbsent(ShiftConfig.DEFAULT)
-        val saved = checkNotNull(getShiftConfigSuspended())
-            .withSavedPattern(ShiftPattern(work, free, date, type), effectiveFrom)
-        updateTimeline(saved.workDays, saved.freeDays, saved.referenceDate, saved.referenceType, saved.changes)
+        val saved = checkNotNull(getShiftConfigSuspended()).withSavedPattern(pattern, effectiveFrom)
+        updateTimeline(saved.base, saved.changes)
         return checkNotNull(getShiftConfigSuspended())
     }
 
@@ -57,7 +43,7 @@ interface ShiftConfigDao {
     suspend fun deleteChange(effectiveFrom: String): ShiftConfig {
         insertIfAbsent(ShiftConfig.DEFAULT)
         val saved = checkNotNull(getShiftConfigSuspended()).withoutChange(effectiveFrom)
-        updateTimeline(saved.workDays, saved.freeDays, saved.referenceDate, saved.referenceType, saved.changes)
+        updateTimeline(saved.base, saved.changes)
         return checkNotNull(getShiftConfigSuspended())
     }
 

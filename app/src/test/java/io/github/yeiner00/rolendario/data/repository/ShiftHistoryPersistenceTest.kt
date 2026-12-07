@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.data.repository
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -124,7 +125,7 @@ class ShiftHistoryPersistenceTest {
         val name = "november-role-reset.db"
         context.deleteDatabase(name)
         fun open() = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
-        val base = original.copy(referenceDate = "2026-11-03")
+        val base = original.copyRole(referenceDate = "2026-11-03")
         val days = List(24) { LocalDate.of(2026, 11, 3).plusDays(it.toLong()) }
         val expected = List(8) { true } + List(8) { false } + List(8) { true }
         val first = open()
@@ -156,17 +157,16 @@ class ShiftHistoryPersistenceTest {
         val octoberStarted = CompletableDeferred<Unit>()
         val labelsStarted = CompletableDeferred<Unit>()
         val other = ShiftRepository(object : ShiftConfigDao by actual {
-            override suspend fun saveTimelinePattern(work: Int, free: Int, date: String, type: ReferenceType,
-                                                     effectiveFrom: String?): ShiftConfig {
+            override suspend fun savePattern(pattern: ShiftPattern, effectiveFrom: String?): ShiftConfig {
                 octoberStarted.complete(Unit)
-                return actual.saveTimelinePattern(work, free, date, type, effectiveFrom)
+                return actual.savePattern(pattern, effectiveFrom)
             }
             override suspend fun saveLabels(workLabel: String, freeLabel: String): ShiftConfig {
                 labelsStarted.complete(Unit)
                 return actual.saveLabels(workLabel, freeLabel)
             }
         })
-        val pause = PausedSqlWrite("UPDATE shift_config SET workDays")
+        val pause = PausedSqlWrite("UPDATE shift_config SET base")
         pausedWrite = pause
         val july = async(Dispatchers.Default) {
             repository.savePattern(8, 8, "2026-07-15", ReferenceType.WORK, effectiveFrom = "2026-07-15")

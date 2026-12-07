@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftChange
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
@@ -38,7 +39,7 @@ class RoleChangePreviewTest {
 
 class TransitionPreviewTest {
     private fun date(value: String) = java.time.LocalDate.parse(value)
-    private val original = ShiftConfig.DEFAULT.copy(referenceDate = "2026-06-04")
+    private val original = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-06-04")
 
     @Test fun `start in the middle of an old work block frees its prefix`() {
         val preview = transitionPreview(original, 8, 8, "2026-06-08")!!

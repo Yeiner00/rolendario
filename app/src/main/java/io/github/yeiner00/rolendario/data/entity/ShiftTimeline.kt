@@ -4,7 +4,7 @@ import io.github.yeiner00.rolendario.data.ShiftConfigRules
 import java.time.LocalDate
 
 fun ShiftConfig.patternAt(date: LocalDate): ShiftPattern =
-    changeAt(date)?.pattern ?: ShiftPattern(workDays, freeDays, referenceDate, referenceType)
+    changeAt(date)?.pattern ?: base
 
 /** null identifica el rol original, que también cubre las fechas anteriores a su ancla. */
 fun ShiftConfig.changeStartAt(date: LocalDate): String? = changeAt(date)?.effectiveFrom
@@ -36,9 +36,7 @@ fun ShiftConfig.withSavedPattern(
     pattern: ShiftPattern,
     effectiveFrom: String? = null
 ): ShiftConfig {
-    val validated = pattern.copy(referenceDate = ShiftConfigRules.validatePattern(
-        pattern.workDays, pattern.freeDays, pattern.referenceDate
-    ))
+    val validated = ShiftConfigRules.validatePattern(pattern)
     if (effectiveFrom != null) {
         val start = requireNotNull(ShiftConfigRules.parseReferenceDate(effectiveFrom)) {
             "Fecha de inicio inválida"
@@ -46,11 +44,6 @@ fun ShiftConfig.withSavedPattern(
         return copy(changes = (changes.filter { LocalDate.parse(it.effectiveFrom) < start } +
             ShiftChange(start.toString(), validated)).sortedBy { LocalDate.parse(it.effectiveFrom) })
     }
-    return copy(
-        workDays = validated.workDays,
-        freeDays = validated.freeDays,
-        referenceDate = validated.referenceDate,
-        referenceType = validated.referenceType,
-        changes = emptyList()
-    )
+    return copy(base = validated, changes = emptyList())
 }
+

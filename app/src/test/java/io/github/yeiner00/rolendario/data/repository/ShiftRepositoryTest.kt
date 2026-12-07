@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.data.repository
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -53,7 +54,7 @@ class ShiftRepositoryTest {
                 actual.insertIfAbsent(config)
             }
         })
-        val pause = PausedSqlWrite("UPDATE shift_config SET workDays")
+        val pause = PausedSqlWrite("UPDATE shift_config SET base")
         pausedWrite = pause
         val pattern = async(Dispatchers.Default) { patternRepository.savePattern(6, 4, "2026-01-05", ReferenceType.FREE) }
         try {
@@ -77,7 +78,7 @@ class ShiftRepositoryTest {
     }
 
     @Test fun `late initialization never replaces an existing configuration`() = runBlocking {
-        val saved = ShiftConfig.DEFAULT.copy(workDays = 3, freeDays = 2, workLabel = "Noche")
+        val saved = ShiftConfig.DEFAULT.copyRole(workDays = 3, freeDays = 2, workLabel = "Noche")
         database.shiftConfigDao().insertIfAbsent(saved)
         ShiftRepository(database.shiftConfigDao()).checkAndPrepopulate()
         assertEquals(saved, database.shiftConfigDao().getShiftConfigSuspended())
@@ -86,7 +87,7 @@ class ShiftRepositoryTest {
     @Test fun `failed pattern transaction rolls back its default insertion`() = runBlocking {
         database.openHelper.writableDatabase.execSQL("""
             CREATE TRIGGER reject_pattern BEFORE UPDATE ON shift_config
-            WHEN NEW.workDays = 6
+            WHEN instr(NEW.base, '"days":6,') > 0
             BEGIN SELECT RAISE(ABORT, 'Simulated write failure'); END
         """.trimIndent())
         val failure = runCatching {

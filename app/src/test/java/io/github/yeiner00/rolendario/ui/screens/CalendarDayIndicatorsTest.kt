@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import android.app.Application
 import android.provider.Settings
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +38,7 @@ class CalendarDayIndicatorsTest {
                 CalendarDaysGrid(
                     currentMonth = YearMonth.of(2026, 1),
                     selectedDate = selected.value,
-                    config = ShiftConfig.DEFAULT.copy(referenceDate = "2026-01-01"),
+                    config = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-01-01"),
                     isExpanded = false,
                     onDayClick = { taps += it; selected.value = it },
                     today = today,

@@ -5,7 +5,7 @@ import org.junit.Test
 import java.time.LocalDate
 
 class ShiftTimelineTest {
-    private val original = ShiftConfig.DEFAULT.copy(referenceDate = "2026-01-01")
+    private val original = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-01-01")
     private val summer = ShiftPattern(8, 8, "2026-07-15", ReferenceType.WORK)
     private val winter = ShiftPattern(3, 2, "2026-12-10", ReferenceType.FREE)
 
@@ -35,7 +35,7 @@ class ShiftTimelineTest {
     @Test fun `saving at an existing start replaces that change and the following calendar`() {
         val config = original.withSavedPattern(summer, "2026-07-15")
             .withSavedPattern(winter, "2026-12-10")
-        val corrected = summer.copy(workDays = 4)
+        val corrected = ShiftPattern(4, 8, "2026-07-15", ReferenceType.WORK)
         val saved = config.withSavedPattern(corrected, "2026-07-15")
         assertEquals(listOf(ShiftChange("2026-07-15", corrected)), saved.changes)
         assertEquals(original.patternAt(LocalDate.of(2026, 7, 14)), saved.patternAt(LocalDate.of(2026, 7, 14)))
@@ -71,7 +71,7 @@ class ShiftTimelineTest {
 
     @Test fun `invalid new patterns fail without resetting history`() {
         val config = original.withSavedPattern(summer, "2026-07-15")
-        assertThrows(IllegalArgumentException::class.java) { config.withSavedPattern(summer.copy(workDays = 0)) }
+        assertThrows(IllegalArgumentException::class.java) { config.withSavedPattern(ShiftPattern(0, 8, "2026-07-15", ReferenceType.WORK)) }
         assertThrows(IllegalArgumentException::class.java) { config.withSavedPattern(summer.copy(referenceDate = "2026-02-29")) }
         assertThrows(IllegalArgumentException::class.java) { config.withSavedPattern(summer, effectiveFrom = "2026-02-29") }
         assertEquals(listOf(ShiftChange("2026-07-15", summer)), config.changes)
@@ -79,7 +79,7 @@ class ShiftTimelineTest {
 }
 
 class ShiftChangeRemovalTest {
-    private val original = ShiftConfig.DEFAULT.copy(referenceDate = "2026-01-01", workLabel = "Guardia")
+    private val original = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-01-01", workLabel = "Guardia")
     private val summer = ShiftPattern(8, 8, "2026-07-15", ReferenceType.WORK)
     private val winter = ShiftPattern(3, 2, "2026-12-10", ReferenceType.WORK)
 

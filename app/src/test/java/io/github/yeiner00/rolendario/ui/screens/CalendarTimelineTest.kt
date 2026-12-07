@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -21,7 +22,7 @@ import java.time.YearMonth
 @Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
 class CalendarTimelineTest {
     @get:Rule val rule = createComposeRule()
-    private val original = ShiftConfig.DEFAULT.copy(referenceDate = "2026-06-04")
+    private val original = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-06-04")
     private val shifted = ShiftChange("2026-06-08", ShiftPattern(8, 8, "2026-06-08", ReferenceType.WORK))
     private val config = mutableStateOf(original)
     private val selected = mutableStateOf(LocalDate.of(2026, 6, 7))

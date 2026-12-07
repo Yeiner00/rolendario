@@ -4,6 +4,7 @@ import io.github.yeiner00.rolendario.data.ShiftConfigRules
 import io.github.yeiner00.rolendario.data.dao.ShiftConfigDao
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import kotlinx.coroutines.flow.Flow
 
 class ShiftRepository(
@@ -11,20 +12,21 @@ class ShiftRepository(
 ) {
     val shiftConfig: Flow<ShiftConfig?> = shiftConfigDao.getShiftConfig()
 
+    /** Rol de dos tramos: trabajo y libres. */
     suspend fun savePattern(
         work: Int, free: Int, date: String, type: ReferenceType,
         effectiveFrom: String? = null
     ): ShiftConfig {
-        val anchor = ShiftConfigRules.validatePattern(work, free, date)
-        fun canonical(value: String?) = value?.let {
+        ShiftConfigRules.validatePattern(work, free, date)
+        return savePattern(ShiftPattern(work, free, date, type), effectiveFrom)
+    }
+
+    suspend fun savePattern(pattern: ShiftPattern, effectiveFrom: String? = null): ShiftConfig {
+        val validated = ShiftConfigRules.validatePattern(pattern)
+        val from = effectiveFrom?.let {
             requireNotNull(ShiftConfigRules.parseReferenceDate(it)) { "Fecha de cambio inválida" }.toString()
         }
-        val from = canonical(effectiveFrom)
-        return if (from == null) {
-            shiftConfigDao.savePattern(work, free, anchor, type)
-        } else {
-            shiftConfigDao.saveTimelinePattern(work, free, anchor, type, from)
-        }
+        return shiftConfigDao.savePattern(validated, from)
     }
 
     suspend fun deleteChange(effectiveFrom: String): ShiftConfig {

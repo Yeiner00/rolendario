@@ -2,7 +2,6 @@ package io.github.yeiner00.rolendario.ui.screens
 
 import androidx.compose.runtime.saveable.listSaver
 import io.github.yeiner00.rolendario.data.ShiftChangeCodec
-import io.github.yeiner00.rolendario.data.ShiftConfigRules
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.changeStartAt
 import io.github.yeiner00.rolendario.data.entity.patternAt
@@ -53,15 +52,14 @@ internal data class SettingsDraft(
         }
         val Saver = listSaver<SettingsDraft, Any>(
             save = { listOf(it.workDays, it.freeDays, it.referenceDate, it.workLabel, it.freeLabel,
-                it.baseline.workDays, it.baseline.freeDays, it.baseline.referenceDate, it.baseline.referenceType.name,
+                ShiftChangeCodec.encodePattern(it.baseline.base),
                 it.baseline.workLabel, it.baseline.freeLabel, ShiftChangeCodec.encode(it.baseline.changes),
                 it.applyFromDate, it.currentRoleStart.orEmpty()) },
             restore = { SettingsDraft(it[0] as String, it[1] as String, it[2] as String, it[3] as String, it[4] as String,
-                ShiftConfig(workDays = it[5] as Int, freeDays = it[6] as Int, referenceDate = it[7] as String,
-                    referenceType = ShiftConfigRules.parseReferenceType(it[8] as String),
-                    workLabel = it[9] as String, freeLabel = it[10] as String,
-                    changes = ShiftChangeCodec.decode(it[11] as String)),
-                applyFromDate = it[12] as Boolean, currentRoleStart = (it[13] as String).ifEmpty { null }) }
+                ShiftConfig(base = ShiftChangeCodec.decodePattern(it[5] as String),
+                    workLabel = it[6] as String, freeLabel = it[7] as String,
+                    changes = ShiftChangeCodec.decode(it[8] as String)),
+                applyFromDate = it[9] as Boolean, currentRoleStart = (it[10] as String).ifEmpty { null }) }
         )
     }
 }

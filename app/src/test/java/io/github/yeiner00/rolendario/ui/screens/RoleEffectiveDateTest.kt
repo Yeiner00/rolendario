@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import android.app.Application
 import android.app.DatePickerDialog
 import android.content.DialogInterface
@@ -164,7 +165,7 @@ class RoleEffectiveDateTest {
     }
 
     @Test fun `seventh then third of november with checked and unchecked saves yields eight by eight`() {
-        dao.row.value = ShiftConfig.DEFAULT.copy(referenceDate = "2026-11-03")
+        dao.row.value = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-11-03")
         val vm = viewModel()
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         fun save(date: String, checked: Boolean, writes: Int) {
@@ -255,7 +256,7 @@ class RoleEffectiveDateTest {
     }
 
     @Test fun `checked date inside an old work block shows which days become free`() {
-        dao.row.value = ShiftConfig.DEFAULT.copy(referenceDate = "2026-06-04")
+        dao.row.value = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-06-04")
         val vm = viewModel()
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         open()

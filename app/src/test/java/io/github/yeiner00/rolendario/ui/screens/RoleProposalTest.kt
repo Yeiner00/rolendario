@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
@@ -11,7 +12,7 @@ import org.junit.Test
 import java.time.LocalDate
 
 class RoleProposalTest {
-    private val original = ShiftConfig.DEFAULT.copy(referenceDate = "2026-06-04")
+    private val original = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-06-04")
 
     @Test fun `form proposes the start the calendar paints after a saved future change`() {
         val config = original.withSavedPattern(ShiftPattern(8, 8, "2026-06-08", ReferenceType.WORK), "2026-06-08")

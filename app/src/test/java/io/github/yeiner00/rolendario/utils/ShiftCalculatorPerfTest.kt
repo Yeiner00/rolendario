@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.utils
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import org.junit.Assert.assertEquals
@@ -41,7 +42,7 @@ class ShiftCalculatorPerfTest {
         val dates = List(42) { start.plusDays(it.toLong()) }
         // El nombre histórico se conserva; esto comprueba estabilidad, no FPS.
         val expected = List(42) { index -> index % 16 < 8 }
-        val anchored = cfg.copy(referenceDate = start.toString())
+        val anchored = cfg.copyRole(referenceDate = start.toString())
         repeat(20) {
             assertEquals(expected, ShiftCalculator.calculateGridIsWork(dates, anchored))
         }

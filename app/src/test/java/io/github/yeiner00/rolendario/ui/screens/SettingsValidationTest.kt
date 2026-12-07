@@ -1,6 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
-import io.github.yeiner00.rolendario.data.database.Converters
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.ShiftConfigRules.parseReferenceType
 import org.junit.Assert.assertEquals
@@ -48,15 +48,6 @@ class SettingsValidationTest {
         assertEquals(ReferenceType.WORK, parseReferenceType(null))
     }
 
-    @Test fun `room converter round-trips and tolerates bogus`() {
-        val converters = Converters()
-        assertEquals("WORK", converters.fromRef(ReferenceType.WORK))
-        assertEquals("FREE", converters.fromRef(ReferenceType.FREE))
-        assertEquals(ReferenceType.FREE, converters.toRef("FREE"))
-        assertEquals(ReferenceType.WORK, converters.toRef("bogus"))
-        assertEquals(ReferenceType.WORK, converters.toRef(null))
-    }
-
     @Test fun `next work start preserves every supported regular cycle and legacy anchor`() {
         val today = java.time.LocalDate.of(2026, 10, 20)
         for (work in 1..31) for (free in 1..31) for (type in ReferenceType.entries) {
@@ -66,7 +57,7 @@ class SettingsValidationTest {
                 val start = nextWorkStart(original, today)
                 org.junit.Assert.assertFalse(start.isBefore(today))
                 org.junit.Assert.assertTrue(start.isBefore(today.plusDays((work + free).toLong())))
-                val simplified = original.copy(referenceDate = start.toString(), referenceType = ReferenceType.WORK)
+                val simplified = original.copyRole(referenceDate = start.toString(), referenceType = ReferenceType.WORK)
                 for (delta in -65..65) {
                     val date = today.plusDays(delta.toLong())
                     assertEquals("$work/$free $type $offset $delta",

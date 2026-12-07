@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.utils
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import org.junit.Assert.assertEquals
@@ -13,8 +14,8 @@ class ShiftCalculatorConcurrencyTest {
     @Test fun `concurrent configurations keep their own resolved cycle`() {
         val anchor = LocalDate.of(2026, 1, 1)
         val dates = (-3L..4L).map(anchor::plusDays)
-        val work = ShiftConfig.DEFAULT.copy(workDays = 1, freeDays = 1, referenceDate = anchor.toString())
-        val free = work.copy(workDays = 2, freeDays = 2, referenceType = ReferenceType.FREE)
+        val work = ShiftConfig.DEFAULT.copyRole(workDays = 1, freeDays = 1, referenceDate = anchor.toString())
+        val free = work.copyRole(workDays = 2, freeDays = 2, referenceType = ReferenceType.FREE)
         val expectedWork = listOf(false, true, false, true, false, true, false, true)
         val expectedFree = listOf(false, true, true, false, false, true, true, false)
         val executor = Executors.newFixedThreadPool(4)

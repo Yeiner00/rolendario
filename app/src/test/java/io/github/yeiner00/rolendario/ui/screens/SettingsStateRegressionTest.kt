@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import android.app.Application
 import android.app.DatePickerDialog
 import android.content.DialogInterface
@@ -127,7 +128,7 @@ class SettingsStateRegressionTest {
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("labels_button").performClick()
         rule.onNodeWithTag("work_label_input").performTextReplacement("Guardia")
-        rule.runOnIdle { dao.row.value = dao.row.value!!.copy(workDays = 6) }
+        rule.runOnIdle { dao.row.value = dao.row.value!!.copyRole(workDays = 6) }
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("work_label_input").assertTextContains("Guardia")
         rule.onNodeWithTag("cancel_settings_button").performClick()
@@ -182,7 +183,7 @@ class SettingsStateRegressionTest {
     @Test fun `native date picker updates the latest merged draft and callback`() {
         val today = LocalDate.of(2026, 10, 23)
         val initial = io.github.yeiner00.rolendario.data.entity.ShiftConfig.DEFAULT
-        val incoming = initial.copy(workDays = 6, freeDays = 4, workLabel = "Guardia", freeLabel = "Descanso")
+        val incoming = initial.copyRole(workDays = 6, freeDays = 4, workLabel = "Guardia", freeLabel = "Descanso")
         val draft = mutableStateOf(SettingsDraft.from(initial, today))
         var callbackWorkDays: Int? = null
         rule.setContent { RolendarioTheme {
@@ -213,7 +214,7 @@ class SettingsStateRegressionTest {
         } finally { picker.dismiss() }
     }
     @Test fun `saving a legacy free anchor preserves the calendar and labels`() {
-        val original = dao.row.value!!.copy(workDays = 5, freeDays = 2,
+        val original = dao.row.value!!.copyRole(workDays = 5, freeDays = 2,
             referenceType = io.github.yeiner00.rolendario.data.entity.ReferenceType.FREE, workLabel = "Guardia")
         dao.row.value = original
         val vm = viewModel()

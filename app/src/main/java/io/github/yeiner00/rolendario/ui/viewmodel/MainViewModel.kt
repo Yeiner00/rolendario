@@ -12,6 +12,7 @@ import io.github.yeiner00.rolendario.data.ShiftChangeCodec
 import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.notifications.DayNoteReminders
@@ -57,10 +58,14 @@ class MainViewModel(
 
     companion object {
         const val PREFS_NAME = "rolendario_prefs"
+        /** Rol original en el formato de [ShiftChangeCodec.encodePattern]. */
+        const val KEY_BASE_PATTERN = "quick_base_pattern"
+        // Instantánea anterior a los tramos: solo se lee para derivar el rol si falta la nueva.
         const val KEY_WORK_DAYS = "quick_work_days"
         const val KEY_FREE_DAYS = "quick_free_days"
         const val KEY_REFERENCE_DATE = "quick_reference_date"
         const val KEY_REFERENCE_TYPE = "quick_reference_type"
+        private val LEGACY_PATTERN_KEYS = listOf(KEY_WORK_DAYS, KEY_FREE_DAYS, KEY_REFERENCE_DATE, KEY_REFERENCE_TYPE)
         const val KEY_SHIFT_CHANGES = "quick_shift_changes"
         const val KEY_WORK_LABEL = "quick_work_label"
         const val KEY_FREE_LABEL = "quick_free_label"
@@ -210,10 +215,15 @@ class MainViewModel(
         return Duration.between(now, nextDay).toMillis().coerceAtLeast(1L)
     }
 
-    // Save shift pattern (work/free days + reference anchor)
+    /** Guarda un rol de dos tramos (trabajo y libres) anclado a una fecha. */
     fun saveShiftConfig(work: Int, free: Int, refDate: String, refType: ReferenceType,
                         effectiveFrom: String? = null) {
         launchSave(_patternSaveState) { repository.savePattern(work, free, refDate, refType, effectiveFrom) }
+    }
+
+    /** Guarda un ciclo de tramos: sin fecha reemplaza todo el calendario; con fecha, desde ese día. */
+    fun saveShiftPattern(pattern: ShiftPattern, effectiveFrom: String? = null) {
+        launchSave(_patternSaveState) { repository.savePattern(pattern, effectiveFrom) }
     }
 
     fun saveLabels(workLabel: String, freeLabel: String) {
@@ -248,13 +258,20 @@ class MainViewModel(
 
     private fun loadQuickShiftConfig(): ShiftConfig {
         val d = ShiftConfig.DEFAULT
+        val base = prefs.getString(KEY_BASE_PATTERN, null)
+            ?.let { runCatching { ShiftChangeCodec.decodePattern(it) }.getOrNull() }
+            // Sin la instantánea nueva (versiones anteriores a los tramos), se deriva de la anterior.
+            ?: ShiftPattern(
+                prefs.getInt(KEY_WORK_DAYS, d.workDays),
+                prefs.getInt(KEY_FREE_DAYS, d.freeDays),
+                prefs.getString(KEY_REFERENCE_DATE, d.referenceDate) ?: d.referenceDate,
+                ShiftConfigRules.parseReferenceType(prefs.getString(KEY_REFERENCE_TYPE, d.referenceType.name))
+            )
         return d.copy(
-            workDays = prefs.getInt(KEY_WORK_DAYS, d.workDays),
-            freeDays = prefs.getInt(KEY_FREE_DAYS, d.freeDays),
-            referenceDate = prefs.getString(KEY_REFERENCE_DATE, d.referenceDate) ?: d.referenceDate,
-            referenceType = ShiftConfigRules.parseReferenceType(prefs.getString(KEY_REFERENCE_TYPE, d.referenceType.name)),
+            base = base,
             workLabel = prefs.getString(KEY_WORK_LABEL, d.workLabel) ?: d.workLabel,
             freeLabel = prefs.getString(KEY_FREE_LABEL, d.freeLabel) ?: d.freeLabel,
+            // El códec también lee el historial guardado antes de los tramos.
             changes = runCatching { ShiftChangeCodec.decode(prefs.getString(KEY_SHIFT_CHANGES, "[]") ?: "[]") }
                 .getOrDefault(emptyList())
         )
@@ -263,13 +280,11 @@ class MainViewModel(
     private fun cacheQuickShiftConfig(config: ShiftConfig) {
         if (lastCachedConfig == config) return
         prefs.edit {
-            putInt(KEY_WORK_DAYS, config.workDays)
-            putInt(KEY_FREE_DAYS, config.freeDays)
-            putString(KEY_REFERENCE_DATE, config.referenceDate)
-            putString(KEY_REFERENCE_TYPE, config.referenceType.name)
+            putString(KEY_BASE_PATTERN, ShiftChangeCodec.encodePattern(config.base))
             putString(KEY_SHIFT_CHANGES, ShiftChangeCodec.encode(config.changes))
             putString(KEY_WORK_LABEL, config.workLabel)
             putString(KEY_FREE_LABEL, config.freeLabel)
+            LEGACY_PATTERN_KEYS.forEach { remove(it) }
         }
         lastCachedConfig = config
     }

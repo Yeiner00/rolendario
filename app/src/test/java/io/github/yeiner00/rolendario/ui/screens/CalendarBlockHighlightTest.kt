@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.data.entity.copyRole
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -27,7 +28,7 @@ import java.time.format.TextStyle
 class CalendarBlockHighlightTest {
     @get:Rule val rule = createComposeRule()
     private val selected = mutableStateOf(LocalDate.of(2026, 1, 3))
-    private val config = mutableStateOf(ShiftConfig.DEFAULT.copy(referenceDate = "2026-01-01"))
+    private val config = mutableStateOf(ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-01-01"))
     private val highlighted = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "En el bloque seleccionado")
 
     private fun show() {
@@ -82,10 +83,10 @@ class CalendarBlockHighlightTest {
         assertBlock(LocalDate.of(2026, 1, 25), LocalDate.of(2026, 2, 1))
         rule.runOnIdle {
             selected.value = LocalDate.of(2026, 1, 3)
-            config.value = config.value.copy(workDays = 2, freeDays = 3)
+            config.value = config.value.copyRole(workDays = 2, freeDays = 3)
         }
         assertBlock(LocalDate.of(2026, 1, 3), LocalDate.of(2026, 1, 5))
-        rule.runOnIdle { config.value = config.value.copy(referenceType = ReferenceType.FREE) }
+        rule.runOnIdle { config.value = config.value.copyRole(referenceType = ReferenceType.FREE) }
         assertBlock(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 3))
     }
 

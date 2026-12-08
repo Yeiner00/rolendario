@@ -49,7 +49,7 @@ class NotesListDialogTest {
     }
 
     @Test fun `filters separate notes reminders and guards and guards are found by name`() {
-        val guard = DayNote("g", today.plusDays(1).toString(), "", guard = GuardShift.NIGHT.name)
+        val guard = DayNote("g", today.plusDays(1).toString(), "", markId = GuardShift.NIGHT.name)
         val reminder = DayNote("r", today.plusDays(2).toString(), "Pagar luz", reminderTime = "08:00")
         val note = DayNote("n", today.plusDays(3).toString(), "Comprar botas")
         val entries = listOf(guard, reminder, note).map { NoteEntry(it, LocalDate.parse(it.date), searchKeyOf(it)) }
@@ -91,7 +91,7 @@ class NotesListDialogTest {
 
     @Test fun `the three filters fit in one row at phone width with their counts`() {
         val notes = listOf(
-            DayNote("g", today.plusDays(1).toString(), "", guard = GuardShift.NIGHT.name, guardHours = "00:00–11:00"),
+            DayNote("g", today.plusDays(1).toString(), "", markId = GuardShift.NIGHT.name, markHours = "00:00–11:00"),
             DayNote("r", today.plusDays(2).toString(), "Pagar luz", reminderTime = "08:00"),
             DayNote("n", today.plusDays(3).toString(), "Comprar botas")
         )
@@ -122,7 +122,7 @@ class NotesListDialogTest {
     }
 
     private fun entry(id: String, date: LocalDate, guard: GuardShift? = null) =
-        DayNote(id, date.toString(), "Apunte $id", guard = guard?.name).let { NoteEntry(it, date, searchKeyOf(it)) }
+        DayNote(id, date.toString(), "Apunte $id", markId = guard?.name).let { NoteEntry(it, date, searchKeyOf(it)) }
 
     @Test fun `entries group by month and older years fold into one row`() {
         val entries = listOf(

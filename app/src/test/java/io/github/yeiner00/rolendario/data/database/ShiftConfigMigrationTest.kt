@@ -53,7 +53,7 @@ class ShiftConfigMigrationTest {
 
     private fun open(name: String) = Room.databaseBuilder(context, AppDatabase::class.java, name)
         .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4,
-            AppDatabase.MIGRATION_4_5).build()
+            AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6).build()
 
     // El historial tal como lo escribía la versión 4 (códec anterior a los tramos).
     private val version4Changes = """[{"effectiveFrom":"2026-07-15","pattern":{"workDays":8,"freeDays":8,""" +
@@ -91,7 +91,7 @@ class ShiftConfigMigrationTest {
                 ShiftCalculator.calculateGridStates(dates, config).map { config.nameOf(it.segment) })
             val note = checkNotNull(room.dayNoteDao().find("n"))
             assertEquals("Nota", note.text)
-            assertEquals("13:00–00:00", note.guardHours)
+            assertEquals("13:00–00:00", note.markHours)
         } finally {
             room.close()
             context.deleteDatabase(name)

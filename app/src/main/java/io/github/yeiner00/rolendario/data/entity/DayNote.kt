@@ -22,18 +22,23 @@ data class DayNote(
     @ColumnInfo(defaultValue = "0") val repeatYearly: Boolean = false,
     /** Anuales: última fecha cuyo aviso ya se entregó o quedó atrás al guardar. */
     val deliveredOccurrence: String? = null,
-    /** Guardia de oficial ([GuardShift.name]); null en notas y recordatorios. */
-    val guard: String? = null,
     /**
-     * Horario de esa guardia ([GuardHours.text]), guardado al registrarla: si después
-     * cambia el horario de las guardias, el historial conserva el que se trabajó.
+     * Marca del catálogo ([Mark.id]) que registra este apunte; null en notas y recordatorios.
+     * La columna se llama "guard" porque nació con la guardia de oficial: sus registros
+     * ("DAY", "NIGHT") son ahora los ids de esas dos marcas, sin reescribirse.
      */
-    val guardHours: String? = null
+    @ColumnInfo(name = "guard") val markId: String? = null,
+    /**
+     * Horario de esa marca ([GuardHours.text]), guardado al registrarla: si después
+     * cambia el horario de la marca, el historial conserva el que se trabajó.
+     */
+    @ColumnInfo(name = "guardHours") val markHours: String? = null
 ) {
     val isYearlyReminder get() = repeatYearly && reminderTime != null
-    val guardShift: GuardShift? get() = GuardShift.parse(guard)
+    val isMark get() = markId != null
+    val guardShift: GuardShift? get() = GuardShift.parse(markId)
     /** Horario mostrado de la guardia: el guardado o, si falta, el original del turno. */
-    val guardHoursText: String? get() = guardShift?.let { guardHours ?: it.hours }
+    val guardHoursText: String? get() = guardShift?.let { markHours ?: it.hours }
 
     /** Fecha de este apunte en el año dado; un 29 de febrero cae el 28 en años no bisiestos. */
     fun occurrenceIn(year: Int): LocalDate = yearlyOccurrence(LocalDate.parse(date), year)
@@ -63,10 +68,14 @@ internal fun lastPassedOccurrence(origin: LocalDate, time: LocalTime, now: Local
         .map { yearlyOccurrence(origin, it) }
         .firstOrNull { !it.atTime(time).isAfter(now) }
 
-/** Puesto de oficial de guarda: uno por día, de día o de noche. [hours] es el horario original. */
-enum class GuardShift(val label: String, val shortLabel: String, val hours: String) {
-    DAY("Guardia de día", "G. día", "13:00–00:00"),
-    NIGHT("Guardia de noche", "G. noche", "00:00–11:00");
+/**
+ * Puesto de oficial de guarda, de día o de noche: las dos marcas con que nació el catálogo.
+ * [name] es el id de su marca, [hours] el horario original, [icon] y [color] las claves de su
+ * insignia (el sol naranja y la luna azul de siempre).
+ */
+enum class GuardShift(val label: String, val shortLabel: String, val hours: String, val icon: String, val color: String) {
+    DAY("Guardia de día", "G. día", "13:00–00:00", "sun", "orange"),
+    NIGHT("Guardia de noche", "G. noche", "00:00–11:00", "moon", "blue");
 
     val defaultHours: GuardHours get() = GuardHours.parse(hours)!!
 
@@ -118,5 +127,14 @@ data class GuardSchedule(
         else -> null
     }
 
-    companion object { val DEFAULT = GuardSchedule() }
+    companion object {
+        val DEFAULT = GuardSchedule()
+
+        /** El horario de las marcas de guardia del catálogo; la que falte toma el original. */
+        fun from(marks: List<Mark>): GuardSchedule {
+            fun hours(shift: GuardShift) =
+                GuardHours.parse(marks.firstOrNull { it.id == shift.name }?.hours) ?: shift.defaultHours
+            return GuardSchedule(hours(GuardShift.DAY), hours(GuardShift.NIGHT))
+        }
+    }
 }

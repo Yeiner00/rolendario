@@ -24,7 +24,7 @@ interface DayNoteDao {
         SELECT date,
             SUM(CASE WHEN reminderTime IS NULL AND guard IS NULL THEN 1 ELSE 0 END) AS notes,
             SUM(CASE WHEN reminderTime IS NOT NULL THEN 1 ELSE 0 END) AS reminders,
-            MAX(guard) AS guard
+            GROUP_CONCAT(guard, char(31)) AS marks
         FROM day_notes GROUP BY date
     """)
     fun observeCalendarCounts(): Flow<List<DatedDayNoteCounts>>
@@ -32,9 +32,13 @@ interface DayNoteDao {
     @Query("SELECT * FROM day_notes WHERE id = :id")
     suspend fun find(id: String): DayNote?
 
-    /** La guardia del día, si ya hay una: cada día tiene a lo sumo una. */
-    @Query("SELECT * FROM day_notes WHERE date = :date AND guard IS NOT NULL ORDER BY rowid LIMIT 1")
-    suspend fun findGuard(date: String): DayNote?
+    /** Las marcas registradas en el día, en el orden en que se anotaron. */
+    @Query("SELECT * FROM day_notes WHERE date = :date AND guard IS NOT NULL ORDER BY rowid")
+    suspend fun findMarks(date: String): List<DayNote>
+
+    /** El registro de esa marca en el día, si ya hay: cada marca va a lo sumo una vez por día. */
+    @Query("SELECT * FROM day_notes WHERE date = :date AND guard = :markId ORDER BY rowid LIMIT 1")
+    suspend fun findMark(date: String, markId: String): DayNote?
 
     @Query("SELECT * FROM day_notes WHERE reminderTime IS NOT NULL AND delivered = 0")
     suspend fun pendingReminders(): List<DayNote>

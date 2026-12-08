@@ -6,6 +6,7 @@ import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.GuardShift
+import io.github.yeiner00.rolendario.data.entity.Mark
 import io.github.yeiner00.rolendario.data.entity.lastPassedOccurrence
 import java.time.Clock
 import java.time.LocalDate
@@ -32,11 +33,12 @@ class DayNoteRepository(
     private val reminderDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     private val dao = database.dayNoteDao()
+    private val marks = database.markDao()
     fun observeWindow(start: LocalDate, endInclusive: LocalDate) =
         dao.observeWindow(start.toString(), endInclusive.toString())
     fun observeAll() = dao.observeAll()
     fun observeCalendarCounts() = dao.observeCalendarCounts()
-        .map { rows -> rows.associate { LocalDate.parse(it.date) to DayNoteCounts(it.notes, it.reminders, GuardShift.parse(it.guard)) } }
+        .map { rows -> rows.associate { LocalDate.parse(it.date) to it.toCounts() } }
         .distinctUntilChanged()
 
     fun observeYearly() = dao.observeYearly()
@@ -88,18 +90,36 @@ class DayNoteRepository(
     }
 
     /**
-     * Marca la guardia del día con [hours], el horario configurado para ese turno. Si ya
-     * había una del mismo turno conserva su horario; si cambia de día a noche (o al revés),
-     * toma el del turno nuevo.
+     * Marca la guardia del día con [hours] o, si no se da, con el horario de su marca en el
+     * catálogo. La guardia de oficial sigue siendo una por día: si ya había una del mismo turno
+     * conserva su horario; si cambia de día a noche (o al revés), toma el del turno nuevo.
      */
-    suspend fun saveGuard(date: LocalDate, shift: GuardShift, hours: GuardHours = shift.defaultHours): DayNote = operations.withLock {
+    suspend fun saveGuard(date: LocalDate, shift: GuardShift, hours: GuardHours? = null): DayNote = operations.withLock {
         database.withTransaction {
-            val existing = dao.findGuard(date.toString())
-            val keep = existing?.takeIf { it.guard == shift.name }?.guardHours
-            val guard = existing?.copy(guard = shift.name, guardHours = keep ?: hours.text)
-                ?: DayNote(UUID.randomUUID().toString(), date.toString(), "", guard = shift.name, guardHours = hours.text)
+            // Todo registro nombra una marca del catálogo: la guardia se agrega si aún no estaba.
+            marks.insertIfMissing(Mark.guard(shift))
+            val worked = hours?.text ?: GuardHours.parse(marks.find(shift.name)?.hours)?.text ?: shift.hours
+            val existing = dao.findMarks(date.toString()).firstOrNull { it.guardShift != null }
+            val keep = existing?.takeIf { it.markId == shift.name }?.markHours
+            val guard = existing?.copy(markId = shift.name, markHours = keep ?: worked)
+                ?: DayNote(UUID.randomUUID().toString(), date.toString(), "", markId = shift.name, markHours = worked)
             dao.save(guard)
             guard
+        }
+    }
+
+    /**
+     * Registra la marca [markId] en el día con [hours] (null: sin horario). Un día puede llevar
+     * varias marcas, pero cada una a lo sumo una vez: si ya estaba, se actualiza su horario.
+     */
+    suspend fun saveMark(date: LocalDate, markId: String, hours: GuardHours?): DayNote = operations.withLock {
+        database.withTransaction {
+            require(marks.find(markId) != null) { "Esta marca ya no está en el catálogo." }
+            val existing = dao.findMark(date.toString(), markId)
+            val mark = existing?.copy(markHours = hours?.text)
+                ?: DayNote(UUID.randomUUID().toString(), date.toString(), "", markId = markId, markHours = hours?.text)
+            dao.save(mark)
+            mark
         }
     }
 

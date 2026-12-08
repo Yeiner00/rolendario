@@ -44,7 +44,7 @@ class CalendarEventLayoutTest {
         val height = mutableStateOf(56)
         rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", false, Color.Black, Color.Green, Color.Magenta,
-                true, false, DayNoteCounts(1, 0, GuardShift.NIGHT), { false }, markerStyle = GuardMarkerStyle.CHIP,
+                true, false, DayNoteCounts(1, 0, listOf(GuardShift.NIGHT.name)), { false }, markerStyle = GuardMarkerStyle.CHIP,
                 modifier = Modifier.layout { measurable, _ ->
                     val child = measurable.measure(Constraints.fixed(48, height.value))
                     layout(48, height.value) { child.place(0, 0) }
@@ -150,7 +150,7 @@ class CalendarEventLayoutTest {
         val width = mutableStateOf(50)
         rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", true, Color.Black, Color.Green, Color.Magenta,
-                true, true, DayNoteCounts(2, 1, GuardShift.DAY), { false },
+                true, true, DayNoteCounts(2, 1, listOf(GuardShift.DAY.name)), { false },
                 modifier = Modifier.layout { measurable, _ ->
                     val child = measurable.measure(Constraints.fixed(width.value, height.value))
                     layout(width.value, height.value) { child.place(0, 0) }

@@ -42,7 +42,7 @@ class GuardShiftPanelTest {
     @Test fun `guard card comes first with its shift and hours`() {
         val notes = listOf(
             DayNote("n", today.toString(), "Relevo a las 18:00"),
-            DayNote("g", today.toString(), "", guard = GuardShift.NIGHT.name)
+            DayNote("g", today.toString(), "", markId = GuardShift.NIGHT.name)
         )
         show(today, notes)
         rule.onNodeWithText("Guardia de noche").assertIsDisplayed()
@@ -81,7 +81,7 @@ class GuardShiftPanelTest {
 
     @Test fun `the menu says Guardia even when the day already has one`() {
         val past = today.minusDays(3)
-        show(past, listOf(DayNote("g", past.toString(), "", guard = GuardShift.DAY.name)))
+        show(past, listOf(DayNote("g", past.toString(), "", markId = GuardShift.DAY.name)))
         rule.onNodeWithTag("add_day_note").performClick()
         rule.onNodeWithTag("add_entry_note").assertIsDisplayed()
         rule.onNodeWithTag("add_entry_guard").assert(hasText("Guardia"))
@@ -89,7 +89,7 @@ class GuardShiftPanelTest {
     }
 
     @Test fun `the menu shows the current guard next to Guardia`() {
-        show(today, listOf(DayNote("g", today.toString(), "", guard = GuardShift.NIGHT.name)))
+        show(today, listOf(DayNote("g", today.toString(), "", markId = GuardShift.NIGHT.name)))
         rule.onNodeWithTag("add_day_note").performClick()
         rule.onNodeWithTag("add_entry_current_guard", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithTag("add_entry_guard")
@@ -106,7 +106,7 @@ class GuardShiftPanelTest {
 
     @Test fun `TalkBack reads each card once and names what the tap does`() {
         val notes = listOf(
-            DayNote("g", today.toString(), "", guard = GuardShift.NIGHT.name),
+            DayNote("g", today.toString(), "", markId = GuardShift.NIGHT.name),
             DayNote("n", today.toString(), "Relevo a las 18:00")
         )
         show(today, notes)

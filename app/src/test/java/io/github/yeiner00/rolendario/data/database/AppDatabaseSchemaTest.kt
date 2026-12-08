@@ -35,7 +35,7 @@ class AppDatabaseSchemaTest {
                 exported.getString("identityHash"), identity)
             val tables = (0 until exported.getJSONArray("entities").length())
                 .map { exported.getJSONArray("entities").getJSONObject(it).getString("tableName") }
-            assertEquals(listOf("shift_config", "day_notes"), tables)
+            assertEquals(listOf("shift_config", "day_notes", "marks"), tables)
         } finally {
             database.close()
             context.deleteDatabase(name)

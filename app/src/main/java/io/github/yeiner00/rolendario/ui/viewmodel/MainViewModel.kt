@@ -7,6 +7,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import io.github.yeiner00.rolendario.data.AppPrefs
 import io.github.yeiner00.rolendario.data.ShiftConfigRules
 import io.github.yeiner00.rolendario.data.ShiftChangeCodec
 import io.github.yeiner00.rolendario.data.database.AppDatabase
@@ -15,6 +16,7 @@ import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
+import io.github.yeiner00.rolendario.data.repository.MarkRepository
 import io.github.yeiner00.rolendario.notifications.DayNoteReminders
 import io.github.yeiner00.rolendario.ui.theme.ThemeMode
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
@@ -27,8 +29,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.GuardSchedule
+import android.util.Log
 
 sealed interface ConfigSaveState {
     data object Idle : ConfigSaveState
@@ -46,7 +48,8 @@ class MainViewModel(
     private val prefs: SharedPreferences,
     private val clockProvider: () -> Clock = { Clock.systemDefaultZone() },
     private val noteRepository: DayNoteRepository? = null,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    private val markRepository: MarkRepository? = null
 ) : AndroidViewModel(application) {
 
     constructor(application: Application, savedStateHandle: SavedStateHandle) : this(
@@ -57,7 +60,7 @@ class MainViewModel(
     )
 
     companion object {
-        const val PREFS_NAME = "rolendario_prefs"
+        const val PREFS_NAME = AppPrefs.NAME
         /** Rol original en el formato de [ShiftChangeCodec.encodePattern]. */
         const val KEY_BASE_PATTERN = "quick_base_pattern"
         // Instantánea anterior a los tramos: solo se lee para derivar el rol si falta la nueva.
@@ -71,8 +74,6 @@ class MainViewModel(
         const val KEY_FREE_LABEL = "quick_free_label"
         const val KEY_THEME_MODE = "app_theme"
         const val KEY_SHOW_PAY_DATES = "show_pay_dates"
-        const val KEY_GUARD_DAY_HOURS = "guard_day_hours"
-        const val KEY_GUARD_NIGHT_HOURS = "guard_night_hours"
         private const val STATE_MONTH = "calendar_month"
         private const val STATE_DATE = "calendar_date"
         private const val STATE_PANEL = "calendar_panel"
@@ -102,21 +103,23 @@ class MainViewModel(
         _showPayDates.value = show
     }
 
-    // Horario de las guardias nuevas; cada guardia guarda el suyo al registrarse.
-    private val _guardSchedule = MutableStateFlow(GuardSchedule(
-        day = GuardHours.parse(prefs.getString(KEY_GUARD_DAY_HOURS, null)) ?: GuardSchedule.DEFAULT.day,
-        night = GuardHours.parse(prefs.getString(KEY_GUARD_NIGHT_HOURS, null)) ?: GuardSchedule.DEFAULT.night
-    ))
-    val guardSchedule: StateFlow<GuardSchedule> = _guardSchedule.asStateFlow()
+    private val marks by lazy { markRepository ?: MarkRepository(AppDatabase.getDatabase(getApplication())) }
+
+    // Horario de las guardias nuevas, de sus marcas en el catálogo; cada guardia guarda el suyo al registrarse.
+    val guardSchedule: StateFlow<GuardSchedule> by lazy {
+        marks.observeGuardSchedule()
+            .catch { Log.e("Marks", "No se pudo leer el catálogo de marcas", it); emit(GuardSchedule.DEFAULT) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, GuardSchedule.DEFAULT)
+    }
 
     /** Guarda el horario si es válido; devuelve false si se solapa o no dura nada. */
     fun setGuardSchedule(schedule: GuardSchedule): Boolean {
         if (schedule.problem != null) return false
-        prefs.edit {
-            putString(KEY_GUARD_DAY_HOURS, schedule.day.text)
-            putString(KEY_GUARD_NIGHT_HOURS, schedule.night.text)
+        viewModelScope.launch {
+            try { marks.saveGuardSchedule(schedule) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { Log.e("Marks", "No se pudo guardar el horario de las guardias", failure) }
         }
-        _guardSchedule.value = schedule
         return true
     }
 

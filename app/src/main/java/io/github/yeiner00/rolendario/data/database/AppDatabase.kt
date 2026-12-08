@@ -8,13 +8,17 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import io.github.yeiner00.rolendario.data.AppPrefs
 import io.github.yeiner00.rolendario.data.ShiftConfigRules
 import io.github.yeiner00.rolendario.data.ShiftChangeCodec
 import io.github.yeiner00.rolendario.data.entity.ShiftChange
 import io.github.yeiner00.rolendario.data.dao.ShiftConfigDao
 import io.github.yeiner00.rolendario.data.dao.DayNoteDao
+import io.github.yeiner00.rolendario.data.dao.MarkDao
 import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.GuardShift
+import io.github.yeiner00.rolendario.data.entity.Mark
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 
@@ -32,13 +36,15 @@ class Converters {
     fun toPattern(value: String): ShiftPattern = ShiftChangeCodec.decodePattern(value)
 }
 
-@Database(entities = [ShiftConfig::class, DayNote::class], version = 5, exportSchema = true)
+@Database(entities = [ShiftConfig::class, DayNote::class, Mark::class], version = 6, exportSchema = true)
 @TypeConverters(Converters::class)
-// v2: recordatorios anuales. v3: guardias de oficial. v4: horario de cada guardia. v5: roles por tramos. Cada cambio futuro de entidades debe subir la versión y
+// v2: recordatorios anuales. v3: guardias de oficial. v4: horario de cada guardia. v5: roles por tramos.
+// v6: catálogo de marcas. Cada cambio futuro de entidades debe subir la versión y
 // añadir una Migration probada: los datos de los usuarios no se descartan.
 abstract class AppDatabase : RoomDatabase() {
     abstract fun shiftConfigDao(): ShiftConfigDao
     abstract fun dayNoteDao(): DayNoteDao
+    abstract fun markDao(): MarkDao
 
     companion object {
         /** Agrega la repetición anual sin tocar los apuntes existentes. */
@@ -98,6 +104,35 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Catálogo de marcas. Las guardias pasan a ser sus dos primeras marcas, "DAY" y "NIGHT", con el
+         * sol y la luna de siempre y el horario que la persona tenía configurado ([legacyHours], que
+         * vivía en preferencias); ningún apunte se reescribe. Solo corre al actualizar: una instalación
+         * nueva crea la base en la versión 6 y empieza con el catálogo vacío.
+         */
+        fun migration5To6(legacyHours: (GuardShift) -> String?) = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(CREATE_MARKS)
+                GuardShift.entries.forEach { shift ->
+                    // Un horario ilegible o que no se pudo leer no impide actualizar: queda el original.
+                    val hours = runCatching { GuardHours.parse(legacyHours(shift))?.text }.getOrNull() ?: shift.hours
+                    val mark = Mark.guard(shift, hours)
+                    db.execSQL(
+                        "INSERT INTO marks (id, name, icon, letters, color, hours, position) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        arrayOf<Any?>(mark.id, mark.name, mark.icon, mark.letters, mark.color, mark.hours, mark.position)
+                    )
+                }
+            }
+        }
+
+        /** Sin preferencias a mano (pruebas): las guardias quedan con su horario original. */
+        val MIGRATION_5_6 = migration5To6 { null }
+
+        // Igual que el createSql del esquema exportado 6.json; Room valida la tabla al abrir.
+        private const val CREATE_MARKS = "CREATE TABLE IF NOT EXISTS `marks` (`id` TEXT NOT NULL, " +
+            "`name` TEXT NOT NULL, `icon` TEXT NOT NULL, `letters` TEXT, `color` TEXT NOT NULL, " +
+            "`hours` TEXT, `position` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -108,10 +143,17 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "rolendario_database"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
+                    migration5To6 { shift -> legacyGuardHours(context, shift) }).build()
                 INSTANCE = instance
                 instance
             }
         }
+
+        /** El horario que la versión 5 guardaba en preferencias para ese turno, si lo había. */
+        private fun legacyGuardHours(context: Context, shift: GuardShift): String? =
+            context.applicationContext.getSharedPreferences(AppPrefs.NAME, Context.MODE_PRIVATE).getString(
+                if (shift == GuardShift.DAY) AppPrefs.LEGACY_GUARD_DAY_HOURS else AppPrefs.LEGACY_GUARD_NIGHT_HOURS, null
+            )
     }
 }

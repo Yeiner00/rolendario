@@ -516,7 +516,7 @@ fun MainScreen(
             hoursFor = { shift ->
                 current?.takeIf { it.guardShift == shift }?.guardHoursText ?: guardSchedule.hours(shift).text
             },
-            onPick = { shift -> notesController.saveGuard(day, shift, guardSchedule.hours(shift)) },
+            onPick = { shift -> notesController.saveGuard(day, shift) },
             onDelete = { current?.let(notesController::delete) },
             onDismiss = { guardDate = null; notesController.reset() }
         )

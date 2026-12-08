@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.entity.DayMark
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
@@ -44,7 +45,7 @@ class CalendarEventLayoutTest {
         val height = mutableStateOf(56)
         rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", false, Color.Black, Color.Green, Color.Magenta,
-                true, false, DayNoteCounts(1, 0, listOf(GuardShift.NIGHT.name)), { false }, markerStyle = GuardMarkerStyle.CHIP,
+                true, false, DayNoteCounts(1, 0, listOf(DayMark(GuardShift.NIGHT.name))), { false }, markerStyle = GuardMarkerStyle.CHIP,
                 modifier = Modifier.layout { measurable, _ ->
                     val child = measurable.measure(Constraints.fixed(48, height.value))
                     layout(48, height.value) { child.place(0, 0) }
@@ -150,7 +151,7 @@ class CalendarEventLayoutTest {
         val width = mutableStateOf(50)
         rule.setContent { RolendarioTheme {
             CalendarDayEvents("15", true, Color.Black, Color.Green, Color.Magenta,
-                true, true, DayNoteCounts(2, 1, listOf(GuardShift.DAY.name)), { false },
+                true, true, DayNoteCounts(2, 1, listOf(DayMark(GuardShift.DAY.name))), { false },
                 modifier = Modifier.layout { measurable, _ ->
                     val child = measurable.measure(Constraints.fixed(width.value, height.value))
                     layout(width.value, height.value) { child.place(0, 0) }
@@ -158,7 +159,7 @@ class CalendarEventLayoutTest {
         } }
         fun bounds(tag: String) = rule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val number = rule.onNodeWithTag("day_number").fetchSemanticsNode().boundsInRoot
-        val guard = bounds("guard_marker")
+        val guard = bounds("mark_marker_DAY")
         // Guardia y apunte: esquina inferior izquierda, dentro de la línea del bloque.
         assertEquals(4f, guard.left, 0.5f)
         assertEquals(42f, guard.bottom, 0.5f)
@@ -182,13 +183,13 @@ class CalendarEventLayoutTest {
 
         rule.runOnIdle { height.value = 80 }
         rule.waitForIdle()
-        assertEquals(78f, bounds("guard_marker").bottom, 0.5f)
+        assertEquals(78f, bounds("mark_marker_DAY").bottom, 0.5f)
         assertEquals(pay.top, bounds("pay_marker").top, 0.1f)
 
         // Celda angosta: los puntos vuelven bajo el número sin tapar las insignias.
         rule.runOnIdle { width.value = 40 }
         rule.waitForIdle()
-        val narrowGuard = bounds("guard_marker")
+        val narrowGuard = bounds("mark_marker_DAY")
         val narrowBell = bounds("reminder_marker")
         val narrowPay = bounds("pay_marker")
         assertTrue(narrowPay.top > number.bottom)

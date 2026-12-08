@@ -55,12 +55,26 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun MainScreen(
     viewModel: MainViewModel,
     modifier: Modifier = Modifier
 ) {
+    // El catálogo de marcas llega a la celda, el panel, la leyenda y la bitácora sin pasarlo por cada capa.
+    val marks by viewModel.marks.collectAsStateWithLifecycle()
+    val catalog = remember(marks) { MarkCatalog(marks.orEmpty()) }
+    CompositionLocalProvider(LocalMarkCatalog provides catalog) { MainScreenContent(viewModel, modifier, catalogReady = marks != null) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+private fun MainScreenContent(
+    viewModel: MainViewModel,
+    modifier: Modifier,
+    /** Sin el catálogo, una guardia se vería como marca eliminada: notas y marcas esperan a que llegue. */
+    catalogReady: Boolean
+) {
+    val catalog = LocalMarkCatalog.current
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val showPayDates by viewModel.showPayDates.collectAsStateWithLifecycle()
     val guardSchedule by viewModel.guardSchedule.collectAsStateWithLifecycle()
@@ -74,28 +88,32 @@ fun MainScreen(
     val noteWindow by notesController.window.collectAsStateWithLifecycle()
     val noteList = noteWindow.forDate(selectedDate)
     val noteSave by notesController.save.collectAsStateWithLifecycle()
-    val noteCounts by notesController.calendarCounts.collectAsStateWithLifecycle()
+    val loadedCounts by notesController.calendarCounts.collectAsStateWithLifecycle()
+    val noteCounts = if (catalogReady) loadedCounts else emptyMap()
     val monthHasNotes = remember(noteCounts, currentMonth) {
         val visible = visibleGridDates(currentMonth)
         val range = visible.first()..visible.last()
         noteCounts.any { (date, counts) -> date in range && counts.notes + counts.reminders > 0 }
     }
-    val monthHasGuards = remember(noteCounts, currentMonth) {
+    // Las marcas de los días visibles, para la leyenda; las eliminadas no tienen nombre que mostrar.
+    val monthMarks = remember(noteCounts, currentMonth, catalog) {
         val visible = visibleGridDates(currentMonth)
         val range = visible.first()..visible.last()
-        noteCounts.any { (date, counts) -> date in range && counts.guard != null }
+        val used = noteCounts.filterKeys { it in range }.values.flatMapTo(HashSet()) { counts -> counts.marks.map { it.id } }
+        catalog.marks.filter { it.id in used }
     }
     var editorDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorText by rememberSaveable(viewModel) { mutableStateOf("") }
     var editorTime by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorYearly by rememberSaveable(viewModel) { mutableStateOf(false) }
-    var guardDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
+    // Registro de marca abierto: "fecha|id de la marca".
+    var markEntry by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     val notesForDate = noteList.notes
-    val notesLoading = noteList.loading
-    val addNote: (DayEntryKind) -> Unit = { kind ->
+    val notesLoading = noteList.loading || !catalogReady
+    val addNote: (DayEntry) -> Unit = { entry ->
         notesController.reset()
-        if (kind == DayEntryKind.GUARD) guardDate = selectedDate.toString()
+        if (entry is DayEntry.MarkEntry) markEntry = "$selectedDate|${entry.markId}"
         else {
             editorId = null; editorText = ""; editorTime = null; editorYearly = false
             editorDate = selectedDate.toString()
@@ -103,15 +121,15 @@ fun MainScreen(
     }
     val editNote: (DayNote) -> Unit = { note ->
         notesController.reset()
-        // La guardia se cambia en su propio selector, no en el editor de texto.
-        if (note.guardShift != null) guardDate = note.date
+        // Una marca se cambia en su propio diálogo, no en el editor de texto.
+        if (note.markId != null) markEntry = "${note.date}|${note.markId}"
         else {
             editorId = note.id; editorText = note.text; editorTime = note.reminderTime
             editorYearly = note.repeatYearly; editorDate = note.date
         }
     }
     LaunchedEffect(noteSave) {
-        if (noteSave == NoteSaveState.Success) { editorDate = null; guardDate = null; notesController.reset() }
+        if (noteSave == NoteSaveState.Success) { editorDate = null; markEntry = null; notesController.reset() }
     }
     androidx.lifecycle.compose.LifecycleResumeEffect(notesController) {
         notesController.restoreReminders()
@@ -385,7 +403,7 @@ fun MainScreen(
                         onCellsPositioned = onCellsPositioned
                     )
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes, hasGuards = monthHasGuards)
+                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes, marks = monthMarks)
                         Spacer(modifier = Modifier.height(4.dp))
                         DayDetailPanel(
                             selectedDate = selectedDate,
@@ -438,7 +456,7 @@ fun MainScreen(
                     },
                     legend = {
                         // Ampliado (modo semana) la leyenda no se ve: tampoco se anuncia.
-                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes, hasGuards = monthHasGuards,
+                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes, marks = monthMarks,
                             modifier = if (isPanelExpanded) Modifier.clearAndSetSemantics { } else Modifier)
                     },
                     // Se lee al medir, como la altura del panel: sin recomponer por píxel.
@@ -507,18 +525,16 @@ fun MainScreen(
             )
         }
     }
-    guardDate?.let { date ->
-        // La guardia del día se lee de la ventana de notas, que ya incluye el día abierto.
-        val day = LocalDate.parse(date)
-        val current = noteWindow.forDate(day).notes.firstOrNull { it.guardShift != null }
-        GuardDialog(
-            date = day, current = current?.guardShift, state = noteSave,
-            hoursFor = { shift ->
-                current?.takeIf { it.guardShift == shift }?.guardHoursText ?: guardSchedule.hours(shift).text
-            },
-            onPick = { shift -> notesController.saveGuard(day, shift) },
-            onDelete = { current?.let(notesController::delete) },
-            onDismiss = { guardDate = null; notesController.reset() }
+    markEntry?.let { entry ->
+        // El registro del día se lee de la ventana de notas, que ya incluye el día abierto.
+        val day = LocalDate.parse(entry.substringBefore('|'))
+        val markId = entry.substringAfter('|')
+        val existing = noteWindow.forDate(day).notes.firstOrNull { it.markId == markId }
+        MarkEntryDialog(
+            date = day, markId = markId, mark = catalog[markId], existing = existing, state = noteSave,
+            onSave = { hours -> notesController.saveMark(day, markId, hours) },
+            onDelete = { existing?.let(notesController::delete) },
+            onDismiss = { markEntry = null; notesController.reset() }
         )
     }
     if (showGuardSettings) {

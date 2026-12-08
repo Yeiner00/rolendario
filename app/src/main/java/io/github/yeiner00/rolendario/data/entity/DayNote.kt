@@ -39,6 +39,8 @@ data class DayNote(
     val guardShift: GuardShift? get() = GuardShift.parse(markId)
     /** Horario mostrado de la guardia: el guardado o, si falta, el original del turno. */
     val guardHoursText: String? get() = guardShift?.let { markHours ?: it.hours }
+    /** Horario mostrado de la marca: el guardado o, en una guardia sin horario, el original. */
+    val markHoursText: String? get() = markId?.let { DayMark(it, markHours).hoursText }
 
     /** Fecha de este apunte en el año dado; un 29 de febrero cae el 28 en años no bisiestos. */
     fun occurrenceIn(year: Int): LocalDate = yearlyOccurrence(LocalDate.parse(date), year)

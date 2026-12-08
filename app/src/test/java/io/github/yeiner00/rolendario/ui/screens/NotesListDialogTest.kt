@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.GuardShift
+import io.github.yeiner00.rolendario.data.entity.Mark
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import java.time.LocalDate
 import java.time.YearMonth
@@ -48,11 +49,13 @@ class NotesListDialogTest {
         assertTrue(noteSections(entries, today, "lancha").isEmpty)
     }
 
+    private val guards = MarkCatalog(listOf(Mark.guard(GuardShift.DAY), Mark.guard(GuardShift.NIGHT)))
+
     @Test fun `filters separate notes reminders and guards and guards are found by name`() {
         val guard = DayNote("g", today.plusDays(1).toString(), "", markId = GuardShift.NIGHT.name)
         val reminder = DayNote("r", today.plusDays(2).toString(), "Pagar luz", reminderTime = "08:00")
         val note = DayNote("n", today.plusDays(3).toString(), "Comprar botas")
-        val entries = listOf(guard, reminder, note).map { NoteEntry(it, LocalDate.parse(it.date), searchKeyOf(it)) }
+        val entries = listOf(guard, reminder, note).map { NoteEntry(it, LocalDate.parse(it.date), searchKeyOf(it, guards)) }
         fun ids(filter: NoteFilter, query: String = "") = noteSections(entries, today, query, filter).upcoming.map { it.note.id }
         assertEquals(listOf("g", "r", "n"), ids(NoteFilter.ALL))
         assertEquals(listOf("r", "n"), ids(NoteFilter.NOTES))
@@ -95,7 +98,11 @@ class NotesListDialogTest {
             DayNote("r", today.plusDays(2).toString(), "Pagar luz", reminderTime = "08:00"),
             DayNote("n", today.plusDays(3).toString(), "Comprar botas")
         )
-        rule.setContent { RolendarioTheme { NotesListDialog(notes, today, onOpenDate = {}, onDismiss = {}) } }
+        rule.setContent { RolendarioTheme {
+            androidx.compose.runtime.CompositionLocalProvider(LocalMarkCatalog provides guards) {
+                NotesListDialog(notes, today, onOpenDate = {}, onDismiss = {})
+            }
+        } }
         val row = rule.onNodeWithTag("notes_list_filters").fetchSemanticsNode().boundsInRoot
         val chips = listOf("all" to "Todo 3", "notes" to "Apuntes 2", "guards" to "Guardias 1").map { (tag, label) ->
             val chip = rule.onNodeWithTag("notes_filter_$tag").assert(hasText(label)).fetchSemanticsNode().boundsInRoot

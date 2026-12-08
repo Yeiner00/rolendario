@@ -75,7 +75,7 @@ class DayDetailHeaderTest {
         dateNode.assertTextEquals("Miércoles 30 sep  ·  En 20 días  ·  Trabajo")
         // El fondo compacto puede ser menor; los toques conservan su área mínima.
         add.assertIsDisplayed().assertIsEnabled()
-            .assertContentDescriptionEquals("Agregar apunte o guardia")
+            .assertContentDescriptionEquals("Agregar apunte")
             .assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(30.dp)
             .assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
         rule.onAllNodesWithText("Agregar", useUnmergedTree = true).assertCountEquals(0)
@@ -98,7 +98,7 @@ class DayDetailHeaderTest {
         assertEquals("Fecha y botón deben quedar centrados verticalmente",
             dateBounds.center.y, addBounds.center.y, 1f)
         add.performClick()
-        rule.onNodeWithTag("add_entry_note").performClick()
+        // Catálogo vacío: el + abre el apunte directo, sin menú.
         rule.runOnIdle { assertEquals(1, additions) }
     }
 
@@ -123,7 +123,7 @@ class DayDetailHeaderTest {
         assertEquals(headerBefore, header.fetchSemanticsNode().boundsInRoot)
         assertEquals(addBefore, add.fetchSemanticsNode().boundsInRoot)
         add.assertIsDisplayed().performClick()
-        rule.onNodeWithTag("add_entry_note").performClick()
+        // Catálogo vacío: el + abre el apunte directo, sin menú.
         rule.runOnIdle { assertEquals(1, additions) }
 
         // Llevar la última nota a la vista también comprueba que no se pierda

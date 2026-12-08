@@ -321,6 +321,13 @@ private fun RowScope.CalendarDayCell(
     val fullDate = remember(date) {
         "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year}"
     }
+    // TalkBack nombra cada marca con su horario, en el orden del catálogo: ", guardia de noche 00:00–11:00".
+    val catalog = LocalMarkCatalog.current
+    val marksDescription = remember(noteCounts.marks, catalog) {
+        catalog.sorted(noteCounts.marks) { it.id }.joinToString("") { mark ->
+            ", " + catalog.nameOf(mark.id).lowercase(localeCR) + (mark.hoursText?.let { " $it" } ?: "")
+        }
+    }
     // Marcos sin cambiar la caja, el tamaño del número ni el área de toque.
     val cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(2.dp)
@@ -364,7 +371,7 @@ private fun RowScope.CalendarDayCell(
                 (payInfo?.let { ", pago $it" } ?: "") +
                 (if (noteCounts.notes + noteCounts.reminders > 0) ", con notas" else "") +
                 (if (noteCounts.reminders > 0) ", ${noteCounts.reminders} recordatorios" else "") +
-                (noteCounts.guard?.let { ", ${it.label.lowercase(localeCR)}" } ?: "") +
+                marksDescription +
                 if (isSelected) ", seleccionado" else ""
         }
     Box(modifier = cellMod) {

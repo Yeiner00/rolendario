@@ -58,7 +58,7 @@ internal fun DayPanelSection(
     notes: List<DayNote> = emptyList(),
     notesLoading: Boolean = false,
     notesError: Boolean = false,
-    onAddNote: (DayEntryKind) -> Unit = {},
+    onAddNote: (DayEntry) -> Unit = {},
     onEditNote: (DayNote) -> Unit = {},
     onRetryNotes: () -> Unit = {},
     compactWeek: Boolean = false,

@@ -18,6 +18,7 @@ import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 import io.github.yeiner00.rolendario.ui.theme.stateLegendColor
+import io.github.yeiner00.rolendario.data.entity.Mark
 import io.github.yeiner00.rolendario.utils.CRHolidayConfig
 import io.github.yeiner00.rolendario.utils.PayDayConfig
 import java.time.YearMonth
@@ -29,7 +30,8 @@ fun CalendarColorLegend(
     month: YearMonth = YearMonth.now(),
     showPayDates: Boolean = true,
     hasNotes: Boolean = false,
-    hasGuards: Boolean = false
+    /** Las marcas registradas en los días visibles, en el orden del catálogo. */
+    marks: List<Mark> = emptyList()
 ) {
     val appearance = LocalCalendarAppearance.current
     // Barra con el tono de los días de otro mes, igual que el panel del día.
@@ -62,14 +64,16 @@ fun CalendarColorLegend(
         if (showPayDates && PayDayConfig.hasPayDates(month.year)) {
             LegendItem(name = "Pago", color = appearance.pay, against = barColor)
         }
-        // Con el sol y la luna en la esquina, la guardia se reconoce por su forma.
+        // Con insignias en la esquina, el apunte se reconoce por su lápiz o su campana.
         val iconStyle = GUARD_MARKER_STYLE == GuardMarkerStyle.ICONS
         if (hasNotes && !iconStyle) LegendItem(name = "Nota", color = appearance.note, against = barColor)
-        if (hasGuards && !iconStyle) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("legend_guard")) {
-            GuardTriangle(io.github.yeiner00.rolendario.data.entity.GuardShift.DAY, size = 10.dp)
-            GuardTriangle(io.github.yeiner00.rolendario.data.entity.GuardShift.NIGHT, size = 10.dp, modifier = Modifier.padding(start = 2.dp))
-            Spacer(modifier = Modifier.width(Spacing.xs))
-            Text(text = "Guardia", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Cada marca del mes con su insignia: la de la celda, en pequeño.
+        marks.forEach { mark ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("legend_mark_${mark.id}")) {
+                MarkBadge(mark, size = 12.dp)
+                Spacer(modifier = Modifier.width(Spacing.xs))
+                Text(text = mark.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

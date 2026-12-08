@@ -43,8 +43,11 @@ import java.time.format.DateTimeFormatter
 internal enum class GuardMarkerStyle { ICONS, CHIP, TRIANGLE }
 internal val GUARD_MARKER_STYLE = GuardMarkerStyle.ICONS
 
-/** Lo que se agrega desde el botón + del día: un apunte (con o sin recordar) o la guardia. */
-internal enum class DayEntryKind { NOTE, GUARD }
+/** Lo que se agrega desde el botón + del día: un apunte (con o sin recordar) o una marca del catálogo. */
+internal sealed interface DayEntry {
+    data object Note : DayEntry
+    data class MarkEntry(val markId: String) : DayEntry
+}
 
 /** Insignias de color propio: se ven igual sobre cualquier celda y tema. */
 internal val GuardDayBadge = Color(0xFFD35400)
@@ -154,91 +157,4 @@ internal fun DrawScope.drawGuardSymbol(shift: GuardShift, color: Color, topLeft:
         }
         drawPath(Path.combine(PathOperation.Difference, moon, bite), color)
     }
-}
-
-/** Ícono de guardia según [GUARD_MARKER_STYLE]: sol o luna, o el triángulo. */
-@Composable
-internal fun GuardTriangle(shift: GuardShift, modifier: Modifier = Modifier, size: Dp = 14.dp, color: Color? = null) {
-    val fill = color ?: LocalCalendarAppearance.current.guardColor(shift)
-    Canvas(modifier.size(size)) {
-        if (GUARD_MARKER_STYLE != GuardMarkerStyle.TRIANGLE) {
-            drawGuardSymbol(shift, fill)
-            return@Canvas
-        }
-        // Un poco más bajo que ancho, como el marcador del calendario.
-        val height = this.size.height * 0.87f
-        drawGuardTriangle(shift, fill, Size(this.size.width, height), Offset(0f, (this.size.height - height) / 2f))
-    }
-}
-
-/** "Guardia de noche · 00:00–11:00". */
-
-/**
- * Elegir si la guardia del día fue de día o de noche. Tocar una opción la guarda;
- * si el día ya tenía guardia, también se puede eliminar.
- */
-@Composable
-internal fun GuardDialog(
-    date: LocalDate,
-    current: GuardShift?,
-    state: NoteSaveState,
-    /** Horario que se muestra en cada opción: el de la guardia actual o el configurado. */
-    hoursFor: (GuardShift) -> String,
-    onPick: (GuardShift) -> Unit,
-    onDelete: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val busy = state == NoteSaveState.Saving
-    val colors = MaterialTheme.colorScheme
-    val appearance = LocalCalendarAppearance.current
-    NoteDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                Text(if (current == null) "Oficial de guarda" else "Cambiar guardia", Modifier.weight(1f, fill = false).alignByBaseline())
-                Text(date.format(DateTimeFormatter.ofPattern("dd/MM/yy", localeCR)), style = MaterialTheme.typography.labelLarge,
-                    color = colors.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.alignByBaseline())
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                GuardShift.entries.forEach { shift ->
-                    val chosen = shift == current
-                    val tint = appearance.guardColor(shift)
-                    Card(
-                        onClick = { if (!busy) onPick(shift) },
-                        enabled = !busy,
-                        shape = RoundedCornerShape(8.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (chosen) androidx.compose.ui.graphics.lerp(colors.surface, tint, 0.22f)
-                                else colors.onSurface.copy(alpha = if (appearance.isDark) 0.08f else 0.04f),
-                            contentColor = colors.onSurface
-                        ),
-                        modifier = Modifier.fillMaxWidth().testTag("guard_option_${shift.name.lowercase()}")
-                            .semantics { selected = chosen; role = Role.RadioButton }
-                    ) {
-                        Row(Modifier.padding(Spacing.m), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                            GuardBadge(shift, size = 24.dp)
-                            Column(Modifier.weight(1f)) {
-                                Text(if (shift == GuardShift.DAY) "Día" else "Noche", style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal)
-                                Text(hoursFor(shift), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-                (state as? NoteSaveState.Error)?.let {
-                    Text(it.message, color = colors.error, modifier = Modifier.testTag("guard_error"))
-                }
-            }
-        },
-        leadingAction = if (current == null) null else { {
-            TextButton(onClick = onDelete, enabled = !busy,
-                colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
-                modifier = Modifier.testTag("guard_delete")) { Text("Eliminar") }
-        } },
-        confirmButton = {},
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancelar") } }
-    )
 }

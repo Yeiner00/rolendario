@@ -30,6 +30,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import io.github.yeiner00.rolendario.data.entity.GuardSchedule
+import io.github.yeiner00.rolendario.data.entity.Mark
 import android.util.Log
 
 sealed interface ConfigSaveState {
@@ -103,20 +104,30 @@ class MainViewModel(
         _showPayDates.value = show
     }
 
-    private val marks by lazy { markRepository ?: MarkRepository(AppDatabase.getDatabase(getApplication())) }
+    private val markStore by lazy { markRepository ?: MarkRepository(AppDatabase.getDatabase(getApplication())) }
 
     // Horario de las guardias nuevas, de sus marcas en el catálogo; cada guardia guarda el suyo al registrarse.
     val guardSchedule: StateFlow<GuardSchedule> by lazy {
-        marks.observeGuardSchedule()
+        markStore.observeGuardSchedule()
             .catch { Log.e("Marks", "No se pudo leer el catálogo de marcas", it); emit(GuardSchedule.DEFAULT) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, GuardSchedule.DEFAULT)
+    }
+
+    /**
+     * El catálogo de marcas en el orden que eligió la persona; vacío en una instalación nueva y
+     * null mientras se lee: hasta entonces la interfaz no sabría dibujar las marcas registradas.
+     */
+    val marks: StateFlow<List<Mark>?> by lazy {
+        markStore.observeAll()
+            .catch { Log.e("Marks", "No se pudo leer el catálogo de marcas", it); emit(emptyList()) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     }
 
     /** Guarda el horario si es válido; devuelve false si se solapa o no dura nada. */
     fun setGuardSchedule(schedule: GuardSchedule): Boolean {
         if (schedule.problem != null) return false
         viewModelScope.launch {
-            try { marks.saveGuardSchedule(schedule) }
+            try { markStore.saveGuardSchedule(schedule) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { Log.e("Marks", "No se pudo guardar el horario de las guardias", failure) }
         }

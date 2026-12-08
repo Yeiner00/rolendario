@@ -38,7 +38,7 @@ class CalendarRestorationRegressionTest {
         restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
         rule.onNodeWithTag("add_day_note").performClick()
-        rule.onNodeWithTag("add_entry_note").performClick()
+        // Catálogo vacío: el + abre el apunte directo, sin menú.
         rule.onNodeWithTag("note_text").performTextInput("Borrador que debe conservarse")
         restoration.emulateSavedInstanceStateRestore()
         rule.waitForIdle()
@@ -82,7 +82,7 @@ class CalendarRestorationRegressionTest {
         rule.waitForIdle()
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("add_day_note").performClick()
-        rule.onNodeWithTag("add_entry_note").performClick()
+        // Catálogo vacío: el + abre el apunte directo, sin menú.
         rule.onNodeWithTag("note_text").performTextInput("Borrador")
         rule.runOnIdle { vm.openNoteDate(LocalDate.of(2026, 10, 20)) }
         rule.waitForIdle()

@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.entity.DayMark
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.GuardSchedule
@@ -227,38 +228,36 @@ class DayNoteRepositoryTest {
         assertEquals(listOf(edited, yearly), repository.observeYearly().first())
     }
 
-    @Test fun `a day keeps a single guard that can switch shift and be deleted`() = runBlocking {
+    @Test fun `a mark is not a note in the calendar and can be deleted`() = runBlocking {
+        db.markDao().insertIfMissing(Mark.guard(GuardShift.NIGHT))
         repository.save(date, "Relevo a las 18:00", null)
-        val first = repository.saveGuard(date, GuardShift.DAY)
-        val switched = repository.saveGuard(date, GuardShift.NIGHT)
-        assertEquals(first.id, switched.id)
-        val day = repository.observeWindow(date, date).first()
-        assertEquals(1, day.count { it.guardShift != null })
-        assertEquals(GuardShift.NIGHT, day.single { it.guardShift != null }.guardShift)
-        // La guardia no cuenta como nota en el calendario: tiene su propio marcador.
-        assertEquals(DayNoteCounts(notes = 1, reminders = 0, marks = listOf(GuardShift.NIGHT.name)), repository.observeCalendarCounts().first()[date])
+        val night = repository.saveMark(date, GuardShift.NIGHT.name, GuardShift.NIGHT.defaultHours)
+        // La marca no cuenta como nota en el calendario: tiene su propia insignia.
+        assertEquals(DayNoteCounts(notes = 1, reminders = 0, marks = listOf(DayMark(GuardShift.NIGHT.name, "00:00–11:00"))),
+            repository.observeCalendarCounts().first()[date])
         assertTrue(scheduled.isEmpty())
-        repository.delete(switched)
+        repository.delete(night)
         assertEquals(DayNoteCounts(notes = 1, reminders = 0), repository.observeCalendarCounts().first()[date])
     }
 
-    @Test fun `each guard keeps the hours it was saved with`() = runBlocking {
-        val evening = GuardHours(java.time.LocalTime.of(14, 0), java.time.LocalTime.of(1, 0))
-        val first = repository.saveGuard(date, GuardShift.DAY, evening)
-        assertEquals("14:00–01:00", first.markHours)
-        // Mismo turno con otro horario configurado: conserva el que se trabajó.
-        val again = repository.saveGuard(date, GuardShift.DAY, GuardShift.DAY.defaultHours)
-        assertEquals("14:00–01:00", again.markHours)
-        // Cambiar a noche toma el horario configurado para la noche.
-        val night = repository.saveGuard(date, GuardShift.NIGHT, GuardShift.NIGHT.defaultHours)
-        assertEquals("00:00–11:00", night.guardHoursText)
+    @Test fun `each record keeps the hours it was saved with`() = runBlocking {
+        val marks = MarkRepository(db)
+        marks.saveGuardSchedule(GuardSchedule.DEFAULT)
+        val evening = GuardHours(LocalTime.of(14, 0), LocalTime.of(1, 0))
+        assertEquals("14:00–01:00", repository.saveMark(date, GuardShift.DAY.name, evening).markHours)
+        // Cambiar el horario de la marca no toca lo ya registrado.
+        marks.saveGuardSchedule(GuardSchedule(GuardHours(LocalTime.of(12, 0), LocalTime.of(23, 0)), GuardShift.NIGHT.defaultHours))
+        assertEquals("14:00–01:00", repository.observeWindow(date, date).first().single().markHours)
+        // Día y noche ya no se excluyen: cada marca es un registro propio.
+        repository.saveMark(date, GuardShift.NIGHT.name, GuardShift.NIGHT.defaultHours)
+        assertEquals(listOf("DAY", "NIGHT"), repository.observeCalendarCounts().first().getValue(date).marks.map { it.id })
     }
 
     @Test fun `a day can carry several marks but each mark only once`() = runBlocking {
         db.markDao().insertIfMissing(Mark("extra", "Horas extra", "clock", "HE", "green", null, 2))
         db.markDao().insertIfMissing(Mark.guard(GuardShift.NIGHT))
         repository.save(date, "Relevo", null)
-        val night = repository.saveGuard(date, GuardShift.NIGHT)
+        val night = repository.saveMark(date, GuardShift.NIGHT.name, GuardShift.NIGHT.defaultHours)
         val extra = repository.saveMark(date, "extra", GuardHours(LocalTime.of(15, 0), LocalTime.of(18, 0)))
         // Registrar la misma marca otra vez actualiza su horario en lugar de duplicarla.
         val again = repository.saveMark(date, "extra", GuardHours(LocalTime.of(15, 0), LocalTime.of(19, 0)))
@@ -268,7 +267,7 @@ class DayNoteRepositoryTest {
         assertEquals(extra.id, withoutHours.id)
         assertNull(withoutHours.markHours)
         assertEquals(listOf(night.id, extra.id), repository.observeWindow(date, date).first().filter { it.isMark }.map { it.id })
-        assertEquals(DayNoteCounts(notes = 1, reminders = 0, marks = listOf("NIGHT", "extra")),
+        assertEquals(DayNoteCounts(notes = 1, reminders = 0, marks = listOf(DayMark("NIGHT", "00:00–11:00"), DayMark("extra"))),
             repository.observeCalendarCounts().first()[date])
         assertEquals(GuardShift.NIGHT, repository.observeCalendarCounts().first().getValue(date).guard)
         // Una marca que ya no está en el catálogo no se registra.
@@ -276,19 +275,15 @@ class DayNoteRepositoryTest {
         Unit
     }
 
-    @Test fun `a guard takes the hours of its mark and adds the mark when the catalog lacks it`() = runBlocking {
-        // Instalación nueva: el catálogo está vacío y la guardia lo completa con su marca.
-        val day = repository.saveGuard(date, GuardShift.DAY)
-        assertEquals("13:00–00:00", day.markHours)
-        assertEquals(listOf(Mark.guard(GuardShift.DAY)), db.markDao().observeAll().first())
-        MarkRepository(db).saveGuardSchedule(GuardSchedule(
-            GuardHours(LocalTime.of(12, 0), LocalTime.of(23, 0)), GuardHours(LocalTime.of(23, 0), LocalTime.of(10, 0))))
-        assertEquals(listOf("12:00–23:00", "23:00–10:00"), db.markDao().observeAll().first().map { it.hours })
-        val night = repository.saveGuard(date.plusDays(1), GuardShift.NIGHT)
-        assertEquals("23:00–10:00", night.markHours)
-        // La guardia ya registrada conserva el horario con que se trabajó.
-        assertEquals("13:00–00:00", repository.saveGuard(date, GuardShift.DAY).markHours)
-        assertEquals(GuardSchedule(GuardHours(LocalTime.of(12, 0), LocalTime.of(23, 0)),
-            GuardHours(LocalTime.of(23, 0), LocalTime.of(10, 0))), MarkRepository(db).observeGuardSchedule().first())
+    @Test fun `the guard schedule adds the guard marks to an empty catalog and then updates them`() = runBlocking {
+        val marks = MarkRepository(db)
+        assertEquals(GuardSchedule.DEFAULT, marks.observeGuardSchedule().first())
+        val schedule = GuardSchedule(GuardHours(LocalTime.of(12, 0), LocalTime.of(23, 0)), GuardHours(LocalTime.of(23, 0), LocalTime.of(10, 0)))
+        marks.saveGuardSchedule(schedule)
+        assertEquals(listOf(Mark.guard(GuardShift.DAY, "12:00–23:00"), Mark.guard(GuardShift.NIGHT, "23:00–10:00")),
+            db.markDao().observeAll().first())
+        assertEquals(schedule, marks.observeGuardSchedule().first())
+        marks.saveGuardSchedule(GuardSchedule.DEFAULT)
+        assertEquals(listOf("13:00–00:00", "00:00–11:00"), db.markDao().observeAll().first().map { it.hours })
     }
 }

@@ -48,14 +48,15 @@ internal enum class NoteFilter(val label: String) {
 
     fun matches(note: DayNote): Boolean = when (this) {
         ALL -> true
-        NOTES -> note.guardShift == null
-        GUARDS -> note.guardShift != null
+        NOTES -> !note.isMark
+        // Hasta el resumen por marca (fase 4) el filtro se sigue llamando «Guardias», pero reúne todas las marcas.
+        GUARDS -> note.isMark
     }
 }
 
-/** Texto que se busca: la guardia se encuentra por su nombre ("guardia noche"). */
-internal fun searchKeyOf(note: DayNote): String =
-    normalizeForSearch(note.guardShift?.let { "${it.label} ${note.guardHoursText}" } ?: note.text)
+/** Texto que se busca: una marca se encuentra por su nombre y horario ("guardia noche"). */
+internal fun searchKeyOf(note: DayNote, catalog: MarkCatalog = MarkCatalog()): String =
+    normalizeForSearch(note.markId?.let { "${catalog.nameOf(it)} ${note.markHoursText.orEmpty()}" } ?: note.text)
 
 /** Minúsculas y sin tildes: "reunion" encuentra "Reunión". */
 internal fun normalizeForSearch(text: String): String =
@@ -155,9 +156,10 @@ internal fun NotesListDialog(
     var filter by rememberSaveable { mutableStateOf(NoteFilter.ALL) }
     // Años anteriores abiertos; se olvidan al cerrar la bitácora.
     var expandedYears by rememberSaveable { mutableStateOf(listOf<Int>()) }
-    val entries = remember(notes, today) {
+    val catalog = LocalMarkCatalog.current
+    val entries = remember(notes, today, catalog) {
         notes.orEmpty().mapNotNull { note ->
-            runCatching { listedDate(note, today) }.getOrNull()?.let { NoteEntry(note, it, searchKeyOf(note)) }
+            runCatching { listedDate(note, today) }.getOrNull()?.let { NoteEntry(note, it, searchKeyOf(note, catalog)) }
         }
     }
     val sections = remember(entries, today, query, filter) { noteSections(entries, today, query, filter) }

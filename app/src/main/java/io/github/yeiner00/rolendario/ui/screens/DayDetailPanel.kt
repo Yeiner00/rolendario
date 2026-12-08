@@ -10,10 +10,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.stateDescription
-import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
 import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -60,13 +61,14 @@ internal fun DayDetailPanel(
     notes: List<DayNote> = emptyList(),
     notesLoading: Boolean = false,
     notesError: Boolean = false,
-    onAddNote: (DayEntryKind) -> Unit = {},
+    onAddNote: (DayEntry) -> Unit = {},
     onEditNote: (DayNote) -> Unit = {},
     onRetryNotes: () -> Unit = {},
     showPayDates: Boolean = true,
     today: LocalDate? = null
 ) {
     val appearance = LocalCalendarAppearance.current
+    val catalog = LocalMarkCatalog.current
     // Mismo tono que los días de otro mes: más sobrio, deja el protagonismo al calendario.
     val surface = appearance.outsideMonth
     val onSurface = MaterialTheme.colorScheme.onSurface
@@ -145,7 +147,7 @@ internal fun DayDetailPanel(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).testTag("day_detail_date")
                 )
-                AddDayEntryButton(onAdd = onAddNote, currentGuard = notes.firstNotNullOfOrNull { it.guardShift })
+                AddDayEntryButton(onAdd = onAddNote, registered = remember(notes) { notes.mapNotNullTo(HashSet()) { it.markId } })
             }
 
             // Mismo aire arriba y abajo de la línea; sin línea en OLED, el mismo alto total.
@@ -234,23 +236,25 @@ internal fun DayDetailPanel(
                         }
                     }
                 }
-                dayNotesItems(notes, notesLoading, notesError, onRetryNotes, onEditNote)
+                dayNotesItems(notes, notesLoading, notesError, onRetryNotes, onEditNote, catalog)
             }
         }
     }
 }
 
 /**
- * Botón + del día: abre un menú para elegir apunte o guardia. Si el día ya tiene guardia,
- * su sol o luna aparece a la derecha de «Guardia».
+ * Botón + del día. Sin marcas en el catálogo abre el apunte directo; con marcas, un menú con
+ * «Apunte» y cada marca en el orden del catálogo. Las que el día ya tiene llevan una marca
+ * de verificación a la derecha: tocarlas abre su registro para cambiarlo.
  */
 @Composable
-private fun AddDayEntryButton(onAdd: (DayEntryKind) -> Unit, currentGuard: GuardShift? = null) {
+private fun AddDayEntryButton(onAdd: (DayEntry) -> Unit, registered: Set<String> = emptySet()) {
     val appearance = LocalCalendarAppearance.current
+    val marks = LocalMarkCatalog.current.marks
     var expanded by remember { mutableStateOf(false) }
     Box {
         FilledTonalButton(
-            onClick = { expanded = true },
+            onClick = { if (marks.isEmpty()) onAdd(DayEntry.Note) else expanded = true },
             shape = Radius.control,
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = appearance.add,
@@ -264,18 +268,18 @@ private fun AddDayEntryButton(onAdd: (DayEntryKind) -> Unit, currentGuard: Guard
         ) {
             Icon(
                 painter = painterResource(R.drawable.symbol_add),
-                contentDescription = "Agregar apunte o guardia",
+                contentDescription = if (marks.isEmpty()) "Agregar apunte" else "Agregar apunte o marca",
                 modifier = Modifier.size(24.dp)
             )
         }
         // Menú propio en lugar de DropdownMenu: siempre se abre arriba del botón,
         // alineado a su borde derecho, aunque abajo haya espacio.
-        if (expanded) Popup(
+        if (expanded && marks.isNotEmpty()) Popup(
             popupPositionProvider = remember { AboveAnchorPositionProvider() },
             onDismissRequest = { expanded = false },
             properties = PopupProperties(focusable = true)
         ) {
-            fun pick(kind: DayEntryKind) { expanded = false; onAdd(kind) }
+            fun pick(entry: DayEntry) { expanded = false; onAdd(entry) }
             // Crece desde la esquina del botón; con animaciones desactivadas aparece ya abierto.
             val reducedMotion = rememberReducedMotion()
             val shown = remember { MutableTransitionState(reducedMotion) }.apply { targetState = true }
@@ -293,29 +297,29 @@ private fun AddDayEntryButton(onAdd: (DayEntryKind) -> Unit, currentGuard: Guard
                     border = popupBorder(),
                     modifier = Modifier.semantics { paneTitle = "Agregar al día" }.testTag("add_entry_menu")
                 ) {
-                    Column(Modifier.width(IntrinsicSize.Max).padding(vertical = 8.dp)) {
-                        // Un apunte puede llevar recordar desde su editor; la guardia tiene su selector.
+                    // Con muchas marcas el menú se desplaza en vez de salirse de la pantalla.
+                    Column(Modifier.width(IntrinsicSize.Max).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                         DropdownMenuItem(
                             text = { Text("Apunte") },
                             leadingIcon = { Icon(painterResource(R.drawable.symbol_edit), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                            onClick = { pick(DayEntryKind.NOTE) },
+                            onClick = { pick(DayEntry.Note) },
                             modifier = Modifier.testTag("add_entry_note")
                         )
-                        DropdownMenuItem(
-                            // Siempre «Guardia», como «Apunte»; si el día ya tiene una, su figura
-                            // a la derecha lo dice sin cambiar la palabra.
-                            text = { Text("Guardia") },
-                            leadingIcon = { Icon(painterResource(R.drawable.symbol_shield), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                            trailingIcon = currentGuard?.let { guard -> {
-                                Canvas(Modifier.size(16.dp).testTag("add_entry_current_guard")) {
-                                    drawGuardSymbol(guard, entryGlyphColor(guard, false, appearance.isDark))
+                        marks.forEach { mark ->
+                            val has = mark.id in registered
+                            DropdownMenuItem(
+                                text = { Text(mark.name) },
+                                leadingIcon = { MarkGlyph(mark, size = 20.dp) },
+                                trailingIcon = if (has) { {
+                                    Icon(painterResource(R.drawable.symbol_check), contentDescription = null,
+                                        modifier = Modifier.size(18.dp).testTag("add_entry_registered_${mark.id}"))
+                                } } else null,
+                                onClick = { pick(DayEntry.MarkEntry(mark.id)) },
+                                modifier = Modifier.testTag("add_entry_mark_${mark.id}").semantics {
+                                    if (has) stateDescription = "Ya registrada"
                                 }
-                            } },
-                            onClick = { pick(DayEntryKind.GUARD) },
-                            modifier = Modifier.testTag("add_entry_guard").semantics {
-                                if (currentGuard != null) stateDescription = "Ya tiene ${currentGuard.label.lowercase()}"
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }

@@ -83,7 +83,7 @@ internal fun GuardSettingsDialog(
 }
 
 @Composable
-private fun TimeButton(time: LocalTime, tag: String, onClick: () -> Unit) {
+internal fun TimeButton(time: LocalTime, tag: String, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = Modifier.testTag(tag),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)) {
         Text(time.format(HourFormat))

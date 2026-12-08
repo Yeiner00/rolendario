@@ -26,10 +26,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.GuardShift
+import io.github.yeiner00.rolendario.data.entity.Mark
+import androidx.compose.ui.text.rememberTextMeasurer
 import io.github.yeiner00.rolendario.ui.theme.CalendarEventLabelStyle
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 
 private const val MAX_VISIBLE_EVENTS = 6
+/** Insignias de esquina en la celda normal; en la vista de semana caben hasta [MAX_WIDE_BADGES]. */
+private const val MAX_BADGES = 2
+private const val MAX_WIDE_BADGES = 4
 private val MarkerTopGap = 7.dp
 private data class CalendarEvent(
     val label: String, val tag: String, val color: Color, val onColor: Color,
@@ -68,15 +73,18 @@ internal fun CalendarDayEvents(
     stateLetter: String? = null
 ) {
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
-    // Insignias abajo a la izquierda: guardia (sol o luna) y apunte (lápiz, o campana
-    // si alguno tiene recordar). Pago y feriado siguen siendo puntos de color.
+    // Insignias abajo a la izquierda: las marcas en el orden del catálogo y el apunte (lápiz,
+    // o campana si alguno tiene recordar). Pago y feriado siguen siendo puntos de color.
     val iconStyle = markerStyle == GuardMarkerStyle.ICONS
-    val corner = remember(iconStyle, noteCounts) {
+    val catalog = LocalMarkCatalog.current
+    val corner = remember(iconStyle, noteCounts, catalog) {
         if (!iconStyle) emptyList() else buildList {
-            noteCounts.guard?.let { add(CornerBadge(guard = it)) }
+            catalog.sorted(noteCounts.marks) { it.id }.forEach { add(CornerBadge(markId = it.id, mark = catalog[it.id])) }
             if (noteCounts.notes + noteCounts.reminders > 0) add(CornerBadge(reminder = noteCounts.reminders > 0))
         }
     }
+    // Si no caben todas, las primeras y un "+N" con las demás: uno por cada cantidad posible.
+    val cornerOverflow = (corner.size - 1).coerceIn(0, MAX_WIDE_BADGES - 1)
     val total = (if (hasPay) 1 else 0) + (if (hasHoliday) 1 else 0) +
         if (iconStyle) 0 else noteCounts.notes + noteCounts.reminders + if (noteCounts.guard == null) 0 else 1
     val events = remember(iconStyle, hasPay, hasHoliday, noteCounts, payColor, holidayColor, outlineColor, cellColor, noteColor, onNoteColor,
@@ -124,7 +132,9 @@ internal fun CalendarDayEvents(
                     modifier = Modifier.testTag("event_overflow"))
             }
             // Al final: los índices de puntos y contadores no cambian.
-            corner.forEach { CornerBadgeIcon(it) }
+            val measurer = rememberTextMeasurer()
+            corner.forEach { CornerBadgeIcon(it, measurer) }
+            for (shown in 1..cornerOverflow) OverflowBadgeIcon(corner.size - shown, measurer)
             if (stateLetter != null) {
                 BasicText(stateLetter, color = { textColor },
                     style = StateLetterStyle, maxLines = 1, modifier = Modifier.testTag("state_letter"))
@@ -152,7 +162,14 @@ internal fun CalendarDayEvents(
         val iconGap = 2.dp.roundToPx()
         val inset = 4.dp.roundToPx()
         val bottomMargin = 2.dp.roundToPx()
-        val iconsWidth = if (corner.isEmpty()) 0 else corner.size * icon + (corner.size - 1) * iconGap
+        // Dos insignias como mucho; en la celda alta, las que quepan junto a la letra del estado (3 o 4).
+        val letterWidth = if (stateLetter == null) 0 else children.last().maxIntrinsicWidth(height) + gap
+        val badgeCapacity = if (!labels) MAX_BADGES
+            else ((width - inset * 2 - letterWidth + iconGap) / (icon + iconGap)).coerceIn(MAX_BADGES, MAX_WIDE_BADGES)
+        val shownBadges = if (corner.size <= badgeCapacity) corner.size else badgeCapacity - 1
+        val hiddenBadges = corner.size - shownBadges
+        val placedBadges = shownBadges + if (hiddenBadges > 0) 1 else 0
+        val iconsWidth = if (placedBadges == 0) 0 else placedBadges * icon + (placedBadges - 1) * iconGap
         // Chip de guardia: fila propia sobre los puntos. Si no cabe junto con ellos,
         // la guardia vuelve a ser un triángulo del tamaño de un punto.
         val chipHeight = GuardChipHeight.roundToPx()
@@ -228,7 +245,9 @@ internal fun CalendarDayEvents(
         val markers = (lead until visible).map {
             children[1 + it].measure(Constraints.fixed(if (labels) width else dot, markerHeight))
         }
-        val icons = corner.indices.map { children[cornerStart + it].measure(Constraints.fixed(icon, icon)) }
+        val icons = (0 until shownBadges).map { children[cornerStart + it].measure(Constraints.fixed(icon, icon)) } +
+            listOfNotNull(if (hiddenBadges == 0) null
+                else children[cornerStart + corner.size + shownBadges - 1].measure(Constraints.fixed(icon, icon)))
         val row = visible - lead
         val rowWidth = row * dot + (row - 1).coerceAtLeast(0) * gap +
             (overflow?.let { it.width + if (row > 0) gap else 0 } ?: 0)
@@ -258,24 +277,31 @@ internal fun CalendarDayEvents(
     }
 }
 
-private data class CornerBadge(val guard: GuardShift? = null, val reminder: Boolean = false)
+/** Una insignia de esquina: una marca ([markId], con su [mark] del catálogo si sigue en él) o el apunte. */
+private data class CornerBadge(val markId: String? = null, val mark: Mark? = null, val reminder: Boolean = false)
 
 /**
- * Insignia de esquina: círculo de color propio con el sol, la luna, el lápiz o la
+ * Insignia de esquina: círculo de color propio con la figura de la marca, el lápiz o la
  * campana adentro. No depende del color de la celda: se ve igual en cualquier día y tema.
  */
 @Composable
-private fun CornerBadgeIcon(badge: CornerBadge) {
+private fun CornerBadgeIcon(badge: CornerBadge, measurer: androidx.compose.ui.text.TextMeasurer) {
     val tag = when {
-        badge.guard != null -> "guard_marker"
+        badge.markId != null -> "mark_marker_${badge.markId}"
         badge.reminder -> "reminder_marker"
         else -> "note_marker"
     }
     Spacer(Modifier.testTag(tag).drawWithCache {
         onDrawBehind {
-            if (badge.guard != null) drawGuardBadge(badge.guard) else drawNoteBadge(badge.reminder)
+            if (badge.markId != null) drawMarkBadge(badge.mark, measurer) else drawNoteBadge(badge.reminder)
         }
     })
+}
+
+/** El círculo gris "+N" con las insignias que no caben. */
+@Composable
+private fun OverflowBadgeIcon(hidden: Int, measurer: androidx.compose.ui.text.TextMeasurer) {
+    Spacer(Modifier.testTag("badge_overflow_$hidden").drawWithCache { onDrawBehind { drawOverflowBadge(hidden, measurer) } })
 }
 
 private val CornerIconSize = 13.dp

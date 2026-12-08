@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import io.github.yeiner00.rolendario.data.entity.GuardShift
 
 /** Fecha corta del título del editor: 30/11/26. */
 private val ShortDate = DateTimeFormatter.ofPattern("dd/MM/yy", localeCR)
@@ -256,7 +255,10 @@ internal fun NoteDialog(
     }
 }
 
-internal fun LazyListScope.dayNotesItems(notes: List<DayNote>, loading: Boolean, error: Boolean, onRetry: () -> Unit, onEdit: (DayNote) -> Unit) {
+internal fun LazyListScope.dayNotesItems(
+    notes: List<DayNote>, loading: Boolean, error: Boolean, onRetry: () -> Unit, onEdit: (DayNote) -> Unit,
+    catalog: MarkCatalog = MarkCatalog()
+) {
     when {
         // Mensaje y acción separados: el texto dice qué pasó y el botón, con ícono, cómo
         // seguir. En onSurface: el primary del tema crema no llega a 4.5:1 sobre el panel.
@@ -273,8 +275,8 @@ internal fun LazyListScope.dayNotesItems(notes: List<DayNote>, loading: Boolean,
                 }
             }
         }
-        // La guardia va primero: es lo que define el día.
-        !loading -> items(notes.sortedBy { it.guardShift == null }, key = { "note_${it.id}" }, contentType = { "note" }) { note -> DayNoteCard(note, onEdit) }
+        // Las marcas van primero, en el orden del catálogo: son lo que define el día.
+        !loading -> items(dayEntryOrder(notes, catalog), key = { "note_${it.id}" }, contentType = { "note" }) { note -> DayNoteCard(note, onEdit) }
     }
 }
 
@@ -286,8 +288,8 @@ private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
         else colors.onSurface.copy(alpha = if (appearance.isDark) 0.08f else 0.04f)
     val shape = RoundedCornerShape(8.dp)
     // clickable propio en vez de Card(onClick): TalkBack anuncia qué hace el toque
-    // ("doble toque para cambiar guardia") en lugar de un "activar" genérico.
-    val clickLabel = if (note.guardShift != null) "Cambiar guardia" else "Editar apunte"
+    // ("doble toque para editar marca") en lugar de un "activar" genérico.
+    val clickLabel = if (note.isMark) "Editar marca" else "Editar apunte"
     Card(shape = shape,
         colors = CardDefaults.cardColors(containerColor = noteBackground, contentColor = colors.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -299,10 +301,16 @@ private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
     }
 }
 
+/** Marcas primero, en el orden del catálogo, y después los apuntes en el orden en que se escribieron. */
+internal fun dayEntryOrder(notes: List<DayNote>, catalog: MarkCatalog): List<DayNote> {
+    val (marks, rest) = notes.partition { it.isMark }
+    return catalog.sorted(marks) { it.markId!! } + rest
+}
+
 /**
- * Contenido de una tarjeta de apunte o guardia, igual en el panel del día y en la lista:
- * la figura de color junto al texto (sol, luna, nota o campana) y debajo el horario o el aviso.
- * Una sola figura por fila: ya dice si es guardia o apunte, y el texto dice el resto.
+ * Contenido de una tarjeta de apunte o marca, igual en el panel del día y en la lista:
+ * la figura de color junto al texto (la de la marca, nota o campana) y debajo el horario o el aviso.
+ * Una sola figura por fila: ya dice qué es, y el texto dice el resto.
  * Sin círculo: la tarjeta tiene un fondo fijo y la figura sola contrasta; en la celda,
  * cuyo fondo cambia, sí va dentro de su insignia.
  * [header] es la línea de fecha de la lista; el panel no la usa.
@@ -311,7 +319,8 @@ private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
 internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTextLines: Int = Int.MAX_VALUE,
                              header: (@Composable () -> Unit)? = null) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val guard = note.guardShift
+    val catalog = LocalMarkCatalog.current
+    val markId = note.markId
     val reminder = note.reminderTime
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         header?.invoke()
@@ -320,13 +329,13 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
         val lineHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.height(lineHeight).testTag("entry_glyph"), contentAlignment = Alignment.Center) {
-                EntryGlyph(guard, reminder != null)
+                if (markId != null) MarkGlyph(catalog[markId]) else NoteGlyph(reminder != null)
             }
-            Text(guard?.label ?: note.text, style = MaterialTheme.typography.bodyMedium,
+            Text(markId?.let(catalog::nameOf) ?: note.text, style = MaterialTheme.typography.bodyMedium,
                 maxLines = maxTextLines, overflow = TextOverflow.Ellipsis)
         }
         val detail = when {
-            guard != null -> note.guardHoursText
+            markId != null -> note.markHoursText
             reminder != null -> reminderDetail(note, reminder)
             else -> null
         }
@@ -335,30 +344,21 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
 }
 
 /**
- * Figura de color junto al texto: sol, luna, nota adhesiva o campana. Decorativa para
- * TalkBack: el texto ya dice "Guardia de noche" y el detalle "Aviso · 08:00".
+ * Nota adhesiva o campana junto al texto. Decorativa para TalkBack: el texto ya dice
+ * qué es y el detalle "Aviso · 08:00".
  */
 @Composable
-private fun EntryGlyph(guard: GuardShift?, reminder: Boolean) {
+private fun NoteGlyph(reminder: Boolean) {
     val dark = LocalCalendarAppearance.current.isDark
-    val glyph = Modifier.size(16.dp)
-    when {
-        guard != null -> {
-            val color = entryGlyphColor(guard, reminder, dark)
-            Canvas(glyph) { drawGuardSymbol(guard, color) }
-        }
-        else -> Icon(painterResource(if (reminder) R.drawable.symbol_notifications else R.drawable.symbol_sticky_note),
-            contentDescription = null, tint = entryGlyphColor(null, reminder, dark), modifier = glyph)
-    }
+    Icon(painterResource(if (reminder) R.drawable.symbol_notifications else R.drawable.symbol_sticky_note),
+        contentDescription = null, tint = noteGlyphColor(reminder, dark), modifier = Modifier.size(16.dp))
 }
 
 /**
- * Colores fijos por tipo, no del tema: el significado no cambia con el tema. En oscuro son
- * tonos claros; en claro, los mismos de las insignias de la celda. Todos superan 3:1 con la tarjeta.
+ * Colores fijos del apunte, no del tema: el significado no cambia con el tema. En oscuro son
+ * tonos claros; en claro, los mismos de las insignias de la celda. Superan 3:1 con la tarjeta.
  */
-internal fun entryGlyphColor(guard: GuardShift?, reminder: Boolean, dark: Boolean): Color = when {
-    guard == GuardShift.DAY -> if (dark) Color(0xFFFF8A3D) else Color(0xFFD35400)
-    guard == GuardShift.NIGHT -> if (dark) Color(0xFF8EB8FF) else Color(0xFF2563C9)
+internal fun noteGlyphColor(reminder: Boolean, dark: Boolean): Color = when {
     reminder -> if (dark) Color(0xFFE0B84F) else Color(0xFFA86F00)
     else -> if (dark) Color(0xFFB48CF0) else Color(0xFF6A3FB5)
 }

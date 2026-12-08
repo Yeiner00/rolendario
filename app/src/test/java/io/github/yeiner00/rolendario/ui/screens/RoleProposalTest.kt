@@ -31,16 +31,16 @@ class RoleProposalTest {
         // 8x8 con libres del 12 al 19: el 13 es el 2.º día libre.
         val before = SettingsDraft.from(config, LocalDate.parse("2026-06-13"))
         assertEquals("2026-06-13", before.date)
-        assertEquals(listOf("8", "8", 1, 2), listOf(before.workDays, before.freeDays, before.segment, before.dayOfSegment))
+        assertEquals(listOf(listOf(8, 8), 1, 2), listOf(before.segments.map { it.days }, before.segment, before.dayOfSegment))
         // Desde el 15 rige 2x2: el 16 es el 2.º día de trabajo.
         val after = SettingsDraft.from(config, LocalDate.parse("2026-06-16"))
         assertEquals("2026-06-16", after.date)
-        assertEquals(listOf("2", "2", 0, 2), listOf(after.workDays, after.freeDays, after.segment, after.dayOfSegment))
+        assertEquals(listOf(listOf(2, 2), 0, 2), listOf(after.segments.map { it.days }, after.segment, after.dayOfSegment))
     }
 
     @Test fun `the answer becomes the anchor of the saved cycle`() {
         val draft = SettingsDraft.from(original, LocalDate.parse("2026-12-06"))
-            .copy(workDays = "4", freeDays = "4", date = "2026-12-06", segment = 1, dayOfSegment = 3)
+            .copy(segments = ShiftSegment.workAndFree(4, 4), date = "2026-12-06", segment = 1, dayOfSegment = 3)
         // Hoy es el 3.º día libre: el tramo libre empezó el 4.
         assertEquals(ShiftPattern(ShiftSegment.workAndFree(4, 4), "2026-12-04", 1), draft.toPattern())
         val saved = original.withSavedPattern(draft.toPattern()!!)

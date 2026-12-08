@@ -4,8 +4,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextClearance
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.performScrollTo
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import org.junit.Rule
@@ -38,10 +42,12 @@ class SettingsFormSemanticsTest {
         composeTestRule.onNodeWithTag("more_options_button").performClick()
         composeTestRule.onNodeWithTag("settings_button").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("work_days_input").performTextClearance()
-        composeTestRule.onNodeWithTag("work_days_input").performTextInput("0")
+        // Sin deshabilitar el botón: bajar de 1 día muestra el error en línea.
+        composeTestRule.setSegmentDays(0, 0)
         composeTestRule.waitForIdle()
-        // useUnmergedTree: el TextField fusiona la semántica del supportingText.
-        composeTestRule.onNodeWithTag("work_days_error", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("cycle_error").performScrollTo().assertIsDisplayed()
+            .assertTextContains("Cada tramo debe durar entre 1 y 31 días")
+        composeTestRule.onNodeWithTag("segment_days_0").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        composeTestRule.onNodeWithTag("save_pattern_button").assertIsNotEnabled()
     }
 }

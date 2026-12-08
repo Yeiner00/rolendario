@@ -10,21 +10,6 @@ import org.junit.Test
 
 class SettingsValidationTest {
 
-    @Test fun `day count accepts 1 to 31`() {
-        for (v in 1..31) {
-            assertNull("expected valid for $v", validateDayCount(v.toString(), "Días trabajados"))
-        }
-    }
-
-    @Test fun `day count rejects zero negatives over 31 non numeric empty`() {
-        assertNotNull(validateDayCount("0", "Días trabajados"))
-        assertNotNull(validateDayCount("-1", "Días trabajados"))
-        assertNotNull(validateDayCount("abc", "Días trabajados"))
-        assertNotNull(validateDayCount("", "Días trabajados"))
-        assertNotNull(validateDayCount("32", "Días trabajados"))
-        assertNotNull(validateDayCount("100", "Días trabajados"))
-    }
-
     @Test fun `reference date accepts iso date`() {
         assertNull(validateReferenceDate("2026-05-19"))
     }

@@ -20,7 +20,8 @@ import io.github.yeiner00.rolendario.ui.viewmodel.ConfigSaveState
 import io.github.yeiner00.rolendario.ui.viewmodel.ConfigLoadState
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 
-internal enum class SettingsSection(val title: String) { ROL("Configurar rol"), LABELS("Etiquetas") }
+/** Secciones de ajustes del rol. "Etiquetas" se absorbió en el nombre de cada tramo. */
+internal enum class SettingsSection(val title: String) { ROL("Configurar rol") }
 
 @Composable
 internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, onDismiss: () -> Unit) {
@@ -34,18 +35,15 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
     }
     LaunchedEffect(config) { draft = draft.merge(config, today) }
     val patternState by viewModel.patternSaveState.collectAsStateWithLifecycle()
-    val labelsState by viewModel.labelsSaveState.collectAsStateWithLifecycle()
     val historyState by viewModel.historySaveState.collectAsStateWithLifecycle()
     var pendingDelete by rememberSaveable(viewModel, section) { mutableStateOf<String?>(null) }
     LaunchedEffect(historyState) {
         if (historyState is ConfigSaveState.Success) viewModel.consumeHistorySave(historyState)
     }
     val historyBusy = historyState == ConfigSaveState.Saving
-    val state = if (section == SettingsSection.ROL) patternState else labelsState
+    val state = patternState
     val saving = state == ConfigSaveState.Saving
-    val consume: (ConfigSaveState) -> Unit = {
-        if (section == SettingsSection.ROL) viewModel.consumePatternSave(it) else viewModel.consumeLabelsSave(it)
-    }
+    val consume: (ConfigSaveState) -> Unit = { viewModel.consumePatternSave(it) }
     LaunchedEffect(state) {
         if (state is ConfigSaveState.Success) { consume(state); onDismiss() }
     }
@@ -57,8 +55,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
             onDismiss()
         }
     }
-    val valid = if (section == SettingsSection.ROL) draft.toPattern() != null
-    else draft.workLabel.isNotBlank() && draft.freeLabel.isNotBlank()
+    val valid = draft.toPattern() != null
     // Sin fecha se reemplaza todo el calendario: con historial guardado se confirma antes.
     var confirmReset by rememberSaveable(viewModel, section) { mutableStateOf(false) }
     val savedChanges = draft.baseline.changes.size
@@ -72,11 +69,10 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         title = { DialogFade(); Text(section.title) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (section == SettingsSection.ROL) ShiftPatternSettings(draft, changeDraft, saving, today,
+                ShiftPatternSettings(draft, changeDraft, saving, today,
                     historyBusy = historyBusy || configLoadState != ConfigLoadState.Ready,
                     onDeleteChange = { pendingDelete = it.effectiveFrom })
-                else LabelSettings(draft, changeDraft, saving)
-                if (section == SettingsSection.ROL && historyState == ConfigSaveState.Error) Text(
+                if (historyState == ConfigSaveState.Error) Text(
                     "No se pudo borrar el cambio. Inténtalo de nuevo.", color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.testTag("history_delete_error")
                 )
@@ -94,12 +90,11 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
             TextButton(
                 onClick = {
                     when {
-                        section != SettingsSection.ROL -> viewModel.saveLabels(draft.workLabel, draft.freeLabel)
                         !draft.applyFromDate && savedChanges > 0 -> confirmReset = true
                         else -> savePattern()
                     }
                 }, enabled = valid && !saving && configLoadState == ConfigLoadState.Ready,
-                modifier = Modifier.testTag(if (section == SettingsSection.ROL) "save_pattern_button" else "save_labels_button")
+                modifier = Modifier.testTag("save_pattern_button")
             ) { Text(if (saving) "Guardando…" else "Guardar") }
         },
         dismissButton = {
@@ -107,7 +102,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         },
         modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("settings_dialog").semantics { testTagsAsResourceId = true }
     )
-    pendingDelete?.takeIf { section == SettingsSection.ROL }?.let { date ->
+    pendingDelete?.let { date ->
         AlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { pendingDelete = null },
@@ -127,7 +122,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
             modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("confirm_delete_change_dialog").semantics { testTagsAsResourceId = true }
         )
     }
-    if (confirmReset && section == SettingsSection.ROL) {
+    if (confirmReset) {
         AlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { confirmReset = false },

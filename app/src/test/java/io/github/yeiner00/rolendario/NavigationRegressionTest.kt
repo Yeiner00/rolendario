@@ -20,6 +20,8 @@ import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import io.github.yeiner00.rolendario.ui.screens.assertSegmentDays
+import io.github.yeiner00.rolendario.ui.screens.setSegmentDays
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -50,10 +52,10 @@ class NavigationRegressionTest {
         restoration.setContent { RolendarioTheme { RolendarioApp(vm) } }
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("settings_button").performClick()
-        rule.onNodeWithTag("work_days_input").performTextReplacement("9")
+        rule.setSegmentDays(0, 9)
 
         restoration.emulateSavedInstanceStateRestore()
-        rule.onNodeWithTag("work_days_input").assertTextContains("9")
+        rule.assertSegmentDays(0, 9)
         systemBack()
         rule.onNodeWithTag("month_pager").assertIsDisplayed()
         rule.onNodeWithTag("back_button").assertDoesNotExist()
@@ -69,8 +71,8 @@ class NavigationRegressionTest {
         repeat(2) {
             rule.onNodeWithTag("more_options_button").performClick()
             rule.onNodeWithTag("settings_button").performClick()
-            rule.onNodeWithTag("work_days_input").assertTextContains("8")
-            rule.onNodeWithTag("work_days_input").performTextReplacement("9")
+            rule.assertSegmentDays(0, 8)
+            rule.setSegmentDays(0, 9)
             rule.onNodeWithTag("cancel_settings_button").performClick()
             rule.onNodeWithTag("month_pager").assertIsDisplayed()
             rule.onNodeWithTag("options_menu").assertDoesNotExist()
@@ -93,13 +95,13 @@ class NavigationRegressionTest {
         rule.mainClock.autoAdvance = true
         rule.onNodeWithTag("cancel_settings_button").performClick()
         rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
-        rule.onNodeWithTag("work_days_input").assertDoesNotExist()
+        rule.onNodeWithTag("segment_days_0").assertDoesNotExist()
         rule.onNodeWithTag("month_pager").assertIsDisplayed()
         rule.onNodeWithTag("back_button").assertDoesNotExist()
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("settings_button").performClick()
         rule.onNodeWithTag("settings_dialog").assertIsDisplayed()
-        rule.onNodeWithTag("work_days_input").assertTextContains("8")
+        rule.assertSegmentDays(0, 8)
     }
 
     @Test fun `back dismisses options without leaving the calendar`() {

@@ -321,12 +321,6 @@ fun MainScreen(
                                 modifier = Modifier.testTag("settings_button")
                             )
                             DropdownMenuItem(
-                                text = { Text("Etiquetas") },
-                                leadingIcon = { Icon(painterResource(R.drawable.symbol_label), contentDescription = null) },
-                                onClick = { showOptionsMenu = false; settingsSection = SettingsSection.LABELS },
-                                modifier = Modifier.testTag("labels_button")
-                            )
-                            DropdownMenuItem(
                                 text = { Text("Guardia") },
                                 leadingIcon = { Icon(painterResource(R.drawable.symbol_shield), contentDescription = null) },
                                 onClick = { showOptionsMenu = false; showGuardSettings = true },

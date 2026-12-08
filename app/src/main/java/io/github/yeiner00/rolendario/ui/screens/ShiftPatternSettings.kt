@@ -4,7 +4,6 @@ import android.app.DatePickerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -12,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.ShiftConfigRules
 import io.github.yeiner00.rolendario.R
@@ -24,9 +22,6 @@ import io.github.yeiner00.rolendario.ui.anim.applyDialogFade
 import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
 import java.time.LocalDate
 
-internal fun roleSummary(work: Int, free: Int) =
-    "$work ${if (work == 1) "día" else "días"} de trabajo y $free ${if (free == 1) "libre" else "libres"}"
-
 /** Lista los tramos guardados; el rol original no se borra (se reemplaza guardando sin fecha). */
 @Composable
 private fun RoleHistory(
@@ -37,11 +32,11 @@ private fun RoleHistory(
     Column(Modifier.fillMaxWidth().testTag("role_history"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
         Text("Historial del rol", style = MaterialTheme.typography.labelMedium)
-        Text("Rol original: ${roleSummary(baseline.workDays, baseline.freeDays)}",
+        Text("Rol original: ${roleSummary(baseline.base, baseline)}",
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 4.dp))
         baseline.changes.forEach { change ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("Desde ${change.effectiveFrom}: ${roleSummary(change.pattern.workDays, change.pattern.freeDays)}",
+                Text("Desde ${change.effectiveFrom}: ${roleSummary(change.pattern, baseline)}",
                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 TextButton(onClick = { onDeleteChange(change) }, enabled = enabled,
                     modifier = Modifier.testTag("delete_change_${change.effectiveFrom}")) { Text("Borrar") }
@@ -63,8 +58,6 @@ internal fun ShiftPatternSettings(
     val currentDraft by rememberUpdatedState(draft)
     val currentOnDraftChange by rememberUpdatedState(onDraftChange)
     val reducedMotion = rememberReducedMotion()
-    val workError = remember(draft.workDays) { validateDayCount(draft.workDays, "Días trabajados") }
-    val freeError = remember(draft.freeDays) { validateDayCount(draft.freeDays, "Días libres") }
     val dateError = remember(draft.date) { validateReferenceDate(draft.date) }
     val nextChange = remember(draft.baseline.changes, today) {
         draft.baseline.changes.mapNotNull { change ->
@@ -79,24 +72,10 @@ internal fun ShiftPatternSettings(
                 modifier = Modifier.testTag("current_role_start"))
         }
         nextChange?.let { change ->
-            Text("Próximo cambio guardado: ${change.effectiveFrom}. " +
-                "${change.pattern.workDays} días de trabajo y ${change.pattern.freeDays} días libres.",
+            Text("Próximo cambio guardado: ${change.effectiveFrom}. ${roleSummary(change.pattern, draft.baseline)}.",
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("next_role_change"))
         }
-        OutlinedTextField(
-            value = draft.workDays, onValueChange = { onDraftChange(draft.copy(workDays = it)) },
-            enabled = !patternSaving, label = { Text("Días trabajados") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = workError != null,
-            supportingText = { if (workError != null) Text(workError, Modifier.testTag("work_days_error").semantics { liveRegion = LiveRegionMode.Polite }) },
-            modifier = Modifier.fillMaxWidth().testTag("work_days_input")
-        )
-        OutlinedTextField(
-            value = draft.freeDays, onValueChange = { onDraftChange(draft.copy(freeDays = it)) },
-            enabled = !patternSaving, label = { Text("Días libres") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = freeError != null,
-            supportingText = { if (freeError != null) Text(freeError, Modifier.testTag("free_days_error").semantics { liveRegion = LiveRegionMode.Polite }) },
-            modifier = Modifier.fillMaxWidth().testTag("free_days_input")
-        )
+        RoleSegmentsEditor(draft, onDraftChange, enabled = !patternSaving)
         TodayQuestion(draft, onDraftChange, enabled = !patternSaving, today = today, onPickDate = {
             val parsed = runCatching { LocalDate.parse(draft.date) }.getOrElse { today }
             picker?.dismiss()
@@ -127,6 +106,7 @@ internal fun ShiftPatternSettings(
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("apply_role_mode_help")
         )
+        RolePreview(draft, today)
         val replacedMessage = remember(draft.baseline.changes, draft.date, draft.applyFromDate) {
             if (draft.applyFromDate) replacedChangesMessage(replacedChanges(draft.baseline, draft.date)) else null
         }
@@ -223,7 +203,7 @@ private fun TodayQuestion(
                     FilterChip(
                         selected = index == selected, enabled = enabled,
                         onClick = { onDraftChange(draft.copy(segment = index, answerEdited = true)) },
-                        label = { Text(draft.baseline.nameOf(segment)) },
+                        label = { Text(draft.displayName(segment)) },
                         leadingIcon = if (index == selected) {
                             { Icon(painterResource(R.drawable.symbol_check), contentDescription = null,
                                 modifier = Modifier.size(FilterChipDefaults.IconSize)) }

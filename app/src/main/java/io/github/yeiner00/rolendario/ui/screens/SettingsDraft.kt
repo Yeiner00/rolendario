@@ -8,6 +8,8 @@ import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.entity.ShiftSegment
 import io.github.yeiner00.rolendario.data.entity.changeStartAt
 import io.github.yeiner00.rolendario.data.entity.patternAt
+import io.github.yeiner00.rolendario.ui.theme.FREE_COLOR
+import io.github.yeiner00.rolendario.ui.theme.WORK_COLOR
 import io.github.yeiner00.rolendario.utils.ShiftCalculator
 import java.time.LocalDate
 
@@ -21,37 +23,47 @@ internal fun nextWorkStart(config: ShiftConfig, today: LocalDate): LocalDate =
 /** "1.º", "2.º"… */
 internal fun ordinal(value: Int) = "$value.º"
 
+/** Días de un tramo que el editor deja escribir: uno más allá de cada límite, para avisar en línea. */
+internal val draftDayRange = (ShiftConfigRules.MIN_DAYS - 1)..(ShiftConfigRules.MAX_DAYS + 1)
+
 /**
- * Borrador del formulario "Rol". El ancla se responde con "¿qué te toca ese día?": en [date]
- * toca el día [dayOfSegment] (desde 1) del tramo [segment]. Con [applyFromDate], [date] es
- * también el día en que empieza el nuevo rol.
+ * Borrador del formulario "Rol". [segments] es el ciclo tal como se edita: cada tramo con el nombre
+ * que se ve (puede quedar vacío) y su color de la paleta; puede ser inválido mientras se edita.
+ *
+ * El ancla se responde con "¿qué te toca ese día?": en [date] toca el día [dayOfSegment] (desde 1)
+ * del tramo [segment]. Con [applyFromDate], [date] es también el día en que empieza el nuevo rol.
  */
 internal data class SettingsDraft(
-    val workDays: String,
-    val freeDays: String,
+    val segments: List<ShiftSegment>,
     val date: String,
     val segment: Int,
     val dayOfSegment: Int,
-    val workLabel: String,
-    val freeLabel: String,
     val baseline: ShiftConfig,
     val applyFromDate: Boolean = false,
     val currentRoleStart: String? = null,
     /** La persona eligió el tramo o el día: cambiar la fecha ya no los sustituye por los del calendario. */
     val answerEdited: Boolean = false
 ) {
-    /** Los tramos del rol que se está editando, o null si los días no son válidos. */
-    fun segments(): List<ShiftSegment>? {
-        val work = workDays.trim().toIntOrNull()?.takeIf { it in ShiftConfigRules.dayRange } ?: return null
-        val free = freeDays.trim().toIntOrNull()?.takeIf { it in ShiftConfigRules.dayRange } ?: return null
-        return ShiftSegment.workAndFree(work, free)
+    /** Primer problema del ciclo, para mostrarlo en línea, o null si se puede guardar. */
+    fun cycleProblem(): String? = ShiftConfigRules.cycleProblem(segments)
+
+    /**
+     * Los tramos que se guardarían, o null si el ciclo no vale. Un nombre vacío o igual a la etiqueta
+     * compartida, y el color propio de su tipo, se guardan como "los del calendario": un rol de dos
+     * tramos sin tocar queda igual que antes.
+     */
+    fun savedSegments(): List<ShiftSegment>? {
+        if (cycleProblem() != null) return null
+        return segments.map { it.toSaved(baseline) }
     }
 
-    /** Tramos para mostrar las opciones de la pregunta aunque algún número esté a medio escribir. */
-    fun segmentChoices(): List<ShiftSegment> = segments() ?: ShiftSegment.workAndFree(
-        workDays.trim().toIntOrNull()?.coerceIn(ShiftConfigRules.dayRange) ?: 1,
-        freeDays.trim().toIntOrNull()?.coerceIn(ShiftConfigRules.dayRange) ?: 1
-    )
+    /** Tramos para la pregunta y la vista previa aunque algún número esté fuera de rango. */
+    fun segmentChoices(): List<ShiftSegment> =
+        segments.ifEmpty { ShiftConfig.DEFAULT.base.segments }.map { it.copy(days = it.days.coerceIn(ShiftConfigRules.dayRange)) }
+
+    /** Nombre que se ve para un tramo del borrador; vacío muestra la etiqueta de su tipo. */
+    fun displayName(segment: ShiftSegment): String =
+        segment.name?.trim()?.ifEmpty { null } ?: baseline.nameOf(segment.copy(name = null))
 
     /** El día del tramo acotado a su duración actual (los días pueden haber cambiado después). */
     fun answeredDay(): Int = dayOfSegment.coerceIn(1, segmentChoices()[selectedSegment()].days)
@@ -60,12 +72,12 @@ internal data class SettingsDraft(
 
     /** El patrón que se guardaría, o null si falta algo por corregir. */
     fun toPattern(): ShiftPattern? {
-        val segments = segments() ?: return null
+        val saved = savedSegments() ?: return null
         val answered = ShiftConfigRules.parseReferenceDate(date) ?: return null
-        val index = segment.coerceIn(segments.indices)
-        val day = dayOfSegment.coerceIn(1, segments[index].days)
+        val index = segment.coerceIn(saved.indices)
+        val day = dayOfSegment.coerceIn(1, saved[index].days)
         // Si ese día es el k-ésimo del tramo, el tramo empezó k − 1 días antes.
-        return ShiftPattern(segments, answered.minusDays((day - 1).toLong()).toString(), index)
+        return ShiftPattern(saved, answered.minusDays((day - 1).toLong()).toString(), index)
     }
 
     /** Cambia el día sobre el que se responde; sin respuesta propia, toma la del calendario. */
@@ -76,6 +88,70 @@ internal data class SettingsDraft(
         return copy(date = parsed.toString(), segment = segment, dayOfSegment = day)
     }
 
+    // --- Edición de tramos ---
+
+    fun withDays(index: Int, days: Int): SettingsDraft =
+        updated(index) { it.copy(days = days.coerceIn(draftDayRange)) }
+
+    fun withName(index: Int, name: String): SettingsDraft = updated(index) { it.copy(name = name) }
+
+    fun withColor(index: Int, color: Int): SettingsDraft =
+        updated(index) { it.copy(color = color.coerceIn(0 until ShiftConfigRules.PALETTE_SIZE)) }
+
+    /** Cambia si el tramo cuenta como trabajo o libre; el color de su tipo pasa al del otro tipo. */
+    fun withKind(index: Int, isWork: Boolean): SettingsDraft = updated(index) { segment ->
+        if (segment.isWork == isWork) return@updated segment
+        val color = if (segment.color == defaultColor(segment.isWork)) defaultColor(isWork) else segment.color
+        val name = if (segment.name == baseline.nameOf(segment.copy(name = null))) {
+            baseline.nameOf(segment.copy(name = null, isWork = isWork))
+        } else segment.name
+        segment.copy(isWork = isWork, color = color, name = name)
+    }
+
+    /** Quita un tramo; siempre queda al menos uno para poder responder la pregunta. */
+    fun withoutSegment(index: Int): SettingsDraft {
+        if (segments.size <= 1 || index !in segments.indices) return this
+        val selected = selectedSegment()
+        val answer = when {
+            index < selected -> selected - 1
+            index == selected -> 0
+            else -> selected
+        }
+        return copy(segments = segments.filterIndexed { i, _ -> i != index }, segment = answer,
+            dayOfSegment = if (index == selected) 1 else dayOfSegment)
+    }
+
+    /**
+     * Agrega un tramo de trabajo antes del último tramo libre (o al final si no hay), con el primer
+     * color adicional libre de la paleta y un nombre que no se repite.
+     */
+    fun withAddedSegment(): SettingsDraft {
+        val at = segments.indexOfLast { !it.isWork }.takeIf { it >= 0 } ?: segments.size
+        val used = segments.mapNotNull { it.color }.toSet()
+        val color = (FREE_COLOR + 1 until ShiftConfigRules.PALETTE_SIZE).firstOrNull { it !in used } ?: WORK_COLOR
+        val names = segments.map { displayName(it) }.toSet()
+        val name = generateSequence(segments.count { it.isWork } + 1) { it + 1 }.map { "Turno $it" }.first { it !in names }
+        val added = ShiftSegment(DEFAULT_NEW_DAYS, isWork = true, name = name, color = color)
+        val selected = selectedSegment()
+        return copy(segments = segments.toMutableList().apply { add(at, added) },
+            segment = if (at <= selected) selected + 1 else selected)
+    }
+
+    /** Carga un ciclo completo de un atajo; la respuesta se conserva si los tramos son del mismo tipo. */
+    fun withShortcut(shortcut: RoleShortcut): SettingsDraft {
+        val loaded = shortcut.segments.map { it.toDraft(baseline) }
+        val sameShape = loaded.map { it.isWork } == segments.map { it.isWork }
+        return copy(segments = loaded, segment = if (sameShape) segment else 0, dayOfSegment = if (sameShape) dayOfSegment else 1)
+    }
+
+    /** El borrador tiene exactamente el ciclo de [shortcut] (para marcar el atajo elegido). */
+    fun matches(shortcut: RoleShortcut): Boolean =
+        segments.map { it.toSaved(baseline) } == shortcut.segments.map { it.toDraft(baseline).toSaved(baseline) }
+
+    private fun updated(index: Int, change: (ShiftSegment) -> ShiftSegment): SettingsDraft =
+        if (index !in segments.indices) this
+        else copy(segments = segments.mapIndexed { i, segment -> if (i == index) change(segment) else segment })
+
     fun merge(config: ShiftConfig, today: LocalDate): SettingsDraft {
         val previous = from(baseline, today)
         val incoming = from(config, today)
@@ -83,13 +159,14 @@ internal data class SettingsDraft(
         val answerUntouched = date == previous.date && segment == previous.segment &&
             dayOfSegment == previous.dayOfSegment
         return copy(
-            workDays = if (workDays == previous.workDays) incoming.workDays else workDays,
-            freeDays = if (freeDays == previous.freeDays) incoming.freeDays else freeDays,
+            segments = if (segments == previous.segments) incoming.segments else segments.map { segment ->
+                // Un nombre que sigue siendo la etiqueta compartida anterior pasa a la nueva.
+                val shared = segment.copy(name = null)
+                if (segment.name == baseline.nameOf(shared)) segment.copy(name = config.nameOf(shared)) else segment
+            },
             date = if (answerUntouched) incoming.date else date,
             segment = if (answerUntouched) incoming.segment else segment,
             dayOfSegment = if (answerUntouched) incoming.dayOfSegment else dayOfSegment,
-            workLabel = if (workLabel == previous.workLabel) incoming.workLabel else workLabel,
-            freeLabel = if (freeLabel == previous.freeLabel) incoming.freeLabel else freeLabel,
             // La fila confirmada puede llegar después de empezar a editar sobre la caché.
             currentRoleStart = incoming.currentRoleStart,
             baseline = config
@@ -97,6 +174,23 @@ internal data class SettingsDraft(
     }
 
     companion object {
+        /** Días de un tramo recién agregado. */
+        const val DEFAULT_NEW_DAYS = 2
+
+        private fun defaultColor(isWork: Boolean) = if (isWork) WORK_COLOR else FREE_COLOR
+
+        /** Un tramo guardado tal como se edita: nombre visible y color explícito. */
+        private fun ShiftSegment.toDraft(config: ShiftConfig) = copy(name = config.nameOf(this), color = colorIndex())
+
+        private fun ShiftSegment.toSaved(config: ShiftConfig): ShiftSegment {
+            val typed = name?.trim()?.ifEmpty { null }
+            val shared = config.nameOf(copy(name = null))
+            return copy(
+                name = typed?.takeIf { it != shared },
+                color = color?.takeIf { it != defaultColor(isWork) && it in 0 until ShiftConfigRules.PALETTE_SIZE }
+            )
+        }
+
         /** Lo que el calendario pinta ese día: tramo del rol vigente y cuál de sus días es. */
         private fun calendarAnswer(config: ShiftConfig, date: LocalDate): Pair<Int, Int> {
             val state = ShiftCalculator.stateAt(date, config)
@@ -112,23 +206,23 @@ internal data class SettingsDraft(
             val pattern = config.patternAt(date)
             val (segment, day) = calendarAnswer(config, date)
             return SettingsDraft(
-                pattern.workDays.toString(), pattern.freeDays.toString(), date.toString(), segment, day,
-                config.workLabel, config.freeLabel, config, currentRoleStart = config.changeStartAt(today)
+                pattern.segments.map { it.toDraft(config) }, date.toString(), segment, day,
+                config, currentRoleStart = config.changeStartAt(today)
             )
         }
 
         val Saver = listSaver<SettingsDraft, Any>(
-            save = { listOf(it.workDays, it.freeDays, it.date, it.segment, it.dayOfSegment, it.workLabel, it.freeLabel,
-                ShiftChangeCodec.encodePattern(it.baseline.base),
+            save = { listOf(ShiftChangeCodec.encodePattern(ShiftPattern(it.segments, it.date)), it.date, it.segment,
+                it.dayOfSegment, ShiftChangeCodec.encodePattern(it.baseline.base),
                 it.baseline.workLabel, it.baseline.freeLabel, ShiftChangeCodec.encode(it.baseline.changes),
                 it.applyFromDate, it.currentRoleStart.orEmpty(), it.answerEdited) },
-            restore = { SettingsDraft(it[0] as String, it[1] as String, it[2] as String, it[3] as Int, it[4] as Int,
-                it[5] as String, it[6] as String,
-                ShiftConfig(base = ShiftChangeCodec.decodePattern(it[7] as String),
-                    workLabel = it[8] as String, freeLabel = it[9] as String,
-                    changes = ShiftChangeCodec.decode(it[10] as String)),
-                applyFromDate = it[11] as Boolean, currentRoleStart = (it[12] as String).ifEmpty { null },
-                answerEdited = it[13] as Boolean) }
+            restore = { SettingsDraft(ShiftChangeCodec.decodePattern(it[0] as String).segments, it[1] as String,
+                it[2] as Int, it[3] as Int,
+                ShiftConfig(base = ShiftChangeCodec.decodePattern(it[4] as String),
+                    workLabel = it[5] as String, freeLabel = it[6] as String,
+                    changes = ShiftChangeCodec.decode(it[7] as String)),
+                applyFromDate = it[8] as Boolean, currentRoleStart = (it[9] as String).ifEmpty { null },
+                answerEdited = it[10] as Boolean) }
         )
     }
 }

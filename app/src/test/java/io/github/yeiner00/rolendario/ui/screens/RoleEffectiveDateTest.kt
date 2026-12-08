@@ -75,18 +75,16 @@ class RoleEffectiveDateTest {
 
     @Test fun `confirmed history selects active segment when user already edited stale cached draft`() {
         val cached = ShiftConfig.DEFAULT
-        val draft = SettingsDraft.from(cached, today).copy(
-            workDays = "6", freeDays = "3", date = "2026-06-09"
-        )
+        val draft = SettingsDraft.from(cached, today).withDays(0, 6).withDays(1, 3).copy(date = "2026-06-09")
         val confirmed = withHistory().copy(workLabel = "Guardia")
 
         val merged = draft.merge(confirmed, today)
 
         assertEquals("2026-05-01", merged.currentRoleStart)
-        assertEquals("6", merged.workDays)
-        assertEquals("3", merged.freeDays)
+        assertEquals(listOf(6, 3), merged.segments.map { it.days })
         assertEquals("2026-06-09", merged.date)
-        assertEquals("Guardia", merged.workLabel)
+        // El nombre sin tocar sigue a la etiqueta compartida nueva.
+        assertEquals("Guardia", merged.displayName(merged.segments[0]))
         assertEquals(false, merged.applyFromDate)
         assertEquals(confirmed, merged.baseline)
     }
@@ -97,8 +95,8 @@ class RoleEffectiveDateTest {
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         open()
         rule.onNodeWithTag("apply_role_from_date").assertIsOff()
-        rule.onNodeWithTag("work_days_input").performTextReplacement("4")
-        rule.onNodeWithTag("free_days_input").performTextReplacement("4")
+        rule.setSegmentDays(0, 4)
+        rule.setSegmentDays(1, 4)
         val start = LocalDate.parse("2026-07-15")
         chooseDate(start)
         answer(segment = 0, day = 1)
@@ -120,8 +118,8 @@ class RoleEffectiveDateTest {
         assertEquals(false, ShiftCalculator.isWorkDay(start.plusDays(4), saved))
         open()
         rule.onNodeWithTag("next_role_change").performScrollTo()
-            .assertTextContains("Próximo cambio guardado: 2026-07-15. 4 días de trabajo y 4 días libres.")
-        rule.onNodeWithTag("work_days_input").assertTextContains(original.workDays.toString())
+            .assertTextContains("Próximo cambio guardado: 2026-07-15. 4 días de trabajo y 4 libres.")
+        rule.assertSegmentDays(0, original.workDays)
     }
 
     @Test fun `new change draft survives restoration and unrelated label emission without saving`() {
@@ -132,21 +130,21 @@ class RoleEffectiveDateTest {
         restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         open()
         rule.onNodeWithTag("current_role_start").assertTextContains("2026-05-01", substring = true)
-        rule.onNodeWithTag("work_days_input").assertTextContains("5").performTextReplacement("4")
+        rule.assertSegmentDays(0, 5); rule.setSegmentDays(0, 4)
         val start = LocalDate.parse("2026-07-15")
         chooseDate(start)
         toggleEffectiveDate()
         rule.runOnIdle { dao.row.value = original.copy(workLabel = "Guardia") }
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("apply_role_from_date").performScrollTo().assertIsOn()
-        rule.onNodeWithTag("work_days_input").performScrollTo().assertTextContains("4")
+        rule.assertSegmentDays(0, 4)
         rule.onNodeWithTag("reference_date_value", useUnmergedTree = true).assertTextEquals(shortDayLabel(start, today.year))
         assertEquals(0, dao.writes)
         assertEquals(original.changes, dao.row.value!!.changes)
         rule.onNodeWithTag("cancel_settings_button").performClick()
         open()
         rule.onNodeWithTag("apply_role_from_date").assertIsOff()
-        rule.onNodeWithTag("work_days_input").assertTextContains("5")
+        rule.assertSegmentDays(0, 5)
     }
 
     @Test fun `unchecked configuration after restoration resets all history`() {
@@ -156,8 +154,8 @@ class RoleEffectiveDateTest {
         val restoration = StateRestorationTester(rule)
         restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         open()
-        rule.onNodeWithTag("work_days_input").assertTextContains("5").performTextReplacement("6")
-        rule.onNodeWithTag("free_days_input").assertTextContains("2")
+        rule.assertSegmentDays(0, 5); rule.setSegmentDays(0, 6)
+        rule.assertSegmentDays(1, 2)
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("save_pattern_button").performClick()
         rule.onNodeWithTag("confirm_reset_dialog").assertExists()
@@ -211,7 +209,7 @@ class RoleEffectiveDateTest {
         repeat(3) { dismissal ->
             open()
             rule.onNodeWithTag("apply_role_from_date").assertIsOff()
-            rule.onNodeWithTag("work_days_input").performTextReplacement("4")
+            rule.setSegmentDays(0, 4)
             toggleEffectiveDate()
             when (dismissal) {
                 0 -> rule.onNodeWithTag("cancel_settings_button").performClick()
@@ -237,14 +235,14 @@ class RoleEffectiveDateTest {
         val vm = viewModel()
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         open()
-        rule.onNodeWithTag("work_days_input").performTextReplacement("6")
+        rule.setSegmentDays(0, 6)
         rule.onNodeWithTag("save_pattern_button").performClick()
         rule.onNodeWithTag("confirm_reset_dialog").assertExists()
         rule.onNodeWithText("Tienes 2 cambios de rol guardados.", substring = true).assertExists()
         rule.onNodeWithTag("cancel_reset_button").performClick()
         rule.onNodeWithTag("confirm_reset_dialog").assertDoesNotExist()
         rule.onNodeWithTag("settings_dialog").assertExists()
-        rule.onNodeWithTag("work_days_input").assertTextContains("6")
+        rule.assertSegmentDays(0, 6)
         rule.waitForIdle()
         assertEquals(0, dao.writes)
         assertEquals(original, dao.row.value)
@@ -352,7 +350,7 @@ class RoleEffectiveDateTest {
         val vm = viewModel()
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         open()
-        rule.onNodeWithTag("work_days_input").performTextReplacement("6")
+        rule.setSegmentDays(0, 6)
         rule.onNodeWithTag("save_pattern_button").performClick()
         rule.waitUntil(5_000) { dao.writes == 1 }
         rule.onNodeWithTag("confirm_reset_dialog").assertDoesNotExist()

@@ -51,8 +51,8 @@ class SettingsBackTest {
         composeTestRule.setContent { RolendarioTheme { MainScreen(vm) } }
         repeat(2) {
             open("settings_button")
-            composeTestRule.onNodeWithTag("work_days_input").assertTextContains("8")
-            composeTestRule.onNodeWithTag("work_days_input").performTextReplacement("9")
+            composeTestRule.assertSegmentDays(0, 8)
+            composeTestRule.setSegmentDays(0, 9)
             if (it == 0) composeTestRule.onNodeWithTag("cancel_settings_button").performClick() else outside()
             composeTestRule.onNodeWithTag("settings_dialog").assertDoesNotExist()
         }
@@ -60,16 +60,16 @@ class SettingsBackTest {
         assertEquals(0, dao.writes)
     }
 
-    @Test fun `labels cancel and outside discard both fields without writes`() {
+    @Test fun `segment names cancel and outside discard both fields without writes`() {
         val vm = viewModel()
         val original = dao.row.value
         composeTestRule.setContent { RolendarioTheme { MainScreen(vm) } }
         repeat(2) {
-            open("labels_button")
-            composeTestRule.onNodeWithTag("work_label_input").assertTextContains("Trabajo")
-            composeTestRule.onNodeWithTag("free_label_input").assertTextContains("Libre")
-            composeTestRule.onNodeWithTag("work_label_input").performTextReplacement("Guardia")
-            composeTestRule.onNodeWithTag("free_label_input").performTextReplacement("Descanso")
+            open("settings_button")
+            composeTestRule.onNodeWithTag("segment_name_0").assertTextContains("Trabajo")
+            composeTestRule.onNodeWithTag("segment_name_1").assertTextContains("Libre")
+            composeTestRule.onNodeWithTag("segment_name_0").performTextReplacement("Guardia")
+            composeTestRule.onNodeWithTag("segment_name_1").performTextReplacement("Descanso")
             if (it == 0) composeTestRule.onNodeWithTag("cancel_settings_button").performClick() else outside()
             composeTestRule.onNodeWithTag("settings_dialog").assertDoesNotExist()
         }

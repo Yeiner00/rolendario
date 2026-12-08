@@ -4,6 +4,7 @@ import io.github.yeiner00.rolendario.data.entity.copyRole
 import android.app.Application
 import android.app.DatePickerDialog
 import android.content.DialogInterface
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -44,7 +45,7 @@ class SettingsStateRegressionTest {
     private fun openPattern() {
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("settings_button").performClick()
-        rule.onNodeWithTag("work_days_input").performTextReplacement("9")
+        rule.setSegmentDays(0, 9)
     }
 
     @Test fun `pattern draft survives saved state restoration`() {
@@ -53,7 +54,7 @@ class SettingsStateRegressionTest {
         restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         openPattern()
         restoration.emulateSavedInstanceStateRestore()
-        rule.onNodeWithTag("work_days_input").assertTextContains("9")
+        rule.assertSegmentDays(0, 9)
     }
 
     @Test fun `persisted label emission does not erase a pattern draft`() {
@@ -62,7 +63,7 @@ class SettingsStateRegressionTest {
         openPattern()
         rule.runOnIdle { dao.row.value = dao.row.value!!.copy(workLabel = "Guardia") }
         rule.waitForIdle()
-        rule.onNodeWithTag("work_days_input").assertTextContains("9")
+        rule.assertSegmentDays(0, 9)
     }
 
     @Test fun `pending save keeps the pattern form until persistence succeeds`() {
@@ -74,10 +75,10 @@ class SettingsStateRegressionTest {
         openPattern()
         try {
             rule.onNodeWithTag("save_pattern_button").performClick()
-            rule.onNodeWithTag("work_days_input").assertExists()
+            rule.onNodeWithTag("segment_days_0").assertExists()
             rule.onNodeWithTag("save_pattern_button").assertIsNotEnabled()
             restoration.emulateSavedInstanceStateRestore()
-            rule.onNodeWithTag("work_days_input").assertTextContains("9").assertIsNotEnabled()
+            rule.assertSegmentDays(0, 9); rule.onNodeWithTag("segment_days_plus_0").assertIsNotEnabled()
             rule.onNodeWithTag("save_pattern_button").assertIsNotEnabled()
             rule.onNodeWithText("Configuración del rol guardada").assertDoesNotExist()
             assertEquals(0, dao.writes)
@@ -111,7 +112,7 @@ class SettingsStateRegressionTest {
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         openPattern()
         rule.onNodeWithTag("save_pattern_button").performClick()
-        rule.onNodeWithTag("work_days_input").assertTextContains("9")
+        rule.assertSegmentDays(0, 9)
         rule.onNodeWithText("No se pudo guardar. Inténtalo de nuevo.").assertExists()
         rule.onNodeWithText("Configuración del rol guardada").assertDoesNotExist()
         assertEquals(8, dao.row.value!!.workDays)
@@ -121,40 +122,40 @@ class SettingsStateRegressionTest {
         rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
     }
 
-    @Test fun `labels survive restoration and an unrelated Room emission`() {
+    @Test fun `segment names survive restoration and an unrelated Room emission`() {
         val vm = viewModel()
         val restoration = StateRestorationTester(rule)
         restoration.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.onNodeWithTag("more_options_button").performClick()
-        rule.onNodeWithTag("labels_button").performClick()
-        rule.onNodeWithTag("work_label_input").performTextReplacement("Guardia")
+        rule.onNodeWithTag("settings_button").performClick()
+        rule.onNodeWithTag("segment_name_0").performTextReplacement("Guardia")
         rule.runOnIdle { dao.row.value = dao.row.value!!.copyRole(workDays = 6) }
         restoration.emulateSavedInstanceStateRestore()
-        rule.onNodeWithTag("work_label_input").assertTextContains("Guardia")
+        rule.onNodeWithTag("segment_name_0").assertTextContains("Guardia")
         rule.onNodeWithTag("cancel_settings_button").performClick()
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("settings_button").performClick()
-        rule.onNodeWithTag("work_days_input").assertTextContains("6")
+        rule.assertSegmentDays(0, 6)
     }
 
-    @Test fun `labels report failure preserve input and normalize only after successful retry`() {
+    @Test fun `segment names report failure preserve input and normalize only after successful retry`() {
         val vm = viewModel()
         dao.failWrites = true
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.onNodeWithTag("more_options_button").performClick()
-        rule.onNodeWithTag("labels_button").performClick()
-        rule.onNodeWithTag("work_label_input").performTextReplacement("  Guardia  ")
-        rule.onNodeWithTag("save_labels_button").performClick()
+        rule.onNodeWithTag("settings_button").performClick()
+        rule.onNodeWithTag("segment_name_0").performTextReplacement("  Guardia  ")
+        rule.onNodeWithTag("save_pattern_button").performClick()
         rule.onNodeWithText("No se pudo guardar. Inténtalo de nuevo.").assertExists()
-        rule.onNodeWithTag("work_label_input").assertTextContains("  Guardia  ")
-        assertEquals("Trabajo", dao.row.value!!.workLabel)
+        rule.onNodeWithTag("segment_name_0").assertTextContains("  Guardia  ")
+        assertEquals(null, dao.row.value!!.base.segments[0].name)
         rule.runOnIdle { dao.failWrites = false }
-        rule.onNodeWithTag("save_labels_button").performClick()
-        rule.waitUntil(5_000) { dao.row.value!!.workLabel == "Guardia" }
+        rule.onNodeWithTag("save_pattern_button").performClick()
+        rule.waitUntil(5_000) { dao.row.value!!.base.segments[0].name == "Guardia" }
         rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
         rule.onNodeWithTag("more_options_button").performClick()
-        rule.onNodeWithTag("labels_button").performClick()
-        rule.onNodeWithTag("work_label_input").assert(SemanticsMatcher.expectValue(
+        rule.onNodeWithTag("settings_button").performClick()
+        rule.onNodeWithTag("segment_name_0").assert(SemanticsMatcher.expectValue(
             SemanticsProperties.EditableText, AnnotatedString("Guardia")))
     }
 
@@ -165,7 +166,7 @@ class SettingsStateRegressionTest {
         openPattern()
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("ar"))
-            rule.onNodeWithTag("reference_date_picker").performClick()
+            rule.onNodeWithTag("reference_date_picker").performScrollTo().performClick()
             val dialog = ShadowDialog.getLatestDialog() as DatePickerDialog
             rule.runOnUiThread {
                 dialog.datePicker.updateDate(2027, 0, 2)
@@ -192,28 +193,30 @@ class SettingsStateRegressionTest {
         var callbackWorkDays: Int? = null
         rule.setContent { RolendarioTheme {
             val callbackBaseline = draft.value.baseline.workDays
-            ShiftPatternSettings(draft.value, {
-                callbackWorkDays = callbackBaseline
-                draft.value = it
-            }, false, today)
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(
+                androidx.compose.foundation.rememberScrollState())) {
+                ShiftPatternSettings(draft.value, {
+                    callbackWorkDays = callbackBaseline
+                    draft.value = it
+                }, false, today)
+            }
         } }
-        rule.onNodeWithTag("reference_date_picker").performClick()
+        rule.onNodeWithTag("reference_date_picker").performScrollTo().performClick()
         val picker = ShadowDialog.getLatestDialog() as DatePickerDialog
         try {
             rule.runOnIdle { draft.value = draft.value.merge(incoming, today) }
-            rule.onNodeWithTag("work_days_input").assertTextContains("6")
+            rule.assertSegmentDays(0, 6)
             rule.runOnUiThread {
                 picker.datePicker.updateDate(2027, 0, 2)
                 picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             }
             rule.onNodeWithTag("reference_date_value", useUnmergedTree = true)
                 .assertTextEquals(shortDayLabel(LocalDate.of(2027, 1, 2), today.year))
-            rule.onNodeWithTag("work_days_input").assertTextContains("6")
-            rule.onNodeWithTag("free_days_input").assertTextContains("4")
+            rule.assertSegmentDays(0, 6)
+            rule.assertSegmentDays(1, 4)
             rule.runOnIdle {
                 assertEquals(incoming, draft.value.baseline)
-                assertEquals("Guardia", draft.value.workLabel)
-                assertEquals("Descanso", draft.value.freeLabel)
+                assertEquals(listOf("Guardia", "Descanso"), draft.value.segments.map { draft.value.displayName(it) })
                 assertEquals(6, callbackWorkDays)
             }
         } finally { picker.dismiss() }

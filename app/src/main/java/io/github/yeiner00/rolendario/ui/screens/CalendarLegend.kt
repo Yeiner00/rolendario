@@ -17,7 +17,7 @@ import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
-import io.github.yeiner00.rolendario.ui.theme.shiftLegendColor
+import io.github.yeiner00.rolendario.ui.theme.stateLegendColor
 import io.github.yeiner00.rolendario.utils.CRHolidayConfig
 import io.github.yeiner00.rolendario.utils.PayDayConfig
 import java.time.YearMonth
@@ -53,8 +53,11 @@ fun CalendarColorLegend(
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        LegendItem(name = config.workLabel, color = appearance.shiftLegendColor(isWork = true), against = barColor)
-        LegendItem(name = config.freeLabel, color = appearance.shiftLegendColor(isWork = false), against = barColor)
+        // Estados del rol vigente en el mes (y del anterior si el mes cruza un cambio).
+        val states = remember(month, config) { legendStates(month, config) }
+        states.forEach { state ->
+            LegendItem(name = state.name, color = appearance.stateLegendColor(state.colorIndex, state.isWork), against = barColor)
+        }
         if (hasHolidays) LegendItem(name = "Feriado", color = appearance.holiday, against = barColor)
         if (showPayDates && PayDayConfig.hasPayDates(month.year)) {
             LegendItem(name = "Pago", color = appearance.pay, against = barColor)

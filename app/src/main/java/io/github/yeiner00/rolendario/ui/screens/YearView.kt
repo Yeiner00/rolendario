@@ -58,7 +58,6 @@ import io.github.yeiner00.rolendario.ui.calendar.TOTAL_MONTH_PAGES
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.utils.CRHolidayConfig
-import io.github.yeiner00.rolendario.utils.ShiftCalculator
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
@@ -469,18 +468,21 @@ private class MiniMonthData(
     /** Día del mes por celda, 0 para días de otro mes. */
     val days: IntArray,
     val work: BooleanArray,
+    /** Índice de la paleta de estados de cada celda. */
+    val color: IntArray,
     val holiday: BooleanArray
 )
 
 private fun yearMiniMonths(year: Int, config: ShiftConfig): List<MiniMonthData> = List(12) { index ->
     val month = YearMonth.of(year, index + 1)
     val dates = visibleGridDates(month)
-    val work = ShiftCalculator.calculateGridIsWork(dates, config)
+    val looks = dayLooks(dates, config)
     val inMonth = BooleanArray(42) { YearMonth.from(dates[it]) == month }
     MiniMonthData(
         month = month,
         days = IntArray(42) { if (inMonth[it]) dates[it].dayOfMonth else 0 },
-        work = BooleanArray(42) { work[it] },
+        work = BooleanArray(42) { looks[it].isWork },
+        color = IntArray(42) { looks[it].colorIndex },
         holiday = BooleanArray(42) { inMonth[it] && CRHolidayConfig.getHolidayForDate(dates[it]) != null }
     )
 }
@@ -502,6 +504,7 @@ private fun MiniMonth(
     modifier: Modifier = Modifier
 ) {
     val appearance = LocalCalendarAppearance.current
+    val palette = remember(appearance) { CellPalette(appearance) }
     val index = data.month.monthValue - 1
     val todayCell = if (isTodayMonth) data.days.indexOf(today.dayOfMonth) else -1
     Column(
@@ -537,20 +540,20 @@ private fun MiniMonth(
                         if (day == 0) continue
                         val x = (i % 7) * cell
                         val y = (i / 7) * rowHeight
-                        val work = data.work[i]
-                        drawRoundRect(if (work) appearance.work else appearance.free, Offset(x + inset, y + inset), box, radius)
+                        val colors = palette.of(data.work[i], data.color[i])
+                        drawRoundRect(colors.background, Offset(x + inset, y + inset), box, radius)
                         val number = numbers[day - 1]
                         val lift = if (data.holiday[i]) cell * 0.07f else 0f
                         drawText(
                             number,
-                            color = if (work) appearance.workText else appearance.freeText,
+                            color = colors.text,
                             topLeft = Offset(x + (cell - number.size.width) / 2f, y + (rowHeight - number.size.height) / 2f - lift)
                         )
                         if (data.holiday[i]) drawCircle(appearance.holiday, dot, Offset(x + cell / 2f, y + rowHeight - inset - dot * 1.6f))
                         if (i == todayCell) {
                             val half = ring.width / 2f
                             drawRoundRect(
-                                if (work) appearance.selection else appearance.selectionOnFree,
+                                colors.selection,
                                 Offset(x + inset + half, y + inset + half),
                                 Size(box.width - ring.width, box.height - ring.width),
                                 CornerRadius((radius.x - half).coerceAtLeast(0f)),

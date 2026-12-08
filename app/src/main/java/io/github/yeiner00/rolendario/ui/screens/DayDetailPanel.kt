@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
-import io.github.yeiner00.rolendario.utils.ShiftCalculator
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -74,8 +73,10 @@ internal fun DayDetailPanel(
     val holidayColors = remember(appearance, surface, onSurface) { appearance.holidayCardColors(surface, onSurface) }
     val payColors = remember(appearance, surface, onSurface) { appearance.payCardColors(surface, onSurface) }
     // El turno del día (el nombre de la leyenda) es lo primero que se busca al abrirlo.
+    // "Noche  ·  19:00–07:00 (+1)": el estado del día y, si lo tiene, su horario.
     val shiftLabel = remember(selectedDate, config) {
-        if (ShiftCalculator.isWorkDay(selectedDate, config)) config.workLabel else config.freeLabel
+        val look = dayLooks(listOf(selectedDate), config).single()
+        listOfNotNull(look.name, hoursLabel(look.segment?.hours)).joinToString("  ·  ")
     }
     // "Lunes 30 nov · En 20 días · Bravo": fecha corta y, en gris, su distancia a hoy y su turno.
     // Todo en un mismo texto: con letra grande pasa a dos líneas en vez de cortarse.

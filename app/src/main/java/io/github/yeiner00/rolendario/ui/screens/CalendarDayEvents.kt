@@ -63,7 +63,9 @@ internal fun CalendarDayEvents(
     numberColorProducer: ColorProducer? = null,
     markerStyle: GuardMarkerStyle = GUARD_MARKER_STYLE,
     /** Distancia del borde superior de la celda a este contenido: los puntos de esquina la descuentan. */
-    contentTop: Dp = 0.dp
+    contentTop: Dp = 0.dp,
+    /** Letra del estado (D, N, "24 h"), abajo a la derecha, cuando el rol tiene varios estados de trabajo. */
+    stateLetter: String? = null
 ) {
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
     // Insignias abajo a la izquierda: guardia (sol o luna) y apunte (lápiz, o campana
@@ -123,6 +125,10 @@ internal fun CalendarDayEvents(
             }
             // Al final: los índices de puntos y contadores no cambian.
             corner.forEach { CornerBadgeIcon(it) }
+            if (stateLetter != null) {
+                BasicText(stateLetter, color = { textColor },
+                    style = StateLetterStyle, maxLines = 1, modifier = Modifier.testTag("state_letter"))
+            }
         }
     ) { children, constraints ->
         val width = constraints.maxWidth
@@ -168,10 +174,14 @@ internal fun CalendarDayEvents(
         val iconsTop = height - bottomMargin - icon
         val shareRow = !labels && corner.isNotEmpty() && top + dot > iconsTop
         val rowTop = if (chip) top + chipHeight + chipGap else top
-        val iconsReserve = if (labels && corner.isNotEmpty()) icon + bottomMargin + gap else 0
+        // La letra del estado va abajo a la derecha, en la misma línea que los íconos.
+        val letter = if (stateLetter == null) null else children.last().measure(Constraints(maxWidth = width, maxHeight = height))
+        val letterTop = height - bottomMargin - (letter?.height ?: 0)
+        val iconsReserve = if (labels && (corner.isNotEmpty() || letter != null)) icon + bottomMargin + gap else 0
         val available = (height - rowTop - iconsReserve).coerceAtLeast(0)
         val dotsStart = if (shareRow) inset + iconsWidth + gap else 0
-        val dotsWidth = (width - dotsStart - if (shareRow) inset else 0).coerceAtLeast(0)
+        val letterReserve = if (letter != null && !labels && top + dot > letterTop) letter.width + gap else 0
+        val dotsWidth = (width - dotsStart - (if (shareRow) inset else 0) - letterReserve).coerceAtLeast(0)
         val overflowStart = 1 + events.size
         var visible = lead
         var overflow: androidx.compose.ui.layout.Placeable? = null
@@ -224,6 +234,7 @@ internal fun CalendarDayEvents(
             (overflow?.let { it.width + if (row > 0) gap else 0 } ?: 0)
         layout(width, height) {
             number.placeRelative((width - number.width) / 2, 0)
+            letter?.placeRelative(width - inset - letter.width, letterTop)
             if (labels) {
                 markers.forEachIndexed { index, marker -> marker.placeRelative(0, top + index * (labelHeight + gap)) }
                 overflow?.placeRelative((width - overflow.width) / 2, top + visible * (labelHeight + gap))
@@ -235,7 +246,7 @@ internal fun CalendarDayEvents(
                 icons.forEachIndexed { index, it -> it.placeRelative(inset + index * (icon + iconGap), iconsTop) }
             } else {
                 guardChip?.placeRelative(0, top)
-                val start = if (shareRow) dotsStart else (width - rowWidth) / 2
+                val start = if (shareRow) dotsStart else (width - letterReserve - rowWidth) / 2
                 val lineHeight = maxOf(dot, overflow?.height ?: 0)
                 markers.forEachIndexed { index, marker ->
                     marker.placeRelative(start + index * (dot + gap), rowTop + (lineHeight - dot) / 2)
@@ -268,6 +279,10 @@ private fun CornerBadgeIcon(badge: CornerBadge) {
 }
 
 private val CornerIconSize = 13.dp
+
+/** Letra del estado: pequeña y sin competir con el número. */
+private val StateLetterStyle = androidx.compose.ui.text.TextStyle(
+    fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
 
 @Composable
 private fun CalendarEventMarker(event: CalendarEvent, style: GuardMarkerStyle) {

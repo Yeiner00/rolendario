@@ -22,6 +22,7 @@ private fun navalTheme(
     accent: Color,
     onAccent: Color,
     outside: Color,
+    extraStates: List<StateColors>,
     selection: Color = accent
 ): ThemeDefinition {
     val base = if (dark) DarkColorScheme else LightColorScheme
@@ -56,7 +57,8 @@ private fun navalTheme(
         add = accent, onAdd = onAccent,
         // Sobre fondos claros el morado se oscurece para seguir contrastando.
         note = if (dark) Color(0xFF9F72E5) else Color(0xFF7E57C2),
-        onNote = if (dark) Color(0xFF1A1A1A) else Color.White
+        onNote = if (dark) Color(0xFF1A1A1A) else Color.White,
+        extraStates = extraStates
     )
     return ThemeDefinition(colors, calendar)
 }
@@ -67,7 +69,13 @@ private val NavyGoldTheme = navalTheme(
     background = Color.Black, surface = Color(0xFF10243A), foreground = Color(0xFFF0F3F6),
     work = Color(0xFF173858), workText = Color.White,
     free = Color(0xFFD8AC43), freeText = Color(0xFF071526),
-    accent = Color(0xFFD8AC43), onAccent = Color(0xFF071526), outside = Color(0xFF0B1929)
+    accent = Color(0xFFD8AC43), onAccent = Color(0xFF071526), outside = Color(0xFF0B1929),
+    extraStates = listOf(
+        StateColors(Color(0xFF4B3B8F), Color.White),
+        StateColors(Color(0xFF13706A), Color.White),
+        StateColors(Color(0xFFE07A5F), Color(0xFF1A0D08)),
+        StateColors(Color(0xFF9CCB8C), Color(0xFF0B1A10))
+    )
 )
 
 private val NavalWhiteTheme = navalTheme(
@@ -76,6 +84,12 @@ private val NavalWhiteTheme = navalTheme(
     work = Color(0xFF0B2E51), workText = Color.White,
     free = Color(0xFFC3D3E2), freeText = Color(0xFF0B2E51),
     accent = Color(0xFF0B2E51), onAccent = Color.White, outside = Color(0xFFF5F7F9),
+    extraStates = listOf(
+        StateColors(Color(0xFF5B3F99), Color.White),
+        StateColors(Color(0xFF0E6B62), Color.White),
+        StateColors(Color(0xFFF0A285), Color(0xFF0B2E51)),
+        StateColors(Color(0xFFC7E0B8), Color(0xFF0B2E51))
+    ),
     selection = Color(0xFFCC9F2D)
 )
 
@@ -85,6 +99,12 @@ private val PearlGoldTheme = navalTheme(
     work = Color(0xFF254762), workText = Color.White,
     free = Color(0xFFE0BA54), freeText = Color(0xFF0B2E51),
     accent = Color(0xFFA72C3B), onAccent = Color.White, outside = Color(0xFFDCE0E4),
+    extraStates = listOf(
+        StateColors(Color(0xFF5E4592), Color.White),
+        StateColors(Color(0xFF1C6A63), Color.White),
+        StateColors(Color(0xFFEB9C80), Color(0xFF0B2E51)),
+        StateColors(Color(0xFFBFD9AE), Color(0xFF0B2E51))
+    ),
     selection = Color(0xFFE0BA54)
 )
 
@@ -121,7 +141,14 @@ private val OledBlackTheme = ThemeDefinition(
         holiday = Color(0xFFFF8FA6), pay = Color(0xFF67D994),
         add = Color.Black, onAdd = Color(0xFF82B1FF), flatSurfaces = true,
         note = Color(0xFFB79CF0), onNote = Color(0xFF1A1A1A),
-        guardNight = Color(0xFF8EB8FF)
+        guardNight = Color(0xFF8EB8FF),
+        // Fondo negro en todas las celdas: cada estado es el color de su número.
+        extraStates = listOf(
+            StateColors(Color.Black, Color(0xFFC9A7FF)),
+            StateColors(Color.Black, Color(0xFF4DD6C8)),
+            StateColors(Color.Black, Color(0xFFFFB65C)),
+            StateColors(Color.Black, Color(0xFFB8E08F))
+        )
     )
 )
 

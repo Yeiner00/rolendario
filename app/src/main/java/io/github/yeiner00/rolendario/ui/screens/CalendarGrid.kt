@@ -39,7 +39,11 @@ import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 import io.github.yeiner00.rolendario.ui.theme.ShiftMarkerColors
-import io.github.yeiner00.rolendario.ui.theme.oppositeShiftColors
+import io.github.yeiner00.rolendario.data.ShiftConfigRules
+import io.github.yeiner00.rolendario.ui.theme.CalendarAppearance
+import io.github.yeiner00.rolendario.ui.theme.stateColors
+import io.github.yeiner00.rolendario.ui.theme.stateMarkers
+import io.github.yeiner00.rolendario.ui.theme.stateSelection
 import io.github.yeiner00.rolendario.utils.CRHolidayConfig
 import io.github.yeiner00.rolendario.utils.PayDayConfig
 import io.github.yeiner00.rolendario.utils.ShiftCalculator
@@ -68,17 +72,16 @@ internal fun CalendarDaysGrid(
     // El detalle del día NO la invalida -> el swipe no recalcula Easter ni parses.
     val baseDays = remember(currentMonth, config.base, config.changes, showPayDates) {
         val dates = visibleGridDates(currentMonth)
-        val isWorkList = ShiftCalculator.calculateGridIsWork(dates, config)
+        val looks = dayLooks(dates, config)
         List(42) { i ->
             val d = dates[i]
-            DayCellData(d, isWorkList[i], CRHolidayConfig.getHolidayForDate(d),
+            DayCellData(d, looks[i], CRHolidayConfig.getHolidayForDate(d),
                 if (showPayDates) PayDayConfig.getPayInfo(d) else null)
         }
     }
     // Paleta compartida por tema; el cambio no invalida el cálculo de turnos.
     val appearance = LocalCalendarAppearance.current
-    val workMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = true) }
-    val freeMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = false) }
+    val palette = remember(appearance) { CellPalette(appearance) }
     val selectedBlock = remember(selectedDate, config.base, config.changes) {
         ShiftCalculator.blockContaining(selectedDate, config)
     }
@@ -125,7 +128,7 @@ internal fun CalendarDaysGrid(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     for (col in 0 until 7) {
                         val idx = row * 7 + col
-                        val (date, isWork, holidayName, payInfo) = baseDays[idx]
+                        val (date, look, holidayName, payInfo) = baseDays[idx]
                         val isSelected = date == selectedDate
                         // Selección y colores actualizan el nodo; no deben destruirlo
                         // (se perdían foco, interacción y nodos de layout en cada tap).
@@ -136,11 +139,9 @@ internal fun CalendarDaysGrid(
                                 isSelected = isSelected,
                                 isInSelectedBlock = date in selectedBlock,
                                 today = today,
-                                bgColor = if (isWork) appearance.work else appearance.free,
-                                textColor = if (isWork) appearance.workText else appearance.freeText,
-                                selectionColor = if (isWork) appearance.selection else appearance.selectionOnFree,
-                                markerColors = if (isWork) workMarkers else freeMarkers,
-                                dayLabel = if (isWork) config.workLabel else config.freeLabel,
+                                colors = palette.of(look),
+                                dayLabel = look.name,
+                                stateLetter = look.letter,
                                 holidayName = holidayName,
                                 payInfo = payInfo,
                                 noteCounts = noteCounts[date] ?: DayNoteCounts(),
@@ -181,16 +182,15 @@ internal fun CalendarWeekGrid(
     val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     val days = remember(weekStart, config.base, config.changes, showPayDates) {
         val dates = List(7) { weekStart.plusDays(it.toLong()) }
-        val isWorkList = ShiftCalculator.calculateGridIsWork(dates, config)
+        val looks = dayLooks(dates, config)
         List(7) { i ->
             val d = dates[i]
-            DayCellData(d, isWorkList[i], CRHolidayConfig.getHolidayForDate(d),
+            DayCellData(d, looks[i], CRHolidayConfig.getHolidayForDate(d),
                 if (showPayDates) PayDayConfig.getPayInfo(d) else null)
         }
     }
     val appearance = LocalCalendarAppearance.current
-    val workMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = true) }
-    val freeMarkers = remember(appearance) { appearance.oppositeShiftColors(isWork = false) }
+    val palette = remember(appearance) { CellPalette(appearance) }
     val selectedBlock = remember(selectedDate, config.base, config.changes) {
         ShiftCalculator.blockContaining(selectedDate, config)
     }
@@ -216,18 +216,16 @@ internal fun CalendarWeekGrid(
         }
         Spacer(modifier = Modifier.height(4.dp))
         Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            for ((date, isWork, holidayName, payInfo) in days) key(date) {
+            for ((date, look, holidayName, payInfo) in days) key(date) {
                 CalendarDayCell(
                     date = date,
                     currentMonth = currentMonth,
                     isSelected = date == selectedDate,
                     isInSelectedBlock = date in selectedBlock,
                     today = today,
-                    bgColor = if (isWork) appearance.work else appearance.free,
-                    textColor = if (isWork) appearance.workText else appearance.freeText,
-                    selectionColor = if (isWork) appearance.selection else appearance.selectionOnFree,
-                    markerColors = if (isWork) workMarkers else freeMarkers,
-                    dayLabel = if (isWork) config.workLabel else config.freeLabel,
+                    colors = palette.of(look),
+                    dayLabel = look.name,
+                    stateLetter = look.letter,
                     holidayName = holidayName,
                     payInfo = payInfo,
                     noteCounts = noteCounts[date] ?: DayNoteCounts(),
@@ -290,11 +288,9 @@ private fun RowScope.CalendarDayCell(
     isSelected: Boolean,
     isInSelectedBlock: Boolean,
     today: LocalDate,
-    bgColor: Color,
-    textColor: Color,
-    selectionColor: Color,
-    markerColors: ShiftMarkerColors,
+    colors: CellColors,
     dayLabel: String,
+    stateLetter: String?,
     holidayName: String?,
     payInfo: String?,
     noteCounts: DayNoteCounts,
@@ -304,6 +300,10 @@ private fun RowScope.CalendarDayCell(
     pressedDate: MutableState<LocalDate?>
 ) {
     val appearance = LocalCalendarAppearance.current
+    val bgColor = colors.background
+    val textColor = colors.text
+    val selectionColor = colors.selection
+    val markerColors = colors.markers
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
     val isToday = date == today
     val borderColor = if (isCurrentMonth) selectionColor else appearance.selection
@@ -424,6 +424,8 @@ private fun RowScope.CalendarDayCell(
                 guardDayColor = appearance.guardDay,
                 guardNightColor = appearance.guardNight,
                 contentTop = DAY_CONTENT_PADDING,
+                // Fuera del mes la celda es gris y no muestra el estado: tampoco su letra.
+                stateLetter = stateLetter.takeIf { isCurrentMonth },
                 modifier = Modifier.fillMaxSize().padding(top = DAY_CONTENT_PADDING, bottom = 2.dp)
             )
         }
@@ -446,4 +448,24 @@ internal fun numberOnSelection(fill: Color, cell: Color): Color {
     return listOf(Color.White, Color(0xFF111111)).maxBy(::contrast)
 }
 
-private data class DayCellData(val date: LocalDate, val isWork: Boolean, val holidayName: String?, val payInfo: String?)
+private data class DayCellData(val date: LocalDate, val look: DayLook, val holidayName: String?, val payInfo: String?)
+
+/** Fondo, número, selección y contorno de un estado en la celda. */
+@Immutable
+internal data class CellColors(val background: Color, val text: Color, val selection: Color, val markers: ShiftMarkerColors)
+
+/** Los colores de celda de los seis estados del tema, calculados una vez por tema. */
+@Immutable
+internal class CellPalette(appearance: CalendarAppearance) {
+    private val entries = List(ShiftConfigRules.PALETTE_SIZE * 2) { i ->
+        val index = i / 2
+        val isWork = i % 2 == 1
+        val state = appearance.stateColors(index, isWork)
+        CellColors(state.background, state.text, appearance.stateSelection(index, isWork),
+            appearance.stateMarkers(index, isWork))
+    }
+
+    fun of(look: DayLook): CellColors = of(look.isWork, look.colorIndex)
+
+    fun of(isWork: Boolean, colorIndex: Int): CellColors = entries[colorIndex * 2 + if (isWork) 1 else 0]
+}

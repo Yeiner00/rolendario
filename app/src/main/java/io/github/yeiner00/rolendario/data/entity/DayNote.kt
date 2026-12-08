@@ -86,23 +86,9 @@ enum class GuardShift(val label: String, val shortLabel: String, val hours: Stri
     }
 }
 
-/** Horario de una guardia; el fin puede caer al día siguiente (fin ≤ inicio cruza la medianoche). */
+/** Horario de una marca; el fin puede caer al día siguiente (fin ≤ inicio cruza la medianoche). */
 data class GuardHours(val start: LocalTime, val end: LocalTime) {
     val text: String get() = "${start.format(HourFormat)}–${end.format(HourFormat)}"
-
-    /** Minutos del día que cubre, de 0 a 1439; inicio igual a fin no cubre nada. */
-    private fun covers(minute: Int): Boolean {
-        val from = start.toSecondOfDay() / 60
-        val to = end.toSecondOfDay() / 60
-        return when {
-            from < to -> minute in from until to
-            from > to -> minute >= from || minute < to
-            else -> false
-        }
-    }
-
-    /** Se solapan si comparten algún minuto; tocarse en un extremo (11:00 y 11:00) no cuenta. */
-    fun overlaps(other: GuardHours): Boolean = (0 until 24 * 60).any { covers(it) && other.covers(it) }
 
     companion object {
         private val HourFormat = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
@@ -111,32 +97,5 @@ data class GuardHours(val start: LocalTime, val end: LocalTime) {
             val (from, to) = value!!.split('–')
             GuardHours(LocalTime.parse(from), LocalTime.parse(to))
         }.getOrNull()
-    }
-}
-
-/** Horario configurado para las guardias nuevas de día y de noche. */
-data class GuardSchedule(
-    val day: GuardHours = GuardShift.DAY.defaultHours,
-    val night: GuardHours = GuardShift.NIGHT.defaultHours
-) {
-    fun hours(shift: GuardShift): GuardHours = if (shift == GuardShift.DAY) day else night
-
-    /** null si se puede guardar; si no, el motivo para mostrar. */
-    val problem: String? get() = when {
-        day.start == day.end -> "La guardia de día debe terminar a otra hora."
-        night.start == night.end -> "La guardia de noche debe terminar a otra hora."
-        day.overlaps(night) -> "Los horarios de día y noche no deben solaparse."
-        else -> null
-    }
-
-    companion object {
-        val DEFAULT = GuardSchedule()
-
-        /** El horario de las marcas de guardia del catálogo; la que falte toma el original. */
-        fun from(marks: List<Mark>): GuardSchedule {
-            fun hours(shift: GuardShift) =
-                GuardHours.parse(marks.firstOrNull { it.id == shift.name }?.hours) ?: shift.defaultHours
-            return GuardSchedule(hours(GuardShift.DAY), hours(GuardShift.NIGHT))
-        }
     }
 }

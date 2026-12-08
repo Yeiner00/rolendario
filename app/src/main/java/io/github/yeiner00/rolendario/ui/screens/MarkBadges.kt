@@ -18,7 +18,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.Mark
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 
@@ -28,7 +27,9 @@ import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
  * bitácora. Independientes del tema: una marca se ve igual con cualquier tema.
  */
 @Immutable
-internal data class MarkColor(val key: String, val badge: Color, val glyph: Color, val onDarkCard: Color, val onLightCard: Color) {
+internal data class MarkColor(
+    val key: String, val label: String, val badge: Color, val glyph: Color, val onDarkCard: Color, val onLightCard: Color
+) {
     fun onCard(dark: Boolean) = if (dark) onDarkCard else onLightCard
 }
 
@@ -38,19 +39,19 @@ internal data class MarkColor(val key: String, val badge: Color, val glyph: Colo
  */
 internal object MarkPalette {
     val colors = listOf(
-        MarkColor("orange", GuardDayBadge, GuardDayGlyph, Color(0xFFFF8A3D), GuardDayBadge),
-        MarkColor("blue", GuardNightBadge, GuardNightGlyph, Color(0xFF8EB8FF), GuardNightBadge),
-        MarkColor("green", Color(0xFF1E7F4F), Color.White, Color(0xFF5FD39A), Color(0xFF1E7F4F)),
-        MarkColor("red", Color(0xFFC62828), Color.White, Color(0xFFFF8A80), Color(0xFFC62828)),
-        MarkColor("teal", Color(0xFF00796B), Color.White, Color(0xFF4DD0C1), Color(0xFF00796B)),
-        MarkColor("pink", Color(0xFFAD1457), Color.White, Color(0xFFF48FB1), Color(0xFFAD1457)),
-        MarkColor("brown", Color(0xFF7B5338), Color.White, Color(0xFFD7B49E), Color(0xFF7B5338)),
-        MarkColor("slate", Color(0xFF455A64), Color.White, Color(0xFFB0BEC5), Color(0xFF455A64))
+        MarkColor("orange", "Naranja", GuardDayBadge, GuardDayGlyph, Color(0xFFFF8A3D), GuardDayBadge),
+        MarkColor("blue", "Azul", GuardNightBadge, GuardNightGlyph, Color(0xFF8EB8FF), GuardNightBadge),
+        MarkColor("green", "Verde", Color(0xFF1E7F4F), Color.White, Color(0xFF5FD39A), Color(0xFF1E7F4F)),
+        MarkColor("red", "Rojo", Color(0xFFC62828), Color.White, Color(0xFFFF8A80), Color(0xFFC62828)),
+        MarkColor("teal", "Verde azulado", Color(0xFF00796B), Color.White, Color(0xFF4DD0C1), Color(0xFF00796B)),
+        MarkColor("pink", "Rosa", Color(0xFFAD1457), Color.White, Color(0xFFF48FB1), Color(0xFFAD1457)),
+        MarkColor("brown", "Café", Color(0xFF7B5338), Color.White, Color(0xFFD7B49E), Color(0xFF7B5338)),
+        MarkColor("slate", "Pizarra", Color(0xFF455A64), Color.White, Color(0xFFB0BEC5), Color(0xFF455A64))
     )
     private val byKey = colors.associateBy { it.key }
 
     /** Gris de lo que no tiene color propio: la marca eliminada y el círculo "+N". */
-    val neutral = MarkColor("neutral", Color(0xFF6B7280), Color.White, Color(0xFFB8BEC7), Color(0xFF5F6670))
+    val neutral = MarkColor("neutral", "Gris", Color(0xFF6B7280), Color.White, Color(0xFFB8BEC7), Color(0xFF5F6670))
 
     fun of(key: String?): MarkColor = byKey[key] ?: neutral
 }
@@ -77,14 +78,11 @@ internal data class MarkCatalog(val marks: List<Mark> = emptyList()) {
 
 internal val LocalMarkCatalog = staticCompositionLocalOf { MarkCatalog() }
 
-/** Las letras que se dibujan en lugar del ícono, o null si la marca usa uno conocido. */
-private fun Mark.badgeLetters(): String? = letters?.takeIf { it.isNotBlank() }?.take(2)
-    ?: if (icon in DrawnIcons) null else name.trim().take(1).uppercase().ifEmpty { "?" }
+/** Las letras que se dibujan en lugar del ícono, o null si la marca usa uno del juego. */
+private fun Mark.badgeLetters(): String? = letters?.trim()?.takeIf { it.isNotEmpty() }?.take(2)
+    ?: if (MarkIcons[icon] != null) null else name.trim().take(1).uppercase().ifEmpty { "?" }
 
-// Los íconos que ya se dibujan; el resto del juego llega con el editor de marcas.
-private val DrawnIcons = setOf(GuardShift.DAY.icon, GuardShift.NIGHT.icon)
-
-/** Figura de la marca dentro de [size]: sol, luna, letras o, si fue eliminada, un punto. */
+/** Figura de la marca dentro de [size]: su ícono, sus letras o, si fue eliminada, un punto. */
 internal fun DrawScope.drawMarkGlyph(
     mark: Mark?, color: Color, textMeasurer: TextMeasurer,
     topLeft: Offset = Offset.Zero, size: Size = this.size
@@ -97,7 +95,7 @@ internal fun DrawScope.drawMarkGlyph(
     }
     val letters = mark.badgeLetters()
     if (letters == null) {
-        drawGuardSymbol(if (mark.icon == GuardShift.NIGHT.icon) GuardShift.NIGHT else GuardShift.DAY, color, topLeft, size)
+        with(MarkIcons[mark.icon]!!) { draw(color, topLeft, size) }
         return
     }
     // Dos letras ocupan el ancho; una sola, algo más grande.

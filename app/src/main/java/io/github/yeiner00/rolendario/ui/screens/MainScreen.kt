@@ -77,8 +77,7 @@ private fun MainScreenContent(
     val catalog = LocalMarkCatalog.current
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val showPayDates by viewModel.showPayDates.collectAsStateWithLifecycle()
-    val guardSchedule by viewModel.guardSchedule.collectAsStateWithLifecycle()
-    var showGuardSettings by rememberSaveable { mutableStateOf(false) }
+    var showMarks by rememberSaveable { mutableStateOf(false) }
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
@@ -148,7 +147,7 @@ private fun MainScreenContent(
     val noteOpenRequest by viewModel.noteOpenRequest.collectAsStateWithLifecycle()
     LaunchedEffect(noteOpenRequest) {
         if (noteOpenRequest != null) {
-            settingsSection = null; showThemePicker = false; showOptionsMenu = false; showNotesList = false
+            settingsSection = null; showThemePicker = false; showOptionsMenu = false; showNotesList = false; showMarks = false
             viewModel.consumeNoteOpenRequest()
         }
     }
@@ -339,10 +338,10 @@ private fun MainScreenContent(
                                 modifier = Modifier.testTag("settings_button")
                             )
                             DropdownMenuItem(
-                                text = { Text("Guardia") },
-                                leadingIcon = { Icon(painterResource(R.drawable.symbol_shield), contentDescription = null) },
-                                onClick = { showOptionsMenu = false; showGuardSettings = true },
-                                modifier = Modifier.testTag("guard_settings_button")
+                                text = { Text("Marcas") },
+                                leadingIcon = { Icon(painterResource(R.drawable.symbol_label), contentDescription = null) },
+                                onClick = { showOptionsMenu = false; showMarks = true },
+                                modifier = Modifier.testTag("marks_button")
                             )
                             ThemeMenuItems(
                                 onOpenThemes = {
@@ -537,11 +536,15 @@ private fun MainScreenContent(
             onDismiss = { markEntry = null; notesController.reset() }
         )
     }
-    if (showGuardSettings) {
-        GuardSettingsDialog(
-            initial = guardSchedule,
-            onSave = { if (viewModel.setGuardSchedule(it)) showGuardSettings = false },
-            onDismiss = { showGuardSettings = false }
+    if (showMarks) {
+        val markUses by viewModel.markUses.collectAsStateWithLifecycle()
+        MarksDialog(
+            marks = catalog.marks, uses = markUses,
+            onCreate = viewModel::createMark,
+            onUpdate = viewModel::updateMark,
+            onMove = viewModel::moveMark,
+            onDelete = viewModel::deleteMark,
+            onDismiss = { showMarks = false }
         )
     }
     if (yearView.isOpen) {

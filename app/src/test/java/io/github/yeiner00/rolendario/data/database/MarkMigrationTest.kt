@@ -153,9 +153,12 @@ class MarkMigrationTest {
         val prefs = context.getSharedPreferences(AppPrefs.NAME, Context.MODE_PRIVATE)
         prefs.edit().putString(AppPrefs.LEGACY_GUARD_DAY_HOURS, "12:00–23:00")
             .putString(AppPrefs.LEGACY_GUARD_NIGHT_HOURS, "23:00–10:00").commit()
+        // La instancia compartida se cierra y se descarta: este test reemplaza su archivo, y
+        // restaurarla dejaría a los tests siguientes con una conexión a un archivo borrado.
         val field = AppDatabase::class.java.getDeclaredField("INSTANCE").apply { isAccessible = true }
-        val previous = field.get(null)
+        (field.get(null) as AppDatabase?)?.close()
         field.set(null, null)
+        context.deleteDatabase("rolendario_database")
         createVersion5("rolendario_database", ::fillWithRealisticData)
         val database = AppDatabase.getDatabase(context)
         try {
@@ -163,7 +166,7 @@ class MarkMigrationTest {
             assertEquals("14:00–01:00", database.dayNoteDao().find("d2")!!.markHours)
         } finally {
             database.close()
-            field.set(null, previous)
+            field.set(null, null)
             context.deleteDatabase("rolendario_database")
             prefs.edit().clear().commit()
         }

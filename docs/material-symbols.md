@@ -15,8 +15,18 @@ No hay descarga en ejecución ni fuente remota. Los recursos se cargan mediante 
 
 ## Material Icons Round
 
-`symbol_manage_search.xml`, `symbol_notifications.xml`, `symbol_search.xml` y `symbol_sticky_note.xml` proceden de la variante Round de
+`symbol_label.xml`, `symbol_manage_search.xml`, `symbol_notifications.xml`, `symbol_search.xml` y `symbol_sticky_note.xml` proceden de la variante Round de
 [Material Icons](https://github.com/google/material-design-icons) incluida como
-clip art en Android Studio (`round_manage_search_24`, `round_notifications_24`, `round_search_24`, `round_sticky_note_2_24`). Mismos
+clip art en Android Studio (`round_label_24`, `round_manage_search_24`, `round_notifications_24`, `round_search_24`, `round_sticky_note_2_24`). Mismos
 cambios locales: nombre de archivo, comentario de procedencia y retirada del tint.
 Licencia Apache-2.0, la misma que ya se empaqueta en `assets/licenses/material-symbols.txt`.
+
+### Íconos de marca
+
+Los íconos que se eligen para una marca (Más opciones → Marcas) viven como trazos en
+`ui/screens/MarkIcons.kt`, no como drawables: la celda los dibuja con `Path` sin crear un
+`Painter` por día. Son los `pathData` de la misma variante Round de Material Icons
+(`round_schedule_24`, `round_phone_24`, `round_school_24`, `round_local_hospital_24`,
+`round_local_fire_department_24`, `round_shield_24`, `round_directions_car_24`,
+`round_groups_24`, `round_attach_money_24`, `round_star_24`), sin cambios. El sol y la
+luna son trazos propios. Misma licencia Apache-2.0.

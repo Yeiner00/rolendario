@@ -8,7 +8,6 @@ import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayMark
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.GuardHours
-import io.github.yeiner00.rolendario.data.entity.GuardSchedule
 import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.Mark
 import java.time.Clock
@@ -242,11 +241,12 @@ class DayNoteRepositoryTest {
 
     @Test fun `each record keeps the hours it was saved with`() = runBlocking {
         val marks = MarkRepository(db)
-        marks.saveGuardSchedule(GuardSchedule.DEFAULT)
+        db.markDao().insertIfMissing(Mark.guard(GuardShift.DAY))
+        db.markDao().insertIfMissing(Mark.guard(GuardShift.NIGHT))
         val evening = GuardHours(LocalTime.of(14, 0), LocalTime.of(1, 0))
         assertEquals("14:00–01:00", repository.saveMark(date, GuardShift.DAY.name, evening).markHours)
         // Cambiar el horario de la marca no toca lo ya registrado.
-        marks.saveGuardSchedule(GuardSchedule(GuardHours(LocalTime.of(12, 0), LocalTime.of(23, 0)), GuardShift.NIGHT.defaultHours))
+        marks.update(GuardShift.DAY.name, Mark.guard(GuardShift.DAY, "12:00–23:00").draft)
         assertEquals("14:00–01:00", repository.observeWindow(date, date).first().single().markHours)
         // Día y noche ya no se excluyen: cada marca es un registro propio.
         repository.saveMark(date, GuardShift.NIGHT.name, GuardShift.NIGHT.defaultHours)
@@ -275,15 +275,4 @@ class DayNoteRepositoryTest {
         Unit
     }
 
-    @Test fun `the guard schedule adds the guard marks to an empty catalog and then updates them`() = runBlocking {
-        val marks = MarkRepository(db)
-        assertEquals(GuardSchedule.DEFAULT, marks.observeGuardSchedule().first())
-        val schedule = GuardSchedule(GuardHours(LocalTime.of(12, 0), LocalTime.of(23, 0)), GuardHours(LocalTime.of(23, 0), LocalTime.of(10, 0)))
-        marks.saveGuardSchedule(schedule)
-        assertEquals(listOf(Mark.guard(GuardShift.DAY, "12:00–23:00"), Mark.guard(GuardShift.NIGHT, "23:00–10:00")),
-            db.markDao().observeAll().first())
-        assertEquals(schedule, marks.observeGuardSchedule().first())
-        marks.saveGuardSchedule(GuardSchedule.DEFAULT)
-        assertEquals(listOf("13:00–00:00", "00:00–11:00"), db.markDao().observeAll().first().map { it.hours })
-    }
 }

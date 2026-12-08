@@ -1,7 +1,9 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
@@ -22,6 +24,10 @@ import io.github.yeiner00.rolendario.ui.anim.DialogFade
 import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+/** Abre un selector de hora con [current] y entrega la hora elegida solo si se confirma. */
+internal typealias TimePicker = (current: LocalTime, onPicked: (LocalTime) -> Unit) -> Unit
 
 /**
  * Selector de hora de Material 3, con los colores y la animación de los demás
@@ -76,3 +82,13 @@ private fun AppTimePickerDialog(initial: LocalTime, onDismiss: () -> Unit, onCon
         if (mode == TimePickerDisplayMode.Picker) MaterialTimePicker(state = state) else TimeInput(state = state)
     }
 }
+
+/** Botón con una hora (HH:mm) que abre el selector. */
+@Composable
+internal fun TimeButton(time: LocalTime, tag: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.testTag(tag), contentPadding = PaddingValues(horizontal = 12.dp)) {
+        Text(time.format(HourFormat))
+    }
+}
+
+private val HourFormat = DateTimeFormatter.ofPattern("HH:mm")

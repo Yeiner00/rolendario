@@ -29,8 +29,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import io.github.yeiner00.rolendario.data.entity.GuardSchedule
 import io.github.yeiner00.rolendario.data.entity.Mark
+import io.github.yeiner00.rolendario.data.entity.MarkDraft
 import android.util.Log
 
 sealed interface ConfigSaveState {
@@ -106,13 +106,6 @@ class MainViewModel(
 
     private val markStore by lazy { markRepository ?: MarkRepository(AppDatabase.getDatabase(getApplication())) }
 
-    // Horario de las guardias nuevas, de sus marcas en el catálogo; cada guardia guarda el suyo al registrarse.
-    val guardSchedule: StateFlow<GuardSchedule> by lazy {
-        markStore.observeGuardSchedule()
-            .catch { Log.e("Marks", "No se pudo leer el catálogo de marcas", it); emit(GuardSchedule.DEFAULT) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, GuardSchedule.DEFAULT)
-    }
-
     /**
      * El catálogo de marcas en el orden que eligió la persona; vacío en una instalación nueva y
      * null mientras se lee: hasta entonces la interfaz no sabría dibujar las marcas registradas.
@@ -123,15 +116,25 @@ class MainViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     }
 
-    /** Guarda el horario si es válido; devuelve false si se solapa o no dura nada. */
-    fun setGuardSchedule(schedule: GuardSchedule): Boolean {
-        if (schedule.problem != null) return false
+    /** Registros por marca, para avisar al eliminar una que se usa. */
+    val markUses: StateFlow<Map<String, Int>> by lazy {
+        markStore.observeUses()
+            .catch { Log.e("Marks", "No se pudieron contar los registros de marcas", it); emit(emptyMap()) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    }
+
+    fun createMark(draft: MarkDraft, preferredId: String? = null) = editMarks { create(draft, preferredId) }
+    fun updateMark(id: String, draft: MarkDraft) = editMarks { update(id, draft) }
+    fun moveMark(id: String, index: Int) = editMarks { move(id, index) }
+    fun deleteMark(id: String) = editMarks { delete(id) }
+
+    // El editor valida antes de llamar; aquí solo queda lo que cambió entre medio (otra ventana, una carrera).
+    private fun editMarks(change: suspend MarkRepository.() -> Unit) {
         viewModelScope.launch {
-            try { markStore.saveGuardSchedule(schedule) }
+            try { markStore.change() }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: Exception) { Log.e("Marks", "No se pudo guardar el horario de las guardias", failure) }
+            catch (failure: Exception) { Log.e("Marks", "No se pudo cambiar el catálogo de marcas", failure) }
         }
-        return true
     }
 
     private val _today = MutableStateFlow(LocalDate.now(clockProvider()))

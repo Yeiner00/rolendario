@@ -1,0 +1,136 @@
+package io.github.yeiner00.rolendario.ui.screens
+
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import io.github.yeiner00.rolendario.data.entity.GuardShift
+import io.github.yeiner00.rolendario.data.entity.Mark
+import io.github.yeiner00.rolendario.data.entity.MarkDraft
+import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
+import java.time.LocalTime
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Más opciones → Marcas: sugerencias, crear, editar, ordenar y eliminar con aviso. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w393dp-h851dp-mdpi")
+class MarksEditorTest {
+    @get:Rule val rule = createComposeRule()
+    // Catálogo de prueba que se comporta como el repositorio: agrega al final y mueve en orden.
+    private val marks = mutableStateListOf<Mark>()
+    private val moves = mutableListOf<Pair<String, Int>>()
+    private val deleted = mutableListOf<String>()
+    private var dismissed = false
+    private var nextTime = LocalTime.of(0, 0)
+
+    private fun show(vararg initial: Mark, uses: Map<String, Int> = emptyMap()) {
+        marks += initial
+        rule.setContent { RolendarioTheme {
+            MarksDialog(
+                marks = marks, uses = uses,
+                onCreate = { draft, id -> marks += draft.toMark(id?.takeIf { wanted -> marks.none { it.id == wanted } } ?: "m${marks.size}", marks.size) },
+                onUpdate = { id, draft -> marks.replaceAll { if (it.id == id) draft.toMark(id, it.position) else it } },
+                onMove = { id, index -> moves += id to index },
+                onDelete = { id -> deleted += id; marks.removeAll { it.id == id } },
+                onDismiss = { dismissed = true },
+                pickTime = { _, onPicked -> onPicked(nextTime) }
+            )
+        } }
+    }
+
+    @Test fun `an empty catalog explains marks and adds a suggestion with one tap`() {
+        show()
+        rule.onNodeWithText("Lo que anotas en un día", substring = true).assertIsDisplayed()
+        rule.onNodeWithTag("mark_suggestion_Guardia de noche").performScrollTo().performClick()
+        assertEquals(listOf(Mark.guard(GuardShift.NIGHT).copy(position = 0)), marks.toList())
+        // La sugerencia ya agregada desaparece; la marca aparece en la lista.
+        rule.onNodeWithTag("mark_suggestion_Guardia de noche").assertDoesNotExist()
+        rule.onNodeWithTag("mark_row_NIGHT").assertIsDisplayed()
+        rule.onNodeWithTag("marks_done").performClick()
+        assertTrue(dismissed)
+    }
+
+    @Test fun `a new mark with letters, color and hours`() {
+        show(Mark.guard(GuardShift.DAY))
+        rule.onNodeWithTag("mark_new").performScrollTo().performClick()
+        rule.onNodeWithText("Nueva marca").assertIsDisplayed()
+        rule.onNodeWithTag("mark_form_save").assertIsNotEnabled()
+        rule.onNodeWithTag("mark_form_name").performTextInput("Retén")
+        rule.onNodeWithTag("mark_form_mode_letters").performClick()
+        rule.onNodeWithTag("mark_form_letters").performTextInput("RTX")
+        rule.onNodeWithTag("mark_color_red").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_form_hours_switch").performScrollTo().performClick()
+        nextTime = LocalTime.of(22, 0)
+        rule.onNodeWithTag("mark_form_start").performScrollTo().performClick()
+        nextTime = LocalTime.of(6, 0)
+        rule.onNodeWithTag("mark_form_end").performClick()
+        rule.onNodeWithText("Termina al día siguiente.").assertExists()
+        rule.onNodeWithTag("mark_form_save").assertIsEnabled().performClick()
+        // Las letras se recortan a dos al escribir.
+        assertEquals(MarkDraft("Retén", "star", "RT", "red", "22:00–06:00").toMark("m1", 1), marks.last())
+        rule.onNodeWithTag("mark_row_m1").assertIsDisplayed()
+    }
+
+    @Test fun `a repeated name is explained and cannot be saved`() {
+        show(Mark.guard(GuardShift.DAY))
+        rule.onNodeWithTag("mark_new").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_form_name").performTextInput("guardia de DÍA")
+        rule.onNodeWithTag("mark_form_problem").performScrollTo().assertTextEquals("Ya hay una marca con ese nombre.")
+        rule.onNodeWithTag("mark_form_save").assertIsNotEnabled()
+        // Cancelar vuelve a la lista sin cambiar nada.
+        rule.onNodeWithText("Cancelar").performClick()
+        rule.onNodeWithTag("mark_row_DAY").assertIsDisplayed()
+        assertEquals(1, marks.size)
+    }
+
+    @Test fun `editing changes the icon and keeps the id`() {
+        show(Mark.guard(GuardShift.DAY), Mark.guard(GuardShift.NIGHT))
+        rule.onNodeWithTag("mark_row_NIGHT").performClick()
+        rule.onNodeWithText("Editar marca").assertIsDisplayed()
+        rule.onNodeWithTag("mark_form_save").assertIsNotEnabled()
+        rule.onNodeWithTag("mark_icon_star").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_icon_star").assertIsSelected()
+        rule.onNodeWithTag("mark_form_save").performClick()
+        assertEquals(Mark.guard(GuardShift.NIGHT).copy(icon = "star"), marks.single { it.id == "NIGHT" })
+    }
+
+    @Test fun `arrows reorder and stop at the ends`() {
+        show(Mark.guard(GuardShift.DAY), Mark.guard(GuardShift.NIGHT))
+        rule.onNodeWithTag("mark_up_DAY").assertIsNotEnabled()
+        rule.onNodeWithTag("mark_down_NIGHT").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Subir Guardia de noche").performClick()
+        rule.onNodeWithTag("mark_down_DAY").performClick()
+        assertEquals(listOf("NIGHT" to 0, "DAY" to 1), moves)
+    }
+
+    @Test fun `deleting warns how many records stay`() {
+        show(Mark.guard(GuardShift.DAY), Mark.guard(GuardShift.NIGHT), uses = mapOf("NIGHT" to 12))
+        rule.onNodeWithTag("mark_row_NIGHT").assert(hasText("00:00–11:00 · 12 registros", substring = true))
+        rule.onNodeWithTag("mark_row_NIGHT").performClick()
+        rule.onNodeWithTag("mark_form_delete").performClick()
+        rule.onNodeWithText("¿Eliminar «Guardia de noche»?").assertIsDisplayed()
+        rule.onNodeWithTag("mark_delete_message").assert(hasText("Tiene 12 registros", substring = true))
+        // Cancelar vuelve al formulario; eliminar, a la lista.
+        rule.onNodeWithText("Cancelar").performClick()
+        rule.onNodeWithText("Editar marca").assertIsDisplayed()
+        rule.onNodeWithTag("mark_form_delete").performClick()
+        rule.onNodeWithTag("mark_delete_confirm").performClick()
+        assertEquals(listOf("NIGHT"), deleted)
+        rule.onNodeWithText("Marcas").assertIsDisplayed()
+        rule.onNodeWithTag("mark_row_NIGHT").assertDoesNotExist()
+        // La guardia de noche vuelve a ofrecerse como sugerencia.
+        rule.onNodeWithTag("mark_suggestion_Guardia de noche").assertExists()
+    }
+
+    @Test fun `a mark without records says so before deleting`() {
+        show(Mark.guard(GuardShift.DAY))
+        rule.onNodeWithTag("mark_row_DAY").performClick()
+        rule.onNodeWithTag("mark_form_delete").performClick()
+        rule.onNodeWithTag("mark_delete_message").assertTextEquals("No tiene registros en el calendario.")
+    }
+}

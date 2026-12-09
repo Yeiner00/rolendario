@@ -18,6 +18,7 @@ object PayDayConfig {
     const val AGUINALDO = "Aguinaldo"
 
     private val PAY_DATES: Map<Int, Map<LocalDate, String>> = listOf(
+        // Tesorería Nacional, "Calendario de Salarios y Pensiones 2026" (04/12/2025).
         payYear(2026) {
             quincenas(JANUARY, 13, 28)
             quincenas(FEBRUARY, 13, 25)
@@ -33,6 +34,23 @@ object PayDayConfig {
             quincenas(DECEMBER, 14, 24)
             pay(JANUARY, 23, SCHOOL_SALARY)
             pay(DECEMBER, 4, AGUINALDO)
+        },
+        // Tesorería Nacional, "Calendario de Salarios y Pensiones 2027" (10/11/2026).
+        payYear(2027) {
+            quincenas(JANUARY, 13, 27)
+            quincenas(FEBRUARY, 12, 24)
+            quincenas(MARCH, 12, 24)
+            quincenas(APRIL, 14, 27)
+            quincenas(MAY, 14, 27)
+            quincenas(JUNE, 14, 28)
+            quincenas(JULY, 14, 27)
+            quincenas(AUGUST, 13, 26)
+            quincenas(SEPTEMBER, 14, 28)
+            quincenas(OCTOBER, 14, 27)
+            quincenas(NOVEMBER, 12, 26)
+            quincenas(DECEMBER, 14, 24)
+            pay(JANUARY, 25, SCHOOL_SALARY)
+            pay(DECEMBER, 6, AGUINALDO)
         },
     ).associateBy({ it.year }, { it.dates })
 

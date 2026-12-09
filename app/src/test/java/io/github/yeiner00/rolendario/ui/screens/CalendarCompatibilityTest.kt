@@ -86,7 +86,7 @@ class CalendarCompatibilityTest {
         rule.onNode(hasTextExactly("Pago")).assertIsDisplayed()
         rule.onNodeWithText("Pago 2026").assertDoesNotExist()
         assertCentered("Pago")
-        for (year in listOf(2027, 2025)) {
+        for (year in listOf(2028, 2025)) {
             rule.runOnIdle { vm.selectMonth(YearMonth.of(year, 2)) }
             rule.onNode(hasTextExactly("Pago")).assertDoesNotExist()
             rule.onNodeWithText("Pagos: sin datos").assertDoesNotExist()

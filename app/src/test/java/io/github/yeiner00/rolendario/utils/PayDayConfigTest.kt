@@ -47,7 +47,22 @@ class PayDayConfigTest {
         assertNull(PayDayConfig.getPayInfo(LocalDate.of(2026, 1, 15)))
         assertNull(PayDayConfig.getPayInfo(LocalDate.of(2026, 9, 7)))
         assertNull(PayDayConfig.getPayInfo(LocalDate.of(2025, 1, 13)))
-        assertNull(PayDayConfig.getPayInfo(LocalDate.of(2027, 12, 24)))
+        assertNull(PayDayConfig.getPayInfo(LocalDate.of(2028, 1, 13)))
+    }
+
+    @Test fun `fechas de 2027 del calendario de la Tesoreria`() {
+        val quincenas = listOf(
+            1 to (13 to 27), 2 to (12 to 24), 3 to (12 to 24), 4 to (14 to 27),
+            5 to (14 to 27), 6 to (14 to 28), 7 to (14 to 27), 8 to (13 to 26),
+            9 to (14 to 28), 10 to (14 to 27), 11 to (12 to 26), 12 to (14 to 24)
+        )
+        for ((month, days) in quincenas) {
+            assertEquals("Primera quincena", PayDayConfig.getPayInfo(LocalDate.of(2027, month, days.first)))
+            assertEquals("Segunda quincena", PayDayConfig.getPayInfo(LocalDate.of(2027, month, days.second)))
+        }
+        assertEquals("Salario Escolar", PayDayConfig.getPayInfo(LocalDate.of(2027, 1, 25)))
+        assertEquals("Aguinaldo", PayDayConfig.getPayInfo(LocalDate.of(2027, 12, 6)))
+        assertEquals(26, PayDayConfig.datesOf(2027).size)
     }
 
     @Test fun `cada año publicado tiene sus quincenas, salario escolar y aguinaldo`() {

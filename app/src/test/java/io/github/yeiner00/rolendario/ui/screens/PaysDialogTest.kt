@@ -17,6 +17,7 @@ import io.github.yeiner00.rolendario.utils.HolidayCalendar
 import io.github.yeiner00.rolendario.utils.MyPayKind
 import io.github.yeiner00.rolendario.utils.MyPayRule
 import io.github.yeiner00.rolendario.utils.PayCalendar
+import io.github.yeiner00.rolendario.utils.PayDayConfig
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -104,6 +105,23 @@ class PaysDialogTest {
         rule.onNode(payMarkerOn(18), useUnmergedTree = true).assertExists()
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("pays_button").assert(hasText("Mensual", substring = true))
+    }
+
+    @Test fun `a year after the included ones says the government dates are missing`() {
+        val vm = viewModel("CR")
+        val missing = PayDayConfig.years.last() + 1
+        vm.selectMonth(YearMonth.of(missing, 1))
+        rule.setContent { RolendarioTheme { RolendarioApp(vm) } }
+        openPays()
+        rule.onNodeWithTag("government_pay_toggle").assert(hasText(PayDayConfig.years.last().toString(), substring = true))
+        rule.onNodeWithTag("government_missing_year").assert(hasText("$missing", substring = true))
+        // Si no se quieren los del Gobierno, no hay nada que avisar.
+        rule.onNodeWithTag("government_pay_toggle").performClick()
+        rule.onNodeWithTag("government_missing_year").assertDoesNotExist()
+        rule.onNodeWithTag("close_pays").performClick()
+        rule.runOnIdle { vm.selectMonth(YearMonth.of(PayDayConfig.years.last(), 1)) }
+        openPays()
+        rule.onNodeWithTag("government_missing_year").assertDoesNotExist()
     }
 
     @Test fun `cancel keeps everything as it was`() {

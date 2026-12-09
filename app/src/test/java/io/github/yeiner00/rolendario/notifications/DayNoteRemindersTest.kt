@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationManager
+import androidx.core.app.NotificationCompat
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.database.AppDatabase
@@ -129,5 +130,23 @@ class DayNoteRemindersTest {
             assertEquals(1, posts)
             assertTrue(db.dayNoteDao().find(note.id)!!.delivered)
         }
+    }
+
+    @Test fun `reminder hides the note text on the lock screen`() = runBlocking {
+        val note = note("private").copy(date = LocalDate.now().minusDays(1).toString())
+        db.dayNoteDao().save(note)
+        var posted: android.app.Notification? = null
+        DayNoteAlarmReceiver().deliver(app, note.id, note.reminderToken!!, db) { _, _, notification -> posted = notification }
+
+        val notification = requireNotNull(posted)
+        assertEquals(NotificationCompat.VISIBILITY_PRIVATE, notification.visibility)
+        val publicVersion = requireNotNull(notification.publicVersion)
+        val publicText = publicVersion.extras.getCharSequence("android.text")?.toString().orEmpty()
+        assertFalse("La versión pública no debe contener la nota", publicText.contains(note.text))
+        assertTrue(publicText.contains(LocalDate.parse(note.date).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))))
+        assertEquals("Recordatorio", publicVersion.extras.getCharSequence("android.title")?.toString())
+        assertNotNull(publicVersion.contentIntent)
+        // Al desbloquear se ve lo mismo que antes.
+        assertEquals(note.text, notification.extras.getCharSequence("android.text").toString())
     }
 }

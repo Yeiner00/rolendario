@@ -121,11 +121,20 @@ class DayNoteAlarmReceiver : BroadcastReceiver() {
             }
             val open = PendingIntent.getActivity(context, 0, openDay,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val formattedDate = dueAt.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+            // Versión visible con el teléfono bloqueado: la fecha, sin el texto de la nota.
+            val publicVersion = NotificationCompat.Builder(context, DayNoteReminders.CHANNEL)
+                .setSmallIcon(R.drawable.symbol_edit)
+                .setContentTitle("Recordatorio")
+                .setContentText("Tienes una nota para el $formattedDate")
+                .setContentIntent(open).setAutoCancel(true).build()
             val notification = NotificationCompat.Builder(context, DayNoteReminders.CHANNEL)
                 .setSmallIcon(R.drawable.symbol_edit)
-                .setContentTitle("Detalle del ${dueAt.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))}")
+                .setContentTitle("Detalle del $formattedDate")
                 .setContentText(note.text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(note.text))
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(publicVersion)
                 .setContentIntent(open).setAutoCancel(true).build()
             // Si publicar falla, no declarar una entrega que nunca ocurrió.
             // Tras una interrupción, el mismo tag/id reemplaza el aviso al reintentar.

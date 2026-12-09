@@ -61,6 +61,7 @@ import io.github.yeiner00.rolendario.utils.HolidayCalendar
 import io.github.yeiner00.rolendario.utils.MyPayKind
 import io.github.yeiner00.rolendario.utils.MyPayRule
 import io.github.yeiner00.rolendario.utils.PayCalendar
+import io.github.yeiner00.rolendario.utils.PayDayConfig
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -85,6 +86,8 @@ internal fun PaysDialog(
     rule: MyPayRule,
     holidays: HolidayCalendar,
     today: LocalDate,
+    /** El año que se está viendo: si es posterior a los incluidos, la pantalla lo avisa. */
+    visibleYear: Int,
     onSave: (government: Boolean, rule: MyPayRule) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -130,10 +133,20 @@ internal fun PaysDialog(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text("Pagos del Gobierno", style = MaterialTheme.typography.bodyMedium)
-                            Text("Quincenas, salario escolar y aguinaldo, según la Tesorería Nacional.",
+                            Text("Quincenas, salario escolar y aguinaldo de ${governmentYears()}, según la Tesorería Nacional.",
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Switch(checked = governmentDraft, onCheckedChange = null)
+                    }
+                    // Cada año se agregan en una actualización; hasta entonces el calendario no los marca.
+                    if (governmentDraft && visibleYear > PayDayConfig.years.last()) {
+                        Text(
+                            "Las fechas de $visibleYear aún no están en la app. Llegan con una actualización " +
+                                "cuando la Tesorería las publica.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.testTag("government_missing_year")
+                        )
                     }
                     HorizontalDivider(Modifier.padding(vertical = Spacing.xs))
                 }
@@ -273,6 +286,12 @@ private fun MyPayKind.hint() = when (this) {
     MyPayKind.MONTHLY -> "Un día fijo del mes"
     MyPayKind.BIWEEKLY -> "Cada 14 días"
     MyPayKind.WEEKLY -> "Un día fijo de la semana"
+}
+
+/** "2026 y 2027": los años con fechas del Gobierno incluidos en la app. */
+private fun governmentYears(): String {
+    val years = PayDayConfig.years.map(Int::toString)
+    return if (years.size < 2) years.joinToString() else years.dropLast(1).joinToString(", ") + " y " + years.last()
 }
 
 /** Subtítulo del menú: qué pagos se marcan. */

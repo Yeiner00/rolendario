@@ -590,6 +590,7 @@ private fun MainScreenContent(
             rule = pays.rule,
             holidays = holidays,
             today = today,
+            visibleYear = currentMonth.year,
             onSave = { government, rule ->
                 viewModel.setShowPayDates(government)
                 viewModel.setMyPay(rule)

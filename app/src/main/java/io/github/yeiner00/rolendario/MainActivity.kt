@@ -23,6 +23,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.github.yeiner00.rolendario.ui.screens.MainScreen
+import io.github.yeiner00.rolendario.ui.screens.WelcomeScreen
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.theme.splashStyle
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
@@ -90,5 +91,6 @@ private class MainViewModelFactory(
 
 @Composable
 internal fun RolendarioApp(mainViewModel: MainViewModel) {
-    MainScreen(viewModel = mainViewModel)
+    val needsWelcome by mainViewModel.needsWelcome.collectAsStateWithLifecycle()
+    if (needsWelcome) WelcomeScreen(mainViewModel) else MainScreen(viewModel = mainViewModel)
 }

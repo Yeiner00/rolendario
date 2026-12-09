@@ -1,0 +1,342 @@
+package io.github.yeiner00.rolendario.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.yeiner00.rolendario.R
+import io.github.yeiner00.rolendario.data.entity.Mark
+import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.data.entity.ShiftPattern
+import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
+import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
+import io.github.yeiner00.rolendario.ui.theme.Radius
+import io.github.yeiner00.rolendario.ui.theme.Spacing
+import io.github.yeiner00.rolendario.ui.theme.stateLegendColor
+import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/**
+ * La presentación del primer arranque: dos páginas que cuentan qué hace la app y dónde se
+ * hace, sin pedir nada. Configurar queda para cuando la persona quiera; Empezar o Saltar
+ * abren el calendario y la presentación no vuelve a salir.
+ */
+@Composable
+internal fun WelcomeScreen(viewModel: MainViewModel) {
+    val pages = 2
+    val pager = rememberPagerState { pages }
+    val scope = rememberCoroutineScope()
+    val reducedMotion = rememberReducedMotion()
+    val last = pager.currentPage == pages - 1
+    fun goTo(page: Int) {
+        scope.launch { if (reducedMotion) pager.scrollToPage(page) else pager.animateScrollToPage(page) }
+    }
+    BackHandler(enabled = pager.currentPage > 0) { goTo(pager.currentPage - 1) }
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().testTag("welcome_screen").semantics { testTagsAsResourceId = true }
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = Spacing.xl, end = Spacing.s),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Rolendario", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+            // En la última página sobra: Empezar hace lo mismo. Se oculta sin mover nada.
+            TextButton(onClick = viewModel::finishWelcome, enabled = !last,
+                modifier = Modifier.alpha(if (last) 0f else 1f).testTag("welcome_skip")) { Text("Saltar") }
+        }
+        HorizontalPager(pager, Modifier.weight(1f).testTag("welcome_pager"), verticalAlignment = Alignment.Top) { page ->
+            when (page) {
+                0 -> IntroPage(
+                    tag = "welcome_page_roles",
+                    kicker = "Tu rol",
+                    title = "Tus turnos, de un vistazo",
+                    body = "Cada día toma el color de lo que te toca: trabajo o libre, día o noche. Elige un atajo " +
+                        "como 4x4, 8x8 o 24x48, o arma tu propio ciclo con los tramos que tenga.",
+                    illustration = { RolesIllustration() },
+                    hints = listOf(Hint(R.drawable.symbol_more_vert, "Configúralo en ", "Más opciones → Rol"))
+                )
+                else -> IntroPage(
+                    tag = "welcome_page_marks",
+                    kicker = "Marcas",
+                    title = "Lo extra también cuenta",
+                    body = "Anota guardias, horas extra o disponibilidad en el día que pasaron. Se ven como " +
+                        "insignias en el calendario y la Bitácora suma cada mes los días y las horas.",
+                    illustration = { MarksIllustration() },
+                    hints = listOf(
+                        Hint(R.drawable.symbol_add, "Toca un día y usa el botón ", "+"),
+                        Hint(R.drawable.symbol_label, "Crea las tuyas en ", "Más opciones → Marcas"),
+                        Hint(R.drawable.symbol_manage_search, "Revisa el resumen en la ", "Bitácora")
+                    )
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.l),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PageDots(pages, pager.currentPage, Modifier.weight(1f))
+            Button(
+                onClick = { if (last) viewModel.finishWelcome() else goTo(pager.currentPage + 1) },
+                modifier = Modifier.heightIn(min = 48.dp).testTag("welcome_next")
+            ) { Text(if (last) "Empezar" else "Siguiente") }
+        }
+    }
+}
+
+/** Dónde se hace algo: el icono que la persona va a buscar y el camino, con el destino resaltado. */
+private data class Hint(val icon: Int, val lead: String, val place: String)
+
+@Composable
+private fun IntroPage(
+    tag: String,
+    kicker: String,
+    title: String,
+    body: String,
+    illustration: @Composable () -> Unit,
+    hints: List<Hint>
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl).testTag(tag)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xl), contentAlignment = Alignment.Center) {
+                illustration()
+            }
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(kicker.uppercase(localeCR), style = MaterialTheme.typography.labelLarge, letterSpacing = 1.5.sp,
+            color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(Spacing.s))
+        Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() })
+        Spacer(Modifier.height(Spacing.m))
+        Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(Spacing.xl))
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            hints.forEach { HintRow(it) }
+        }
+        Spacer(Modifier.height(Spacing.l))
+    }
+}
+
+@Composable
+private fun HintRow(hint: Hint) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Box(
+            Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(painterResource(hint.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(Spacing.m))
+        Text(
+            buildAnnotatedString {
+                append(hint.lead)
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
+                    append(hint.place)
+                }
+            },
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
+    Row(
+        modifier.clearAndSetSemantics { contentDescription = "Página ${current + 1} de $count"; testTag = "welcome_dots" },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(count) { index ->
+            val active = index == current
+            val width by animateDpAsState(if (active) 24.dp else 8.dp, label = "dot")
+            val color by animateColorAsState(
+                if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, label = "dot"
+            )
+            Box(Modifier.height(8.dp).width(width).clip(CircleShape).background(color))
+        }
+    }
+}
+
+private val ExampleRole = RoleShortcuts.first { it.label == "2D-2N-4L" }
+
+/** Dos semanas de un rol de días, noches y libres, con los colores del tema elegido. */
+@Composable
+private fun RolesIllustration() {
+    val config = remember { ShiftConfig.DEFAULT.copy(base = ShiftPattern(ExampleRole.segments, "2026-11-30")) }
+    val start = LocalDate.of(2026, 11, 29)
+    val dates = remember { List(14) { start.plusDays(it.toLong()) } }
+    val looks = remember(config) { dayLooks(dates, config) }
+    val today = LocalDate.of(2026, 12, 3)
+    val appearance = LocalCalendarAppearance.current
+    val palette = remember(appearance) { CellPalette(appearance) }
+    Column(
+        Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = "Ejemplo: dos semanas de un rol de 2 días, 2 noches y 4 libres, cada día con su color"
+        },
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(Modifier.fillMaxWidth()) {
+            listOf("D", "L", "K", "M", "J", "V", "S").forEach {
+                Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        for (week in 0 until 2) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (day in 0 until 7) {
+                    val i = week * 7 + day
+                    val colors = palette.of(looks[i])
+                    val shape = Radius.control
+                    Box(
+                        Modifier.weight(1f).height(52.dp).clip(shape).background(colors.background)
+                            .then(if (dates[i] == today) Modifier.border(2.dp, colors.selection, shape) else Modifier)
+                            .padding(5.dp)
+                    ) {
+                        Text("${dates[i].dayOfMonth}", color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.TopCenter))
+                        looks[i].letter?.let {
+                            Text(it, color = colors.text, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.BottomEnd))
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterHorizontally)) {
+            ExampleRole.segments.forEach { segment ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).clip(CircleShape)
+                        .background(appearance.stateLegendColor(segment.colorIndex(), segment.isWork)))
+                    Spacer(Modifier.width(6.dp))
+                    Text(config.nameOf(segment), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** Tres días con sus insignias y, debajo, lo que la Bitácora suma de ellas en el mes. */
+@Composable
+private fun MarksIllustration() {
+    val night = remember { MarkSuggestions[1].let { it.draft.toMark(it.id ?: "night", 0) } }
+    val extra = remember { MarkSuggestions[2].let { it.draft.toMark("extra", 0) } }
+    val onCall = remember { MarkSuggestions[3].let { it.draft.toMark("on-call", 0) } }
+    val appearance = LocalCalendarAppearance.current
+    val palette = remember(appearance) { CellPalette(appearance) }
+    val days = listOf(
+        Triple(15, ExampleRole.segments[0], listOf(extra)),
+        Triple(16, ExampleRole.segments[1], listOf(night)),
+        Triple(17, ExampleRole.segments[2], listOf(onCall, extra))
+    )
+    Column(
+        Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = "Ejemplo: días con insignias de guardia de noche, horas extra y disponibilidad, " +
+                "y el resumen del mes en la Bitácora"
+        },
+        verticalArrangement = Arrangement.spacedBy(Spacing.l)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            days.forEach { (number, segment, marks) ->
+                val colors = palette.of(segment.isWork, segment.colorIndex())
+                Box(Modifier.weight(1f).height(84.dp).clip(Radius.control).background(colors.background).padding(Spacing.s)) {
+                    Text("$number", color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.TopCenter))
+                    Row(Modifier.align(Alignment.BottomStart), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        marks.forEach { MarkBadge(it, size = 22.dp) }
+                    }
+                }
+            }
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.symbol_manage_search), contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(Spacing.s))
+                    Text("Bitácora · Diciembre", style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                SummaryLine(night, "4 días", "44 h")
+                SummaryLine(extra, "6 días", "15 h")
+                SummaryLine(onCall, "3 días", null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryLine(mark: Mark, days: String, hours: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        MarkBadge(mark, size = 18.dp)
+        Spacer(Modifier.width(Spacing.m))
+        Text(mark.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(days, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (hours != null) {
+            Spacer(Modifier.width(Spacing.m))
+            Text(hours, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}

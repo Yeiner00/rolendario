@@ -75,11 +75,36 @@ class MainViewModel(
         const val KEY_FREE_LABEL = "quick_free_label"
         const val KEY_THEME_MODE = "app_theme"
         const val KEY_SHOW_PAY_DATES = "show_pay_dates"
+        /** false mientras falta la bienvenida del primer arranque; true cuando ya se hizo o no hacía falta. */
+        const val KEY_WELCOME_DONE = "welcome_done"
         private const val STATE_MONTH = "calendar_month"
         private const val STATE_DATE = "calendar_date"
         private const val STATE_PANEL = "calendar_panel"
         private const val STATE_NOTE_SEQUENCE = "note_open_sequence"
         private const val STATE_NOTE_HANDLED = "note_open_handled"
+    }
+
+    // Se decide antes de leer el rol: al cargarlo se escriben las prefs quick_*, que son las que
+    // distinguen a quien ya usaba la app de una instalación nueva.
+    private val _needsWelcome = MutableStateFlow(decideWelcome())
+    /** Una instalación nueva ve la presentación de la app antes del calendario. */
+    val needsWelcome: StateFlow<Boolean> = _needsWelcome.asStateFlow()
+
+    fun finishWelcome() {
+        prefs.edit { putBoolean(KEY_WELCOME_DONE, true) }
+        _needsWelcome.value = false
+    }
+
+    /**
+     * La primera vez se decide y se guarda: quien actualiza ya tiene el rol en las prefs (de
+     * cualquier versión) y no la ve; una instalación nueva queda pendiente hasta terminarla, aunque
+     * cierre la app a medias.
+     */
+    private fun decideWelcome(): Boolean {
+        if (prefs.contains(KEY_WELCOME_DONE)) return !prefs.getBoolean(KEY_WELCOME_DONE, true)
+        val fresh = !prefs.contains(KEY_BASE_PATTERN) && !prefs.contains(KEY_WORK_DAYS)
+        prefs.edit { putBoolean(KEY_WELCOME_DONE, !fresh) }
+        return fresh
     }
 
     private val initialShiftConfig = loadQuickShiftConfig()

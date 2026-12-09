@@ -34,7 +34,7 @@ class NavigationRegressionTest {
     private fun viewModel(): MainViewModel {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("navigation-regression", 0)
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putBoolean(MainViewModel.KEY_WELCOME_DONE, true).commit()
         return MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
     }
 

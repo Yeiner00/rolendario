@@ -24,7 +24,8 @@ class CalendarGestureRegressionTest {
 
     private fun viewModel(): MainViewModel {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        app.getSharedPreferences(MainViewModel.PREFS_NAME, 0).edit().clear().commit()
+        app.getSharedPreferences(MainViewModel.PREFS_NAME, 0).edit().clear()
+            .putBoolean(MainViewModel.KEY_WELCOME_DONE, true).commit()
         return MainViewModel(app, savedStateHandle = androidx.lifecycle.SavedStateHandle())
     }
 

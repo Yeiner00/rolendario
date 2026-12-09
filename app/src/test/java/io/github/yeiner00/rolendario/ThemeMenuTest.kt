@@ -63,7 +63,7 @@ class ThemeMenuTest {
     @Test fun `menu changes whole theme closes and preserves calendar through navigation and restoration`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("theme-menu", 0)
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putBoolean(MainViewModel.KEY_WELCOME_DONE, true).commit()
         val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         val selected = java.time.LocalDate.of(2026, 10, 22)
         vm.selectDate(selected)
@@ -141,7 +141,7 @@ class ThemeMenuTest {
     @Test fun `restored picker dismisses without changing the current theme`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("theme-picker-dismiss", 0)
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putBoolean(MainViewModel.KEY_WELCOME_DONE, true).commit()
         val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         val restoration = StateRestorationTester(rule)
         try {
@@ -172,7 +172,7 @@ class ThemeMenuTest {
     @Test fun `menu toggles government pay dates and keeps the menu open`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("pay-dates-menu", 0)
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putBoolean(MainViewModel.KEY_WELCOME_DONE, true).commit()
         val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         try {
             vm.selectMonth(YearMonth.of(PayDayConfig.years.last(), 1))
@@ -191,7 +191,7 @@ class ThemeMenuTest {
     @Test fun `menu hides pay dates option in a year without published dates`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("pay-dates-menu-empty", 0)
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putBoolean(MainViewModel.KEY_WELCOME_DONE, true).commit()
         val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle())
         try {
             vm.selectMonth(YearMonth.of(PayDayConfig.years.last() + 1, 1))

@@ -40,7 +40,7 @@ class FullScreenPanelRecompositionTest {
     @Test fun `dragging the day panel up and down on the full screen never recomposes`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences("full-screen-panel", 0)
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putBoolean(MainViewModel.KEY_WELCOME_DONE, true).commit()
         val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
         val notes = DayNoteRepository(db, object : NoteReminderScheduler {
             override fun schedule(note: DayNote) = Unit

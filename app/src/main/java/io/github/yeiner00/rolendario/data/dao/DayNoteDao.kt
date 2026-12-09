@@ -4,7 +4,6 @@ import androidx.room.Dao
 import androidx.room.Upsert
 import androidx.room.Query
 import io.github.yeiner00.rolendario.data.entity.DayNote
-import io.github.yeiner00.rolendario.data.entity.DatedDayNoteCounts
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -19,15 +18,6 @@ interface DayNoteDao {
     /** Todos los apuntes, para la lista de Apuntes del menú. */
     @Query("SELECT * FROM day_notes ORDER BY date, rowid")
     fun observeAll(): Flow<List<DayNote>>
-
-    @Query("""
-        SELECT date,
-            SUM(CASE WHEN reminderTime IS NULL AND guard IS NULL THEN 1 ELSE 0 END) AS notes,
-            SUM(CASE WHEN reminderTime IS NOT NULL THEN 1 ELSE 0 END) AS reminders,
-            GROUP_CONCAT(guard || char(30) || IFNULL(guardHours, ''), char(31)) AS marks
-        FROM day_notes GROUP BY date
-    """)
-    fun observeCalendarCounts(): Flow<List<DatedDayNoteCounts>>
 
     @Query("SELECT * FROM day_notes WHERE id = :id")
     suspend fun find(id: String): DayNote?

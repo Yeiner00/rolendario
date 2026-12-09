@@ -104,7 +104,7 @@ private fun MainScreenContent(
     val noteWindow by notesController.window.collectAsStateWithLifecycle()
     val noteList = noteWindow.forDate(selectedDate)
     val noteSave by notesController.save.collectAsStateWithLifecycle()
-    val loadedCounts by notesController.calendarCounts.collectAsStateWithLifecycle()
+    val loadedCounts = remember(noteWindow) { noteWindow.countsByDate() }
     val noteCounts = if (catalogReady) loadedCounts else emptyMap()
     val monthHasNotes = remember(noteCounts, currentMonth) {
         val visible = visibleGridDates(currentMonth)

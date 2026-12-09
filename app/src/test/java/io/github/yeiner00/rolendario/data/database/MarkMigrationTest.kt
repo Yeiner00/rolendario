@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.AppPrefs
 import io.github.yeiner00.rolendario.data.entity.DayMark
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
+import io.github.yeiner00.rolendario.data.entity.toDayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.Mark
 import java.io.File
@@ -112,7 +113,7 @@ class MarkMigrationTest {
             assertEquals(GuardShift.DAY, dao.find("d2")!!.guardShift)
             assertEquals(GuardShift.NIGHT, dao.find("n3")!!.guardShift)
 
-            val counts = dao.observeCalendarCounts().first().associate { it.date to it.toCounts() }
+            val counts = dao.observeAll().first().groupBy { it.date }.mapValues { it.value.toDayNoteCounts() }
             assertEquals(DayNoteCounts(notes = 1, reminders = 1, marks = listOf(DayMark("DAY", "14:00–01:00"))), counts["2026-10-05"])
             assertEquals(GuardShift.DAY, counts.getValue("2026-10-05").guard)
             assertEquals(DayNoteCounts(marks = listOf(DayMark("NIGHT", "01:00–12:00"))), counts["2026-10-09"])

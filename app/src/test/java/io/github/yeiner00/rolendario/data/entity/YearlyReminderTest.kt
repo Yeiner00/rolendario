@@ -2,7 +2,7 @@ package io.github.yeiner00.rolendario.data.entity
 
 import io.github.yeiner00.rolendario.ui.screens.listedDate
 import io.github.yeiner00.rolendario.ui.viewmodel.groupWithYearly
-import io.github.yeiner00.rolendario.ui.viewmodel.withYearlyCounts
+import io.github.yeiner00.rolendario.ui.viewmodel.NoteWindowState
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -48,9 +48,9 @@ class YearlyReminderTest {
         val end = LocalDate.of(2028, 1, 31)
         val grouped = groupWithYearly(emptyList(), listOf(birthday), start, end)
         assertEquals(mapOf("2027-12-05" to listOf(birthday)), grouped)
-        // El año de origen ya lo cuenta la consulta; no se duplica.
-        val origin = mapOf(LocalDate.of(2026, 12, 5) to DayNoteCounts(reminders = 1))
-        val counts = withYearlyCounts(origin, listOf(birthday), 2026..2027)
+        // El año de origen ya viene en la consulta de la ventana; no se duplica.
+        val wide = groupWithYearly(listOf(birthday), listOf(birthday), LocalDate.of(2026, 11, 1), LocalDate.of(2027, 12, 31))
+        val counts = NoteWindowState(LocalDate.of(2026, 11, 1), LocalDate.of(2027, 12, 31), wide).countsByDate()
         assertEquals(DayNoteCounts(reminders = 1), counts[LocalDate.of(2026, 12, 5)])
         assertEquals(DayNoteCounts(reminders = 1), counts[LocalDate.of(2027, 12, 5)])
     }

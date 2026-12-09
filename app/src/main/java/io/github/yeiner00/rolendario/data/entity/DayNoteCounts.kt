@@ -1,7 +1,7 @@
 package io.github.yeiner00.rolendario.data.entity
 
 /**
- * Resumen del calendario, sin cargar el texto de todas las notas. [marks] son las marcas
+ * Resumen de un día para el calendario ([toDayNoteCounts]). [marks] son las marcas
  * registradas ese día, una por id y en orden estable; el orden del catálogo lo aplica
  * quien las dibuja.
  */
@@ -18,17 +18,12 @@ data class DayMark(val id: String, val hours: String? = null) {
 }
 
 /**
- * Una fila de la consulta del calendario: [marks] separa cada marca con [MARK_SEPARATOR] y,
- * dentro de cada una, el id de su horario con [HOURS_SEPARATOR].
+ * El resumen de un día a partir de sus apuntes: las marcas no cuentan como notas y cada una
+ * aparece una sola vez, en orden estable por id.
  */
-data class DatedDayNoteCounts(val date: String, val notes: Int, val reminders: Int, val marks: String? = null) {
-    fun toCounts() = DayNoteCounts(notes, reminders, marks?.split(MARK_SEPARATOR).orEmpty()
-        .map { DayMark(it.substringBefore(HOURS_SEPARATOR), it.substringAfter(HOURS_SEPARATOR, "").ifEmpty { null }) }
-        .distinctBy { it.id }.sortedBy { it.id })
-
-    companion object {
-        // Ni los ids de marca ("DAY", "NIGHT" o los que genera la app) ni los horarios llevan estos caracteres.
-        const val MARK_SEPARATOR = "\u001F"
-        const val HOURS_SEPARATOR = "\u001E"
-    }
-}
+fun List<DayNote>.toDayNoteCounts() = DayNoteCounts(
+    notes = count { it.reminderTime == null && !it.isMark },
+    reminders = count { it.reminderTime != null },
+    marks = mapNotNull { note -> note.markId?.let { DayMark(it, note.markHours?.ifEmpty { null }) } }
+        .distinctBy { it.id }.sortedBy { it.id }
+)

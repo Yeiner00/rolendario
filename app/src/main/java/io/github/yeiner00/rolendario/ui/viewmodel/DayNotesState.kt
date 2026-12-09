@@ -4,7 +4,9 @@ import android.util.Log
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.GuardHours
+import io.github.yeiner00.rolendario.data.entity.toDayNoteCounts
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
+import io.github.yeiner00.rolendario.ui.screens.visibleGridDates
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -28,6 +30,23 @@ data class NoteWindowState(
         if (start == null || endInclusive == null || date < start || date > endInclusive) return NoteListState(date)
         return NoteListState(date, notesByDate[date.toString()].orEmpty(), loading = false, error = error)
     }
+
+    /**
+     * Los conteos del calendario, sacados de las notas ya cargadas: un solo origen con el mismo
+     * error y reintento que el panel. Una fecha ilegible se omite en vez de vaciar todo.
+     */
+    fun countsByDate(): Map<LocalDate, DayNoteCounts> = notesByDate.entries.mapNotNull { (raw, notes) ->
+        runCatching { LocalDate.parse(raw) }.getOrNull()?.let { it to notes.toDayNoteCounts() }
+    }.toMap()
+
+    companion object {
+        /**
+         * Lo que cubre la ventana de [month]: la rejilla completa de los meses vecinos, que el
+         * carrusel ya dibuja al deslizar y que se asoma a mes±2.
+         */
+        fun rangeFor(month: YearMonth): ClosedRange<LocalDate> =
+            visibleGridDates(month.minusMonths(1)).first()..visibleGridDates(month.plusMonths(1)).last()
+    }
 }
 
 sealed interface NoteSaveState {
@@ -40,23 +59,15 @@ sealed interface NoteSaveState {
 @OptIn(ExperimentalCoroutinesApi::class)
 class DayNotesState(private val repository: DayNoteRepository, private val scope: CoroutineScope, date: StateFlow<LocalDate>) {
     private val reload = MutableStateFlow(0)
-    private val yearly = reload.flatMapLatest {
-        repository.observeYearly().catch { emit(emptyList()) }
-    }
-    // Los anuales se repiten sin fin: solo se proyectan sobre los años cercanos al visible.
-    private val visibleYears = date.map { (it.year - 1)..(it.year + 1) }.distinctUntilChanged()
-    val calendarCounts = combine(
-        reload.flatMapLatest { repository.observeCalendarCounts().catch { emit(emptyMap()) } },
-        yearly, visibleYears
-    ) { counts, yearlyNotes, years -> withYearlyCounts(counts, yearlyNotes, years) }
-        .flowOn(Dispatchers.Default)
-        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyMap())
-    // Una consulta observable por mes, no por toque. Incluye ambos meses vecinos;
-    // Room mantiene el contenido actualizado al guardar, editar o borrar notas.
+    // Los anuales se repiten sin fin: se proyectan sobre la ventana visible.
+    private val yearly = repository.observeYearly()
+    // Una consulta observable por mes, no por toque. Cubre los meses vecinos y de ella salen
+    // también los conteos del calendario; Room la mantiene al día al guardar, editar o borrar.
     val window = combine(date.map { YearMonth.from(it) }.distinctUntilChanged(), reload) { month, _ -> month }
         .flatMapLatest { month ->
-            val start = month.minusMonths(1).atDay(1)
-            val end = month.plusMonths(1).atEndOfMonth()
+            val range = NoteWindowState.rangeFor(month)
+            val start = range.start
+            val end = range.endInclusive
             combine(repository.observeWindow(start, end), yearly) { notes, yearlyNotes ->
                 NoteWindowState(start, end, groupWithYearly(notes, yearlyNotes, start, end))
             }
@@ -117,20 +128,4 @@ internal fun groupWithYearly(
         note.occurrencesIn(start, endInclusive).forEach { grouped.getOrPut(it.toString(), ::mutableListOf).add(note) }
     }
     return grouped
-}
-
-internal fun withYearlyCounts(
-    counts: Map<LocalDate, DayNoteCounts>, yearly: List<DayNote>, years: IntRange
-): Map<LocalDate, DayNoteCounts> {
-    if (yearly.isEmpty()) return counts
-    val result = counts.toMutableMap()
-    val start = LocalDate.of(years.first, 1, 1)
-    val end = LocalDate.of(years.last, 12, 31)
-    yearly.forEach { note ->
-        note.occurrencesIn(start, end).forEach { day ->
-            val current = result[day] ?: DayNoteCounts()
-            result[day] = current.copy(reminders = current.reminders + 1)
-        }
-    }
-    return result
 }

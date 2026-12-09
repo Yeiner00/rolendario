@@ -10,10 +10,12 @@ import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.Mark
+import io.github.yeiner00.rolendario.ui.viewmodel.NoteWindowState
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -52,6 +54,13 @@ class DayNoteRepositoryTest {
         }, { clock })
     }
     @After fun close() { db.close() }
+
+    /** Los conteos del calendario tal como los arma la pantalla: desde la ventana del mes. */
+    private suspend fun counts(source: DayNoteRepository = repository): Map<LocalDate, DayNoteCounts> {
+        val range = NoteWindowState.rangeFor(YearMonth.from(date))
+        val notes = source.observeWindow(range.start, range.endInclusive).first()
+        return NoteWindowState(range.start, range.endInclusive, notes.groupBy(DayNote::date)).countsByDate()
+    }
 
     @Test fun `past and future notes stay on their own dates with multiple details`() = runBlocking {
         val past = date.minusDays(4)
@@ -169,18 +178,18 @@ class DayNoteRepositoryTest {
         val first = repository.save(date, "Primera nota", null)
         val second = repository.save(date, "Segunda nota", null)
         val other = repository.save(otherDate, "Otra fecha", null)
-        assertEquals(setOf(date, otherDate), repository.observeCalendarCounts().first().keys)
+        assertEquals(setOf(date, otherDate), counts().keys)
         repository.delete(first)
-        assertEquals(setOf(date, otherDate), repository.observeCalendarCounts().first().keys)
+        assertEquals(setOf(date, otherDate), counts().keys)
         repository.delete(second)
-        assertEquals(setOf(otherDate), repository.observeCalendarCounts().first().keys)
+        assertEquals(setOf(otherDate), counts().keys)
         val recreated = DayNoteRepository(db, object : NoteReminderScheduler {
             override fun schedule(note: DayNote) = Unit
             override fun cancel(id: String) = Unit
         })
-        assertEquals(setOf(otherDate), recreated.observeCalendarCounts().first().keys)
+        assertEquals(setOf(otherDate), counts(recreated).keys)
         recreated.delete(other)
-        assertTrue(repository.observeCalendarCounts().first().keys.isEmpty())
+        assertTrue(counts().keys.isEmpty())
     }
 
     @Test fun `calendar counts distinguish notes and reminders after edits delivery and deletion`() = runBlocking {
@@ -189,15 +198,15 @@ class DayNoteRepositoryTest {
         val otherDate = date.plusDays(1)
         repository.save(otherDate, "Otra fecha", null)
         assertEquals(mapOf(date to DayNoteCounts(1, 1), otherDate to DayNoteCounts(1, 0)),
-            repository.observeCalendarCounts().first())
+            counts())
         db.dayNoteDao().markDelivered(reminder.id, reminder.reminderToken!!)
-        assertEquals(DayNoteCounts(1, 1), repository.observeCalendarCounts().first()[date])
+        assertEquals(DayNoteCounts(1, 1), counts()[date])
         repository.save(date, "Solo texto", null, reminder.id)
-        assertEquals(DayNoteCounts(2, 0), repository.observeCalendarCounts().first()[date])
+        assertEquals(DayNoteCounts(2, 0), counts()[date])
         repository.delete(note)
-        assertEquals(DayNoteCounts(1, 0), repository.observeCalendarCounts().first()[date])
+        assertEquals(DayNoteCounts(1, 0), counts()[date])
         repository.delete(reminder)
-        assertFalse(repository.observeCalendarCounts().first().containsKey(date))
+        assertFalse(counts().containsKey(date))
     }
 
     @Test fun `expired reminder saved unchanged stays a reminder without a new alarm`() = runBlocking {
@@ -233,10 +242,10 @@ class DayNoteRepositoryTest {
         val night = repository.saveMark(date, GuardShift.NIGHT.name, GuardShift.NIGHT.defaultHours)
         // La marca no cuenta como nota en el calendario: tiene su propia insignia.
         assertEquals(DayNoteCounts(notes = 1, reminders = 0, marks = listOf(DayMark(GuardShift.NIGHT.name, "00:00–11:00"))),
-            repository.observeCalendarCounts().first()[date])
+            counts()[date])
         assertTrue(scheduled.isEmpty())
         repository.delete(night)
-        assertEquals(DayNoteCounts(notes = 1, reminders = 0), repository.observeCalendarCounts().first()[date])
+        assertEquals(DayNoteCounts(notes = 1, reminders = 0), counts()[date])
     }
 
     @Test fun `each record keeps the hours it was saved with`() = runBlocking {
@@ -250,7 +259,7 @@ class DayNoteRepositoryTest {
         assertEquals("14:00–01:00", repository.observeWindow(date, date).first().single().markHours)
         // Día y noche ya no se excluyen: cada marca es un registro propio.
         repository.saveMark(date, GuardShift.NIGHT.name, GuardShift.NIGHT.defaultHours)
-        assertEquals(listOf("DAY", "NIGHT"), repository.observeCalendarCounts().first().getValue(date).marks.map { it.id })
+        assertEquals(listOf("DAY", "NIGHT"), counts().getValue(date).marks.map { it.id })
     }
 
     @Test fun `a day can carry several marks but each mark only once`() = runBlocking {
@@ -268,11 +277,28 @@ class DayNoteRepositoryTest {
         assertNull(withoutHours.markHours)
         assertEquals(listOf(night.id, extra.id), repository.observeWindow(date, date).first().filter { it.isMark }.map { it.id })
         assertEquals(DayNoteCounts(notes = 1, reminders = 0, marks = listOf(DayMark("NIGHT", "00:00–11:00"), DayMark("extra"))),
-            repository.observeCalendarCounts().first()[date])
-        assertEquals(GuardShift.NIGHT, repository.observeCalendarCounts().first().getValue(date).guard)
+            counts()[date])
+        assertEquals(GuardShift.NIGHT, counts().getValue(date).guard)
         // Una marca que ya no está en el catálogo no se registra.
         assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.saveMark(date, "borrada", null) } }
         Unit
     }
 
+    @Test fun `a corrupt date in the window is skipped instead of breaking every count`() {
+        val state = NoteWindowState(date, date, mapOf(
+            date.toString() to listOf(DayNote("ok", date.toString(), "Nota")), "no-es-fecha" to emptyList()))
+        assertEquals(setOf(date), state.countsByDate().keys)
+    }
+
+    @Test fun `the window covers every day the month carousel can show`() {
+        val month = YearMonth.of(2026, 12)
+        val range = NoteWindowState.rangeFor(month)
+        // Al deslizar se dibujan el mes anterior y el siguiente completos, con sus días de mes±2.
+        listOf(month.minusMonths(1), month, month.plusMonths(1)).forEach { shown ->
+            val grid = io.github.yeiner00.rolendario.ui.screens.visibleGridDates(shown)
+            assertTrue("$shown", grid.first() in range && grid.last() in range)
+        }
+        assertEquals(LocalDate.of(2026, 11, 1), range.start)
+        assertEquals(LocalDate.of(2027, 2, 6), range.endInclusive)
+    }
 }

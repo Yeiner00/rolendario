@@ -3,7 +3,6 @@ package io.github.yeiner00.rolendario.data.repository
 import androidx.room.withTransaction
 import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.DayNote
-import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.lastPassedOccurrence
 import java.time.Clock
@@ -16,8 +15,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 interface NoteReminderScheduler {
     fun schedule(note: DayNote)
@@ -35,9 +32,6 @@ class DayNoteRepository(
     fun observeWindow(start: LocalDate, endInclusive: LocalDate) =
         dao.observeWindow(start.toString(), endInclusive.toString())
     fun observeAll() = dao.observeAll()
-    fun observeCalendarCounts() = dao.observeCalendarCounts()
-        .map { rows -> rows.associate { LocalDate.parse(it.date) to it.toCounts() } }
-        .distinctUntilChanged()
 
     fun observeYearly() = dao.observeYearly()
 

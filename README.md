@@ -33,7 +33,8 @@ Dos de sus seis temas, con el mismo calendario y la misma fecha seleccionada.
 ## Funciones
 
 - Cálculo de días de trabajo y descanso a partir de un ciclo configurable.
-- Consulta de feriados de Costa Rica y de las fechas de pago del Gobierno, que se pueden ocultar.
+- Feriados nacionales de Latinoamérica de habla hispana y España, del país del teléfono o el que elijas en **Más opciones → Feriados**.
+- Fechas de pago del Gobierno de Costa Rica, que se pueden ocultar (solo con los feriados de Costa Rica).
 - Notas y recordatorios para cada día.
 - Seis temas y etiquetas personalizables para trabajo y descanso.
 - Almacenamiento en el dispositivo, sin conexión ni cuenta.
@@ -48,7 +49,7 @@ Si cambias de rol, configura el nuevo ciclo y su primer día de trabajo y marca 
 
 Para agregar una nota, selecciona un día y toca el botón **+**. Activa **Avisarme** si quieres recibir un recordatorio.
 
-Los recordatorios dependen de las restricciones de batería de Android y no son alarmas exactas. Las fechas de pago son las que publica el Gobierno de Costa Rica y se añaden en una actualización cada año; mientras un año no tenga fechas publicadas, no se muestra nada de pagos ni la opción **Pagos** del menú. Si no trabajas para el Gobierno, desactiva **Más opciones → Pagos**.
+Los recordatorios dependen de las restricciones de batería de Android y no son alarmas exactas. Las fechas de pago son las que publica el Gobierno de Costa Rica y se añaden en una actualización cada año; mientras un año no tenga fechas publicadas, no se muestra nada de pagos ni la opción **Pagos del Gobierno** del menú. Si no trabajas para el Gobierno, desactívala. Con los feriados de otro país, las fechas de pago no aparecen.
 
 ## Desarrollo
 

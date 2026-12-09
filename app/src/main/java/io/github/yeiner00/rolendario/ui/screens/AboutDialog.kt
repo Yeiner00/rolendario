@@ -69,7 +69,8 @@ private val LicensedParts = listOf(
     LicensedPart("Jetpack Compose y AndroidX", "Android Open Source Project", "Apache 2.0"),
     LicensedPart("Room, Lifecycle y SplashScreen", "Android Open Source Project", "Apache 2.0"),
     LicensedPart("Kotlin y kotlinx.coroutines", "JetBrains", "Apache 2.0"),
-    LicensedPart("Material Symbols y Material Icons", "Google", "Apache 2.0")
+    LicensedPart("Material Symbols y Material Icons", "Google", "Apache 2.0"),
+    LicensedPart("Feriados: python-holidays", "Vacanza Team y colaboradores", "MIT")
 )
 
 /**
@@ -178,6 +179,7 @@ private fun AboutRow(icon: Int, title: String, detail: String, tag: String, onCl
 private fun LicensesContent(context: Context) {
     val apache = remember(context) { readAsset(context, "licenses/material-symbols.txt") }
     val mit = remember(context) { readAsset(context, "licenses/rolendario.txt") }
+    val holidays = remember(context) { readAsset(context, "licenses/holidays.txt") }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         Text("Rolendario es de código abierto y se apoya en estas bibliotecas. Gracias a quienes las hacen.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -194,6 +196,7 @@ private fun LicensesContent(context: Context) {
             }
         }
         LicenseText("Licencia MIT", mit, "license_mit")
+        LicenseText("Licencia MIT de python-holidays", holidays, "license_holidays")
         LicenseText("Licencia Apache 2.0", apache, "license_apache")
     }
 }

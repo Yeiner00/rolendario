@@ -44,7 +44,6 @@ import io.github.yeiner00.rolendario.ui.theme.CalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.stateColors
 import io.github.yeiner00.rolendario.ui.theme.stateMarkers
 import io.github.yeiner00.rolendario.ui.theme.stateSelection
-import io.github.yeiner00.rolendario.utils.CRHolidayConfig
 import io.github.yeiner00.rolendario.utils.PayDayConfig
 import io.github.yeiner00.rolendario.utils.ShiftCalculator
 import java.time.LocalDate
@@ -70,12 +69,13 @@ internal fun CalendarDaysGrid(
     val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
     // Base costosa (turno + feriado) solo depende de mes+config.
     // El detalle del día NO la invalida -> el swipe no recalcula Easter ni parses.
-    val baseDays = remember(currentMonth, config.base, config.changes, showPayDates) {
+    val holidays = LocalHolidays.current
+    val baseDays = remember(currentMonth, config.base, config.changes, showPayDates, holidays) {
         val dates = visibleGridDates(currentMonth)
         val looks = dayLooks(dates, config)
         List(42) { i ->
             val d = dates[i]
-            DayCellData(d, looks[i], CRHolidayConfig.getHolidayForDate(d),
+            DayCellData(d, looks[i], holidays.nameOn(d),
                 if (showPayDates) PayDayConfig.getPayInfo(d) else null)
         }
     }
@@ -180,12 +180,13 @@ internal fun CalendarWeekGrid(
     showPayDates: Boolean = true
 ) {
     val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
-    val days = remember(weekStart, config.base, config.changes, showPayDates) {
+    val holidays = LocalHolidays.current
+    val days = remember(weekStart, config.base, config.changes, showPayDates, holidays) {
         val dates = List(7) { weekStart.plusDays(it.toLong()) }
         val looks = dayLooks(dates, config)
         List(7) { i ->
             val d = dates[i]
-            DayCellData(d, looks[i], CRHolidayConfig.getHolidayForDate(d),
+            DayCellData(d, looks[i], holidays.nameOn(d),
                 if (showPayDates) PayDayConfig.getPayInfo(d) else null)
         }
     }

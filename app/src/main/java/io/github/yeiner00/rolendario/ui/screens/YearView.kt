@@ -57,7 +57,7 @@ import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.ui.calendar.TOTAL_MONTH_PAGES
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.Radius
-import io.github.yeiner00.rolendario.utils.CRHolidayConfig
+import io.github.yeiner00.rolendario.utils.HolidayCalendar
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
@@ -320,7 +320,8 @@ internal fun YearView(
                     .graphicsLayer { applyZoom(state, reducedMotion) }
             ) { page ->
                 val year = anchorYear + page - CENTER_YEAR_PAGE
-                val months = remember(year, config) { yearMiniMonths(year, config) }
+                val holidays = LocalHolidays.current
+                val months = remember(year, config, holidays) { yearMiniMonths(year, config, holidays) }
                 Box(Modifier.fillMaxSize()) {
                     months.forEachIndexed { index, data ->
                         MiniMonth(
@@ -473,7 +474,7 @@ private class MiniMonthData(
     val holiday: BooleanArray
 )
 
-private fun yearMiniMonths(year: Int, config: ShiftConfig): List<MiniMonthData> = List(12) { index ->
+private fun yearMiniMonths(year: Int, config: ShiftConfig, holidays: HolidayCalendar): List<MiniMonthData> = List(12) { index ->
     val month = YearMonth.of(year, index + 1)
     val dates = visibleGridDates(month)
     val looks = dayLooks(dates, config)
@@ -483,7 +484,7 @@ private fun yearMiniMonths(year: Int, config: ShiftConfig): List<MiniMonthData> 
         days = IntArray(42) { if (inMonth[it]) dates[it].dayOfMonth else 0 },
         work = BooleanArray(42) { looks[it].isWork },
         color = IntArray(42) { looks[it].colorIndex },
-        holiday = BooleanArray(42) { inMonth[it] && CRHolidayConfig.getHolidayForDate(dates[it]) != null }
+        holiday = BooleanArray(42) { inMonth[it] && holidays.nameOn(dates[it]) != null }
     )
 }
 

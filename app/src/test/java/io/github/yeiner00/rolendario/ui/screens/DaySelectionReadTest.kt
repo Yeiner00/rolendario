@@ -64,7 +64,7 @@ class DaySelectionReadTest {
         })
         vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
             app.getSharedPreferences("day-selection-read", 0), noteRepository = repository,
-            savedStateHandle = SavedStateHandle())
+            savedStateHandle = SavedStateHandle(), phoneCountryProvider = { "CR" })
         vm.selectMonth(YearMonth.from(date))
         vm.selectDate(date)
     }

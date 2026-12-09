@@ -19,7 +19,6 @@ import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 import io.github.yeiner00.rolendario.ui.theme.stateLegendColor
 import io.github.yeiner00.rolendario.data.entity.Mark
-import io.github.yeiner00.rolendario.utils.CRHolidayConfig
 import io.github.yeiner00.rolendario.utils.PayDayConfig
 import java.time.YearMonth
 
@@ -37,8 +36,9 @@ fun CalendarColorLegend(
     // Barra con el tono de los días de otro mes, igual que el panel del día.
     val barColor = appearance.outsideMonth
     // Los días vecinos visibles también muestran sus feriados: la leyenda los explica.
-    val hasHolidays = remember(month) {
-        visibleGridDates(month).any { CRHolidayConfig.getHolidayForDate(it) != null }
+    val holidays = LocalHolidays.current
+    val hasHolidays = remember(month, holidays) {
+        visibleGridDates(month).any { holidays.nameOn(it) != null }
     }
     // Solo se muestran las entradas con datos; el grupo queda centrado y
     // envuelve en otra línea si las etiquetas personalizadas no caben.

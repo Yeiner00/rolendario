@@ -45,6 +45,7 @@ import io.github.yeiner00.rolendario.ui.viewmodel.NoteSaveState
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.utils.Holidays
 import io.github.yeiner00.rolendario.utils.PayDayConfig
 import java.time.LocalDate
 import java.time.YearMonth
@@ -63,7 +64,10 @@ fun MainScreen(
     // El catálogo de marcas llega a la celda, el panel, la leyenda y la bitácora sin pasarlo por cada capa.
     val marks by viewModel.marks.collectAsStateWithLifecycle()
     val catalog = remember(marks) { MarkCatalog(marks.orEmpty()) }
-    CompositionLocalProvider(LocalMarkCatalog provides catalog) { MainScreenContent(viewModel, modifier, catalogReady = marks != null) }
+    val holidays by viewModel.holidays.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalMarkCatalog provides catalog, LocalHolidays provides holidays) {
+        MainScreenContent(viewModel, modifier, catalogReady = marks != null)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -76,8 +80,13 @@ private fun MainScreenContent(
 ) {
     val catalog = LocalMarkCatalog.current
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val showPayDates by viewModel.showPayDates.collectAsStateWithLifecycle()
+    val payDatesWanted by viewModel.showPayDates.collectAsStateWithLifecycle()
+    val holidays = LocalHolidays.current
+    // Las fechas de pago son del Gobierno de Costa Rica: con los feriados de otro país no existen.
+    val payDatesAvailable = holidays.country == Holidays.COSTA_RICA
+    val showPayDates = payDatesWanted && payDatesAvailable
     var showMarks by rememberSaveable { mutableStateOf(false) }
+    var showHolidayPicker by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
@@ -148,7 +157,7 @@ private fun MainScreenContent(
     val noteOpenRequest by viewModel.noteOpenRequest.collectAsStateWithLifecycle()
     LaunchedEffect(noteOpenRequest) {
         if (noteOpenRequest != null) {
-            settingsSection = null; showThemePicker = false; showOptionsMenu = false; showNotesList = false; showMarks = false; showAbout = false
+            settingsSection = null; showThemePicker = false; showOptionsMenu = false; showNotesList = false; showMarks = false; showAbout = false; showHolidayPicker = false
             viewModel.consumeNoteOpenRequest()
         }
     }
@@ -350,11 +359,23 @@ private fun MainScreenContent(
                                     showThemePicker = true
                                 }
                             )
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text("Feriados")
+                                        Text(holidays.menuLabel(), style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                },
+                                leadingIcon = { Icon(painterResource(R.drawable.symbol_flag), contentDescription = null) },
+                                onClick = { showOptionsMenu = false; showHolidayPicker = true },
+                                modifier = Modifier.testTag("holidays_button")
+                            )
                             // Sin fechas publicadas para el año visible no hay nada que mostrar u ocultar.
-                            if (PayDayConfig.hasPayDates(currentMonth.year)) {
+                            if (payDatesAvailable && PayDayConfig.hasPayDates(currentMonth.year)) {
                                 PayDatesMenuItem(
-                                    checked = showPayDates,
-                                    onToggle = { viewModel.setShowPayDates(!showPayDates) }
+                                    checked = payDatesWanted,
+                                    onToggle = { viewModel.setShowPayDates(!payDatesWanted) }
                                 )
                             }
                             DropdownMenuItem(
@@ -541,6 +562,14 @@ private fun MainScreenContent(
             onSave = { hours -> notesController.saveMark(day, markId, hours) },
             onDelete = { existing?.let(notesController::delete) },
             onDismiss = { markEntry = null; notesController.reset() }
+        )
+    }
+    if (showHolidayPicker) {
+        HolidayPickerDialog(
+            selected = holidays.country,
+            phoneCountry = remember { viewModel.phoneCountry() },
+            onSelected = { country -> viewModel.setHolidayCountry(country); showHolidayPicker = false },
+            onDismiss = { showHolidayPicker = false }
         )
     }
     if (showAbout) {

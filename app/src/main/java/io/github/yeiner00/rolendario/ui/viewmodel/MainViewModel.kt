@@ -19,6 +19,9 @@ import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.data.repository.MarkRepository
 import io.github.yeiner00.rolendario.notifications.DayNoteReminders
 import io.github.yeiner00.rolendario.ui.theme.ThemeMode
+import io.github.yeiner00.rolendario.utils.HolidayCalendar
+import io.github.yeiner00.rolendario.utils.Holidays
+import io.github.yeiner00.rolendario.utils.detectPhoneCountry
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
 import java.time.Clock
 import java.time.Duration
@@ -50,7 +53,9 @@ class MainViewModel(
     private val clockProvider: () -> Clock = { Clock.systemDefaultZone() },
     private val noteRepository: DayNoteRepository? = null,
     private val savedStateHandle: SavedStateHandle,
-    private val markRepository: MarkRepository? = null
+    private val markRepository: MarkRepository? = null,
+    /** El país del teléfono (chip, red o región); en pruebas se fija. */
+    private val phoneCountryProvider: (() -> String?)? = null
 ) : AndroidViewModel(application) {
 
     constructor(application: Application, savedStateHandle: SavedStateHandle) : this(
@@ -75,6 +80,9 @@ class MainViewModel(
         const val KEY_FREE_LABEL = "quick_free_label"
         const val KEY_THEME_MODE = "app_theme"
         const val KEY_SHOW_PAY_DATES = "show_pay_dates"
+        /** País de los feriados (código ISO) o [NO_HOLIDAYS]. */
+        const val KEY_HOLIDAY_COUNTRY = "holiday_country"
+        const val NO_HOLIDAYS = "NONE"
         /** false mientras falta la bienvenida del primer arranque; true cuando ya se hizo o no hacía falta. */
         const val KEY_WELCOME_DONE = "welcome_done"
         private const val STATE_MONTH = "calendar_month"
@@ -89,6 +97,30 @@ class MainViewModel(
     private val _needsWelcome = MutableStateFlow(decideWelcome())
     /** Una instalación nueva ve la presentación de la app antes del calendario. */
     val needsWelcome: StateFlow<Boolean> = _needsWelcome.asStateFlow()
+
+    private val _holidays = MutableStateFlow(Holidays.forCountry(decideHolidayCountry()))
+    /** Los feriados del país elegido; las fechas de pago del Gobierno solo existen en Costa Rica. */
+    val holidays: StateFlow<HolidayCalendar> = _holidays.asStateFlow()
+
+    /** El país que sugiere el teléfono ahora mismo, para señalarlo en Más opciones → Feriados. */
+    fun phoneCountry(): String? = phoneCountryProvider.let { if (it != null) it() else detectPhoneCountry(getApplication()) }
+
+    fun setHolidayCountry(country: String?) {
+        val calendar = Holidays.forCountry(country)
+        prefs.edit { putString(KEY_HOLIDAY_COUNTRY, calendar.country ?: NO_HOLIDAYS) }
+        _holidays.value = calendar
+    }
+
+    /**
+     * Se decide una vez y se guarda, para que un viaje no cambie los feriados: quien ya usaba la
+     * app conserva los de Costa Rica; una instalación nueva toma el país del teléfono.
+     */
+    private fun decideHolidayCountry(): String? {
+        prefs.getString(KEY_HOLIDAY_COUNTRY, null)?.let { return it.takeIf(Holidays::isSupported) }
+        val country = if (_needsWelcome.value) phoneCountry() else Holidays.COSTA_RICA
+        prefs.edit { putString(KEY_HOLIDAY_COUNTRY, country ?: NO_HOLIDAYS) }
+        return country
+    }
 
     private val _welcomeReplay = MutableStateFlow(false)
     /** La presentación se volvió a abrir desde Acerca de: atrás en la primera página la cierra. */

@@ -35,7 +35,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
-import io.github.yeiner00.rolendario.utils.CRHolidayConfig
 import io.github.yeiner00.rolendario.utils.PayDayConfig
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
@@ -99,7 +98,8 @@ internal fun DayDetailPanel(
         }
     }
 
-    val holidayName = remember(selectedDate) { CRHolidayConfig.getHolidayForDate(selectedDate) }
+    val holidays = LocalHolidays.current
+    val holidayName = remember(selectedDate, holidays) { holidays.nameOn(selectedDate) }
     val payInfo = remember(selectedDate, showPayDates) {
         if (showPayDates) PayDayConfig.getPayInfo(selectedDate) else null
     }

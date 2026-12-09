@@ -24,15 +24,15 @@ QUÉ PUEDES HACER
 • Cambiar de rol a partir de una fecha sin perder tu historial anterior.
 • Agregar notas a cualquier día y recibir un recordatorio.
 • Marcar guardias con su horario.
-• Ver los feriados de Costa Rica.
-• Ver las fechas de pago del Gobierno de Costa Rica, o desactivarlas si no las necesitas.
+• Ver los feriados nacionales de tu país: Costa Rica, el resto de Latinoamérica de habla hispana y España.
+• En Costa Rica, ver las fechas de pago del Gobierno, o desactivarlas si no las necesitas.
 • Elegir entre seis temas, tres claros y tres oscuros, y cambiar las etiquetas de trabajo y descanso.
 
 TUS DATOS SON TUYOS
 Rolendario funciona sin Internet, sin cuenta y sin anuncios. Todo se guarda solo en tu teléfono; la app ni siquiera tiene permiso para conectarse a Internet.
 
 AVISO
-Rolendario es una aplicación independiente y no representa a ninguna institución ni entidad del Gobierno. Los feriados y las fechas de pago se toman de las publicaciones oficiales del Gobierno de Costa Rica y se actualizan cada año con la app. Ante cualquier duda, consulta la fuente oficial.
+Rolendario es una aplicación independiente y no representa a ninguna institución ni entidad del Gobierno. Las fechas de pago se toman del calendario oficial de la Tesorería Nacional de Costa Rica, y los feriados de la biblioteca de código abierto python-holidays; ambos se actualizan cada año con la app. Ante cualquier duda, consulta la fuente oficial.
 
 Rolendario es de código abierto: https://github.com/Yeiner00/rolendario
 ```

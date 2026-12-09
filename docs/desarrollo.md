@@ -71,6 +71,25 @@ fechas publicadas: `quincenas(MES, primera, segunda)` para cada mes y `pay(...)`
 el salario escolar y el aguinaldo. `PayDayConfigTest` falla si falta alguna quincena,
 si hay fechas repetidas o de otro año.
 
+## Actualizar los feriados
+
+Los feriados nacionales de cada país están en
+`app/src/main/java/io/github/yeiner00/rolendario/utils/HolidayTables.kt`, generado por
+`scripts/generate_holidays.py` con [python-holidays](https://github.com/vacanza/holidays)
+(MIT). Se regenera una vez al año, junto con las fechas de pago, para recoger feriados
+nuevos o trasladados por decreto:
+
+```powershell
+python -m venv .venv-holidays
+.venv-holidays\Scripts\python -m pip install -r scripts/holidays-requirements.txt
+.venv-holidays\Scripts\python scripts/generate_holidays.py
+```
+
+Para subir de versión la biblioteca, cambia `scripts/holidays-requirements.txt`. Revisa
+el diff de `HolidayTables.kt` antes de publicar: `HolidaysTest` compara Costa Rica con
+el cálculo anterior de la app. La licencia de la biblioteca se copia a
+`assets/licenses/holidays.txt`.
+
 ## Medir gestos en un dispositivo
 
 ```powershell

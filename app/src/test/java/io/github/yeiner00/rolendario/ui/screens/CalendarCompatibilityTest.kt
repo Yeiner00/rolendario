@@ -30,7 +30,9 @@ class CalendarCompatibilityTest {
     private fun vm(): MainViewModel {
         val app = ApplicationProvider.getApplicationContext<Application>()
         return MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
-            app.getSharedPreferences("phase3-calendar", 0), savedStateHandle = androidx.lifecycle.SavedStateHandle())
+            app.getSharedPreferences("phase3-calendar", 0), savedStateHandle = androidx.lifecycle.SavedStateHandle(),
+            // Las fechas de pago son del Gobierno de Costa Rica: solo existen con sus feriados.
+            phoneCountryProvider = { "CR" })
     }
     private fun day(number: Int) = SemanticsMatcher("calendar day $number") {
         it.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }

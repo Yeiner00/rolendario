@@ -3,7 +3,12 @@ package io.github.yeiner00.rolendario.utils
 import java.time.LocalDate
 import java.time.Month
 
-object CRHolidayConfig {
+/**
+ * Los feriados de Costa Rica como los calculaba la app antes de las tablas por país (fechas
+ * fijas y Semana Santa). Solo sirve de referencia: [HolidaysTest] comprueba que la tabla
+ * generada da los mismos días desde 2025, cuando dejaron de trasladarse al lunes.
+ */
+internal object LegacyCRHolidays {
     fun getHolidayForDate(date: LocalDate): String? {
         val month = date.month
         val day = date.dayOfMonth

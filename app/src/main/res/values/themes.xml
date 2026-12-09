@@ -5,7 +5,7 @@
 
     <!-- Pantalla de inicio. El fondo coincide con el del tema de la app para
          que no haya destello al mostrarse el calendario. El manifiesto usa el
-         tema predeterminado (Carbón y oro); en Android 13+ MainActivity
+         tema predeterminado (Marino y oro); en Android 13+ MainActivity
          registra el estilo del tema elegido con setSplashScreenTheme. -->
     <!-- Sin ícono ni cuadro: solo el color del tema hasta que carga el calendario. -->
     <style name="Theme.Rolendario.Splash" parent="Theme.SplashScreen">
@@ -13,7 +13,7 @@
         <item name="postSplashScreenTheme">@style/Theme.Rolendario</item>
     </style>
 
-    <style name="Theme.Rolendario.Starting" parent="Theme.Rolendario.Splash.Dark" />
+    <style name="Theme.Rolendario.Starting" parent="Theme.Rolendario.Splash.NavyGold" />
 
     <style name="Theme.Rolendario.Splash.NavyGold">
         <item name="windowSplashScreenBackground">@color/splash_navy_gold</item>

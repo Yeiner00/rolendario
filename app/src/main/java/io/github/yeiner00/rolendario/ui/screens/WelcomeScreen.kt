@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -53,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.data.entity.Mark
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
@@ -61,19 +65,22 @@ import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.Spacing
+import io.github.yeiner00.rolendario.ui.theme.ThemeMode
+import io.github.yeiner00.rolendario.ui.theme.themeDefinition
 import io.github.yeiner00.rolendario.ui.theme.stateLegendColor
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
- * La presentación del primer arranque: dos páginas que cuentan qué hace la app y dónde se
- * hace, sin pedir nada. Configurar queda para cuando la persona quiera; Empezar o Saltar
+ * La presentación del primer arranque: tres páginas que cuentan qué hace la app y dónde se
+ * hace, sin pedir nada (en la de temas, tocar uno lo prueba). Configurar queda para cuando la persona quiera; Empezar o Saltar
  * abren el calendario y la presentación no vuelve a salir.
  */
 @Composable
 internal fun WelcomeScreen(viewModel: MainViewModel) {
-    val pages = 2
+    val pages = 3
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val pager = rememberPagerState { pages }
     val scope = rememberCoroutineScope()
     val reducedMotion = rememberReducedMotion()
@@ -106,7 +113,7 @@ internal fun WelcomeScreen(viewModel: MainViewModel) {
                     illustration = { RolesIllustration() },
                     hints = listOf(Hint(R.drawable.symbol_more_vert, "Configúralo en ", "Más opciones → Rol"))
                 )
-                else -> IntroPage(
+                1 -> IntroPage(
                     tag = "welcome_page_marks",
                     kicker = "Marcas",
                     title = "Lo extra también cuenta",
@@ -118,6 +125,15 @@ internal fun WelcomeScreen(viewModel: MainViewModel) {
                         Hint(R.drawable.symbol_label, "Crea las tuyas en ", "Más opciones → Marcas"),
                         Hint(R.drawable.symbol_manage_search, "Revisa el resumen en la ", "Bitácora")
                     )
+                )
+                else -> IntroPage(
+                    tag = "welcome_page_themes",
+                    kicker = "Temas",
+                    title = "Con el color que te guste",
+                    body = "Tres temas oscuros y tres claros, todos pensados para leer el rol de un vistazo. " +
+                        "Marino y oro viene de fábrica: su fondo negro gasta menos batería en pantallas OLED.",
+                    illustration = { ThemesIllustration(themeMode, viewModel::setThemeMode) },
+                    hints = listOf(Hint(R.drawable.symbol_palette, "Toca uno para probarlo o cámbialo en ", "Más opciones → Temas"))
                 )
             }
         }
@@ -338,5 +354,54 @@ private fun SummaryLine(mark: Mark, days: String, hours: String?) {
             Spacer(Modifier.width(Spacing.m))
             Text(hours, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         }
+    }
+}
+
+/**
+ * Los seis temas como muestras con sus propios colores: fondo, cuatro días y el nombre. Tocar uno
+ * lo aplica y la presentación entera cambia con él.
+ */
+@Composable
+private fun ThemesIllustration(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        ThemeMode.entries.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                row.forEach { theme ->
+                    ThemeSample(theme, theme == selected, Modifier.weight(1f)) { onSelect(theme) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeSample(theme: ThemeMode, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val definition = remember(theme) { themeDefinition(theme) }
+    val palette = remember(theme) { CellPalette(definition.calendar) }
+    val shape = RoundedCornerShape(16.dp)
+    // Trabajo, libre, trabajo y una noche: lo que más se ve de cada tema.
+    val days = listOf(palette.of(true, ExampleRole.segments[0].colorIndex()), palette.of(false, ExampleRole.segments[2].colorIndex()),
+        palette.of(true, ExampleRole.segments[1].colorIndex()), palette.of(false, ExampleRole.segments[2].colorIndex()))
+    Column(
+        modifier.clip(shape).background(definition.colors.background)
+            .border(if (selected) 2.dp else 1.dp,
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = Spacing.s, vertical = Spacing.m)
+            .testTag("welcome_${theme.testTag}"),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            days.forEachIndexed { index, colors ->
+                Box(Modifier.weight(1f).height(26.dp).clip(RoundedCornerShape(4.dp)).background(colors.background),
+                    contentAlignment = Alignment.Center) {
+                    Text("${index + 1}", color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Spacer(Modifier.height(Spacing.s))
+        Text(theme.displayName, color = definition.colors.onBackground, fontSize = 12.sp, lineHeight = 14.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center,
+            minLines = 2, maxLines = 2)
     }
 }

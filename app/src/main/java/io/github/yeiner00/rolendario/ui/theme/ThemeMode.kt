@@ -10,7 +10,11 @@ enum class ThemeMode(val displayName: String, val isDark: Boolean, val testTag: 
     LIGHT("Crema y dorado", false, "theme_light");
 
     companion object {
-        val DEFAULT = DARK
+        /** Marino y oro: días con color sobre fondo negro, que en pantallas OLED gasta menos batería. */
+        val DEFAULT = NAVY_GOLD
+
+        /** El predeterminado anterior: quien actualiza sin haber elegido tema lo conserva. */
+        val PREVIOUS_DEFAULT = DARK
 
         /** Temas retirados que pudieron quedar guardados: pasan al marino más parecido. */
         private val retired = mapOf("BLUE_SILVER" to NAVY_GOLD, "RED_SILVER" to NAVY_GOLD)

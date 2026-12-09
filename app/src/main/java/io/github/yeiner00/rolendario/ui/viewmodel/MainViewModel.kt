@@ -103,7 +103,11 @@ class MainViewModel(
     private fun decideWelcome(): Boolean {
         if (prefs.contains(KEY_WELCOME_DONE)) return !prefs.getBoolean(KEY_WELCOME_DONE, true)
         val fresh = !prefs.contains(KEY_BASE_PATTERN) && !prefs.contains(KEY_WORK_DAYS)
-        prefs.edit { putBoolean(KEY_WELCOME_DONE, !fresh) }
+        prefs.edit {
+            putBoolean(KEY_WELCOME_DONE, !fresh)
+            // Cambió el tema de fábrica: a quien ya usaba la app sin elegir uno no se le cambia el aspecto.
+            if (!fresh && !prefs.contains(KEY_THEME_MODE)) putString(KEY_THEME_MODE, ThemeMode.PREVIOUS_DEFAULT.name)
+        }
         return fresh
     }
 

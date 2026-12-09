@@ -92,7 +92,7 @@ class CalendarAppearanceTest {
     }
 
     @Test fun `only OLED uses flat surfaces and the current default is preserved`() {
-        assertEquals(ThemeMode.DARK, ThemeMode.DEFAULT)
+        assertEquals(ThemeMode.NAVY_GOLD, ThemeMode.DEFAULT)
         for (theme in ThemeMode.entries) {
             val palette = themeDefinition(theme).calendar
             assertEquals(theme.name, theme == ThemeMode.OLED_BLACK, palette.flatSurfaces)

@@ -39,7 +39,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application
         mainViewModel = ViewModelProvider(this, MainViewModelFactory(app))[MainViewModel::class.java]
-        if (savedInstanceState == null) openNoteIntent(intent)
+        // Al recrearse (rotación o tras morir el proceso) llega el mismo intent con estado guardado:
+        // el ViewModel decide si ya lo atendió, así un aviso abre su día aunque haya Bundle.
+        openNoteIntent(intent, isRecreation = savedInstanceState != null)
         setContent {
             val themeMode by mainViewModel.themeMode.collectAsStateWithLifecycle()
             val darkTheme = themeMode.isDark
@@ -70,12 +72,14 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        openNoteIntent(intent)
+        openNoteIntent(intent, isRecreation = false)
     }
 
-    private fun openNoteIntent(intent: Intent) {
-        val date = intent.getStringExtra(DayNoteReminders.EXTRA_DATE) ?: return
-        runCatching { LocalDate.parse(date) }.getOrNull()?.let(mainViewModel::openNoteDate)
+    private fun openNoteIntent(intent: Intent, isRecreation: Boolean) {
+        val raw = intent.getStringExtra(DayNoteReminders.EXTRA_DATE) ?: return
+        val date = runCatching { LocalDate.parse(raw) }.getOrNull() ?: return
+        // Un anual repite el data de su nota cada año: la fecha del aviso completa la identidad.
+        mainViewModel.openNoteFromIntent(intent.dataString?.let { "$it#$raw" }, date, isRecreation)
         intent.removeExtra(DayNoteReminders.EXTRA_DATE)
     }
 }

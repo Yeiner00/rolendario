@@ -98,6 +98,7 @@ class MainViewModel(
         private const val STATE_PANEL = "calendar_panel"
         private const val STATE_NOTE_SEQUENCE = "note_open_sequence"
         private const val STATE_NOTE_HANDLED = "note_open_handled"
+        private const val STATE_NOTE_INTENT = "note_intent_key"
     }
 
     // Se decide antes de leer el rol: al cargarlo se escriben las prefs quick_*, que son las que
@@ -281,6 +282,17 @@ class MainViewModel(
         savedStateHandle[STATE_NOTE_SEQUENCE] = _noteOpenSequence.value
     }
     fun consumeNoteOpenRequest() { _noteOpenRequest.value = null }
+
+    /**
+     * Abre el día de una notificación. Al recrear la actividad el sistema vuelve a entregar el
+     * mismo intent: si [intentKey] ya se atendió, no se renavega (una rotación no mueve el
+     * calendario). Un intent distinto, o uno nuevo con [isRecreation] en false, siempre navega.
+     */
+    fun openNoteFromIntent(intentKey: String?, date: LocalDate, isRecreation: Boolean) {
+        if (isRecreation && intentKey != null && intentKey == savedStateHandle.get<String>(STATE_NOTE_INTENT)) return
+        savedStateHandle[STATE_NOTE_INTENT] = intentKey
+        openNoteDate(date)
+    }
 
     fun consumeNoteOpenSequence(sequence: Int): Boolean {
         if (sequence == 0 || sequence == savedStateHandle.get<Int>(STATE_NOTE_HANDLED)) return false

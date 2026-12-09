@@ -90,8 +90,19 @@ class MainViewModel(
     /** Una instalación nueva ve la presentación de la app antes del calendario. */
     val needsWelcome: StateFlow<Boolean> = _needsWelcome.asStateFlow()
 
+    private val _welcomeReplay = MutableStateFlow(false)
+    /** La presentación se volvió a abrir desde Acerca de: atrás en la primera página la cierra. */
+    val welcomeReplay: StateFlow<Boolean> = _welcomeReplay.asStateFlow()
+
+    /** Más opciones → Acerca de → Ver la presentación: se muestra otra vez hasta terminarla. */
+    fun replayWelcome() {
+        _welcomeReplay.value = true
+        _needsWelcome.value = true
+    }
+
     fun finishWelcome() {
         prefs.edit { putBoolean(KEY_WELCOME_DONE, true) }
+        _welcomeReplay.value = false
         _needsWelcome.value = false
     }
 

@@ -78,6 +78,7 @@ private fun MainScreenContent(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val showPayDates by viewModel.showPayDates.collectAsStateWithLifecycle()
     var showMarks by rememberSaveable { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
@@ -147,7 +148,7 @@ private fun MainScreenContent(
     val noteOpenRequest by viewModel.noteOpenRequest.collectAsStateWithLifecycle()
     LaunchedEffect(noteOpenRequest) {
         if (noteOpenRequest != null) {
-            settingsSection = null; showThemePicker = false; showOptionsMenu = false; showNotesList = false; showMarks = false
+            settingsSection = null; showThemePicker = false; showOptionsMenu = false; showNotesList = false; showMarks = false; showAbout = false
             viewModel.consumeNoteOpenRequest()
         }
     }
@@ -356,6 +357,12 @@ private fun MainScreenContent(
                                     onToggle = { viewModel.setShowPayDates(!showPayDates) }
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text("Acerca de") },
+                                leadingIcon = { Icon(painterResource(R.drawable.symbol_info), contentDescription = null) },
+                                onClick = { showOptionsMenu = false; showAbout = true },
+                                modifier = Modifier.testTag("about_button")
+                            )
                         }
                     }
                 },
@@ -534,6 +541,12 @@ private fun MainScreenContent(
             onSave = { hours -> notesController.saveMark(day, markId, hours) },
             onDelete = { existing?.let(notesController::delete) },
             onDismiss = { markEntry = null; notesController.reset() }
+        )
+    }
+    if (showAbout) {
+        AboutDialog(
+            onShowIntro = { showAbout = false; viewModel.replayWelcome() },
+            onDismiss = { showAbout = false }
         )
     }
     if (showMarks) {

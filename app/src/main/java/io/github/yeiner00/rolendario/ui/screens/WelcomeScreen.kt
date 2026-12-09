@@ -81,6 +81,7 @@ import java.time.LocalDate
 internal fun WelcomeScreen(viewModel: MainViewModel) {
     val pages = 3
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val replay by viewModel.welcomeReplay.collectAsStateWithLifecycle()
     val pager = rememberPagerState { pages }
     val scope = rememberCoroutineScope()
     val reducedMotion = rememberReducedMotion()
@@ -88,7 +89,10 @@ internal fun WelcomeScreen(viewModel: MainViewModel) {
     fun goTo(page: Int) {
         scope.launch { if (reducedMotion) pager.scrollToPage(page) else pager.animateScrollToPage(page) }
     }
-    BackHandler(enabled = pager.currentPage > 0) { goTo(pager.currentPage - 1) }
+    // Vista otra vez desde Acerca de, atrás en la primera página vuelve al calendario.
+    BackHandler(enabled = pager.currentPage > 0 || replay) {
+        if (pager.currentPage > 0) goTo(pager.currentPage - 1) else viewModel.finishWelcome()
+    }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().testTag("welcome_screen").semantics { testTagsAsResourceId = true }
     ) {

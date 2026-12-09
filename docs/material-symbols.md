@@ -17,7 +17,11 @@ No hay descarga en ejecución ni fuente remota. Los recursos se cargan mediante 
 
 `symbol_label.xml`, `symbol_manage_search.xml`, `symbol_notifications.xml`, `symbol_search.xml` y `symbol_sticky_note.xml` proceden de la variante Round de
 [Material Icons](https://github.com/google/material-design-icons) incluida como
-clip art en Android Studio (`round_label_24`, `round_manage_search_24`, `round_notifications_24`, `round_search_24`, `round_sticky_note_2_24`). Mismos
+clip art en Android Studio (`round_label_24`, `round_manage_search_24`, `round_notifications_24`, `round_search_24`, `round_sticky_note_2_24`).
+Acerca de usa del mismo origen `symbol_info.xml`, `symbol_mail.xml`, `symbol_privacy_tip.xml`,
+`symbol_code.xml`, `symbol_description.xml` y `symbol_auto_stories.xml` (`round_info_24`,
+`round_mail_24`, `round_privacy_tip_24`, `round_code_24`, `round_description_24`,
+`round_auto_stories_24`). Mismos
 cambios locales: nombre de archivo, comentario de procedencia y retirada del tint.
 Licencia Apache-2.0, la misma que ya se empaqueta en `assets/licenses/material-symbols.txt`.
 

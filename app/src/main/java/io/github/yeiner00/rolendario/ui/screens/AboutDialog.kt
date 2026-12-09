@@ -1,0 +1,243 @@
+package io.github.yeiner00.rolendario.ui.screens
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import io.github.yeiner00.rolendario.R
+import io.github.yeiner00.rolendario.ui.theme.Spacing
+
+/** Direcciones públicas de la app: las mismas de la ficha de Play y la política de privacidad. */
+internal object AboutLinks {
+    const val FEEDBACK_EMAIL = "yeiner00@gmail.com"
+    const val PRIVACY = "https://yeiner00.github.io/rolendario/privacidad.html"
+    const val SOURCE = "https://github.com/Yeiner00/rolendario"
+}
+
+/** Un componente de código abierto que la app incluye y la licencia con que se distribuye. */
+private data class LicensedPart(val name: String, val holder: String, val license: String)
+
+private val LicensedParts = listOf(
+    LicensedPart("Rolendario", "© 2026 Yeiner", "MIT"),
+    LicensedPart("Jetpack Compose y AndroidX", "Android Open Source Project", "Apache 2.0"),
+    LicensedPart("Room, Lifecycle y SplashScreen", "Android Open Source Project", "Apache 2.0"),
+    LicensedPart("Kotlin y kotlinx.coroutines", "JetBrains", "Apache 2.0"),
+    LicensedPart("Material Symbols y Material Icons", "Google", "Apache 2.0")
+)
+
+/**
+ * Más opciones → Acerca de: qué app es y qué versión, cómo escribir, la política de privacidad,
+ * el código y las licencias. Las licencias se abren en el mismo diálogo; atrás vuelve.
+ */
+@Composable
+internal fun AboutDialog(onShowIntro: () -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val version = remember(context) { appVersion(context) }
+    var licenses by rememberSaveable { mutableStateOf(false) }
+    NoteDialog(
+        onDismissRequest = onDismiss,
+        title = { if (licenses) Text("Licencias") else AboutHeader(version) },
+        text = {
+            // Dentro del Dialog: su ventana recibe el atrás antes que la actividad.
+            BackHandler(enabled = licenses) { licenses = false }
+            Column(Modifier.verticalScroll(rememberScrollState()).testTag("about_dialog")
+                .semantics { testTagsAsResourceId = true }) {
+                if (licenses) LicensesContent(context)
+                else AboutContent(context, version, onShowIntro, onOpenLicenses = { licenses = true })
+            }
+        },
+        confirmButton = {
+            if (licenses) TextButton(onClick = { licenses = false }, modifier = Modifier.testTag("licenses_back")) { Text("Volver") }
+            else TextButton(onClick = onDismiss, modifier = Modifier.testTag("about_close")) { Text("Cerrar") }
+        },
+        dismissButton = {}
+    )
+}
+
+@Composable
+private fun AboutHeader(version: String) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        AppIcon(Modifier.size(72.dp))
+        Spacer(Modifier.size(Spacing.m))
+        Text("Rolendario", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() })
+        Text("Versión $version", style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("about_version"))
+        Spacer(Modifier.size(Spacing.s))
+        Text("Tu rol de turnos, de un vistazo.", style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+/** El ícono adaptable de la app, recortado como lo muestra el teléfono. */
+@Composable
+private fun AppIcon(modifier: Modifier) {
+    Box(modifier.clip(RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
+        // Las capas miden 108 de lado y se ve el centro (72): se dibujan a 1.5× y se recortan.
+        Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, Modifier.requiredSize(108.dp))
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.requiredSize(108.dp))
+    }
+}
+
+@Composable
+private fun AboutContent(context: Context, version: String, onShowIntro: () -> Unit, onOpenLicenses: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        AboutRow(R.drawable.symbol_mail, "Enviar comentarios", "Ideas, errores o preguntas: escríbeme", "about_feedback") {
+            sendFeedback(context, version)
+        }
+        AboutRow(R.drawable.symbol_auto_stories, "Ver la presentación", "Rol, marcas y temas en tres páginas", "about_intro",
+            onClick = onShowIntro)
+        AboutRow(R.drawable.symbol_privacy_tip, "Política de privacidad", "Tus datos se quedan en tu teléfono", "about_privacy") {
+            openLink(context, AboutLinks.PRIVACY)
+        }
+        AboutRow(R.drawable.symbol_code, "Código fuente", "github.com/Yeiner00/rolendario", "about_source") {
+            openLink(context, AboutLinks.SOURCE)
+        }
+        AboutRow(R.drawable.symbol_description, "Licencias", "El código abierto que usa la app", "about_licenses",
+            onClick = onOpenLicenses)
+        Spacer(Modifier.size(Spacing.m))
+        Text(
+            "Hecha en Costa Rica · Sin anuncios, sin cuenta y sin Internet",
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun AboutRow(icon: Int, title: String, detail: String, tag: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = Spacing.s, vertical = Spacing.s)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(Spacing.l))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun LicensesContent(context: Context) {
+    val apache = remember(context) { readAsset(context, "licenses/material-symbols.txt") }
+    val mit = remember(context) { readAsset(context, "licenses/rolendario.txt") }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        Text("Rolendario es de código abierto y se apoya en estas bibliotecas. Gracias a quienes las hacen.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                LicensedParts.forEachIndexed { index, part ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Column {
+                        Text(part.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text("${part.holder} · ${part.license}", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        LicenseText("Licencia MIT", mit, "license_mit")
+        LicenseText("Licencia Apache 2.0", apache, "license_apache")
+    }
+}
+
+@Composable
+private fun LicenseText(title: String, text: String, tag: String) {
+    Column(Modifier.testTag(tag), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+        Text(reflow(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * Los textos de licencia vienen cortados a 80 columnas: en una pantalla angosta esos saltos
+ * parten las líneas a la mitad. Une las líneas de cada párrafo y deja que el texto fluya.
+ */
+internal fun reflow(text: String): String =
+    text.trim().lines().joinToString("\n") { it.trim() }.split(Regex("\n{2,}"))
+        .joinToString("\n\n") { paragraph -> paragraph.lines().joinToString(" ") }
+
+internal fun appVersion(context: Context): String =
+    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+
+private fun readAsset(context: Context, path: String): String =
+    runCatching { context.assets.open(path).bufferedReader().use { it.readText() } }.getOrDefault("")
+
+/** Abre la app de correo con el destinatario y el asunto; sin ninguna, copia la dirección. */
+internal fun sendFeedback(context: Context, version: String) {
+    val intent = Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
+        .putExtra(Intent.EXTRA_EMAIL, arrayOf(AboutLinks.FEEDBACK_EMAIL))
+        .putExtra(Intent.EXTRA_SUBJECT, "Rolendario $version")
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        context.getSystemService(ClipboardManager::class.java)
+            ?.setPrimaryClip(ClipData.newPlainText("Correo", AboutLinks.FEEDBACK_EMAIL))
+        Toast.makeText(context, "No hay app de correo. Copié la dirección: ${AboutLinks.FEEDBACK_EMAIL}", Toast.LENGTH_LONG).show()
+    }
+}
+
+internal fun openLink(context: Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "No hay un navegador para abrir el enlace.", Toast.LENGTH_LONG).show()
+    }
+}

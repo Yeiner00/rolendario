@@ -23,7 +23,7 @@ QUÉ PUEDES HACER
 • Ver tus días de trabajo y descanso en un calendario mensual o por semana.
 • Cambiar de rol a partir de una fecha sin perder tu historial anterior.
 • Agregar notas a cualquier día y recibir un recordatorio.
-• Marcar guardias con su horario.
+• Anotar lo extra de un día, como guardias, horas extra o disponibilidad, con su horario. La Bitácora suma cada mes los días y las horas.
 • Ver los feriados nacionales de tu país: Costa Rica, el resto de Latinoamérica de habla hispana y España.
 • Marcar tus días de pago: quincenal, mensual, cada dos semanas o semanal. Si caen en fin de semana o feriado, se adelantan al día hábil anterior.
 • En Costa Rica, también las fechas de pago del Gobierno.

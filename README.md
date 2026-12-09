@@ -5,8 +5,8 @@
 <h1 align="center">Rolendario</h1>
 
 <p align="center">
-  Calendario para consultar roles de trabajo, pensado principalmente para<br>
-  roles policiales como 6x6, 8x8 pero configurable. Disponible para Android y sin conexión.
+  Calendario para consultar roles de trabajo por turnos, como 6x6, 8x8 o 2D-2N-4L,<br>
+  configurable a tu ciclo. Disponible para Android y sin conexión.
 </p>
 
 <p align="center">
@@ -35,6 +35,7 @@ Dos de sus seis temas, con el mismo calendario y la misma fecha seleccionada.
 - Cálculo de días de trabajo y descanso a partir de un ciclo configurable.
 - Feriados nacionales de Latinoamérica de habla hispana y España, del país del teléfono o el que elijas en **Más opciones → Feriados**.
 - Tus días de pago en **Más opciones → Pagos**: las fechas del Gobierno de Costa Rica (solo con los feriados de Costa Rica) o una regla quincenal, mensual, cada dos semanas o semanal, adelantada al día hábil anterior si cae en fin de semana o feriado.
+- Marcas para anotar lo extra de un día (guardias, horas extra, disponibilidad) con su horario, y la **Bitácora**, que suma cada mes los días y las horas.
 - Notas y recordatorios para cada día.
 - Seis temas y etiquetas personalizables para trabajo y descanso.
 - Almacenamiento en el dispositivo, sin conexión ni cuenta.
@@ -42,12 +43,14 @@ Dos de sus seis temas, con el mismo calendario y la misma fecha seleccionada.
 ## Configurar el rol
 
 1. Abre **Más opciones → Rol**.
-2. Indica cuántos días trabajas, cuántos descansas y la fecha en que empieza un bloque de trabajo.
-3. Guarda y consulta tu calendario. Desde el mismo menú puedes cambiar las **Etiquetas** y los **Temas**.
+2. **Arma tu ciclo**: elige un atajo (8x8, 24x48, 2D-2N-4L…) o agrega tramos de trabajo, libre, día o noche, cada uno con sus días y su nombre.
+3. **¿Qué te toca hoy?**: indica en qué tramo estás y en qué día de ese tramo.
+4. **¿Desde cuándo aplica?**: si cambias de rol, marca **Aplicar solo a partir de esta fecha** y elige el día. Los días anteriores siguen con el rol de antes y el historial se conserva. Sin marcarla, se recalcula todo el calendario con el nuevo rol y se borran los cambios anteriores.
+5. Revisa la **Vista previa** y toca **Guardar**. Desde el mismo menú puedes cambiar los **Temas**.
 
-Si cambias de rol, configura el nuevo ciclo y su primer día de trabajo y marca **Aplicar solo a partir de esta fecha** antes de guardar. Ese día comienza un bloque completo del nuevo rol y sustituye los cambios que hubiera desde esa fecha en adelante. Si cae dentro de un bloque de trabajo del rol anterior, los días previos de ese mismo bloque pasan a ser libres; el historial más antiguo se conserva. Sin marcar la casilla, se recalcula todo el calendario con el rol indicado y se eliminan los cambios de rol anteriores. El formulario también muestra el próximo cambio programado, si lo hay.
+La pantalla también muestra el historial del rol y el próximo cambio programado, si lo hay.
 
-Para agregar una nota, selecciona un día y toca el botón **+**. Activa **Avisarme** si quieres recibir un recordatorio.
+Para agregar una nota, selecciona un día y toca el botón **+**. Activa **Recordar** si quieres recibir un recordatorio.
 
 Los recordatorios dependen de las restricciones de batería de Android y no son alarmas exactas. Las fechas de pago del Gobierno de Costa Rica son las que publica la Tesorería Nacional y se añaden en una actualización cada año; mientras un año no las tenga, el calendario no marca esos pagos y **Más opciones → Pagos** lo avisa. Si no trabajas para el Gobierno, elige ahí otra opción. Con los feriados de otro país no aparecen. Los recordatorios no muestran el texto de la nota en la pantalla de bloqueo.
 

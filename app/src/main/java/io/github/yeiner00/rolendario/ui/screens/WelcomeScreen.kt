@@ -115,7 +115,10 @@ internal fun WelcomeScreen(viewModel: MainViewModel) {
                     body = "Cada día toma el color de lo que te toca: trabajo o libre, día o noche. Elige un atajo " +
                         "como 8x8, 24x48 o 2D-2N-4L, o arma tu propio ciclo con los tramos que tenga.",
                     illustration = { RolesIllustration() },
-                    hints = listOf(Hint(R.drawable.symbol_more_vert, "Configúralo en ", "Más opciones → Rol"))
+                    hints = listOf(
+                        Hint(R.drawable.symbol_more_vert, "Configúralo en ", "Más opciones → Rol"),
+                        Hint(R.drawable.symbol_payments, "Elige cuándo cobras en ", "Más opciones → Pagos")
+                    )
                 )
                 1 -> IntroPage(
                     tag = "welcome_page_marks",

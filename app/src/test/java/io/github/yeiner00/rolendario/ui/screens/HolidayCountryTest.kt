@@ -77,7 +77,7 @@ class HolidayCountryTest {
         rule.setContent { RolendarioTheme { RolendarioApp(vm) } }
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("holidays_button").assert(hasText("Costa Rica", substring = true))
-        rule.onNodeWithTag("pay_dates_toggle").assertExists()
+        rule.onNodeWithTag("pays_button").assert(hasText("Gobierno", substring = true))
         rule.onNodeWithTag("holidays_button").performClick()
         // El país del teléfono va señalado aunque no sea el elegido.
         rule.onNodeWithTag("holiday_choices").performScrollToKey("NI")
@@ -91,7 +91,8 @@ class HolidayCountryTest {
         rule.onNode(hasTextExactly("Pago")).assertDoesNotExist()
         rule.onNodeWithTag("more_options_button").performClick()
         rule.onNodeWithTag("holidays_button").assert(hasText("Nicaragua", substring = true))
-        rule.onNodeWithTag("pay_dates_toggle").assertDoesNotExist()
+        // Sin los del Gobierno no queda ningún pago, hasta que la persona indique el suyo.
+        rule.onNodeWithTag("pays_button").assert(hasText("Ninguno", substring = true))
     }
 
     @Test fun `no holidays at all removes them from the legend`() {

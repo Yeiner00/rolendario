@@ -34,6 +34,7 @@ Dos de sus seis temas, con el mismo calendario y la misma fecha seleccionada.
 
 - Cálculo de días de trabajo y descanso a partir de un ciclo configurable.
 - Feriados nacionales de Latinoamérica de habla hispana y España, del país del teléfono o el que elijas en **Más opciones → Feriados**.
+- Tus días de pago en **Más opciones → Pagos**: quincenal, mensual, cada dos semanas o semanal, adelantados al día hábil anterior si caen en fin de semana o feriado.
 - Fechas de pago del Gobierno de Costa Rica, que se pueden ocultar (solo con los feriados de Costa Rica).
 - Notas y recordatorios para cada día.
 - Seis temas y etiquetas personalizables para trabajo y descanso.

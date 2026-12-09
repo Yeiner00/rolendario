@@ -25,6 +25,7 @@ QUÉ PUEDES HACER
 • Agregar notas a cualquier día y recibir un recordatorio.
 • Marcar guardias con su horario.
 • Ver los feriados nacionales de tu país: Costa Rica, el resto de Latinoamérica de habla hispana y España.
+• Marcar tus días de pago: quincenal, mensual, cada dos semanas o semanal. Si caen en fin de semana o feriado, se adelantan al día hábil anterior.
 • En Costa Rica, ver las fechas de pago del Gobierno, o desactivarlas si no las necesitas.
 • Elegir entre seis temas, tres claros y tres oscuros, y cambiar las etiquetas de trabajo y descanso.
 

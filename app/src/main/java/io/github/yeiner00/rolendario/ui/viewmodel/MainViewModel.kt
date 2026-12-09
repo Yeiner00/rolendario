@@ -21,9 +21,12 @@ import io.github.yeiner00.rolendario.notifications.DayNoteReminders
 import io.github.yeiner00.rolendario.ui.theme.ThemeMode
 import io.github.yeiner00.rolendario.utils.HolidayCalendar
 import io.github.yeiner00.rolendario.utils.Holidays
+import io.github.yeiner00.rolendario.utils.MyPayKind
+import io.github.yeiner00.rolendario.utils.MyPayRule
 import io.github.yeiner00.rolendario.utils.detectPhoneCountry
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.YearMonth
@@ -80,6 +83,12 @@ class MainViewModel(
         const val KEY_FREE_LABEL = "quick_free_label"
         const val KEY_THEME_MODE = "app_theme"
         const val KEY_SHOW_PAY_DATES = "show_pay_dates"
+        /** "Mi pago": tipo ([MyPayKind]), día del mes, fecha de un pago, día de la semana y si se adelanta. */
+        const val KEY_MY_PAY_KIND = "my_pay_kind"
+        const val KEY_MY_PAY_DAY = "my_pay_day"
+        const val KEY_MY_PAY_ANCHOR = "my_pay_anchor"
+        const val KEY_MY_PAY_WEEKDAY = "my_pay_weekday"
+        const val KEY_MY_PAY_MOVE = "my_pay_move_to_workday"
         /** País de los feriados (código ISO) o [NO_HOLIDAYS]. */
         const val KEY_HOLIDAY_COUNTRY = "holiday_country"
         const val NO_HOLIDAYS = "NONE"
@@ -174,6 +183,35 @@ class MainViewModel(
         if (_showPayDates.value == show) return
         prefs.edit { putBoolean(KEY_SHOW_PAY_DATES, show) }
         _showPayDates.value = show
+    }
+
+    private val _myPay = MutableStateFlow(readMyPay())
+    /** La regla de "Mi pago"; [MyPayRule.NONE] si no se indicó. */
+    val myPay: StateFlow<MyPayRule> = _myPay.asStateFlow()
+
+    fun setMyPay(rule: MyPayRule) {
+        if (_myPay.value == rule) return
+        prefs.edit {
+            putString(KEY_MY_PAY_KIND, rule.kind.name)
+            putInt(KEY_MY_PAY_DAY, rule.day)
+            if (rule.anchor != null) putString(KEY_MY_PAY_ANCHOR, rule.anchor.toString()) else remove(KEY_MY_PAY_ANCHOR)
+            putInt(KEY_MY_PAY_WEEKDAY, rule.weekday.value)
+            putBoolean(KEY_MY_PAY_MOVE, rule.moveToWorkday)
+        }
+        _myPay.value = rule
+    }
+
+    private fun readMyPay(): MyPayRule {
+        val kind = prefs.getString(KEY_MY_PAY_KIND, null)
+            ?.let { name -> MyPayKind.entries.firstOrNull { it.name == name } } ?: return MyPayRule.NONE
+        val defaults = MyPayRule()
+        return MyPayRule(
+            kind = kind,
+            day = prefs.getInt(KEY_MY_PAY_DAY, defaults.day).coerceIn(1, 31),
+            anchor = prefs.getString(KEY_MY_PAY_ANCHOR, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            weekday = prefs.getInt(KEY_MY_PAY_WEEKDAY, defaults.weekday.value).let { DayOfWeek.of(it.coerceIn(1, 7)) },
+            moveToWorkday = prefs.getBoolean(KEY_MY_PAY_MOVE, defaults.moveToWorkday)
+        )
     }
 
     private val markStore by lazy { markRepository ?: MarkRepository(AppDatabase.getDatabase(getApplication())) }

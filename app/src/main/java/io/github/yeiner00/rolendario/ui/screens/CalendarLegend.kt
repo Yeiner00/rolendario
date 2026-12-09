@@ -19,7 +19,6 @@ import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 import io.github.yeiner00.rolendario.ui.theme.stateLegendColor
 import io.github.yeiner00.rolendario.data.entity.Mark
-import io.github.yeiner00.rolendario.utils.PayDayConfig
 import java.time.YearMonth
 
 @Composable
@@ -61,7 +60,7 @@ fun CalendarColorLegend(
             LegendItem(name = state.name, color = appearance.stateLegendColor(state.colorIndex, state.isWork), against = barColor)
         }
         if (hasHolidays) LegendItem(name = "Feriado", color = appearance.holiday, against = barColor)
-        if (showPayDates && PayDayConfig.hasPayDates(month.year)) {
+        if (showPayDates && LocalPays.current.hasAnyIn(month)) {
             LegendItem(name = "Pago", color = appearance.pay, against = barColor)
         }
         // Con insignias en la esquina, el apunte se reconoce por su lápiz o su campana.

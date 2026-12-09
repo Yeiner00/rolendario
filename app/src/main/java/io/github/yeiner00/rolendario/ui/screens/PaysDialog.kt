@@ -20,12 +20,10 @@ import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,7 +43,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
@@ -75,23 +72,23 @@ import java.time.temporal.TemporalAdjusters
 val LocalPays = staticCompositionLocalOf { PayCalendar.GOVERNMENT_ONLY }
 
 /**
- * Más opciones → Pagos: los del Gobierno (solo con los feriados de Costa Rica) y "Mi pago", una
- * regla sencilla con la que la app calcula todas las fechas. Debajo, los próximos pagos de ejemplo.
+ * Más opciones → Pagos: cuándo cobra la persona, una sola opción. Las fechas del Gobierno (solo con
+ * los feriados de Costa Rica) o una regla sencilla con la que la app calcula todas las fechas.
+ * Debajo, los próximos pagos de ejemplo.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PaysDialog(
+    /** Con los feriados de Costa Rica se ofrecen las fechas del Gobierno. */
     governmentAvailable: Boolean,
-    government: Boolean,
     rule: MyPayRule,
     holidays: HolidayCalendar,
     today: LocalDate,
     /** El año que se está viendo: si es posterior a los incluidos, la pantalla lo avisa. */
     visibleYear: Int,
-    onSave: (government: Boolean, rule: MyPayRule) -> Unit,
+    onSave: (rule: MyPayRule) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var governmentDraft by rememberSaveable { mutableStateOf(government) }
     var kind by rememberSaveable { mutableStateOf(rule.kind) }
     var day by rememberSaveable { mutableIntStateOf(rule.day) }
     // La fecha de un pago se pide solo para "cada dos semanas"; de entrada, el viernes más reciente.
@@ -101,7 +98,8 @@ internal fun PaysDialog(
     var weekday by rememberSaveable { mutableStateOf(rule.weekday) }
     var moveToWorkday by rememberSaveable { mutableStateOf(rule.moveToWorkday) }
     val draft = MyPayRule(kind, day, LocalDate.parse(anchor), weekday, moveToWorkday)
-    val upcoming = remember(draft, holidays, today) { PayCalendar(false, draft, holidays).nextMyPays(today, 3) }
+    val upcoming = remember(draft, holidays, today) { PayCalendar(draft, holidays).nextPays(today, 3) }
+    val options = MyPayKind.entries.filter { it != MyPayKind.GOVERNMENT || governmentAvailable }
 
     val context = LocalContext.current
     val reducedMotion = rememberReducedMotion()
@@ -118,43 +116,32 @@ internal fun PaysDialog(
                 verticalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
                 Text(
-                    "El calendario marca con un punto verde los días en que cobras.",
+                    "¿Cuándo cobras? El calendario marca con un punto verde los días de pago.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (governmentAvailable) {
-                    SectionTitle("Gobierno de Costa Rica")
-                    Row(
-                        Modifier.fillMaxWidth().clip(Radius.control)
-                            .toggleable(value = governmentDraft, role = Role.Switch, onValueChange = { governmentDraft = it })
-                            .testTag("government_pay_toggle").padding(vertical = Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.s)
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Pagos del Gobierno", style = MaterialTheme.typography.bodyMedium)
-                            Text("Quincenas, salario escolar y aguinaldo de ${governmentYears()}, según la Tesorería Nacional.",
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(checked = governmentDraft, onCheckedChange = null)
-                    }
-                    // Cada año se agregan en una actualización; hasta entonces el calendario no los marca.
-                    if (governmentDraft && visibleYear > PayDayConfig.years.last()) {
-                        Text(
-                            "Las fechas de $visibleYear aún no están en la app. Llegan con una actualización " +
-                                "cuando la Tesorería las publica.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.testTag("government_missing_year")
-                        )
-                    }
-                    HorizontalDivider(Modifier.padding(vertical = Spacing.xs))
-                }
-                SectionTitle("Mi pago")
                 Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    MyPayKind.entries.forEach { option ->
+                    options.forEach { option ->
                         KindRow(option, selected = option == kind, onClick = { kind = option })
                         if (option == kind) when (option) {
+                            MyPayKind.GOVERNMENT -> Column(
+                                Modifier.padding(start = OPTION_INDENT),
+                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                            ) {
+                                Text("Quincenas, salario escolar y aguinaldo de ${governmentYears()}, según la Tesorería Nacional.",
+                                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.testTag("government_years"))
+                                // Cada año se agregan en una actualización; hasta entonces el calendario no los marca.
+                                if (visibleYear > PayDayConfig.years.last()) {
+                                    Text(
+                                        "Las fechas de $visibleYear aún no están en la app. Llegan con una actualización " +
+                                            "cuando la Tesorería las publica.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.testTag("government_missing_year")
+                                    )
+                                }
+                            }
                             MyPayKind.MONTHLY -> DayStepper(day, onChange = { day = it })
                             MyPayKind.BIWEEKLY -> Column(Modifier.padding(start = OPTION_INDENT)) {
                                 Text("Un día en que cobraste o vas a cobrar:", style = MaterialTheme.typography.labelSmall,
@@ -191,7 +178,8 @@ internal fun PaysDialog(
                         }
                     }
                 }
-                if (kind != MyPayKind.NONE) {
+                // Las fechas del Gobierno ya vienen ajustadas; el adelanto es para las calculadas.
+                if (draft.isCalculated) {
                     Row(
                         Modifier.fillMaxWidth().clip(Radius.control)
                             .toggleable(value = moveToWorkday, role = Role.Checkbox, onValueChange = { moveToWorkday = it })
@@ -203,20 +191,26 @@ internal fun PaysDialog(
                         Text("Si cae en fin de semana o feriado, se adelanta al día hábil anterior",
                             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     }
-                    if (upcoming.isNotEmpty()) {
-                        Text(
-                            "Próximos: " + upcoming.joinToString(", ", transform = ::shortDate),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.testTag("my_pay_upcoming")
-                        )
-                    }
+                }
+                if (upcoming.isNotEmpty()) {
+                    Text(
+                        "Próximos: " + upcoming.joinToString(", ", transform = ::shortDate),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("my_pay_upcoming")
+                    )
                 }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(governmentDraft, if (kind == MyPayKind.NONE) MyPayRule.NONE else draft) },
+                onClick = {
+                    onSave(when (kind) {
+                        MyPayKind.NONE -> MyPayRule.NONE
+                        MyPayKind.GOVERNMENT -> MyPayRule.GOVERNMENT
+                        else -> draft
+                    })
+                },
                 modifier = Modifier.testTag("save_pays")
             ) { Text("Guardar") }
         },
@@ -224,12 +218,6 @@ internal fun PaysDialog(
         modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("pays_dialog")
             .semantics { testTagsAsResourceId = true }
     )
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = Spacing.xs).semantics { heading() })
 }
 
 @Composable
@@ -273,6 +261,7 @@ private fun DayStepper(day: Int, onChange: (Int) -> Unit) {
 }
 
 private fun MyPayKind.title() = when (this) {
+    MyPayKind.GOVERNMENT -> "Gobierno de Costa Rica"
     MyPayKind.NONE -> "No marcar"
     MyPayKind.SEMIMONTHLY -> "Quincenal"
     MyPayKind.MONTHLY -> "Mensual"
@@ -281,7 +270,7 @@ private fun MyPayKind.title() = when (this) {
 }
 
 private fun MyPayKind.hint() = when (this) {
-    MyPayKind.NONE -> null
+    MyPayKind.GOVERNMENT, MyPayKind.NONE -> null
     MyPayKind.SEMIMONTHLY -> "El 15 y el último día del mes"
     MyPayKind.MONTHLY -> "Un día fijo del mes"
     MyPayKind.BIWEEKLY -> "Cada 14 días"
@@ -295,19 +284,15 @@ private fun governmentYears(): String {
 }
 
 /** Subtítulo del menú: qué pagos se marcan. */
-internal fun PayCalendar.menuLabel(): String {
-    val mine = when (rule.kind) {
-        MyPayKind.NONE -> null
-        MyPayKind.SEMIMONTHLY -> "quincenal"
-        MyPayKind.MONTHLY -> "mensual"
-        MyPayKind.BIWEEKLY -> "cada dos semanas"
-        MyPayKind.WEEKLY -> "semanal"
-    }.takeIf { rule.isActive }
-    return when {
-        government && mine != null -> "Gobierno y $mine"
-        government -> "Gobierno"
-        mine != null -> mine.replaceFirstChar { it.uppercase() }
-        else -> "Ninguno"
+internal fun PayCalendar.menuLabel(): String = when {
+    !rule.isActive -> "Ninguno"
+    else -> when (rule.kind) {
+        MyPayKind.GOVERNMENT -> "Gobierno"
+        MyPayKind.SEMIMONTHLY -> "Quincenal"
+        MyPayKind.MONTHLY -> "Mensual"
+        MyPayKind.BIWEEKLY -> "Cada dos semanas"
+        MyPayKind.WEEKLY -> "Semanal"
+        MyPayKind.NONE -> "Ninguno"
     }
 }
 

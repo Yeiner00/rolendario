@@ -34,8 +34,7 @@ Dos de sus seis temas, con el mismo calendario y la misma fecha seleccionada.
 
 - Cálculo de días de trabajo y descanso a partir de un ciclo configurable.
 - Feriados nacionales de Latinoamérica de habla hispana y España, del país del teléfono o el que elijas en **Más opciones → Feriados**.
-- Tus días de pago en **Más opciones → Pagos**: quincenal, mensual, cada dos semanas o semanal, adelantados al día hábil anterior si caen en fin de semana o feriado.
-- Fechas de pago del Gobierno de Costa Rica, que se pueden ocultar (solo con los feriados de Costa Rica).
+- Tus días de pago en **Más opciones → Pagos**: las fechas del Gobierno de Costa Rica (solo con los feriados de Costa Rica) o una regla quincenal, mensual, cada dos semanas o semanal, adelantada al día hábil anterior si cae en fin de semana o feriado.
 - Notas y recordatorios para cada día.
 - Seis temas y etiquetas personalizables para trabajo y descanso.
 - Almacenamiento en el dispositivo, sin conexión ni cuenta.
@@ -50,7 +49,7 @@ Si cambias de rol, configura el nuevo ciclo y su primer día de trabajo y marca 
 
 Para agregar una nota, selecciona un día y toca el botón **+**. Activa **Avisarme** si quieres recibir un recordatorio.
 
-Los recordatorios dependen de las restricciones de batería de Android y no son alarmas exactas. Las fechas de pago del Gobierno de Costa Rica son las que publica la Tesorería Nacional y se añaden en una actualización cada año; mientras un año no las tenga, el calendario no marca esos pagos y **Más opciones → Pagos** lo avisa. Si no trabajas para el Gobierno, desactívalas ahí. Con los feriados de otro país no aparecen. Los recordatorios no muestran el texto de la nota en la pantalla de bloqueo.
+Los recordatorios dependen de las restricciones de batería de Android y no son alarmas exactas. Las fechas de pago del Gobierno de Costa Rica son las que publica la Tesorería Nacional y se añaden en una actualización cada año; mientras un año no las tenga, el calendario no marca esos pagos y **Más opciones → Pagos** lo avisa. Si no trabajas para el Gobierno, elige ahí otra opción. Con los feriados de otro país no aparecen. Los recordatorios no muestran el texto de la nota en la pantalla de bloqueo.
 
 ## Desarrollo
 

@@ -46,6 +46,8 @@ import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.utils.Holidays
+import io.github.yeiner00.rolendario.utils.MyPayKind
+import io.github.yeiner00.rolendario.utils.MyPayRule
 import io.github.yeiner00.rolendario.utils.PayCalendar
 import java.time.LocalDate
 import java.time.YearMonth
@@ -65,11 +67,11 @@ fun MainScreen(
     val marks by viewModel.marks.collectAsStateWithLifecycle()
     val catalog = remember(marks) { MarkCatalog(marks.orEmpty()) }
     val holidays by viewModel.holidays.collectAsStateWithLifecycle()
-    val governmentWanted by viewModel.showPayDates.collectAsStateWithLifecycle()
     val myPay by viewModel.myPay.collectAsStateWithLifecycle()
     // Las fechas de pago del Gobierno son de Costa Rica: con los feriados de otro país no existen.
-    val pays = remember(governmentWanted, myPay, holidays) {
-        PayCalendar(governmentWanted && holidays.country == Holidays.COSTA_RICA, myPay, holidays)
+    val pays = remember(myPay, holidays) {
+        val governmentElsewhere = myPay.kind == MyPayKind.GOVERNMENT && holidays.country != Holidays.COSTA_RICA
+        PayCalendar(if (governmentElsewhere) MyPayRule.NONE else myPay, holidays)
     }
     CompositionLocalProvider(LocalMarkCatalog provides catalog, LocalHolidays provides holidays, LocalPays provides pays) {
         MainScreenContent(viewModel, modifier, catalogReady = marks != null)
@@ -583,16 +585,13 @@ private fun MainScreenContent(
         )
     }
     if (showPays) {
-        val governmentWanted by viewModel.showPayDates.collectAsStateWithLifecycle()
         PaysDialog(
             governmentAvailable = holidays.country == Holidays.COSTA_RICA,
-            government = governmentWanted,
             rule = pays.rule,
             holidays = holidays,
             today = today,
             visibleYear = currentMonth.year,
-            onSave = { government, rule ->
-                viewModel.setShowPayDates(government)
+            onSave = { rule ->
                 viewModel.setMyPay(rule)
                 showPays = false
             },

@@ -82,8 +82,7 @@ class MainViewModel(
         const val KEY_WORK_LABEL = "quick_work_label"
         const val KEY_FREE_LABEL = "quick_free_label"
         const val KEY_THEME_MODE = "app_theme"
-        const val KEY_SHOW_PAY_DATES = "show_pay_dates"
-        /** "Mi pago": tipo ([MyPayKind]), día del mes, fecha de un pago, día de la semana y si se adelanta. */
+        /** Pagos: cuándo cobra ([MyPayKind]), día del mes, fecha de un pago, día de la semana y si se adelanta. */
         const val KEY_MY_PAY_KIND = "my_pay_kind"
         const val KEY_MY_PAY_DAY = "my_pay_day"
         const val KEY_MY_PAY_ANCHOR = "my_pay_anchor"
@@ -175,18 +174,11 @@ class MainViewModel(
         _themeMode.value = mode
     }
 
-    // Las fechas de pago son del Gobierno; quien no trabaja ahí puede ocultarlas.
-    private val _showPayDates = MutableStateFlow(prefs.getBoolean(KEY_SHOW_PAY_DATES, true))
-    val showPayDates: StateFlow<Boolean> = _showPayDates.asStateFlow()
-
-    fun setShowPayDates(show: Boolean) {
-        if (_showPayDates.value == show) return
-        prefs.edit { putBoolean(KEY_SHOW_PAY_DATES, show) }
-        _showPayDates.value = show
-    }
-
     private val _myPay = MutableStateFlow(readMyPay())
-    /** La regla de "Mi pago"; [MyPayRule.NONE] si no se indicó. */
+    /**
+     * Cuándo cobra la persona. Mientras no elija, los pagos del Gobierno si los feriados son de
+     * Costa Rica; si no, ninguno.
+     */
     val myPay: StateFlow<MyPayRule> = _myPay.asStateFlow()
 
     fun setMyPay(rule: MyPayRule) {
@@ -203,7 +195,8 @@ class MainViewModel(
 
     private fun readMyPay(): MyPayRule {
         val kind = prefs.getString(KEY_MY_PAY_KIND, null)
-            ?.let { name -> MyPayKind.entries.firstOrNull { it.name == name } } ?: return MyPayRule.NONE
+            ?.let { name -> MyPayKind.entries.firstOrNull { it.name == name } }
+            ?: return if (_holidays.value.country == Holidays.COSTA_RICA) MyPayRule.GOVERNMENT else MyPayRule.NONE
         val defaults = MyPayRule()
         return MyPayRule(
             kind = kind,

@@ -14,7 +14,7 @@ class PayScheduleTest {
     private val cr = Holidays.forCountry("CR")
 
     private fun mine(rule: MyPayRule, month: String, holidays: HolidayCalendar = cr) =
-        PayCalendar(false, rule, holidays).myDatesIn(YearMonth.parse(month)).sorted().map { it.toString() }
+        PayCalendar(rule, holidays).datesIn(YearMonth.parse(month)).keys.sorted().map { it.toString() }
 
     private val semimonthly = MyPayRule(MyPayKind.SEMIMONTHLY)
 
@@ -59,28 +59,35 @@ class PayScheduleTest {
         assertEquals(listOf("2026-12-04", "2026-12-11", "2026-12-18", "2026-12-24", "2026-12-31"), mine(rule, "2026-12"))
     }
 
-    @Test fun `el pago propio y el del Gobierno el mismo dia muestran los dos`() {
-        val pays = PayCalendar(true, MyPayRule(MyPayKind.MONTHLY, day = 24), cr)
-        assertEquals("Segunda quincena; Mi pago", pays.nameOn(LocalDate.of(2026, 12, 24)))
-        assertEquals("Primera quincena", pays.nameOn(LocalDate.of(2026, 12, 14)))
-        assertEquals("Mi pago", pays.nameOn(LocalDate.of(2026, 11, 24)))
-        assertNull(pays.nameOn(LocalDate.of(2026, 12, 23)))
+    @Test fun `Gobierno usa las fechas de la Tesoreria con su nombre`() {
+        val government = PayCalendar(MyPayRule.GOVERNMENT, cr)
+        assertEquals("Segunda quincena", government.nameOn(LocalDate.of(2026, 12, 24)))
+        assertEquals("Primera quincena", government.nameOn(LocalDate.of(2026, 12, 14)))
+        assertNull(government.nameOn(LocalDate.of(2026, 12, 23)))
+        val monthly = PayCalendar(MyPayRule(MyPayKind.MONTHLY, day = 24), cr)
+        assertEquals("Mi pago", monthly.nameOn(LocalDate.of(2026, 11, 24)))
+        assertNull(monthly.nameOn(LocalDate.of(2026, 12, 14)))
     }
 
     @Test fun `la leyenda sabe si el mes tiene pagos`() {
-        val government = PayCalendar(true, MyPayRule.NONE, cr)
+        val government = PayCalendar(MyPayRule.GOVERNMENT, cr)
         assertTrue(government.hasAnyIn(YearMonth.of(2027, 1)))
         assertFalse(government.hasAnyIn(YearMonth.of(PayDayConfig.years.last() + 1, 1)))
-        assertTrue(PayCalendar(true, semimonthly, cr).hasAnyIn(YearMonth.of(PayDayConfig.years.last() + 1, 1)))
-        assertTrue(PayCalendar(false, MyPayRule.NONE, cr).isEmpty)
-        assertFalse(PayCalendar(false, MyPayRule.NONE, cr).hasAnyIn(YearMonth.of(2027, 1)))
+        assertTrue(PayCalendar(semimonthly, cr).hasAnyIn(YearMonth.of(PayDayConfig.years.last() + 1, 1)))
+        assertTrue(PayCalendar(MyPayRule.NONE, cr).isEmpty)
+        assertFalse(PayCalendar(MyPayRule.NONE, cr).hasAnyIn(YearMonth.of(2027, 1)))
     }
 
     @Test fun `los proximos pagos sirven de ejemplo`() {
+        val from = LocalDate.of(2026, 12, 9)
         assertEquals(
             listOf(LocalDate.of(2026, 12, 15), LocalDate.of(2026, 12, 31), LocalDate.of(2027, 1, 15)),
-            PayCalendar(false, semimonthly, cr).nextMyPays(LocalDate.of(2026, 12, 9), 3)
+            PayCalendar(semimonthly, cr).nextPays(from, 3)
         )
-        assertEquals(emptyList<LocalDate>(), PayCalendar(true, MyPayRule.NONE, cr).nextMyPays(LocalDate.of(2026, 12, 9), 3))
+        assertEquals(
+            listOf(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 24), LocalDate.of(2027, 1, 13)),
+            PayCalendar(MyPayRule.GOVERNMENT, cr).nextPays(from, 3)
+        )
+        assertEquals(emptyList<LocalDate>(), PayCalendar(MyPayRule.NONE, cr).nextPays(from, 3))
     }
 }

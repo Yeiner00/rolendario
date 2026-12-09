@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.viewmodel
 
+import io.github.yeiner00.rolendario.utils.MyPayRule
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
@@ -76,17 +77,18 @@ class ThemePreferenceTest {
         }
     }
 
-    @Test fun `pay dates are shown by default and the choice survives a new model`() = runTest {
+    @Test fun `government pay dates are the default in costa rica and the choice survives a new model`() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val prefs = app.getSharedPreferences("pay-dates", 0)
-        prefs.edit().clear().commit()
-        val vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
-        assertTrue(vm.showPayDates.value)
-        vm.setShowPayDates(false)
-        assertFalse(vm.showPayDates.value)
-        val restored = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs, savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
-        assertFalse(restored.showPayDates.value)
-        restored.setShowPayDates(true)
-        assertTrue(prefs.getBoolean(MainViewModel.KEY_SHOW_PAY_DATES, false))
+        fun model() = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()), prefs,
+            savedStateHandle = androidx.lifecycle.SavedStateHandle()).also(models::add)
+        prefs.edit().clear().putString(MainViewModel.KEY_HOLIDAY_COUNTRY, "CR").commit()
+        val vm = model()
+        assertEquals(MyPayRule.GOVERNMENT, vm.myPay.value)
+        vm.setMyPay(MyPayRule.NONE)
+        assertEquals(MyPayRule.NONE, model().myPay.value)
+        // Con los feriados de otro país no hay pagos del Gobierno que ofrecer.
+        prefs.edit().clear().putString(MainViewModel.KEY_HOLIDAY_COUNTRY, "NI").commit()
+        assertEquals(MyPayRule.NONE, model().myPay.value)
     }
 }

@@ -13,16 +13,44 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.core.view.WindowCompat
+import io.github.yeiner00.rolendario.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.yeiner00.rolendario.ui.anim.DialogFade
 import io.github.yeiner00.rolendario.ui.viewmodel.ConfigSaveState
 import io.github.yeiner00.rolendario.ui.viewmodel.ConfigLoadState
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
 
+/**
+ * La ventana de pantalla completa dibuja detrás de las barras del sistema: sus íconos deben ir
+ * oscuros sobre fondo claro y claros sobre fondo oscuro, igual que en la pantalla principal.
+ */
+@Composable
+private fun FullScreenSystemBars() {
+    val view = LocalView.current
+    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    SideEffect {
+        var parent = view.parent
+        while (parent != null && parent !is DialogWindowProvider) parent = parent.parent
+        (parent as? DialogWindowProvider)?.window?.let { window ->
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = light
+                isAppearanceLightNavigationBars = light
+            }
+        }
+    }
+}
+
 /** Secciones de ajustes del rol. "Etiquetas" se absorbió en el nombre de cada tramo. */
 internal enum class SettingsSection(val title: String) { ROL("Configurar rol") }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, onDismiss: () -> Unit) {
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
@@ -62,13 +90,48 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
     val savePattern = {
         draft.toPattern()?.let { viewModel.saveShiftPattern(it, effectiveFrom = draft.date.takeIf { draft.applyFromDate }) }
     }
-    AlertDialog(
-        containerColor = popupContainerColor(),
+    // Pantalla completa: es un formulario largo de cuatro pasos y en un diálogo flotante quedaba angosto.
+    // Cerrar (✕) y atrás descartan el borrador; Guardar va arriba a la derecha, como en Material.
+    Dialog(
         onDismissRequest = cancel,
-        properties = DialogProperties(dismissOnBackPress = !saving, dismissOnClickOutside = !saving),
-        title = { DialogFade(); Text(section.title) },
-        text = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        properties = DialogProperties(
+            dismissOnBackPress = !saving, dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false, decorFitsSystemWindows = false
+        )
+    ) {
+        DialogFade()
+        FullScreenSystemBars()
+        Scaffold(
+            modifier = Modifier.fillMaxSize().testTag("settings_dialog").semantics { testTagsAsResourceId = true },
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                TopAppBar(
+                    title = { Text(section.title) },
+                    navigationIcon = {
+                        IconButton(onClick = cancel, enabled = !saving, modifier = Modifier.testTag("cancel_settings_button")) {
+                            Icon(painterResource(R.drawable.symbol_close), contentDescription = "Cancelar")
+                        }
+                    },
+                    actions = {
+                        TextButton(
+                            onClick = {
+                                when {
+                                    !draft.applyFromDate && savedChanges > 0 -> confirmReset = true
+                                    else -> savePattern()
+                                }
+                            }, enabled = valid && !saving && configLoadState == ConfigLoadState.Ready,
+                            modifier = Modifier.testTag("save_pattern_button")
+                        ) { Text(if (saving) "Guardando…" else "Guardar") }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                )
+            }
+        ) { padding ->
+            Column(
+                Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
+                    .verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 ShiftPatternSettings(draft, changeDraft, saving, today,
                     historyBusy = historyBusy || configLoadState != ConfigLoadState.Ready,
                     onDeleteChange = { pendingDelete = it.effectiveFrom })
@@ -85,23 +148,8 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
                     modifier = Modifier.testTag("settings_save_error")
                 )
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    when {
-                        !draft.applyFromDate && savedChanges > 0 -> confirmReset = true
-                        else -> savePattern()
-                    }
-                }, enabled = valid && !saving && configLoadState == ConfigLoadState.Ready,
-                modifier = Modifier.testTag("save_pattern_button")
-            ) { Text(if (saving) "Guardando…" else "Guardar") }
-        },
-        dismissButton = {
-            TextButton(onClick = cancel, enabled = !saving, modifier = Modifier.testTag("cancel_settings_button")) { Text("Cancelar") }
-        },
-        modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("settings_dialog").semantics { testTagsAsResourceId = true }
-    )
+        }
+    }
     pendingDelete?.let { date ->
         AlertDialog(
             containerColor = popupContainerColor(),

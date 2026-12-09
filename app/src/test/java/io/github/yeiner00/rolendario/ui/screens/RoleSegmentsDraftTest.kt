@@ -47,7 +47,7 @@ class RoleSegmentsDraftTest {
         assertEquals(listOf(0, 1), listOf(mtn.segment, mtn.dayOfSegment))
         // Mismos tipos de tramo: la respuesta se conserva.
         val answered = draft.copy(segment = 1, dayOfSegment = 3)
-        assertEquals(listOf(1, 3), answered.withShortcut(shortcut("6x6")).let { listOf(it.segment, it.dayOfSegment) })
+        assertEquals(listOf(1, 3), answered.withShortcut(shortcut("8x8")).let { listOf(it.segment, it.dayOfSegment) })
         for (each in RoleShortcuts) assertNull(each.label, draft.withShortcut(each).cycleProblem())
     }
 

@@ -113,7 +113,7 @@ internal fun WelcomeScreen(viewModel: MainViewModel) {
                     kicker = "Tu rol",
                     title = "Tus turnos, de un vistazo",
                     body = "Cada día toma el color de lo que te toca: trabajo o libre, día o noche. Elige un atajo " +
-                        "como 4x4, 8x8 o 24x48, o arma tu propio ciclo con los tramos que tenga.",
+                        "como 8x8, 24x48 o 2D-2N-4L, o arma tu propio ciclo con los tramos que tenga.",
                     illustration = { RolesIllustration() },
                     hints = listOf(Hint(R.drawable.symbol_more_vert, "Configúralo en ", "Más opciones → Rol"))
                 )

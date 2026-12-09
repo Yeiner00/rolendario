@@ -44,6 +44,11 @@ class SettingsBackTest {
         }
         composeTestRule.waitForIdle()
     }
+    /** Configurar rol ocupa la pantalla completa: no hay "afuera"; se sale con atrás. */
+    private fun back() {
+        composeTestRule.runOnUiThread { ShadowDialog.getLatestDialog().onBackPressed() }
+        composeTestRule.waitForIdle()
+    }
 
     @Test fun `entrar a subpantalla y volver con back interno regresa a la lista`() {
         val vm = viewModel()
@@ -53,14 +58,14 @@ class SettingsBackTest {
             open("settings_button")
             composeTestRule.assertSegmentDays(0, 8)
             composeTestRule.setSegmentDays(0, 9)
-            if (it == 0) composeTestRule.onNodeWithTag("cancel_settings_button").performClick() else outside()
+            if (it == 0) composeTestRule.onNodeWithTag("cancel_settings_button").performClick() else back()
             composeTestRule.onNodeWithTag("settings_dialog").assertDoesNotExist()
         }
         assertEquals(original, dao.row.value)
         assertEquals(0, dao.writes)
     }
 
-    @Test fun `segment names cancel and outside discard both fields without writes`() {
+    @Test fun `segment names cancel and back discard both fields without writes`() {
         val vm = viewModel()
         val original = dao.row.value
         composeTestRule.setContent { RolendarioTheme { MainScreen(vm) } }
@@ -70,7 +75,7 @@ class SettingsBackTest {
             composeTestRule.onNodeWithTag("segment_name_1").assertTextContains("Libre")
             composeTestRule.onNodeWithTag("segment_name_0").performTextReplacement("Guardia")
             composeTestRule.onNodeWithTag("segment_name_1").performTextReplacement("Descanso")
-            if (it == 0) composeTestRule.onNodeWithTag("cancel_settings_button").performClick() else outside()
+            if (it == 0) composeTestRule.onNodeWithTag("cancel_settings_button").performClick() else back()
             composeTestRule.onNodeWithTag("settings_dialog").assertDoesNotExist()
         }
         assertEquals(original, dao.row.value)

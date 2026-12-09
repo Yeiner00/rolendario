@@ -4,7 +4,6 @@ import io.github.yeiner00.rolendario.data.entity.copyRole
 import android.app.Application
 import android.app.DatePickerDialog
 import android.content.DialogInterface
-import android.view.MotionEvent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -202,26 +201,19 @@ class RoleEffectiveDateTest {
         rule.onNodeWithTag("current_role_start").assertDoesNotExist()
     }
 
-    @Test fun `cancel back and outside discard checked role change without writes`() {
+    // Configurar rol ocupa la pantalla completa: no hay "afuera", solo cerrar (✕) y atrás.
+    @Test fun `cancel and back discard checked role change without writes`() {
         val vm = viewModel()
         val original = dao.row.value
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
-        repeat(3) { dismissal ->
+        repeat(2) { dismissal ->
             open()
             rule.onNodeWithTag("apply_role_from_date").assertIsOff()
             rule.setSegmentDays(0, 4)
             toggleEffectiveDate()
             when (dismissal) {
                 0 -> rule.onNodeWithTag("cancel_settings_button").performClick()
-                1 -> rule.runOnUiThread { (ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed() }
-                else -> rule.runOnUiThread {
-                    val dialog = ShadowDialog.getLatestDialog()
-                    val time = android.os.SystemClock.uptimeMillis()
-                    for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                        val event = MotionEvent.obtain(time, time, action, -100f, -100f, 0)
-                        try { dialog.window!!.decorView.dispatchTouchEvent(event) } finally { event.recycle() }
-                    }
-                }
+                else -> rule.runOnUiThread { (ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed() }
             }
             rule.onNodeWithTag("settings_dialog").assertDoesNotExist()
         }

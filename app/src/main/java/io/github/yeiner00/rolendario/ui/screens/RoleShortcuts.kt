@@ -10,8 +10,7 @@ private const val VIOLET = 2
 private const val CORAL = 4
 
 internal val RoleShortcuts: List<RoleShortcut> = listOf(
-    RoleShortcut("4x4", "4 días de trabajo y 4 libres", ShiftSegment.workAndFree(4, 4)),
-    RoleShortcut("6x6", "6 días de trabajo y 6 libres", ShiftSegment.workAndFree(6, 6)),
+    // Un solo ciclo clásico: 4x4, 6x6 y similares salen de este con −/+ en cada tramo.
     RoleShortcut("8x8", "8 días de trabajo y 8 libres", ShiftSegment.workAndFree(8, 8)),
     RoleShortcut("24x48", "Turno de 24 horas y 2 días libres", listOf(
         ShiftSegment(1, isWork = true, name = "Turno 24 h", hours = "07:00–07:00"),

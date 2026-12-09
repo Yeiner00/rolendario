@@ -52,19 +52,18 @@ internal fun roleSummary(work: Int, free: Int) =
  */
 @Composable
 internal fun RoleSegmentsEditor(draft: SettingsDraft, onDraftChange: (SettingsDraft) -> Unit, enabled: Boolean) {
-    Column(Modifier.fillMaxWidth().testTag("role_segments_editor"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    StepCard(Modifier.testTag("role_segments_editor")) {
+        StepTitle(1, "Arma tu ciclo")
         Text("Atajos", style = MaterialTheme.typography.labelMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        // Los cuatro atajos caben en una línea: sin ícono de check (el elegido ya va relleno) y con
+        // menos separación. FlowRow solo baja alguno si la letra del teléfono es muy grande.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             RoleShortcuts.forEach { shortcut ->
                 val selected = draft.matches(shortcut)
                 FilterChip(
                     selected = selected, enabled = enabled,
                     onClick = { onDraftChange(draft.withShortcut(shortcut)) },
-                    label = { Text(shortcut.label) },
-                    leadingIcon = if (selected) {
-                        { Icon(painterResource(R.drawable.symbol_check), contentDescription = null,
-                            modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                    } else null,
+                    label = { Text(shortcut.label, maxLines = 1) },
                     modifier = Modifier.testTag("shortcut_${shortcut.label}")
                         .semantics { contentDescription = "${shortcut.label}: ${shortcut.description}" }
                 )
@@ -98,28 +97,18 @@ private fun SegmentRow(
 ) {
     val name = draft.displayName(segment)
     val daysError = segment.days !in ShiftConfigRules.dayRange
+    // Una sola fila por tramo: nombre con su color dentro del campo, −×N+ y eliminar.
+    // El horario, si lo tiene, va debajo del campo en letra pequeña.
     Column(Modifier.fillMaxWidth().testTag("segment_row_$index")) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            SegmentColorButton(draft, index, segment, name, enabled, onDraftChange)
-            Spacer(Modifier.width(8.dp))
             OutlinedTextField(
                 value = segment.name.orEmpty(), onValueChange = { onDraftChange(draft.withName(index, it)) },
                 enabled = enabled, singleLine = true,
-                label = { Text(if (segment.isWork) "Tramo de trabajo" else "Tramo libre") },
-                placeholder = { Text(draft.baseline.nameOf(segment.copy(name = null))) },
+                label = { Text(if (segment.isWork) "Tramo de trabajo" else "Tramo libre", maxLines = 1) },
+                placeholder = { Text(draft.baseline.nameOf(segment.copy(name = null)), maxLines = 1) },
+                trailingIcon = { SegmentColorButton(draft, index, segment, name, enabled, onDraftChange) },
+                supportingText = hoursLabel(segment.hours)?.let { hours -> { Text(hours, maxLines = 1) } },
                 modifier = Modifier.weight(1f).testTag("segment_name_$index")
-            )
-            IconButton(onClick = { onDraftChange(draft.withoutSegment(index)) }, enabled = enabled,
-                modifier = Modifier.testTag("segment_delete_$index")) {
-                Icon(painterResource(R.drawable.symbol_delete), contentDescription = "Eliminar el tramo $name")
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            // El tipo ya lo dice la etiqueta del nombre; aquí solo el horario, si lo tiene.
-            Text(
-                hoursLabel(segment.hours).orEmpty(),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, modifier = Modifier.weight(1f).padding(start = 12.dp)
             )
             IconButton(onClick = { onDraftChange(draft.withDays(index, segment.days - 1)) }, enabled = enabled,
                 modifier = Modifier.testTag("segment_days_minus_$index")) {
@@ -138,6 +127,10 @@ private fun SegmentRow(
             IconButton(onClick = { onDraftChange(draft.withDays(index, segment.days + 1)) }, enabled = enabled,
                 modifier = Modifier.testTag("segment_days_plus_$index")) {
                 Icon(painterResource(R.drawable.symbol_add), contentDescription = "Un día más de $name")
+            }
+            IconButton(onClick = { onDraftChange(draft.withoutSegment(index)) }, enabled = enabled,
+                modifier = Modifier.testTag("segment_delete_$index")) {
+                Icon(painterResource(R.drawable.symbol_delete), contentDescription = "Eliminar el tramo $name")
             }
         }
     }
@@ -210,8 +203,11 @@ internal fun RolePreview(draft: SettingsDraft, today: LocalDate) {
         runCatching { draft.baseline.withSavedPattern(pattern, draft.date.takeIf { draft.applyFromDate }) }.getOrNull()
     } ?: return
     val answered = ShiftConfigRules.parseReferenceDate(draft.date) ?: today
-    Column(Modifier.fillMaxWidth().testTag("role_preview"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Vista previa", style = MaterialTheme.typography.labelMedium, modifier = Modifier.semantics { heading() })
+    // Resultado, no un paso que se responde: cuadro solo con borde, sin relleno.
+    StepCard(Modifier.testTag("role_preview"), outlined = true) {
+        StepTitle(4, "Vista previa")
+        Text("Así se pintará el calendario al guardar.", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         CycleStrip(pattern.segments, config)
         PreviewMonth(YearMonth.from(answered), config, answered)
     }
@@ -223,16 +219,19 @@ private fun CycleStrip(segments: List<ShiftSegment>, config: ShiftConfig) {
     val palette = remember(appearance) { CellPalette(appearance) }
     val description = "Ciclo de ${segments.sumOf { it.days }} días: " +
         segments.joinToString(", ") { "${config.nameOf(it)} ${it.days}" }
+    // Cada tramo lleva su propia forma redondeada, igual que las celdas del mes: si se recortara la
+    // fila entera, el borde de cada tramo quedaría cortado en las esquinas.
+    val shape = RoundedCornerShape(6.dp)
     Row(
-        Modifier.fillMaxWidth().height(32.dp).clip(RoundedCornerShape(8.dp)).testTag("role_preview_strip")
+        Modifier.fillMaxWidth().height(32.dp).testTag("role_preview_strip")
             .clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         segments.forEach { segment ->
             val colors = palette.of(segment.isWork, segment.colorIndex())
             Box(
-                Modifier.weight(segment.days.toFloat()).fillMaxHeight().background(colors.background)
-                    .border(1.dp, colors.markers.background.copy(alpha = 0.6f)),
+                Modifier.weight(segment.days.toFloat()).fillMaxHeight().clip(shape).background(colors.background)
+                    .border(1.dp, colors.markers.background.copy(alpha = 0.6f), shape),
                 contentAlignment = Alignment.Center
             ) {
                 Text("${segment.days}", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)

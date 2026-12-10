@@ -18,7 +18,6 @@ import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 import io.github.yeiner00.rolendario.ui.theme.stateLegendColor
-import io.github.yeiner00.rolendario.data.entity.Mark
 import java.time.YearMonth
 
 @Composable
@@ -26,10 +25,7 @@ fun CalendarColorLegend(
     config: ShiftConfig,
     modifier: Modifier = Modifier,
     month: YearMonth = YearMonth.now(),
-    showPayDates: Boolean = true,
-    hasNotes: Boolean = false,
-    /** Las marcas registradas en los días visibles, en el orden del catálogo. */
-    marks: List<Mark> = emptyList()
+    showPayDates: Boolean = true
 ) {
     val appearance = LocalCalendarAppearance.current
     // Barra con el tono de los días de otro mes, igual que el panel del día.
@@ -39,8 +35,9 @@ fun CalendarColorLegend(
     val hasHolidays = remember(month, holidays) {
         visibleGridDates(month).any { holidays.nameOn(it) != null }
     }
-    // Solo se muestran las entradas con datos; el grupo queda centrado y
-    // envuelve en otra línea si las etiquetas personalizadas no caben.
+    // Solo entradas que se conocen al instante (rol, feriados y pagos del mes): la barra no cambia
+    // de alto cuando llegan las notas. Las marcas se explican en el día, la Bitácora y Marcas.
+    // Cabe en una línea; envuelve en otra solo con nombres largos, texto grande o cambio de rol.
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
@@ -50,7 +47,7 @@ fun CalendarColorLegend(
             .background(barColor, shape = Radius.control)
             .padding(Spacing.s)
             .testTag("calendar_legend"),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
@@ -62,17 +59,6 @@ fun CalendarColorLegend(
         if (hasHolidays) LegendItem(name = "Feriado", color = appearance.holiday, against = barColor)
         if (showPayDates && LocalPays.current.hasAnyIn(month)) {
             LegendItem(name = "Pago", color = appearance.pay, against = barColor)
-        }
-        // Con insignias en la esquina, el apunte se reconoce por su lápiz o su campana.
-        val iconStyle = GUARD_MARKER_STYLE == GuardMarkerStyle.ICONS
-        if (hasNotes && !iconStyle) LegendItem(name = "Nota", color = appearance.note, against = barColor)
-        // Cada marca del mes con su insignia: la de la celda, en pequeño.
-        marks.forEach { mark ->
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("legend_mark_${mark.id}")) {
-                MarkBadge(mark, size = 12.dp)
-                Spacer(modifier = Modifier.width(Spacing.xs))
-                Text(text = mark.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
         }
     }
 }

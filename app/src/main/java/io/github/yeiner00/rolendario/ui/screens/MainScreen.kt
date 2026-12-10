@@ -106,18 +106,6 @@ private fun MainScreenContent(
     val noteSave by notesController.save.collectAsStateWithLifecycle()
     val loadedCounts = remember(noteWindow) { noteWindow.countsByDate() }
     val noteCounts = if (catalogReady) loadedCounts else emptyMap()
-    val monthHasNotes = remember(noteCounts, currentMonth) {
-        val visible = visibleGridDates(currentMonth)
-        val range = visible.first()..visible.last()
-        noteCounts.any { (date, counts) -> date in range && counts.notes + counts.reminders > 0 }
-    }
-    // Las marcas de los días visibles, para la leyenda; las eliminadas no tienen nombre que mostrar.
-    val monthMarks = remember(noteCounts, currentMonth, catalog) {
-        val visible = visibleGridDates(currentMonth)
-        val range = visible.first()..visible.last()
-        val used = noteCounts.filterKeys { it in range }.values.flatMapTo(HashSet()) { counts -> counts.marks.map { it.id } }
-        catalog.marks.filter { it.id in used }
-    }
     var editorDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorText by rememberSaveable(viewModel) { mutableStateOf("") }
@@ -442,7 +430,7 @@ private fun MainScreenContent(
                         onCellsPositioned = onCellsPositioned
                     )
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes, marks = monthMarks)
+                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates)
                         Spacer(modifier = Modifier.height(4.dp))
                         DayDetailPanel(
                             selectedDate = selectedDate,
@@ -496,7 +484,7 @@ private fun MainScreenContent(
                     },
                     legend = {
                         // Ampliado (modo semana) la leyenda no se ve: tampoco se anuncia.
-                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates, hasNotes = monthHasNotes, marks = monthMarks,
+                        CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates,
                             modifier = if (isPanelExpanded) Modifier.clearAndSetSemantics { } else Modifier)
                     },
                     // Se lee al medir, como la altura del panel: sin recomponer por píxel.

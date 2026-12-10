@@ -38,6 +38,19 @@ Rolendario es una aplicación independiente y no representa a ninguna instituci�
 Rolendario es de código abierto: https://github.com/Yeiner00/rolendario
 ```
 
+## Notas de la versión 2.0 (máx. 500)
+
+```
+Primera versión de Rolendario.
+
+• Tu rol de trabajo y descanso en un calendario mensual o por semana.
+• Cambios de rol desde una fecha, sin perder el historial.
+• Notas con recordatorio y marcas como guardias u horas extra, con su Bitácora mensual.
+• Feriados de Costa Rica, Latinoamérica de habla hispana y España.
+• Tus días de pago y, en Costa Rica, las fechas del Gobierno.
+• Seis temas, sin Internet, sin cuenta y sin anuncios.
+```
+
 ## Recursos gráficos
 
 | Recurso | Archivo | Requisito de Play |

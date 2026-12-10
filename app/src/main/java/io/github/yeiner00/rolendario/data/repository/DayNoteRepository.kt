@@ -82,15 +82,18 @@ class DayNoteRepository(
     }
 
     /**
-     * Registra la marca [markId] en el día con [hours] (null: sin horario). Un día puede llevar
-     * varias marcas, pero cada una a lo sumo una vez: si ya estaba, se actualiza su horario.
+     * Registra la marca [markId] en el día con [hours] (null: sin horario) y un [detail] corto
+     * opcional ("Primeros auxilios"), guardado en el texto del registro. Un día puede llevar
+     * varias marcas, pero cada una a lo sumo una vez: si ya estaba, se actualizan los dos.
      */
-    suspend fun saveMark(date: LocalDate, markId: String, hours: GuardHours?): DayNote = operations.withLock {
+    suspend fun saveMark(date: LocalDate, markId: String, hours: GuardHours?, detail: String = ""): DayNote = operations.withLock {
+        val text = detail.trim()
+        require(text.length <= MAX_MARK_DETAIL_LENGTH) { "Escribe un detalle de hasta $MAX_MARK_DETAIL_LENGTH caracteres." }
         database.withTransaction {
             require(marks.find(markId) != null) { "Esta marca ya no está en el catálogo." }
             val existing = dao.findMark(date.toString(), markId)
-            val mark = existing?.copy(markHours = hours?.text)
-                ?: DayNote(UUID.randomUUID().toString(), date.toString(), "", markId = markId, markHours = hours?.text)
+            val mark = existing?.copy(text = text, markHours = hours?.text)
+                ?: DayNote(UUID.randomUUID().toString(), date.toString(), text, markId = markId, markHours = hours?.text)
             dao.save(mark)
             mark
         }
@@ -124,6 +127,8 @@ class DayNoteRepository(
 
     companion object {
         const val MAX_TEXT_LENGTH = 4000
+        /** El detalle de una marca es una línea: para algo largo están los apuntes. */
+        const val MAX_MARK_DETAIL_LENGTH = 60
         // Serialize app and broadcast operations even with different repository instances.
         internal val operations = Mutex()
     }

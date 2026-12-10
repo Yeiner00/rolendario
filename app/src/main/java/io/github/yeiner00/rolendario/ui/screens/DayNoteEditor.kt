@@ -331,7 +331,9 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
             Box(Modifier.height(lineHeight).testTag("entry_glyph"), contentAlignment = Alignment.Center) {
                 if (markId != null) MarkGlyph(catalog[markId]) else NoteGlyph(reminder != null)
             }
-            Text(markId?.let(catalog::nameOf) ?: note.text, style = MaterialTheme.typography.bodyMedium,
+            // Una marca con detalle se lee de corrido: "Capacitación · Primeros auxilios".
+            val title = markId?.let { listOfNotNull(catalog.nameOf(it), note.markDetail).joinToString(" · ") } ?: note.text
+            Text(title, style = MaterialTheme.typography.bodyMedium,
                 maxLines = maxTextLines, overflow = TextOverflow.Ellipsis)
         }
         val detail = when {

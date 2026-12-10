@@ -284,6 +284,22 @@ class DayNoteRepositoryTest {
         Unit
     }
 
+    @Test fun `a mark keeps a short detail that is not counted as a note`() = runBlocking {
+        db.markDao().insertIfMissing(Mark("curso", "Capacitación", "flag", "CA", "green", null, 2))
+        val course = repository.saveMark(date, "curso", null, "  Primeros auxilios ")
+        assertEquals("Primeros auxilios", course.text)
+        assertEquals("Primeros auxilios", course.markDetail)
+        assertEquals(DayNoteCounts(notes = 0, reminders = 0, marks = listOf(DayMark("curso"))), counts()[date])
+        // Guardarla otra vez cambia o quita el detalle del mismo registro.
+        val cleared = repository.saveMark(date, "curso", null, "")
+        assertEquals(course.id, cleared.id)
+        assertNull(cleared.markDetail)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.saveMark(date, "curso", null, "x".repeat(DayNoteRepository.MAX_MARK_DETAIL_LENGTH + 1)) }
+        }
+        Unit
+    }
+
     @Test fun `a corrupt date in the window is skipped instead of breaking every count`() {
         val state = NoteWindowState(date, date, mapOf(
             date.toString() to listOf(DayNote("ok", date.toString(), "Nota")), "no-es-fecha" to emptyList()))

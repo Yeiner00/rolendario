@@ -108,7 +108,7 @@ class NotesListDialogTest {
             }
         } }
         val row = rule.onNodeWithTag("notes_list_filters").fetchSemanticsNode().boundsInRoot
-        val chips = listOf("all" to "Todo 3", "notes" to "Apuntes 2", "mark_NIGHT" to "1").map { (tag, label) ->
+        val chips = listOf("all" to "3", "notes" to "2", "mark_NIGHT" to "1").map { (tag, label) ->
             val chip = rule.onNodeWithTag("notes_filter_$tag").assert(hasText(label)).fetchSemanticsNode().boundsInRoot
             assertTrue("$label debe caber en la fila: $chip / $row", chip.right <= row.right + 0.5f)
             chip
@@ -118,7 +118,7 @@ class NotesListDialogTest {
         // La marca sin registros no tiene chip; la que sí, se nombra para TalkBack.
         rule.onNodeWithTag("notes_filter_mark_DAY").assertDoesNotExist()
         rule.onNodeWithContentDescription("Guardia de noche, 1").assertExists()
-        // La guardia muestra el horario con el que se guardó; el resumen del mes también la nombra.
+        // La guardia muestra el horario con el que se guardó.
         rule.onNodeWithTag("notes_list_g").assert(hasText("Guardia de noche")).assert(hasText("00:00–11:00"))
     }
 
@@ -192,47 +192,43 @@ class NotesListDialogTest {
         assertEquals("Diciembre 2026", monthHeaderLabel(YearMonth.of(2026, 12)))
     }
 
-    @Test fun `monthly totals count days and hours per mark in catalog order`() {
-        val extra = Mark("extra", "Horas extra", "clock", "HE", "green", null, 2)
-        val catalog = MarkCatalog(listOf(Mark.guard(GuardShift.DAY), Mark.guard(GuardShift.NIGHT), extra))
-        fun mark(id: String, day: Int, markId: String, hours: String?) =
-            DayNote(id, LocalDate.of(2026, 11, day).toString(), "", markId = markId, markHours = hours)
-                .let { NoteEntry(it, LocalDate.parse(it.date), searchKeyOf(it, catalog), markKeyOf(it, catalog)) }
-        val entries = listOf(
-            mark("e1", 3, "extra", "15:00–18:30"), mark("n1", 4, "NIGHT", "00:00–11:00"),
-            mark("n2", 12, "NIGHT", null), mark("e2", 20, "extra", null),
-            mark("x", 21, "borrada", "08:00–16:00"), mark("y", 22, "otra-borrada", null),
-            entry("nota", LocalDate.of(2026, 11, 5), "Sin marca")
-        )
-        // La guardia sin horario guardado cuenta con el original; la marca sin horario, solo en días.
-        // Las eliminadas se ven iguales: van juntas y solo en días.
-        assertEquals(listOf(
-            MarkTotal("NIGHT", 2, 22 * 60, 2), MarkTotal("extra", 2, 210, 1), MarkTotal(DELETED_MARKS, 2, 0, 0)
-        ), markTotals(entries, catalog))
-        assertEquals(listOf("x", "y"), noteSections(entries, LocalDate.of(2026, 11, 1), "", NoteFilter.OfMark(DELETED_MARKS))
-            .upcoming.map { it.note.id })
-        assertEquals(11 * 60, GuardHours.parse("13:00–00:00")!!.minutes)
-        assertEquals(8 * 60, GuardHours.parse("22:00–06:00")!!.minutes)
-        assertEquals("44 h", durationLabel(44 * 60))
-        assertEquals("3 h 30 min", durationLabel(210))
-        assertEquals("1 día", daysLabel(1))
+    @Test fun `a mark detail is shown after its name and can be searched`() {
+        val catalog = MarkCatalog(listOf(Mark("curso", "Capacitación", "flag", "CA", "green", null, 0)))
+        val notes = listOf(DayNote("c", today.plusDays(1).toString(), "Primeros auxilios", markId = "curso", markHours = "08:00–16:00"))
+        rule.setContent { RolendarioTheme {
+            androidx.compose.runtime.CompositionLocalProvider(LocalMarkCatalog provides catalog) {
+                NotesListDialog(notes, today, onOpenDate = {}, onDismiss = {})
+            }
+        } }
+        rule.onNodeWithTag("notes_list_c").assert(hasText("Capacitación · Primeros auxilios")).assert(hasText("08:00–16:00"))
+        rule.onNodeWithTag("notes_list_search").performTextInput("auxilios")
+        rule.onNodeWithTag("notes_list_c").assertExists()
     }
 
-    @Test fun `the current month gets one summary for the whole month`() {
+    @Test fun `deleted marks are filtered together`() {
+        val catalog = MarkCatalog(listOf(Mark.guard(GuardShift.NIGHT)))
+        fun mark(id: String, day: Int, markId: String) =
+            DayNote(id, LocalDate.of(2026, 11, day).toString(), "", markId = markId)
+                .let { NoteEntry(it, LocalDate.parse(it.date), searchKeyOf(it, catalog), markKeyOf(it, catalog)) }
+        val entries = listOf(mark("n", 4, "NIGHT"), mark("x", 21, "borrada"), mark("y", 22, "otra-borrada"))
+        assertEquals(listOf("x", "y"), noteSections(entries, LocalDate.of(2026, 11, 1), "", NoteFilter.OfMark(DELETED_MARKS))
+            .upcoming.map { it.note.id })
+    }
+
+    @Test fun `the current month is split between upcoming and past without a summary`() {
         val catalog = MarkCatalog(listOf(Mark.guard(GuardShift.NIGHT)))
         fun night(id: String, date: LocalDate) =
             DayNote(id, date.toString(), "", markId = "NIGHT", markHours = "00:00–11:00").let { NoteEntry(it, date, searchKeyOf(it, catalog)) }
         val entries = listOf(night("past", today.minusDays(2)), night("next", today), entry("old", today.minusMonths(1), "Nota"))
-        val rows = bitacoraRows(noteSections(entries, today, ""), today, emptySet(), expandAll = false, catalog = catalog)
+        val rows = bitacoraRows(noteSections(entries, today, ""), today, emptySet(), expandAll = false)
         val month = YearMonth.from(today)
         assertEquals(listOf(
-            "header_Próximos", "month_up_$month", "summary_$month", "entry_next",
+            "header_Próximos", "month_up_$month", "entry_next",
             "header_Anteriores", "month_past_$month", "entry_past", "month_past_${month.minusMonths(1)}", "entry_old"
         ), rows.map { it.key })
-        assertEquals(listOf(MarkTotal("NIGHT", 2, 22 * 60, 2)), (rows[2] as BitacoraRow.Summary).totals)
     }
 
-    @Test fun `the summary shows each mark and the mark filter narrows the list`() {
+    @Test fun `filters are icons with a count and a spoken name`() {
         val catalog = MarkCatalog(listOf(Mark.guard(GuardShift.DAY), Mark.guard(GuardShift.NIGHT)))
         val notes = listOf(
             DayNote("n1", today.minusDays(3).toString(), "", markId = "NIGHT", markHours = "00:00–11:00"),
@@ -245,14 +241,12 @@ class NotesListDialogTest {
                 NotesListDialog(notes, today, onOpenDate = {}, onDismiss = {})
             }
         } }
-        val month = YearMonth.from(today)
-        rule.onNodeWithTag("summary_${month}_NIGHT").assert(hasContentDescription("Guardia de noche, 2 días, 23 horas"))
-        rule.onNodeWithTag("summary_${month}_DAY").assert(hasContentDescription("Guardia de día, 1 día, 11 horas"))
+        rule.onNodeWithTag("notes_filter_all").assert(hasContentDescription("Todo, 4"))
+        rule.onNodeWithTag("notes_filter_notes").assert(hasContentDescription("Apuntes, 1"))
+        rule.onNodeWithTag("notes_filter_mark_NIGHT").assert(hasContentDescription("Guardia de noche, 2"))
         rule.onNodeWithTag("notes_filter_mark_NIGHT").performClick()
         rule.onNodeWithTag("notes_list_d1").assertDoesNotExist()
         rule.onNodeWithTag("notes_list_a").assertDoesNotExist()
         rule.onNodeWithTag("notes_list_n2").assertExists()
-        rule.onNodeWithTag("summary_${month}_DAY").assertDoesNotExist()
-        rule.onNodeWithTag("summary_${month}_NIGHT").assertExists()
     }
 }

@@ -26,6 +26,7 @@ class MarkEntryDialogTest {
     @get:Rule val rule = createComposeRule()
     private val date = LocalDate.of(2026, 12, 5)
     private val saved = mutableListOf<GuardHours?>()
+    private val details = mutableListOf<String>()
     private var deleted = false
     // El selector de hora de prueba entrega siempre la hora que se le pida.
     private var nextTime = LocalTime.of(0, 0)
@@ -33,7 +34,7 @@ class MarkEntryDialogTest {
     private fun show(mark: Mark?, existing: DayNote? = null, markId: String = mark?.id ?: "borrada") {
         rule.setContent { RolendarioTheme {
             MarkEntryDialog(date, markId, mark, existing, NoteSaveState.Idle,
-                onSave = { saved += it }, onDelete = { deleted = true }, onDismiss = {},
+                onSave = { hours, detail -> saved += hours; details += detail }, onDelete = { deleted = true }, onDismiss = {},
                 pickTime = { _, onPicked -> onPicked(nextTime) })
         } }
     }
@@ -63,6 +64,15 @@ class MarkEntryDialogTest {
         rule.onNodeWithTag("mark_entry_hours_switch").performClick()
         rule.onNodeWithTag("mark_entry_save").performClick()
         assertEquals(listOf(GuardHours.parse("15:00–18:30"), null), saved)
+    }
+
+    @Test fun `a record can carry a short detail`() {
+        val course = Mark("curso", "Capacitación", "flag", "CA", "green", null, 0)
+        show(course, DayNote("c", date.toString(), "Primeros auxilios", markId = "curso"))
+        rule.onNodeWithTag("mark_entry_detail").assert(hasText("Primeros auxilios"))
+        rule.onNodeWithTag("mark_entry_detail").performTextReplacement("  Manejo defensivo ")
+        rule.onNodeWithTag("mark_entry_save").performClick()
+        assertEquals(listOf("Manejo defensivo"), details)
     }
 
     @Test fun `a record that ends when it starts cannot be saved`() {

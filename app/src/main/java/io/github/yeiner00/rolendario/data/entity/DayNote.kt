@@ -14,6 +14,7 @@ data class DayNote(
     @PrimaryKey val id: String,
     /** Día en que se creó; en los anuales, la primera vez que se repite. */
     val date: String,
+    /** El apunte; en una marca, su detalle opcional (vacío si no tiene). */
     val text: String,
     val reminderTime: String? = null,
     val reminderToken: String? = null,
@@ -39,6 +40,8 @@ data class DayNote(
     val guardShift: GuardShift? get() = GuardShift.parse(markId)
     /** Horario mostrado de la guardia: el guardado o, si falta, el original del turno. */
     val guardHoursText: String? get() = guardShift?.let { markHours ?: it.hours }
+    /** Detalle corto de una marca ("Primeros auxilios"), guardado en [text]; null si no tiene. */
+    val markDetail: String? get() = text.trim().takeIf { isMark && it.isNotEmpty() }
     /** Horario mostrado de la marca: el guardado o, en una guardia sin horario, el original. */
     val markHoursText: String? get() = markId?.let { DayMark(it, markHours).hoursText }
 

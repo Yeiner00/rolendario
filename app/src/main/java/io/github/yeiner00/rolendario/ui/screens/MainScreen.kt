@@ -560,7 +560,7 @@ private fun MainScreenContent(
         val existing = noteWindow.forDate(day).notes.firstOrNull { it.markId == markId }
         MarkEntryDialog(
             date = day, markId = markId, mark = catalog[markId], existing = existing, state = noteSave,
-            onSave = { hours -> notesController.saveMark(day, markId, hours) },
+            onSave = { hours, detail -> notesController.saveMark(day, markId, hours, detail) },
             onDelete = { existing?.let(notesController::delete) },
             onDismiss = { markEntry = null; notesController.reset() }
         )

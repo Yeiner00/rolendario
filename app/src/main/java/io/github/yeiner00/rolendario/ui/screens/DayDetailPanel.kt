@@ -301,7 +301,10 @@ private fun AddDayEntryButton(onAdd: (DayEntry) -> Unit, registered: Set<String>
                     Column(Modifier.width(IntrinsicSize.Max).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                         DropdownMenuItem(
                             text = { Text("Apunte") },
-                            leadingIcon = { Icon(painterResource(R.drawable.symbol_edit), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                            // Con el color del apunte, como cada marca lleva el suyo.
+                            leadingIcon = { Icon(painterResource(R.drawable.symbol_edit), contentDescription = null,
+                                tint = noteGlyphColor(reminder = false, dark = appearance.isDark),
+                                modifier = Modifier.size(20.dp)) },
                             onClick = { pick(DayEntry.Note) },
                             modifier = Modifier.testTag("add_entry_note")
                         )

@@ -16,11 +16,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.data.entity.DayNote
-import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.morphingChipShapes
@@ -36,11 +34,11 @@ import java.time.YearMonth
 
 /**
  * Un apunte con su fecha ya interpretada, listo para mostrar y filtrar. [markKey] es su marca
- * para filtrar y sumar: el id, o [DELETED_MARKS] si la marca ya no está en el catálogo.
+ * para filtrar: el id, o [DELETED_MARKS] si la marca ya no está en el catálogo.
  */
 internal data class NoteEntry(val note: DayNote, val date: LocalDate, val searchKey: String, val markKey: String? = note.markId)
 
-/** Todas las marcas eliminadas juntas: se ven iguales, así que se filtran y se cuentan juntas. */
+/** Todas las marcas eliminadas juntas: se ven iguales, así que se filtran juntas. */
 internal const val DELETED_MARKS = "~eliminadas"
 
 internal fun markKeyOf(note: DayNote, catalog: MarkCatalog): String? =
@@ -81,39 +79,9 @@ internal sealed interface NoteFilter {
     }
 }
 
-/**
- * Lo que suma una marca en un mes: cuántos días se registró y las horas de los registros
- * con horario ([withHours] de [days]); sirve para revisar recargos y extras en el pago.
- * Las eliminadas ([DELETED_MARKS]) solo cuentan días: sus horas mezclarían marcas distintas.
- */
-internal data class MarkTotal(val markId: String, val days: Int, val minutes: Int, val withHours: Int)
-
-/** Totales por marca de [entries], en el orden del catálogo (las eliminadas al final). */
-internal fun markTotals(entries: List<NoteEntry>, catalog: MarkCatalog): List<MarkTotal> {
-    val byMark = entries.mapNotNull { entry -> entry.markKey?.let { it to entry.note } }.groupBy({ it.first }, { it.second })
-    val totals = byMark.map { (id, notes) ->
-        val hours = if (id == DELETED_MARKS) emptyList() else notes.mapNotNull { GuardHours.parse(it.markHoursText) }
-        MarkTotal(id, notes.size, hours.sumOf { it.minutes }, hours.size)
-    }
-    return catalog.sorted(totals) { it.markId }
-}
-
-/** Minutos que dura un horario; si el fin no pasa del inicio, cruza la medianoche. */
-internal val GuardHours.minutes: Int get() {
-    val from = start.toSecondOfDay() / 60
-    val to = end.toSecondOfDay() / 60
-    return if (to > from) to - from else to + 24 * 60 - from
-}
-
-/** "44 h" o "7 h 30 min". */
-internal fun durationLabel(minutes: Int): String =
-    if (minutes % 60 == 0) "${minutes / 60} h" else "${minutes / 60} h ${minutes % 60} min"
-
-internal fun daysLabel(days: Int) = if (days == 1) "1 día" else "$days días"
-
-/** Texto que se busca: una marca se encuentra por su nombre y horario ("guardia noche"). */
+/** Texto que se busca: una marca se encuentra por su nombre, detalle y horario ("capacitacion auxilios"). */
 internal fun searchKeyOf(note: DayNote, catalog: MarkCatalog = MarkCatalog()): String =
-    normalizeForSearch(note.markId?.let { "${catalog.nameOf(it)} ${note.markHoursText.orEmpty()}" } ?: note.text)
+    normalizeForSearch(note.markId?.let { listOfNotNull(catalog.nameOf(it), note.markDetail, note.markHoursText).joinToString(" ") } ?: note.text)
 
 /** Minúsculas y sin tildes: "reunion" encuentra "Reunión". */
 internal fun normalizeForSearch(text: String): String =
@@ -165,31 +133,21 @@ internal sealed interface BitacoraRow {
         override val key get() = "month_${section}_$month"
     }
     data class Year(val year: Int, val count: Int, val expanded: Boolean) : BitacoraRow { override val key get() = "year_$year" }
-    /** Totales por marca del mes, bajo su primer encabezado. */
-    data class Summary(val month: YearMonth, val totals: List<MarkTotal>) : BitacoraRow { override val key get() = "summary_$month" }
     data class Item(val entry: NoteEntry) : BitacoraRow { override val key get() = "entry_${entry.note.id}" }
 }
 
 /**
  * Próximos y Anteriores agrupados por mes. En Anteriores, los años antes del actual
  * van plegados en una fila con su total, salvo los de [expandedYears] o si [expandAll]
- * (al buscar o filtrar, para no esconder coincidencias). Un mes con marcas lleva su
- * resumen una sola vez, con el mes entero aunque el actual quede repartido en las dos
- * secciones.
+ * (al buscar o filtrar, para no esconder coincidencias).
  */
 internal fun bitacoraRows(
-    sections: NoteSections, today: LocalDate, expandedYears: Set<Int>, expandAll: Boolean,
-    catalog: MarkCatalog = MarkCatalog()
+    sections: NoteSections, today: LocalDate, expandedYears: Set<Int>, expandAll: Boolean
 ): List<BitacoraRow> =
     buildList {
-        val totalsByMonth = (sections.upcoming + sections.past).groupBy { YearMonth.from(it.date) }
-            .mapValues { (_, items) -> markTotals(items, catalog) }
-        val summarized = mutableSetOf<YearMonth>()
         fun months(section: String, entries: List<NoteEntry>, counted: Boolean) {
             entries.groupBy { YearMonth.from(it.date) }.forEach { (month, items) ->
                 add(BitacoraRow.Month(section, month, if (counted) items.size else null))
-                val totals = totalsByMonth[month].orEmpty()
-                if (totals.isNotEmpty() && summarized.add(month)) add(BitacoraRow.Summary(month, totals))
                 items.forEach { add(BitacoraRow.Item(it)) }
             }
         }
@@ -212,7 +170,7 @@ internal fun bitacoraRows(
 
 /**
  * Bitácora: todos los apuntes y marcas del calendario, para repasar pendientes, encontrar
- * uno por su texto o sumar las marcas de cada mes. Al tocar un apunte se abre su día.
+ * uno por su texto o ver solo un tipo. Al tocar un apunte se abre su día.
  */
 @Composable
 internal fun NotesListDialog(
@@ -269,26 +227,26 @@ internal fun NotesListDialog(
                             modifier = Modifier.fillMaxWidth().testTag("notes_list_search")
                         )
                         // Solo aparecen los filtros con apuntes; con un solo tipo no hacen falta.
-                        // Las marcas van con su insignia y su cantidad; el nombre lo dice TalkBack.
+                        // Cada filtro es un icono y su cantidad, para que quepan en una línea;
+                        // el nombre lo dice TalkBack.
                         if (counts.size > 2) FlowRow(
                             Modifier.fillMaxWidth().testTag("notes_list_filters"),
                             horizontalArrangement = Arrangement.spacedBy(Spacing.s)
                         ) {
                             counts.forEach { (option, count) ->
-                                val mark = (option as? NoteFilter.OfMark)?.markId
+                                val name = when (option) {
+                                    NoteFilter.All -> "Todo"
+                                    NoteFilter.Notes -> "Apuntes"
+                                    is NoteFilter.OfMark -> catalog.nameOf(option.markId)
+                                }
                                 FilterChip(
                                     shapes = morphingChipShapes(),
                                     selected = filter == option,
                                     onClick = { filterKey = option.key },
-                                    label = { Text(when (option) {
-                                        NoteFilter.All -> "Todo $count"
-                                        NoteFilter.Notes -> "Apuntes $count"
-                                        is NoteFilter.OfMark -> "$count"
-                                    }) },
-                                    leadingIcon = mark?.let { { MarkBadge(catalog[it], size = 18.dp) } },
-                                    modifier = Modifier.testTag("notes_filter_${option.key.replace(':', '_')}").then(
-                                        if (mark == null) Modifier
-                                        else Modifier.semantics { contentDescription = "${catalog.nameOf(mark)}, $count" })
+                                    label = { Text("$count") },
+                                    leadingIcon = { FilterIcon(option) },
+                                    modifier = Modifier.testTag("notes_filter_${option.key.replace(':', '_')}")
+                                        .semantics { contentDescription = "$name, $count" }
                                 )
                             }
                         }
@@ -300,7 +258,7 @@ internal fun NotesListDialog(
                             verticalArrangement = Arrangement.spacedBy(Spacing.s)
                         ) {
                             bitacoraRows(sections, today, expandedYears.toSet(),
-                                expandAll = query.isNotBlank() || filter != NoteFilter.All, catalog = catalog).forEach { row ->
+                                expandAll = query.isNotBlank() || filter != NoteFilter.All).forEach { row ->
                                 bitacoraRow(row, today, onOpenDate) { year ->
                                     expandedYears = if (year in expandedYears) expandedYears - year else expandedYears + year
                                 }
@@ -338,40 +296,18 @@ private fun LazyListScope.bitacoraRow(
             }
         }
         is BitacoraRow.Year -> item(key = row.key, contentType = "year") { YearRow(row) { onToggleYear(row.year) } }
-        is BitacoraRow.Summary -> item(key = row.key, contentType = "summary") { MonthSummary(row) }
         is BitacoraRow.Item -> item(key = row.key, contentType = "entry") { NoteListItem(row.entry, today, onOpenDate) }
     }
 }
 
-/**
- * Resumen del mes: una línea por marca con su insignia, días y horas ("Guardia de noche ·
- * 4 días · 44 h"). Las horas solo cuentan los registros con horario.
- */
+/** Figura del filtro: las formas para Todo, la insignia del apunte o la de la marca. */
 @Composable
-private fun MonthSummary(row: BitacoraRow.Summary) {
-    val catalog = LocalMarkCatalog.current
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth().padding(bottom = Spacing.xs).testTag(row.key),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        row.totals.forEach { total ->
-            val name = catalog.nameOf(total.markId)
-            val hours = if (total.withHours > 0) durationLabel(total.minutes) else null
-            Row(
-                Modifier.fillMaxWidth().testTag("summary_${row.month}_${total.markId}").semantics(mergeDescendants = true) {
-                    contentDescription = listOfNotNull(name, daysLabel(total.days),
-                        hours?.replace(" h", " horas")?.replace(" min", " minutos")).joinToString(", ")
-                },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s)
-            ) {
-                MarkBadge(catalog[total.markId], size = 16.dp)
-                Text(name, style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(daysLabel(total.days), style = MaterialTheme.typography.labelMedium, color = muted)
-                if (hours != null) Text(hours, style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
+private fun FilterIcon(option: NoteFilter) {
+    when (option) {
+        NoteFilter.All -> Icon(painterResource(R.drawable.symbol_category), contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        NoteFilter.Notes -> NoteBadge(reminder = false, size = 18.dp)
+        is NoteFilter.OfMark -> MarkBadge(LocalMarkCatalog.current[option.markId], size = 18.dp)
     }
 }
 

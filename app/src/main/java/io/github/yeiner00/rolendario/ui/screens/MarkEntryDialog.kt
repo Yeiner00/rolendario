@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.Mark
@@ -30,9 +34,10 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Registrar una marca en un día, o cambiar o eliminar la que ya tiene. El horario empieza con
- * el de la marca (o el ya registrado) y se puede cambiar o quitar antes de guardar; queda
- * guardado en el registro aunque después cambie el de la marca.
+ * Registrar una marca en un día, o cambiar o eliminar la que ya tiene. Lleva un detalle corto
+ * opcional ("Primeros auxilios") y el horario, que empieza con el de la marca (o el ya
+ * registrado) y se puede cambiar o quitar antes de guardar; queda guardado en el registro
+ * aunque después cambie el de la marca.
  */
 @Composable
 internal fun MarkEntryDialog(
@@ -43,7 +48,8 @@ internal fun MarkEntryDialog(
     /** El registro del día, si ya lo tiene. */
     existing: DayNote?,
     state: NoteSaveState,
-    onSave: (GuardHours?) -> Unit,
+    /** El horario (null: sin horario) y el detalle, que puede ir vacío. */
+    onSave: (GuardHours?, String) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
     pickTime: TimePicker = rememberAppTimePicker()
@@ -55,6 +61,7 @@ internal fun MarkEntryDialog(
     var hoursText by rememberSaveable(markId, existing?.id) {
         mutableStateOf(initial ?: mark?.hours ?: DEFAULT_HOURS)
     }
+    var detail by rememberSaveable(markId, existing?.id) { mutableStateOf(existing?.text.orEmpty()) }
     val hours = GuardHours.parse(hoursText) ?: GuardHours.parse(DEFAULT_HOURS)!!
     val problem = if (withHours && hours.start == hours.end) "Debe terminar a otra hora." else null
     val name = mark?.name ?: MarkCatalog.DELETED_MARK_NAME
@@ -74,8 +81,18 @@ internal fun MarkEntryDialog(
                 if (mark == null) {
                     Text("Esta marca ya no está en el catálogo. Puedes eliminar el registro.",
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    existing?.markDetail?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                     existing?.markHoursText?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                 } else {
+                    // Sin foco al abrir: registrar una guardia sigue siendo abrir y guardar.
+                    OutlinedTextField(
+                        value = detail,
+                        onValueChange = { if (it.length <= DayNoteRepository.MAX_MARK_DETAIL_LENGTH) detail = it.replace('\n', ' ') },
+                        label = { Text("Detalle (opcional)") },
+                        singleLine = true, enabled = !busy,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth().testTag("mark_entry_detail")
+                    )
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Horario", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         Switch(checked = withHours, onCheckedChange = { withHours = it }, enabled = !busy,
@@ -108,7 +125,7 @@ internal fun MarkEntryDialog(
                 modifier = Modifier.testTag("mark_entry_delete")) { Text("Eliminar") }
         } },
         confirmButton = {
-            if (mark != null) TextButton(onClick = { onSave(if (withHours) hours else null) },
+            if (mark != null) TextButton(onClick = { onSave(if (withHours) hours else null, detail.trim()) },
                 enabled = !busy && problem == null, modifier = Modifier.testTag("mark_entry_save")) { Text("Guardar") }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancelar") } }

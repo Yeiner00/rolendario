@@ -5,61 +5,138 @@
 <h1 align="center">Rolendario</h1>
 
 <p align="center">
-  Calendario para consultar roles de trabajo por turnos, como 6x6, 8x8 o 2D-2N-4L,<br>
-  configurable a tu ciclo. Disponible para Android y sin conexión.
+  <strong>Tu rol de turnos, siempre a la vista.</strong><br>
+  Calendario para Android que muestra qué te toca cada día —trabajo, noche o libre—<br>
+  según tu rol: 6x6, 8x8, 24x48, 2D-2N-4L o el ciclo que armes.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Yeiner00/rolendario/actions/workflows/android.yml"><img src="https://github.com/Yeiner00/rolendario/actions/workflows/android.yml/badge.svg?branch=main" alt="Estado de la compilación"></a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0 o posterior">
+  <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin y Jetpack Compose">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue" alt="Licencia MIT"></a>
 </p>
 
 <p align="center">
   <a href="#capturas">Capturas</a> ·
-  <a href="#configurar-el-rol">Configurar el rol</a> ·
+  <a href="#funciones">Funciones</a> ·
+  <a href="#primeros-pasos">Primeros pasos</a> ·
+  <a href="#privacidad">Privacidad</a> ·
   <a href="docs/desarrollo.md">Guía técnica</a>
 </p>
 
-## Capturas
+---
 
-Dos de sus seis temas, con el mismo calendario y la misma fecha seleccionada.
+Rolendario está pensado para quienes trabajan por roles rotativos: seguridad,
+salud, industria, cuerpos de emergencia o cualquier trabajo con turnos que se
+repiten. Eliges tu rol, le dices qué te toca hoy y la app calcula todo el
+calendario, con feriados, días de pago y lo que anotes en cada día. Funciona
+sin Internet, sin cuenta y sin anuncios.
+
+## Capturas
 
 <table>
   <tr>
-    <th align="center">Tema claro · Perla y dorado</th>
-    <th align="center">Tema oscuro · Carbón y oro</th>
+    <td align="center" width="20%"><img src="play-store/captura-1-mes-marino-y-oro.png" alt="Calendario de diciembre de 2026 con el tema Marino y oro: días de trabajo, noches y libres en colores, feriados, pagos e insignias de marcas" width="160"></td>
+    <td align="center" width="20%"><img src="play-store/captura-2-agregar-crema-y-dorado.png" alt="Tema Crema y dorado: menú para agregar un apunte o una marca, como guardias, horas extra, disponibilidad o capacitación, sobre el detalle del día" width="160"></td>
+    <td align="center" width="20%"><img src="play-store/captura-3-semana-carbon-y-oro.png" alt="Vista por semana con el tema Carbón y oro y el panel del día con horas extra, una capacitación y un aviso" width="160"></td>
+    <td align="center" width="20%"><img src="play-store/captura-4-bitacora-perla-y-dorado.png" alt="Bitácora con el tema Perla y dorado: buscador, filtros por tipo y los próximos apuntes y marcas del mes" width="160"></td>
+    <td align="center" width="20%"><img src="play-store/captura-5-rol-blanco-naval.png" alt="Pantalla Configurar rol con el tema Blanco naval: atajos de roles y tramos de día, noche y libre" width="160"></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/tema-claro.png" alt="Rolendario con el tema Perla y dorado: calendario de octubre de 2026 y detalle del día 14" width="320"></td>
-    <td align="center"><img src="docs/images/tema-oscuro.png" alt="Rolendario con el tema Carbón y oro: el mismo calendario de octubre de 2026 y detalle del día 14" width="320"></td>
+    <td align="center"><sub><b>Tu mes</b><br>Marino y oro</sub></td>
+    <td align="center"><sub><b>Apuntes y marcas</b><br>Crema y dorado</sub></td>
+    <td align="center"><sub><b>Vista por semana</b><br>Carbón y oro</sub></td>
+    <td align="center"><sub><b>Bitácora</b><br>Perla y dorado</sub></td>
+    <td align="center"><sub><b>Tu rol</b><br>Blanco naval</sub></td>
   </tr>
 </table>
 
 ## Funciones
 
-- Cálculo de días de trabajo y descanso a partir de un ciclo configurable.
-- Feriados nacionales de Latinoamérica de habla hispana y España, del país del teléfono o el que elijas en **Más opciones → Feriados**.
-- Tus días de pago en **Más opciones → Pagos**: las fechas del Gobierno de Costa Rica (solo con los feriados de Costa Rica) o una regla quincenal, mensual, cada dos semanas o semanal, adelantada al día hábil anterior si cae en fin de semana o feriado.
-- Marcas para anotar lo extra de un día (guardias, horas extra, disponibilidad) con su horario, y la **Bitácora**, que suma cada mes los días y las horas.
-- Notas y recordatorios para cada día.
-- Seis temas y etiquetas personalizables para trabajo y descanso.
-- Almacenamiento en el dispositivo, sin conexión ni cuenta.
+### Tu rol, claro
 
-## Configurar el rol
+- Cada día con el color de lo que te toca, en vista mensual o por semana.
+- Atajos para los roles más comunes (8x8, 24x48, 2D-2N-4L, mañana-tarde-noche)
+  o un ciclo propio por tramos de día, noche, mañana, tarde y libre, cada uno
+  con su nombre, color y horario.
+- Cambios de rol a partir de una fecha, sin perder el historial anterior.
+
+### Cada cosa en su día
+
+- **Apuntes** en cualquier día, con aviso a la hora que elijas o repetidos cada
+  año para cumpleaños y fechas fijas.
+- **Marcas** para lo que pasa fuera del rol: guardias de día o de noche, horas
+  extra, disponibilidad, capacitaciones o las que crees tú, con horario y un
+  detalle corto. Cada una se ve en el calendario con su propia insignia.
+- **Bitácora**: todos los apuntes y marcas ordenados por mes, con buscador y
+  filtros por tipo.
+
+### Feriados y pagos
+
+- Feriados nacionales de 19 países: España y toda Latinoamérica de habla
+  hispana. Se toma el país del teléfono o el que elijas.
+- Días de pago quincenales, mensuales, cada dos semanas o semanales. Si caen en
+  fin de semana o feriado, se adelantan al día hábil anterior.
+- En Costa Rica, las fechas de pago del Gobierno publicadas por la Tesorería
+  Nacional.
+
+### A tu gusto
+
+- Seis temas, tres claros y tres oscuros. **Marino y oro**, el predeterminado,
+  usa fondo negro y gasta menos batería en pantallas OLED.
+- Etiquetas y colores personalizables para cada tramo del rol.
+- Compatible con TalkBack.
+
+## Primeros pasos
 
 1. Abre **Más opciones → Rol**.
-2. **Arma tu ciclo**: elige un atajo (8x8, 24x48, 2D-2N-4L…) o agrega tramos de trabajo, libre, día o noche, cada uno con sus días y su nombre.
+2. **Arma tu ciclo**: elige un atajo o agrega tramos de trabajo y libres, cada
+   uno con sus días.
 3. **¿Qué te toca hoy?**: indica en qué tramo estás y en qué día de ese tramo.
-4. **¿Desde cuándo aplica?**: si cambias de rol, marca **Aplicar solo a partir de esta fecha** y elige el día. Los días anteriores siguen con el rol de antes y el historial se conserva. Sin marcarla, se recalcula todo el calendario con el nuevo rol y se borran los cambios anteriores.
-5. Revisa la **Vista previa** y toca **Guardar**. Desde el mismo menú puedes cambiar los **Temas**.
+4. **¿Desde cuándo aplica?**: si cambias de rol, marca **Aplicar solo a partir
+   de esta fecha**. Los días anteriores conservan el rol de antes; sin marcarla,
+   el calendario se recalcula completo con el nuevo rol.
+5. Revisa la vista previa y toca **Guardar**.
 
-La pantalla también muestra el historial del rol y el próximo cambio programado, si lo hay.
+Para anotar algo, selecciona un día y toca **+**. Desde **Más opciones** también
+se configuran los **Feriados**, los **Pagos**, las **Marcas** y los **Temas**.
 
-Para agregar una nota, selecciona un día y toca el botón **+**. Activa **Recordar** si quieres recibir un recordatorio.
+> [!NOTE]
+> Los avisos dependen de las restricciones de batería de Android y no son
+> alarmas exactas. Por privacidad, no muestran el texto del apunte en la
+> pantalla de bloqueo.
 
-Los recordatorios dependen de las restricciones de batería de Android y no son alarmas exactas. Las fechas de pago del Gobierno de Costa Rica son las que publica la Tesorería Nacional y se añaden en una actualización cada año; mientras un año no las tenga, el calendario no marca esos pagos y **Más opciones → Pagos** lo avisa. Si no trabajas para el Gobierno, elige ahí otra opción. Con los feriados de otro país no aparecen. Los recordatorios no muestran el texto de la nota en la pantalla de bloqueo.
+## Privacidad
+
+Todos los datos se guardan solo en el teléfono. Rolendario no pide permiso de
+acceso a Internet, así que no puede enviar información a ningún servidor; solo
+solicita los permisos de notificaciones y de reprogramar los avisos al reiniciar
+el teléfono. Consulta la [política de privacidad](docs/privacidad.html).
 
 ## Desarrollo
 
-Rolendario está construido con **Kotlin, Jetpack Compose y Room** y es compatible con **Android 7.0 o posterior**.
+Rolendario está construido con **Kotlin**, **Jetpack Compose** y **Room**, y
+funciona en **Android 7.0 (API 24) o posterior**.
 
-Consulta la [guía técnica](docs/desarrollo.md) para compilar, instalar una compilación de desarrollo, ejecutar las verificaciones y conocer la estructura del proyecto.
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
+
+La [guía técnica](docs/desarrollo.md) explica cómo compilar, verificar el
+proyecto, actualizar los feriados y las fechas de pago, y cómo está organizado
+el código.
+
+## Aviso
+
+Rolendario es una aplicación independiente y no representa a ninguna
+institución ni entidad del Gobierno. Las fechas de pago provienen del calendario
+oficial de la Tesorería Nacional de Costa Rica y los feriados, de la biblioteca
+de código abierto [python-holidays](https://github.com/vacanza/holidays); ambos
+se actualizan con cada versión de la app. Ante cualquier duda, consulta la
+fuente oficial.
 
 ## Licencia
 
-El código de Rolendario se distribuye bajo la [licencia MIT](LICENSE). Los símbolos de Material tienen su [propia licencia](docs/material-symbols.md).
+El código se distribuye bajo la [licencia MIT](LICENSE). Los símbolos de
+Material Design tienen su [propia licencia](docs/material-symbols.md).

@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,7 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.yeiner00.rolendario.R
-import io.github.yeiner00.rolendario.data.entity.Mark
+import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
@@ -113,24 +114,26 @@ internal fun WelcomeScreen(viewModel: MainViewModel) {
                     kicker = "Tu rol",
                     title = "Tus turnos, de un vistazo",
                     body = "Cada día toma el color de lo que te toca: trabajo o libre, día o noche. Elige un atajo " +
-                        "como 8x8, 24x48 o 2D-2N-4L, o arma tu propio ciclo con los tramos que tenga.",
+                        "como 8x8, 24x48 o 2D-2N-4L, o arma tu propio ciclo con los tramos que tenga. " +
+                        "Los feriados y tus días de pago salen en el mismo calendario.",
                     illustration = { RolesIllustration() },
                     hints = listOf(
                         Hint(R.drawable.symbol_more_vert, "Configúralo en ", "Más opciones → Rol"),
+                        Hint(R.drawable.symbol_flag, "Elige tu país en ", "Más opciones → Feriados"),
                         Hint(R.drawable.symbol_payments, "Elige cuándo cobras en ", "Más opciones → Pagos")
                     )
                 )
                 1 -> IntroPage(
                     tag = "welcome_page_marks",
-                    kicker = "Marcas",
-                    title = "Lo extra también cuenta",
-                    body = "Anota guardias, horas extra o disponibilidad en el día que pasaron. Se ven como " +
-                        "insignias en el calendario y la Bitácora suma cada mes los días y las horas.",
+                    kicker = "Apuntes y marcas",
+                    title = "Cada cosa en su día",
+                    body = "Escribe apuntes con aviso o registra marcas como guardias, horas extra o " +
+                        "capacitaciones, con su horario y un detalle. Todo queda en la Bitácora, con buscador.",
                     illustration = { MarksIllustration() },
                     hints = listOf(
                         Hint(R.drawable.symbol_add, "Toca un día y usa el botón ", "+"),
-                        Hint(R.drawable.symbol_label, "Crea las tuyas en ", "Más opciones → Marcas"),
-                        Hint(R.drawable.symbol_manage_search, "Revisa el resumen en la ", "Bitácora")
+                        Hint(R.drawable.symbol_label, "Crea tus marcas en ", "Más opciones → Marcas"),
+                        Hint(R.drawable.symbol_manage_search, "Busca lo anotado en la ", "Bitácora")
                     )
                 )
                 else -> IntroPage(
@@ -297,34 +300,46 @@ private fun RolesIllustration() {
     }
 }
 
-/** Tres días con sus insignias y, debajo, lo que la Bitácora suma de ellas en el mes. */
+/**
+ * Tres días con sus insignias y, debajo, cómo se ven en la Bitácora: una marca con su detalle
+ * y un apunte con aviso, con las mismas tarjetas de la app.
+ */
 @Composable
 private fun MarksIllustration() {
-    val night = remember { MarkSuggestions[1].let { it.draft.toMark(it.id ?: "night", 0) } }
-    val extra = remember { MarkSuggestions[2].let { it.draft.toMark("extra", 0) } }
-    val onCall = remember { MarkSuggestions[3].let { it.draft.toMark("on-call", 0) } }
+    val course = remember { MarkSuggestions[5].draft.toMark("course", 0) }
+    val extra = remember { MarkSuggestions[2].draft.toMark("extra", 1) }
+    val night = remember { MarkSuggestions[1].let { it.draft.toMark(it.id ?: "night", 2) } }
+    val catalog = remember { MarkCatalog(listOf(course, extra, night)) }
+    val entries = remember {
+        listOf(
+            DayNote("w1", "2026-12-15", "Primeros auxilios", markId = course.id, markHours = "08:00–16:00"),
+            DayNote("w3", "2026-12-16", "Pagar el marchamo", reminderTime = "08:00")
+        )
+    }
     val appearance = LocalCalendarAppearance.current
     val palette = remember(appearance) { CellPalette(appearance) }
+    // Cada día con su tramo del rol de ejemplo y lo que lleva: marcas y, el 16, el apunte con aviso.
     val days = listOf(
-        Triple(15, ExampleRole.segments[0], listOf(extra)),
-        Triple(16, ExampleRole.segments[1], listOf(night)),
-        Triple(17, ExampleRole.segments[2], listOf(onCall, extra))
+        Triple(15, ExampleRole.segments[0], listOf<@Composable () -> Unit>({ MarkBadge(course, size = 22.dp) })),
+        Triple(16, ExampleRole.segments[0], listOf<@Composable () -> Unit>(
+            { MarkBadge(extra, size = 22.dp) }, { NoteBadge(reminder = true, size = 22.dp) })),
+        Triple(17, ExampleRole.segments[1], listOf<@Composable () -> Unit>({ MarkBadge(night, size = 22.dp) }))
     )
     Column(
         Modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = "Ejemplo: días con insignias de guardia de noche, horas extra y disponibilidad, " +
-                "y el resumen del mes en la Bitácora"
+            contentDescription = "Ejemplo: días con insignias de capacitación, horas extra, un aviso y guardia de noche, " +
+                "y cómo se ven en la Bitácora"
         },
         verticalArrangement = Arrangement.spacedBy(Spacing.l)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            days.forEach { (number, segment, marks) ->
+            days.forEach { (number, segment, badges) ->
                 val colors = palette.of(segment.isWork, segment.colorIndex())
                 Box(Modifier.weight(1f).height(84.dp).clip(Radius.control).background(colors.background).padding(Spacing.s)) {
                     Text("$number", color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.TopCenter))
                     Row(Modifier.align(Alignment.BottomStart), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        marks.forEach { MarkBadge(it, size = 22.dp) }
+                        badges.forEach { it() }
                     }
                 }
             }
@@ -334,7 +349,7 @@ private fun MarksIllustration() {
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.symbol_manage_search), contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
@@ -342,24 +357,10 @@ private fun MarksIllustration() {
                     Text("Bitácora · Diciembre", style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                SummaryLine(night, "4 días", "44 h")
-                SummaryLine(extra, "6 días", "15 h")
-                SummaryLine(onCall, "3 días", null)
+                CompositionLocalProvider(LocalMarkCatalog provides catalog) {
+                    entries.forEach { DayEntryContent(it, maxTextLines = 1) }
+                }
             }
-        }
-    }
-}
-
-@Composable
-private fun SummaryLine(mark: Mark, days: String, hours: String?) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        MarkBadge(mark, size = 18.dp)
-        Spacer(Modifier.width(Spacing.m))
-        Text(mark.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(days, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (hours != null) {
-            Spacer(Modifier.width(Spacing.m))
-            Text(hours, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         }
     }
 }

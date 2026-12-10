@@ -94,9 +94,10 @@ class WelcomeScreenTest {
         rule.onNodeWithTag("welcome_dots").assertContentDescriptionEquals("Página 1 de 3")
         rule.onNodeWithText("Más opciones → Rol", substring = true).assertExists()
         rule.onNodeWithText("Más opciones → Pagos", substring = true).assertExists()
+        rule.onNodeWithText("Más opciones → Feriados", substring = true).assertExists()
         rule.onNodeWithTag("welcome_next").assertTextEquals("Siguiente").performClick()
         rule.onNodeWithTag("welcome_page_marks").assertIsDisplayed()
-        rule.onNodeWithText("Lo extra también cuenta").assertExists()
+        rule.onNodeWithText("Cada cosa en su día").assertExists()
         rule.onNodeWithTag("welcome_dots").assertContentDescriptionEquals("Página 2 de 3")
         rule.onNodeWithText("Más opciones → Marcas", substring = true).assertExists()
 

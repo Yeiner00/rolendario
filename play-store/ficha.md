@@ -15,19 +15,28 @@ Tu rol 6x6, 8x8 o el que uses, en un calendario claro. Sin conexión ni cuenta.
 ## Descripción completa (máx. 4000)
 
 ```
-Rolendario te muestra de un vistazo qué días trabajas y qué días descansas. Indica cuántos días trabajas, cuántos libras y cuándo empieza tu bloque de trabajo, y la app calcula todo tu calendario.
+Rolendario te muestra de un vistazo qué te toca cada día: trabajo, noche o libre. Elige tu rol o arma el tuyo, dile qué te toca hoy y la app calcula todo tu calendario.
 
-Pensada para quienes trabajan por roles rotativos, como 6x6, 8x8, 4x4 o cualquier otro ciclo.
+Pensada para quienes trabajan por roles rotativos: 8x8, 6x6, 24x48, 2 días, 2 noches y 4 libres, mañana-tarde-noche o cualquier otro ciclo.
 
-QUÉ PUEDES HACER
-• Ver tus días de trabajo y descanso en un calendario mensual o por semana.
-• Cambiar de rol a partir de una fecha sin perder tu historial anterior.
-• Agregar notas a cualquier día y recibir un recordatorio.
-• Anotar lo extra de un día, como guardias, horas extra o disponibilidad, con su horario. La Bitácora suma cada mes los días y las horas.
-• Ver los feriados nacionales de tu país: Costa Rica, el resto de Latinoamérica de habla hispana y España.
-• Marcar tus días de pago: quincenal, mensual, cada dos semanas o semanal. Si caen en fin de semana o feriado, se adelantan al día hábil anterior.
+TU ROL, CLARO
+• Cada día con el color de lo que te toca, en un calendario mensual o por semana.
+• Atajos para los roles más comunes, o arma tu ciclo por tramos: días, noches, mañanas, tardes y libres, cada uno con su nombre, color y horario.
+• Cambia de rol a partir de una fecha sin perder tu historial.
+
+CADA COSA EN SU DÍA
+• Apuntes en cualquier día, con aviso a la hora que elijas o cada año, para cumpleaños y fechas que se repiten.
+• Marcas para lo que pasa fuera de tu rol: guardias, horas extra, disponibilidad, capacitaciones o las que crees tú, con su horario y un detalle corto, como el nombre del curso.
+• Cada marca se ve en el calendario con su propia insignia de color.
+• La Bitácora reúne todos tus apuntes y marcas ordenados por mes, con buscador y filtros por tipo.
+
+FERIADOS Y PAGOS
+• Los feriados nacionales de tu país: Costa Rica, el resto de Latinoamérica de habla hispana y España.
+• Tus días de pago: quincenal, mensual, cada dos semanas o semanal. Si caen en fin de semana o feriado, se adelantan al día hábil anterior.
 • En Costa Rica, también las fechas de pago del Gobierno.
-• Elegir entre seis temas, tres claros y tres oscuros, y cambiar las etiquetas de trabajo y descanso.
+
+A TU GUSTO
+• Seis temas, tres claros y tres oscuros. Marino y oro, el de fábrica, tiene fondo negro y gasta menos batería en pantallas OLED.
 
 TUS DATOS SON TUYOS
 Rolendario funciona sin Internet, sin cuenta y sin anuncios. Todo se guarda solo en tu teléfono; la app ni siquiera tiene permiso para conectarse a Internet.
@@ -45,7 +54,8 @@ Primera versión de Rolendario.
 
 • Tu rol de trabajo y descanso en un calendario mensual o por semana.
 • Cambios de rol desde una fecha, sin perder el historial.
-• Notas con recordatorio y marcas como guardias u horas extra, con su Bitácora mensual.
+• Apuntes con aviso y marcas como guardias u horas extra, con su horario y un detalle.
+• La Bitácora: todo lo anotado, por mes y con buscador.
 • Feriados de Costa Rica, Latinoamérica de habla hispana y España.
 • Tus días de pago y, en Costa Rica, las fechas del Gobierno.
 • Seis temas, sin Internet, sin cuenta y sin anuncios.
@@ -57,4 +67,4 @@ Primera versión de Rolendario.
 |---|---|---|
 | Icono | `icono-512.png` | 512×512 PNG |
 | Gráfico destacado | `grafico-destacado.png` | 1024×500 PNG sin transparencia |
-| Capturas del teléfono | `captura-1` a `captura-4` (en ese orden) | 2 a 8, proporción máxima 2:1 |
+| Capturas del teléfono | `captura-1` a `captura-5` (en ese orden) | 2 a 8, proporción máxima 2:1 |

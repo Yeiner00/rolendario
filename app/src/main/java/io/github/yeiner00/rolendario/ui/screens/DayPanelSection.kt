@@ -77,7 +77,7 @@ internal fun DayPanelSection(
         val availablePx = with(density) { minOf(maxHeight, contentMaxHeight).toPx() }
         fun heightFor(anchor: DayPanelAnchor) = panelHeightForAnchor(
             anchor, availableHeightPx = availablePx,
-            hiddenPx = with(density) { 48.dp.toPx() },
+            hiddenPx = with(density) { DAY_PANEL_HIDDEN_HEIGHT.toPx() },
             normalPx = with(density) { 320.dp.toPx() },
             expandedExtraPx = with(density) { 64.dp.toPx() },
             expandedFraction = if (compactWeek) 1f else 0.7f,

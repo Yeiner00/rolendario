@@ -116,7 +116,7 @@ internal fun CalendarDaysGrid(
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(GRID_HEADER_GAP))
 
         CalendarWeekRows(
             selectedRow = selectedRow,
@@ -146,10 +146,15 @@ internal fun CalendarDaysGrid(
                                 payInfo = payInfo,
                                 noteCounts = noteCounts[date] ?: DayNoteCounts(),
                                 showEventLabels = {
-                                    val normal = panelDragState?.anchors?.positionOf(DayPanelAnchor.Normal)
+                                    val anchors = panelDragState?.anchors
+                                    val normal = anchors?.positionOf(DayPanelAnchor.Normal)
+                                    val expanded = anchors?.positionOf(DayPanelAnchor.Expanded)
                                     val offset = panelDragState?.offset
-                                    // Solo el mes ampliado al bajar el panel usa etiquetas.
-                                    panelDragState == null || (normal != null && offset != null && offset < normal)
+                                    // Etiquetas con los días altos: el mes ampliado al bajar el panel y, al
+                                    // subirlo, desde la mitad del camino a la semana, que también las lleva.
+                                    panelDragState == null || (normal != null && offset != null &&
+                                        (offset < normal || (expanded != null && expanded > normal &&
+                                            offset >= (normal + expanded) / 2)))
                                 },
                                 onDayClick = onDayClick,
                                 isExpanded = isExpanded,
@@ -216,7 +221,7 @@ internal fun CalendarWeekGrid(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(GRID_HEADER_GAP))
         Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
             for ((date, look, holidayName, payInfo) in days) key(date) {
                 CalendarDayCell(
@@ -231,7 +236,8 @@ internal fun CalendarWeekGrid(
                     holidayName = holidayName,
                     payInfo = payInfo,
                     noteCounts = noteCounts[date] ?: DayNoteCounts(),
-                    showEventLabels = { false },
+                    // Los días miden como los del mes con el panel escondido: llevan sus mismas etiquetas.
+                    showEventLabels = { true },
                     onDayClick = onDayClick,
                     isExpanded = true,
                     pressedDate = pressedDate

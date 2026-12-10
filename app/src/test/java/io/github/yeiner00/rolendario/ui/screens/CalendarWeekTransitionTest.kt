@@ -36,7 +36,8 @@ class CalendarWeekTransitionTest {
     private lateinit var scope: CoroutineScope
     private val selected = mutableStateOf(LocalDate.of(2026, 9, 15))
 
-    private fun show(height: Int = 700, fontScale: Float = 1f, initial: DayPanelAnchor = DayPanelAnchor.Normal) {
+    private fun show(height: Int = 700, fontScale: Float = 1f, initial: DayPanelAnchor = DayPanelAnchor.Normal,
+                     legendFades: Boolean = false) {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
                 RolendarioTheme {
@@ -44,6 +45,17 @@ class CalendarWeekTransitionTest {
                     scope = rememberCoroutineScope()
                     CalendarPanelLayout(
                         modifier = Modifier.width(360.dp).height(height.dp), compactWeek = true,
+                        // Como en la pantalla principal: la leyenda se apaga en la semana.
+                        legendVisibility = if (legendFades) {
+                            {
+                                val anchors = drag.anchors
+                                legendVisibilityFor(drag.offset, anchors.positionOf(DayPanelAnchor.Normal),
+                                    anchors.positionOf(DayPanelAnchor.Expanded))
+                            }
+                        } else {
+                            { 1f }
+                        },
+                        legendHiddenInWeek = legendFades,
                         calendar = {
                             CalendarDaysGrid(YearMonth.of(2026, 9), selected.value, ShiftConfig.DEFAULT,
                                 true, { selected.value = it }, Modifier.fillMaxSize(),
@@ -202,6 +214,23 @@ class CalendarWeekTransitionTest {
         day(30, "agosto").assertIsDisplayed()
         for (date in 1..5) day(date).assertIsDisplayed()
         day(6).assertIsNotDisplayed()
+    }
+
+    @Test fun `the week keeps the size and labels of the month with the panel hidden`() {
+        show(initial = DayPanelAnchor.Hidden, legendFades = true)
+        val target = hasContentDescription("Día 15, septiembre de 2026", substring = true)
+        val holiday = rule.onNode(hasTestTag("holiday_marker") and hasAnyAncestor(target), useUnmergedTree = true)
+        val hiddenHeight = day(15).fetchSemanticsNode().boundsInRoot.height
+        val labelHeight = holiday.fetchSemanticsNode().boundsInRoot.height
+        assertTrue("Con el panel escondido el feriado es una etiqueta: $labelHeight", labelHeight > 6f)
+        snap(DayPanelAnchor.Expanded)
+        for (date in 13..19) day(date).assertIsDisplayed()
+        assertEquals("Subir a la semana no agranda ni encoge los días", hiddenHeight,
+            day(15).fetchSemanticsNode().boundsInRoot.height, 1f)
+        assertEquals("La semana lleva la misma etiqueta", labelHeight, holiday.fetchSemanticsNode().boundsInRoot.height, 1f)
+        // En Normal los días vuelven a ser cuadrados y con puntos.
+        snap(DayPanelAnchor.Normal)
+        holiday.assertHeightIsEqualTo(6.dp)
     }
 
     @Test fun `short window and large text keep week legend and panel separated`() {

@@ -467,6 +467,7 @@ private fun MainScreenContent(
                         flingBehavior = rememberDayPanelFlingBehavior(panelDragState)
                     ),
                     compactWeek = true,
+                    legendHiddenInWeek = true,
                     calendar = {
                         val weekMode = isWeekMode
                         Box(Modifier.fillMaxSize()) {

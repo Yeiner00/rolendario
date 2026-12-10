@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.GuardShift
-import io.github.yeiner00.rolendario.ui.theme.CalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 import io.github.yeiner00.rolendario.ui.theme.Spacing
@@ -78,14 +77,7 @@ internal fun DrawScope.drawNoteGlyph(reminder: Boolean, color: Color, topLeft: O
     }
 }
 
-/** Insignia redonda: círculo de color con el sol, la luna, el lápiz o la campana. */
-internal fun DrawScope.drawGuardBadge(shift: GuardShift) {
-    val inset = size.minDimension * 0.18f
-    drawCircle(if (shift == GuardShift.DAY) GuardDayBadge else GuardNightBadge)
-    drawGuardSymbol(shift, if (shift == GuardShift.DAY) GuardDayGlyph else GuardNightGlyph,
-        Offset(inset, inset), Size(size.width - inset * 2, size.height - inset * 2))
-}
-
+/** Insignia redonda del apunte: círculo de color con el lápiz o la campana. */
 internal fun DrawScope.drawNoteBadge(reminder: Boolean) {
     val inset = size.minDimension * 0.22f
     drawCircle(NoteBadge)
@@ -96,14 +88,6 @@ internal fun DrawScope.drawNoteBadge(reminder: Boolean) {
 internal fun NoteBadge(reminder: Boolean, modifier: Modifier = Modifier, size: Dp = 20.dp) {
     Canvas(modifier.size(size)) { drawNoteBadge(reminder) }
 }
-
-@Composable
-internal fun GuardBadge(shift: GuardShift, modifier: Modifier = Modifier, size: Dp = 20.dp) {
-    Canvas(modifier.size(size)) { drawGuardBadge(shift) }
-}
-
-internal fun CalendarAppearance.guardColor(shift: GuardShift): Color =
-    if (shift == GuardShift.DAY) guardDay else guardNight
 
 /** Texto legible sobre el color de la guardia: blanco o casi negro, el que más contraste. */
 internal fun onGuardColor(color: Color): Color =

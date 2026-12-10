@@ -6,7 +6,6 @@ package io.github.yeiner00.rolendario.data.entity
  * quien las dibuja.
  */
 data class DayNoteCounts(val notes: Int = 0, val reminders: Int = 0, val marks: List<DayMark> = emptyList()) {
-    val hasNotes get() = notes + reminders > 0
     /** La guardia de oficial del día, si hay: la usan los estilos de celda sin insignias. */
     val guard: GuardShift? get() = marks.firstNotNullOfOrNull { GuardShift.parse(it.id) }
 }

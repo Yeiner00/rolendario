@@ -46,8 +46,6 @@ data class ShiftPattern(
     /** Días libres por ciclo, sumando todos los tramos libres. */
     val freeDays: Int get() = segments.sumOf { if (it.isWork) 0 else it.days }
 
-    val cycleDays: Int get() = segments.sumOf { it.days }
-
     /** Si el ancla cae en un tramo de trabajo o en uno libre. */
     val referenceType: ReferenceType
         get() = if (segments.getOrNull(anchorSegment)?.isWork != false) ReferenceType.WORK else ReferenceType.FREE

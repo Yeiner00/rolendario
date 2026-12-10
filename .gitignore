@@ -35,30 +35,5 @@ google-services.json
 *.bak
 *~
 
-# Configuración y archivos de asistentes de IA
-.agents/
-.codex/
-.claude/
-.clawpatch/
-.cursor/
-.gemini/
-.superpowers/
-.skills/
-skills/
-AGENTS.md
-AGENTS.override.md
-CLAUDE.md
-GEMINI.md
-SKILL.md
-.mcp.json
-.cursorrules
-.github/copilot-instructions.md
-.github/instructions/
-.github/prompts/
-
-# Planes y metadatos ajenos a la aplicación
-/plans/
-/docs/superpowers/
-/metadata.json
-/.impeccable/
+# Entorno de scripts/generate_holidays.py
 /.venv-holidays/

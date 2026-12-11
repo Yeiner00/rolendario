@@ -372,7 +372,7 @@ private fun CalendarEventMarker(event: CalendarEvent, style: GuardMarkerStyle) {
                         cornerRadius = CornerRadius(radius + ring))
                 }
                 drawRoundRect(event.color, cornerRadius = CornerRadius(radius))
-                if (!isDot && guardIcon && event.guard != null) {
+                if (!isDot && guardIcon) {
                     drawGuardSymbol(event.guard, event.onColor,
                         Offset(GuardChipInset.toPx(), (size.height - icon) / 2f), Size(icon, icon))
                 }

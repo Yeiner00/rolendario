@@ -94,7 +94,7 @@ abstract class AppDatabase : RoomDatabase() {
                             .getOrDefault(legacyChanges)
                         db.execSQL(
                             "INSERT INTO shift_config_new (id, base, workLabel, freeLabel, changes) VALUES (?, ?, ?, ?, ?)",
-                            arrayOf(row.getInt(0), ShiftChangeCodec.encodePattern(base), row.getString(5),
+                            arrayOf<Any?>(row.getInt(0), ShiftChangeCodec.encodePattern(base), row.getString(5),
                                 row.getString(6), changes)
                         )
                     }

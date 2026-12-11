@@ -48,7 +48,8 @@ class CalendarSurfaceDragTest {
             savedStateHandle = SavedStateHandle()).apply { rememberPanelAnchor(initial) }
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
-        rule.waitUntil(5000) { !vm.notes.window.value.forDate(date).loading }
+        // Room lee en otro hilo con reloj real: con toda la suite en paralelo, 5 s no alcanzaban.
+        rule.waitUntil(20_000) { !vm.notes.window.value.forDate(date).loading }
     }
 
     private fun day(number: Int) = rule.onNode(hasContentDescription("Día $number, septiembre de 2026,", substring = true))

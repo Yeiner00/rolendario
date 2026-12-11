@@ -61,7 +61,7 @@ class DayNoteRepository(
         }
         val note = when {
             reminder == null -> DayNote(id ?: UUID.randomUUID().toString(), date.toString(), normalized)
-            keepsExpired -> previous!!.copy(text = normalized)
+            keepsExpired -> previous.copy(text = normalized)
             else -> DayNote(id ?: UUID.randomUUID().toString(), date.toString(), normalized,
                 reminder.toString(), UUID.randomUUID().toString(), repeatYearly = yearly,
                 deliveredOccurrence = if (yearly) lastPassedOccurrence(date, reminder, now)?.toString() else null)

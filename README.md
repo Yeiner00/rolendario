@@ -6,8 +6,8 @@
 
 <p align="center">
   <strong>Tu rol de turnos, siempre a la vista.</strong><br>
-  Calendario para Android que muestra qué te toca cada día —trabajo, noche o libre—<br>
-  según tu rol: 6x6, 8x8, 24x48, 2D-2N-4L o el ciclo que armes.
+  Calendario para Android que muestra qué te toca cada día según tu rol:
+  6x6, 8x8, 24x48, 2D-2N-4L o el ciclo que armes.
 </p>
 
 <p align="center">

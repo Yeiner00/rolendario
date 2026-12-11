@@ -12,8 +12,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -115,34 +113,20 @@ class CalendarEventLayoutTest {
         tags.forEach { rule.onNodeWithTag(it).assertHeightIsEqualTo(6.dp) }
     }
 
-    @Test fun `expanded calendar centers marker text and shows the complete reminder word at phone width`() {
+    @Test fun `expanded calendar keeps pay as a dot and enlarges the badges at phone width`() {
         val date = LocalDate.of(2026, 11, 14)
         rule.setContent { RolendarioTheme {
             CalendarDaysGrid(YearMonth.of(2026, 11), date, ShiftConfig.DEFAULT,
                 true, {}, Modifier.fillMaxSize(), noteCounts = mapOf(date to DayNoteCounts(1, 1)))
         } }
-        // Con insignias solo pago lleva etiqueta; el apunte con recordar es una campana.
-        rule.onAllNodesWithTag("reminder_marker", useUnmergedTree = true).onFirst().assertIsDisplayed()
+        // Con insignias, la celda alta no abre etiquetas: pago sigue siendo un punto y la
+        // campana del apunte crece. La leyenda y el panel nombran el pago.
+        rule.onAllNodesWithTag("pay_marker", useUnmergedTree = true).onFirst().assertHeightIsEqualTo(6.dp)
+        rule.onAllNodesWithText("Pago", useUnmergedTree = true).fetchSemanticsNodes()
+            .forEach { assertFalse("Sin etiqueta de pago", it.layoutInfo.isPlaced) }
+        rule.onAllNodesWithTag("reminder_marker", useUnmergedTree = true).onFirst()
+            .assertIsDisplayed().assertHeightIsEqualTo(17.dp)
         rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).assertCountEquals(0)
-        for (tag in listOf("pay_marker")) {
-            val marker = rule.onAllNodesWithTag(tag, useUnmergedTree = true).onFirst()
-                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val label = rule.onAllNodes(hasTestTag("event_label") and hasAnyAncestor(hasTestTag(tag)),
-                useUnmergedTree = true).onFirst()
-            val bounds = label.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            assertEquals(marker.center.x, bounds.center.x, 0.5f)
-            val results = mutableListOf<TextLayoutResult>()
-            label.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
-            val result = results.single()
-            val glyphCenter = bounds.left + (result.getLineLeft(0) + result.getLineRight(0)) / 2f
-            assertEquals("Los glifos de $tag deben quedar centrados", marker.center.x, glyphCenter, 0.5f)
-            assertFalse("La palabra de $tag debe caber completa", result.isLineEllipsized(0))
-            assertEquals(result.layoutInput.text.length, result.getLineEnd(0, visibleEnd = true))
-            assertTrue("Los glifos de $tag deben caber en la etiqueta",
-                result.multiParagraph.maxIntrinsicWidth <= bounds.width + 1f)
-            assertFalse("La etiqueta de $tag debe caber en altura", result.didOverflowHeight)
-        }
-        rule.onAllNodesWithText("Pago", useUnmergedTree = true).onFirst().assertIsDisplayed()
         rule.onNodeWithText("Recordar", useUnmergedTree = true).assertDoesNotExist()
     }
 

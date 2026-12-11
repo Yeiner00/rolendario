@@ -81,17 +81,37 @@ class MarkBadgeLayoutTest {
         assertEquals(listOf("mark_marker_extra", "badge_overflow_3"), placedTags())
     }
 
-    @Test fun `the tall week cell fits more badges before plus N`() {
+    @Test fun `the tall cell stacks larger badges upward from the corner before plus N`() {
         counts.value = DayNoteCounts(notes = 2, marks = listOf(DayMark("extra"), DayMark("NIGHT"), DayMark("DAY")))
         labels.value = true
-        size.value = 56 to 120
+        size.value = 46 to 100
         show()
-        // 56dp: caben tres insignias de 13dp; con cuatro cosas, dos marcas y "+2".
-        assertEquals(listOf("mark_marker_DAY", "mark_marker_NIGHT", "badge_overflow_2"), placedTags())
-        rule.runOnIdle { size.value = 72 to 120 }
+        // 100dp de alto: caben tres insignias de 17dp; con cuatro cosas, dos marcas y "+2" arriba.
+        assertEquals(listOf("mark_marker_DAY", "mark_marker_NIGHT", "badge_overflow_2"), columnTags())
+        val first = rule.onNodeWithTag("mark_marker_DAY").fetchSemanticsNode().boundsInRoot
+        assertEquals(4f, first.left, 0.5f)
+        assertEquals(98f, first.bottom, 0.5f)
+        assertEquals(17f, first.height, 0.5f)
+        rule.runOnIdle { size.value = 46 to 120 }
         rule.waitForIdle()
-        assertEquals(listOf("mark_marker_DAY", "mark_marker_NIGHT", "mark_marker_extra", "note_marker"), placedTags())
+        assertEquals(listOf("mark_marker_DAY", "mark_marker_NIGHT", "mark_marker_extra", "note_marker"), columnTags())
         assertFalse(placed("badge_overflow_1"))
+        // Con el panel arriba, la fila pequeña de siempre.
+        rule.runOnIdle { labels.value = false }
+        rule.waitForIdle()
+        assertEquals(listOf("mark_marker_DAY", "badge_overflow_3"), placedTags())
+        assertEquals(13f, rule.onNodeWithTag("mark_marker_DAY").fetchSemanticsNode().boundsInRoot.height, 0.5f)
+    }
+
+    /** Las insignias de la columna, de abajo hacia arriba, todas en el mismo borde izquierdo. */
+    private fun columnTags(): List<String> {
+        val nodes = rule.onAllNodes(SemanticsMatcher("insignia") { node ->
+            node.layoutInfo.isPlaced && node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)
+                ?.let { it.startsWith("mark_marker_") || it.startsWith("badge_overflow_") || it.endsWith("note_marker") } == true
+        }, useUnmergedTree = true).fetchSemanticsNodes()
+        nodes.forEach { assertEquals(nodes.first().boundsInRoot.left, it.boundsInRoot.left, 0.5f) }
+        return nodes.sortedByDescending { it.boundsInRoot.bottom }
+            .map { it.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag] }
     }
 
     @Test fun `a deleted mark still gets a neutral badge`() {

@@ -139,19 +139,20 @@ class CalendarWeekTransitionTest {
         day(30).assertIsDisplayed()
     }
 
-    @Test fun `lowering the panel replaces dots with stacked labels and restores dots when raised`() {
+    @Test fun `lowering the panel keeps the dots and enlarges the badges until raised`() {
         show()
         val target = hasContentDescription("Día 15, septiembre de 2026", substring = true)
         val holiday = rule.onNode(hasTestTag("holiday_marker") and hasAnyAncestor(target), useUnmergedTree = true)
         val note = rule.onNode(hasTestTag("note_marker") and hasAnyAncestor(target), useUnmergedTree = true)
         holiday.assertHeightIsEqualTo(6.dp)
-        // El apunte es una insignia de esquina: mismo tamaño con o sin etiquetas.
         note.assertHeightIsEqualTo(13.dp)
+        // Celda alta: el feriado sigue siendo un punto (sin etiqueta) y la insignia crece.
         snap(DayPanelAnchor.Hidden)
-        rule.onNode(hasText("Feriado") and hasAnyAncestor(target), useUnmergedTree = true).assertIsDisplayed()
+        holiday.assertHeightIsEqualTo(6.dp)
+        rule.onNode(hasText("Feriado") and hasAnyAncestor(target), useUnmergedTree = true).assertIsNotDisplayed()
         rule.onNode(hasText("Nota") and hasAnyAncestor(target), useUnmergedTree = true).assertDoesNotExist()
-        note.assertHeightIsEqualTo(13.dp)
-        assertTrue(holiday.fetchSemanticsNode().boundsInRoot.bottom < note.fetchSemanticsNode().boundsInRoot.top)
+        note.assertHeightIsEqualTo(17.dp)
+        assertFalse(holiday.fetchSemanticsNode().boundsInRoot.overlaps(note.fetchSemanticsNode().boundsInRoot))
         snap(DayPanelAnchor.Normal)
         holiday.assertHeightIsEqualTo(6.dp)
         note.assertHeightIsEqualTo(13.dp)
@@ -220,17 +221,21 @@ class CalendarWeekTransitionTest {
         show(initial = DayPanelAnchor.Hidden, legendFades = true)
         val target = hasContentDescription("Día 15, septiembre de 2026", substring = true)
         val holiday = rule.onNode(hasTestTag("holiday_marker") and hasAnyAncestor(target), useUnmergedTree = true)
+        val note = rule.onNode(hasTestTag("note_marker") and hasAnyAncestor(target), useUnmergedTree = true)
         val hiddenHeight = day(15).fetchSemanticsNode().boundsInRoot.height
-        val labelHeight = holiday.fetchSemanticsNode().boundsInRoot.height
-        assertTrue("Con el panel escondido el feriado es una etiqueta: $labelHeight", labelHeight > 6f)
+        holiday.assertHeightIsEqualTo(6.dp)
+        note.assertHeightIsEqualTo(17.dp)
         snap(DayPanelAnchor.Expanded)
         for (date in 13..19) day(date).assertIsDisplayed()
         assertEquals("Subir a la semana no agranda ni encoge los días", hiddenHeight,
             day(15).fetchSemanticsNode().boundsInRoot.height, 1f)
-        assertEquals("La semana lleva la misma etiqueta", labelHeight, holiday.fetchSemanticsNode().boundsInRoot.height, 1f)
-        // En Normal los días vuelven a ser cuadrados y con puntos.
+        // La semana lleva lo mismo: punto de feriado e insignia grande.
+        holiday.assertHeightIsEqualTo(6.dp)
+        note.assertHeightIsEqualTo(17.dp)
+        // En Normal los días vuelven a ser cuadrados, con insignias pequeñas.
         snap(DayPanelAnchor.Normal)
         holiday.assertHeightIsEqualTo(6.dp)
+        note.assertHeightIsEqualTo(13.dp)
     }
 
     @Test fun `short window and large text keep week legend and panel separated`() {

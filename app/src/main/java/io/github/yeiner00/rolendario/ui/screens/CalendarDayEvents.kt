@@ -35,7 +35,7 @@ import io.github.yeiner00.rolendario.ui.theme.CalendarEventLabelStyle
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 
 private const val MAX_VISIBLE_EVENTS = 6
-/** Insignias de esquina en la celda normal; en la vista de semana caben hasta [MAX_WIDE_BADGES]. */
+/** Insignias de esquina en la celda normal; en la celda alta (columna o fila ancha) caben hasta [MAX_WIDE_BADGES]. */
 private const val MAX_BADGES = 2
 private const val MAX_WIDE_BADGES = 4
 private val MarkerTopGap = 7.dp
@@ -172,21 +172,45 @@ internal fun CalendarDayEvents(
         val circleBase = maxOf(number.height, minOf(numberLineHeight.roundToPx(), height))
         fun clearTop(markerHeight: Int) = (circleBase + MarkerTopGap.roundToPx())
             .coerceAtMost(height - markerHeight).coerceAtLeast(number.height + gap)
-        val labels = showLabels() && height >= 70.dp.roundToPx() && height - clearTop(labelHeight) >= labelHeight
+        val tallCell = showLabels() && height >= 70.dp.roundToPx() && height - clearTop(labelHeight) >= labelHeight
+        // Con insignias, la celda alta no abre pago y feriado en etiquetas (la leyenda y el
+        // panel ya los nombran): siguen siendo puntos y el espacio agranda las insignias.
+        val labels = tallCell && !iconStyle
         // Íconos de esquina abajo a la izquierda, dentro de la línea del bloque (2dp).
         val cornerStart = 1 + events.size + minOf(events.size + 1, total)
-        val icon = CornerIconSize.roundToPx()
         val iconGap = 2.dp.roundToPx()
         val inset = 4.dp.roundToPx()
         val bottomMargin = 2.dp.roundToPx()
-        // Dos insignias como mucho; en la celda alta, las que quepan junto a la letra del estado (3 o 4).
+        // Con insignias, pago y feriado van a la esquina superior derecha, a la misma
+        // distancia del borde que las insignias abajo a la izquierda, apilados hacia abajo
+        // y fuera del círculo de hoy/selección. Si no caben, vuelven a su fila de siempre.
+        val circleRadius = minOf(numberLineHeight.toPx() / 2f + 3.dp.toPx(), width / 2f - 1.dp.toPx())
+        val circleRight = (width / 2f + circleRadius + 1.dp.toPx()).toInt()
+        val sideRight = width - inset - dot
+        val stackGap = 2.dp.roundToPx()
+        val side = iconStyle && !labels && total > 0 && circleRight <= sideRight &&
+            total * dot + (total - 1) * stackGap <= height
+        // Celda alta con insignias: columna de insignias grandes que sube desde la esquina,
+        // bajo el círculo y bajo los puntos si estos se quedan en su fila. Si caben menos
+        // de dos, vuelven a ser la fila pequeña de siempre.
+        val columnTop = if (side || total == 0) circleBase + MarkerTopGap.roundToPx() else clearTop(dot) + dot + gap
+        val columnCapacity = if (!tallCell || !iconStyle || corner.isEmpty()) 0
+            else ((height - bottomMargin - columnTop + ColumnGap.roundToPx()) /
+                (TallCornerIconSize.roundToPx() + ColumnGap.roundToPx())).coerceAtMost(MAX_WIDE_BADGES)
+        val column = columnCapacity >= MAX_BADGES
+        val icon = (if (column) TallCornerIconSize else CornerIconSize).roundToPx()
+        // Dos insignias como mucho; en la celda alta, las que quepan junto a la letra del estado (3 o 4)
+        // o, con la columna, las que quepan de alto.
         val letterWidth = if (stateLetter == null) 0 else children.last().maxIntrinsicWidth(height) + gap
-        val badgeCapacity = if (!labels) MAX_BADGES
-            else ((width - inset * 2 - letterWidth + iconGap) / (icon + iconGap)).coerceIn(MAX_BADGES, MAX_WIDE_BADGES)
+        val badgeCapacity = when {
+            column -> columnCapacity
+            !tallCell -> MAX_BADGES
+            else -> ((width - inset * 2 - letterWidth + iconGap) / (icon + iconGap)).coerceIn(MAX_BADGES, MAX_WIDE_BADGES)
+        }
         val shownBadges = if (corner.size <= badgeCapacity) corner.size else badgeCapacity - 1
         val hiddenBadges = corner.size - shownBadges
         val placedBadges = shownBadges + if (hiddenBadges > 0) 1 else 0
-        val iconsWidth = if (placedBadges == 0) 0 else placedBadges * icon + (placedBadges - 1) * iconGap
+        val iconsWidth = if (placedBadges == 0) 0 else if (column) icon else placedBadges * icon + (placedBadges - 1) * iconGap
         // Chip de guardia: fila propia sobre los puntos. Si no cabe junto con ellos,
         // la guardia vuelve a ser un triángulo del tamaño de un punto.
         val chipHeight = GuardChipHeight.roundToPx()
@@ -206,7 +230,7 @@ internal fun CalendarDayEvents(
         // Los íconos van siempre abajo en la esquina; los puntos, en su fila de siempre.
         // Solo si en una celda baja ambos se cruzan, los puntos se corren a la derecha.
         val iconsTop = height - bottomMargin - icon
-        val shareRow = !labels && corner.isNotEmpty() && top + dot > iconsTop
+        val shareRow = !labels && !column && corner.isNotEmpty() && top + dot > iconsTop
         val rowTop = if (chip) top + chipHeight + chipGap else top
         // La letra del estado va abajo a la derecha, en la misma línea que los íconos.
         val letter = if (stateLetter == null) null else children.last().measure(Constraints(maxWidth = width, maxHeight = height))
@@ -244,15 +268,6 @@ internal fun CalendarDayEvents(
                 visible = lead + row
             }
         }
-        // Con insignias, pago y feriado van a la esquina superior derecha, a la misma
-        // distancia del borde que las insignias abajo a la izquierda, apilados hacia abajo
-        // y fuera del círculo de hoy/selección. Si no caben, vuelven a su fila de siempre.
-        val circleRadius = minOf(numberLineHeight.toPx() / 2f + 3.dp.toPx(), width / 2f - 1.dp.toPx())
-        val circleRight = (width / 2f + circleRadius + 1.dp.toPx()).toInt()
-        val sideRight = width - inset - dot
-        val stackGap = 2.dp.roundToPx()
-        val side = iconStyle && !labels && total > 0 && circleRight <= sideRight &&
-            total * dot + (total - 1) * stackGap <= height
         if (side) {
             visible = total
             overflow = null
@@ -268,18 +283,22 @@ internal fun CalendarDayEvents(
         val row = visible - lead
         val rowWidth = row * dot + (row - 1).coerceAtLeast(0) * gap +
             (overflow?.let { it.width + if (row > 0) gap else 0 } ?: 0)
+        // En fila, de izquierda a derecha; en columna, la primera abajo y las demás hacia arriba.
+        val columnStep = icon + ColumnGap.roundToPx()
+        fun iconX(index: Int) = if (column) inset else inset + index * (icon + iconGap)
+        fun iconY(index: Int) = if (column) iconsTop - index * columnStep else iconsTop
         layout(width, height) {
             number.placeRelative((width - number.width) / 2, 0)
             letter?.placeRelative(width - inset - letter.width, letterTop)
             if (labels) {
                 markers.forEachIndexed { index, marker -> marker.placeRelative(0, top + index * (labelHeight + gap)) }
                 overflow?.placeRelative((width - overflow.width) / 2, top + visible * (labelHeight + gap))
-                icons.forEachIndexed { index, it -> it.placeRelative(inset + index * (icon + iconGap), iconsTop) }
+                icons.forEachIndexed { index, it -> it.placeRelative(iconX(index), iconY(index)) }
             } else if (side) {
                 val x = sideRight
                 val y = inset - contentTop.roundToPx()
                 markers.forEachIndexed { index, marker -> marker.placeRelative(x, y + index * (dot + stackGap)) }
-                icons.forEachIndexed { index, it -> it.placeRelative(inset + index * (icon + iconGap), iconsTop) }
+                icons.forEachIndexed { index, it -> it.placeRelative(iconX(index), iconY(index)) }
             } else {
                 guardChip?.placeRelative(0, top)
                 val start = if (shareRow) dotsStart else (width - letterReserve - rowWidth) / 2
@@ -288,7 +307,7 @@ internal fun CalendarDayEvents(
                     marker.placeRelative(start + index * (dot + gap), rowTop + (lineHeight - dot) / 2)
                 }
                 overflow?.placeRelative(start + row * (dot + gap), rowTop + (lineHeight - overflow.height) / 2)
-                icons.forEachIndexed { index, it -> it.placeRelative(inset + index * (icon + iconGap), iconsTop) }
+                icons.forEachIndexed { index, it -> it.placeRelative(iconX(index), iconY(index)) }
             }
         }
     }
@@ -322,6 +341,9 @@ private fun OverflowBadgeIcon(hidden: Int, measurer: androidx.compose.ui.text.Te
 }
 
 private val CornerIconSize = 13.dp
+/** Insignias de la celda alta (mes con el panel abajo y semana): más grandes, en columna. */
+private val TallCornerIconSize = 17.dp
+private val ColumnGap = 2.dp
 
 /** Letra del estado: pequeña y sin competir con el número. */
 private val StateLetterStyle = androidx.compose.ui.text.TextStyle(

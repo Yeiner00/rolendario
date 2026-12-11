@@ -161,7 +161,7 @@
     <string name="a11y_add_note">Add entry</string>
     <string name="a11y_add_note_or_mark">Add entry or mark</string>
     <string name="a11y_add_to_day">Add to day</string>
-    <string name="entry_note">Entry</string>
+    <string name="entry_note">Note</string>
     <string name="a11y_already_registered">Already added</string>
     <string name="a11y_panel_swipe_up">Swipe up to show day details</string>
     <string name="a11y_panel_title">Day details</string>

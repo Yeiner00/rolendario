@@ -61,6 +61,16 @@ Primera versión de Rolendario.
 • Seis temas, sin Internet, sin cuenta y sin anuncios.
 ```
 
+## Notas de la versión 2.1 (máx. 500)
+
+```
+Rolendario ahora también en inglés.
+
+• Con el teléfono en inglés, toda la app sale en inglés, con fechas al estilo de Estados Unidos.
+• Feriados de Estados Unidos.
+• Puedes elegir el idioma de la app en los ajustes de Android (13 o más).
+```
+
 ## Recursos gráficos
 
 | Recurso | Archivo | Requisito de Play |

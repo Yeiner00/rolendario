@@ -1,7 +1,7 @@
 # Play Store listing · English (United States)
 
-Same graphics as the Spanish listing. The screenshots show the app in Spanish
-until English ones are taken.
+Textos e imágenes para la traducción en-US de la ficha. Abajo, los pasos para
+subirla en Play Console.
 
 ## App name (max. 30)
 
@@ -50,7 +50,7 @@ Rolendario is an independent app and does not represent any employer, agency or 
 Rolendario is open source: https://github.com/Yeiner00/rolendario
 ```
 
-## Release notes (max. 500)
+## Release notes 2.1 (max. 500)
 
 ```
 Rolendario now speaks English.
@@ -62,4 +62,35 @@ Rolendario now speaks English.
 
 ## Graphics
 
-Same files as the Spanish listing (`ficha.md`).
+| Recurso | Archivo | Requisito de Play |
+|---|---|---|
+| Icono | `icono-512.png` (el mismo de español) | 512×512 PNG |
+| Gráfico destacado | `en/feature-graphic.png` | 1024×500 PNG sin transparencia |
+| Capturas del teléfono | `en/screenshot-1` a `en/screenshot-5` (en ese orden) | 2 a 8, proporción máxima 2:1 |
+
+Las capturas se tomaron con la app en inglés, datos de ejemplo de EE. UU.
+(feriados federales, pago cada dos semanas) y los mismos temas que las de
+español.
+
+## Cómo subirla en Play Console
+
+1. **Generar la versión 2.1.** `versionCode` ya está en 4. Correr
+   `scripts/Build-Release.ps1` y guardar el AAB que genera.
+2. **Agregar el inglés a la ficha.** Play Console → Rolendario → *Crecimiento
+   de usuarios* → *Presencia en la tienda* → *Ficha principal de Play Store* →
+   *Administrar traducciones* → *Agregar tus propias traducciones* →
+   **Inglés (Estados Unidos) – en-US**. El español sigue como idioma
+   predeterminado.
+3. **Llenar la traducción en-US.** En el selector de idioma de la ficha, elegir
+   en-US y pegar el nombre, la descripción breve y la completa de este archivo.
+   Subir el gráfico destacado y las cinco capturas de `en/`. El icono es el
+   mismo para todos los idiomas.
+4. **Abrir Estados Unidos.** *Producción* → *Países o regiones* → *Agregar
+   países o regiones* → marcar **Estados Unidos**. Si la app está en prueba
+   cerrada o interna, hacer lo mismo en esa pista.
+5. **Publicar la versión.** En la pista que uses, *Crear nueva versión*, subir
+   el AAB 2.1 y escribir las notas en los dos idiomas: en-US las de este
+   archivo, es-419 las de `ficha.md`.
+6. **Revisar y enviar.** *Resumen de publicación* → enviar a revisión. La
+   política de privacidad es una sola URL para toda la app: la de español ya
+   enlaza a la versión en inglés (`privacy.html`).

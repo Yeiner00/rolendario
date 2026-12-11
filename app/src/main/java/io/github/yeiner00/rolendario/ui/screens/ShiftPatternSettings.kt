@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import android.app.DatePickerDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -81,15 +83,16 @@ private fun RoleHistory(
 ) {
     Column(Modifier.fillMaxWidth().testTag("role_history"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        Text("Historial del rol", style = MaterialTheme.typography.labelMedium)
-        Text("Rol original: ${roleSummary(baseline.base, baseline)}",
+        val resources = LocalResources.current
+        Text(stringResource(R.string.role_history), style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.role_original, roleSummary(resources, baseline.base, baseline)),
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 4.dp))
         baseline.changes.forEach { change ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("Desde ${change.effectiveFrom}: ${roleSummary(change.pattern, baseline)}",
+                Text(stringResource(R.string.role_since, change.effectiveFrom, roleSummary(resources, change.pattern, baseline)),
                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 TextButton(onClick = { onDeleteChange(change) }, enabled = enabled,
-                    modifier = Modifier.testTag("delete_change_${change.effectiveFrom}")) { Text("Borrar") }
+                    modifier = Modifier.testTag("delete_change_${change.effectiveFrom}")) { Text(stringResource(R.string.role_delete_change)) }
             }
         }
     }
@@ -105,6 +108,7 @@ internal fun ShiftPatternSettings(
     onDeleteChange: ((ShiftChange) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val currentDraft by rememberUpdatedState(draft)
     val currentOnDraftChange by rememberUpdatedState(onDraftChange)
     val reducedMotion = rememberReducedMotion()
@@ -118,11 +122,11 @@ internal fun ShiftPatternSettings(
     DisposableEffect(context) { onDispose { picker?.dismiss() } }
     Column(Modifier.fillMaxWidth().testTag("config_rol_card"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         draft.currentRoleStart?.let { start ->
-            Text("Rol vigente desde el $start.", style = MaterialTheme.typography.bodySmall,
+            Text(stringResource(R.string.role_current_since, start), style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("current_role_start"))
         }
         nextChange?.let { change ->
-            Text("Próximo cambio guardado: ${change.effectiveFrom}. ${roleSummary(change.pattern, draft.baseline)}.",
+            Text(stringResource(R.string.role_next_change, change.effectiveFrom, roleSummary(resources, change.pattern, draft.baseline)),
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("next_role_change"))
         }
         RoleSegmentsEditor(draft, onDraftChange, enabled = !patternSaving)
@@ -136,11 +140,11 @@ internal fun ShiftPatternSettings(
                 it.show()
             }
         })
-        if (dateError != null) Text(dateError, color = MaterialTheme.colorScheme.error,
+        if (dateError != null) Text(stringResource(dateError), color = MaterialTheme.colorScheme.error,
             modifier = Modifier.testTag("reference_date_error").semantics { liveRegion = LiveRegionMode.Polite })
         // Paso 3: el check y lo que explica van juntos en su propia tarjeta, separados de la vista previa.
         StepCard(Modifier.testTag("apply_role_step")) {
-            StepTitle(3, "¿Desde cuándo aplica?")
+            StepTitle(3, stringResource(R.string.role_step_apply))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("apply_role_from_date")
@@ -148,18 +152,16 @@ internal fun ShiftPatternSettings(
                         onValueChange = { onDraftChange(draft.copy(applyFromDate = it)) })
             ) {
                 Checkbox(checked = draft.applyFromDate, onCheckedChange = null, enabled = !patternSaving)
-                Text("Aplicar solo a partir de esta fecha", modifier = Modifier.padding(start = 12.dp),
+                Text(stringResource(R.string.role_apply_from_date), modifier = Modifier.padding(start = 12.dp),
                     style = MaterialTheme.typography.bodyMedium)
             }
             Text(
-                if (draft.applyFromDate) "El nuevo rol empieza ese día. Los días anteriores conservan el rol que tenían."
-                else "El nuevo rol reemplaza todo el calendario, incluido el pasado. Márcalo si cambiaste de rol " +
-                    "y quieres conservar los días anteriores.",
+                stringResource(if (draft.applyFromDate) R.string.role_apply_help_from else R.string.role_apply_help_all),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("apply_role_mode_help")
             )
-            val replacedMessage = remember(draft.baseline.changes, draft.date, draft.applyFromDate) {
-                if (draft.applyFromDate) replacedChangesMessage(replacedChanges(draft.baseline, draft.date)) else null
+            val replacedMessage = remember(draft.baseline.changes, draft.date, draft.applyFromDate, resources) {
+                if (draft.applyFromDate) replacedChangesMessage(resources, replacedChanges(draft.baseline, draft.date)) else null
             }
             replacedMessage?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
@@ -167,9 +169,9 @@ internal fun ShiftPatternSettings(
             }
             // Muestra antes de guardar qué días previos cambian (p. ej. salida a mitad de rol).
             val pattern = remember(draft) { draft.toPattern() }
-            val transitionMessage = remember(draft.baseline, pattern, draft.date, draft.applyFromDate) {
+            val transitionMessage = remember(draft.baseline, pattern, draft.date, draft.applyFromDate, resources) {
                 if (draft.applyFromDate && pattern != null) {
-                    transitionPreviewMessage(transitionPreview(draft.baseline, pattern, draft.date))
+                    transitionPreviewMessage(resources, transitionPreview(draft.baseline, pattern, draft.date))
                 } else null
             }
             transitionMessage?.let {
@@ -203,47 +205,50 @@ private fun TodayQuestion(
     val isToday = draft.date == today.toString()
     val parsed = ShiftConfigRules.parseReferenceDate(draft.date)
     val pattern = remember(draft) { draft.toPattern() }
+    val resources = LocalResources.current
     // Confirma la respuesta con lo que pintaría el calendario: el bloque de trabajo de ese día
     // o, si es libre, cuándo vuelve a empezar el trabajo.
-    val summary = remember(draft.baseline, pattern, draft.applyFromDate, draft.date, today) {
+    val summary = remember(draft.baseline, pattern, draft.applyFromDate, draft.date, today, resources) {
         if (pattern == null || parsed == null) return@remember null
         runCatching {
             val saved = draft.baseline.withSavedPattern(pattern, draft.date.takeIf { draft.applyFromDate })
-            fun day(date: LocalDate) = shortDayLabel(date, today.year).replaceFirstChar { it.lowercase(localeCR) }
+            fun day(date: LocalDate) = shortDayLabel(resources, date, today.year).let {
+                if (appLocale.language == "es") it.replaceFirstChar { c -> c.lowercase(appLocale) } else it
+            }
             if (ShiftCalculator.isWorkDay(parsed, saved)) {
                 val block = ShiftCalculator.blockContaining(parsed, saved)
-                "Bloque de trabajo: del ${day(block.start)} al ${day(block.endInclusive)}."
-            } else "Próximo inicio de trabajo: ${day(ShiftCalculator.nextWorkStart(saved, parsed))}."
+                resources.getString(R.string.anchor_work_block, day(block.start), day(block.endInclusive))
+            } else resources.getString(R.string.anchor_next_work, day(ShiftCalculator.nextWorkStart(saved, parsed)))
         }.getOrNull()
     }
     StepCard(Modifier.testTag("anchor_question")) {
-        StepTitle(2, if (isToday && !draft.applyFromDate) "¿Qué te toca hoy?" else "¿Qué te toca ese día?",
+        StepTitle(2, stringResource(if (isToday && !draft.applyFromDate) R.string.anchor_question_today else R.string.anchor_question_day),
             modifier = Modifier.testTag("anchor_question_title"))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(
                 Modifier.weight(1f).heightIn(min = 48.dp).testTag("reference_date_picker")
-                    .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Elegir otro día") { onPickDate() },
+                    .clickable(enabled = enabled, role = Role.Button, onClickLabel = stringResource(R.string.a11y_pick_other_day)) { onPickDate() },
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    when {
-                        draft.applyFromDate -> "El nuevo rol empieza el"
-                        isToday -> "Hoy"
-                        else -> "Otro día"
-                    },
+                    stringResource(when {
+                        draft.applyFromDate -> R.string.anchor_new_role_starts
+                        isToday -> R.string.day_today
+                        else -> R.string.anchor_other_day
+                    }),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("reference_date_label")
                 )
-                Text(parsed?.let { shortDayLabel(it, today.year) } ?: draft.date,
+                Text(parsed?.let { shortDayLabel(resources, it, today.year) } ?: draft.date,
                     style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("reference_date_value"))
             }
             if (isToday) {
                 TextButton(onClick = onPickDate, enabled = enabled, modifier = Modifier.testTag("anchor_other_day_button")) {
-                    Text("Otro día")
+                    Text(stringResource(R.string.anchor_other_day))
                 }
             } else if (!draft.applyFromDate) {
                 TextButton(onClick = { onDraftChange(draft.withDate(today.toString())) }, enabled = enabled,
-                    modifier = Modifier.testTag("anchor_today_button")) { Text("Hoy") }
+                    modifier = Modifier.testTag("anchor_today_button")) { Text(stringResource(R.string.day_today)) }
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -261,19 +266,19 @@ private fun TodayQuestion(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("¿Cuál día de ese tramo?", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.anchor_which_day), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             IconButton(
                 onClick = { onDraftChange(draft.copy(dayOfSegment = day - 1, answerEdited = true)) },
                 enabled = enabled && day > 1, modifier = Modifier.testTag("anchor_day_previous")
-            ) { Icon(painterResource(R.drawable.symbol_keyboard_arrow_left), contentDescription = "Día anterior del tramo") }
-            Text("${ordinal(day)} de $days", style = MaterialTheme.typography.bodyLarge,
+            ) { Icon(painterResource(R.drawable.symbol_keyboard_arrow_left), contentDescription = stringResource(R.string.a11y_anchor_previous)) }
+            Text(stringResource(R.string.anchor_day_of, ordinal(resources, day), days), style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.widthIn(min = 64.dp).testTag("anchor_day_value")
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             IconButton(
                 onClick = { onDraftChange(draft.copy(dayOfSegment = day + 1, answerEdited = true)) },
                 enabled = enabled && day < days, modifier = Modifier.testTag("anchor_day_next")
-            ) { Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = "Día siguiente del tramo") }
+            ) { Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = stringResource(R.string.a11y_anchor_next)) }
         }
         summary?.let {
             Text(it,

@@ -137,7 +137,7 @@ class RoleEffectiveDateTest {
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("apply_role_from_date").performScrollTo().assertIsOn()
         rule.assertSegmentDays(0, 4)
-        rule.onNodeWithTag("reference_date_value", useUnmergedTree = true).assertTextEquals(shortDayLabel(start, today.year))
+        rule.onNodeWithTag("reference_date_value", useUnmergedTree = true).assertTextEquals(shortDayLabel(testResources, start, today.year))
         assertEquals(0, dao.writes)
         assertEquals(original.changes, dao.row.value!!.changes)
         rule.onNodeWithTag("cancel_settings_button").performClick()

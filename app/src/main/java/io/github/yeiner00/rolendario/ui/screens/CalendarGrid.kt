@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
+import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
@@ -65,7 +67,8 @@ internal fun CalendarDaysGrid(
     /** Se aplica a las seis filas de días (la vista de año mide aquí su zoom). */
     cellsModifier: Modifier = Modifier
 ) {
-    val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
+    val resources = LocalResources.current
+    val daysOfWeek = remember(resources) { resources.getStringArray(R.array.weekdays_short).toList() }
     // Base costosa (turno + feriado) solo depende de mes+config.
     // El detalle del día NO la invalida -> el swipe no recalcula Easter ni parses.
     val holidays = LocalHolidays.current
@@ -96,7 +99,8 @@ internal fun CalendarDaysGrid(
         modifier = modifier
             .testTag("calendar_grid")
             .semantics {
-                contentDescription = "Calendario de ${currentMonth.month.getDisplayName(TextStyle.FULL, localeCR)} de ${currentMonth.year}"
+                contentDescription = resources.getString(R.string.a11y_calendar_month,
+                    currentMonth.month.getDisplayName(TextStyle.FULL, appLocale), currentMonth.year)
             }
             // 6dp + 2dp de cada celda = margen común de 8dp con leyenda y panel.
             .padding(horizontal = 6.dp)
@@ -184,7 +188,8 @@ internal fun CalendarWeekGrid(
     noteCounts: Map<LocalDate, DayNoteCounts> = emptyMap(),
     showPayDates: Boolean = true
 ) {
-    val daysOfWeek = remember(Unit) { listOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb") }
+    val resources = LocalResources.current
+    val daysOfWeek = remember(resources) { resources.getStringArray(R.array.weekdays_short).toList() }
     val holidays = LocalHolidays.current
     val pays = LocalPays.current
     val days = remember(weekStart, config.base, config.changes, showPayDates, holidays, pays) {
@@ -205,7 +210,10 @@ internal fun CalendarWeekGrid(
     Column(
         modifier = modifier
             .testTag("calendar_week")
-            .semantics { contentDescription = "Semana del ${weekStart.dayOfMonth} de ${weekStart.month.getDisplayName(TextStyle.FULL, localeCR)} de ${weekStart.year}" }
+            .semantics {
+                contentDescription = resources.getString(R.string.a11y_calendar_week, weekStart.dayOfMonth,
+                    weekStart.month.getDisplayName(TextStyle.FULL, appLocale), weekStart.year)
+            }
             .padding(horizontal = 6.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -326,14 +334,17 @@ private fun RowScope.CalendarDayCell(
     val numberColor = ColorProducer { if (showsSelection()) numberOnCircle.value else finalTextColor }
     val periodOutline = if (isCurrentMonth) markerColors.background else markerColors.outsideMonthOutline
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
-    val fullDate = remember(date) {
-        "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year}"
+    // Los textos de TalkBack se arman solo al leer la semántica, nunca al dibujar.
+    val resources = LocalResources.current
+    val fullDate = remember(date, resources) {
+        resources.getString(R.string.a11y_day_full, date.dayOfMonth,
+            date.month.getDisplayName(TextStyle.FULL, appLocale), date.year)
     }
     // TalkBack nombra cada marca con su horario, en el orden del catálogo: ", guardia de noche 00:00–11:00".
     val catalog = LocalMarkCatalog.current
     val marksDescription = remember(noteCounts.marks, catalog) {
         catalog.sorted(noteCounts.marks) { it.id }.joinToString("") { mark ->
-            ", " + catalog.nameOf(mark.id).lowercase(localeCR) + (mark.hoursText?.let { " $it" } ?: "")
+            ", " + catalog.nameOf(mark.id).lowercase(appLocale) + (mark.hoursText?.let { " $it" } ?: "")
         }
     }
     // Marcos sin cambiar la caja, el tamaño del número ni el área de toque.
@@ -368,19 +379,20 @@ private fun RowScope.CalendarDayCell(
             interactionSource = null,
             indication = null,
             role = Role.Button,
-            onClickLabel = "Ver detalle del día"
+            onClickLabel = resources.getString(R.string.a11y_open_day)
         ) { onDayClick(date) }
         .semantics {
             selected = isSelected
-            if (isInSelectedBlock) stateDescription = "En el bloque seleccionado"
+            if (isInSelectedBlock) stateDescription = resources.getString(R.string.a11y_in_selected_block)
             contentDescription = "$fullDate, $dayLabel" +
-                (if (isToday) ", hoy" else "") +
-                (holidayName?.let { ", feriado $it" } ?: "") +
-                (payInfo?.let { ", pago $it" } ?: "") +
-                (if (noteCounts.notes + noteCounts.reminders > 0) ", con notas" else "") +
-                (if (noteCounts.reminders > 0) ", ${noteCounts.reminders} recordatorios" else "") +
+                (if (isToday) ", " + resources.getString(R.string.a11y_today) else "") +
+                (holidayName?.let { ", " + resources.getString(R.string.a11y_holiday, it) } ?: "") +
+                (payInfo?.let { ", " + resources.getString(R.string.a11y_pay, payDisplayName(resources, it)) } ?: "") +
+                (if (noteCounts.notes + noteCounts.reminders > 0) ", " + resources.getString(R.string.a11y_with_notes) else "") +
+                (if (noteCounts.reminders > 0) ", " + resources.getQuantityString(R.plurals.a11y_reminders,
+                    noteCounts.reminders, noteCounts.reminders) else "") +
                 marksDescription +
-                if (isSelected) ", seleccionado" else ""
+                if (isSelected) ", " + resources.getString(R.string.a11y_selected) else ""
         }
     Box(modifier = cellMod) {
         Box(

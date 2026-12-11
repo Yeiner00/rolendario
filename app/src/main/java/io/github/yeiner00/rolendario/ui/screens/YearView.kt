@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -269,7 +271,7 @@ internal fun YearView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } }) {
-                Icon(painterResource(R.drawable.symbol_keyboard_arrow_left), contentDescription = "Año anterior")
+                Icon(painterResource(R.drawable.symbol_keyboard_arrow_left), contentDescription = stringResource(R.string.a11y_previous_year))
             }
             Text(
                 text = shownYear.toString(),
@@ -279,10 +281,11 @@ internal fun YearView(
                 modifier = Modifier.testTag("year_view_title")
             )
             IconButton(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }) {
-                Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = "Año siguiente")
+                Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = stringResource(R.string.a11y_next_year))
             }
             Spacer(Modifier.weight(1f))
             if (shownYear != today.year) {
+                val goToCurrentYear = stringResource(R.string.a11y_current_year)
                 TextButton(
                     onClick = {
                         val target = (CENTER_YEAR_PAGE + today.year - anchorYear).coerceIn(0, YEAR_PAGES - 1)
@@ -291,11 +294,11 @@ internal fun YearView(
                             else pagerState.animateScrollToPage(target)
                         }
                     },
-                    modifier = Modifier.semantics { contentDescription = "Ir al año actual" }
-                ) { Text("HOY") }
+                    modifier = Modifier.semantics { contentDescription = goToCurrentYear }
+                ) { Text(stringResource(R.string.today_button)) }
             }
             IconButton(onClick = onClose) {
-                Icon(painterResource(R.drawable.symbol_close), contentDescription = "Cerrar vista de año",
+                Icon(painterResource(R.drawable.symbol_close), contentDescription = stringResource(R.string.a11y_close_year_view),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -488,10 +491,6 @@ private fun yearMiniMonths(year: Int, config: ShiftConfig, holidays: HolidayCale
     )
 }
 
-private val ShortMonthNames = listOf("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
-private val FullMonthNames = Month.entries.map {
-    it.getDisplayName(JavaTextStyle.FULL, localeCR).replaceFirstChar { c -> c.titlecase(localeCR) }
-}
 
 @Composable
 private fun MiniMonth(
@@ -507,18 +506,24 @@ private fun MiniMonth(
     val appearance = LocalCalendarAppearance.current
     val palette = remember(appearance) { CellPalette(appearance) }
     val index = data.month.monthValue - 1
+    val resources = LocalResources.current
+    val shortName = remember(resources, index) { resources.getStringArray(R.array.months_short_title)[index] }
+    val description = remember(resources, data.month) {
+        resources.getString(R.string.a11y_month_year, data.month.month.getDisplayName(JavaTextStyle.FULL, appLocale)
+            .replaceFirstChar { c -> c.titlecase(appLocale) }, data.month.year)
+    }
     val todayCell = if (isTodayMonth) data.days.indexOf(today.dayOfMonth) else -1
     Column(
         modifier
             .clip(Radius.control)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Ver mes", onClick = onClick)
-            .semantics { contentDescription = "${FullMonthNames[index]} de ${data.month.year}" }
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = resources.getString(R.string.a11y_open_month), onClick = onClick)
+            .semantics { contentDescription = description }
             .testTag("year_month_${data.month}")
     ) {
         Box(Modifier.fillMaxWidth().height(with(LocalDensity.current) { geometry.label.toDp() }),
             contentAlignment = Alignment.CenterStart) {
             Text(
-                text = ShortMonthNames[index],
+                text = shortName,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,

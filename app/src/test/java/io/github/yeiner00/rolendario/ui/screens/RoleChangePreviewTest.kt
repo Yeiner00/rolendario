@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import io.github.yeiner00.rolendario.data.entity.copyRole
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftChange
@@ -10,6 +13,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class RoleChangePreviewTest {
     private val history = ShiftConfig.DEFAULT.copy(changes = listOf(
         ShiftChange("2026-05-01", ShiftPattern(5, 2, "2026-05-01", ReferenceType.WORK)),
@@ -25,11 +30,11 @@ class RoleChangePreviewTest {
     }
 
     @Test fun `messages count the replaced changes`() {
-        assertNull(replacedChangesMessage(replacedChanges(history, "2026-09-01")))
+        assertNull(replacedChangesMessage(testResources, replacedChanges(history, "2026-09-01")))
         assertEquals("Se reemplazará el cambio guardado del 2026-08-01.",
-            replacedChangesMessage(replacedChanges(history, "2026-06-15")))
+            replacedChangesMessage(testResources, replacedChanges(history, "2026-06-15")))
         assertEquals("Se reemplazarán 2 cambios guardados (desde el 2026-05-01).",
-            replacedChangesMessage(replacedChanges(history, "2026-05-01")))
+            replacedChangesMessage(testResources, replacedChanges(history, "2026-05-01")))
     }
 
     @Test fun `invalid date replaces nothing`() {
@@ -37,6 +42,8 @@ class RoleChangePreviewTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class TransitionPreviewTest {
     private fun date(value: String) = java.time.LocalDate.parse(value)
     private val original = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-06-04")
@@ -46,18 +53,18 @@ class TransitionPreviewTest {
         assertEquals(List(4) { date("2026-06-04").plusDays(it.toLong()) }, preview.becomeFree)
         assertEquals(emptyList<java.time.LocalDate>(), preview.becomeWork)
         assertEquals("Del 2026-06-04 al 2026-06-07 quedarán como libres (en el rol anterior eran de trabajo).",
-            transitionPreviewMessage(preview))
+            transitionPreviewMessage(testResources, preview))
     }
 
     @Test fun `start during rest or at a block start changes nothing before it`() {
         for (start in listOf("2026-06-04", "2026-06-12", "2026-06-15", "2026-06-20")) {
-            assertNull(start, transitionPreviewMessage(transitionPreview(original, 5, 3, start)))
+            assertNull(start, transitionPreviewMessage(testResources, transitionPreview(original, 5, 3, start)))
         }
     }
 
     @Test fun `single freed day uses the singular`() {
         assertEquals("El 2026-06-04 quedará como libre (en el rol anterior era de trabajo).",
-            transitionPreviewMessage(transitionPreview(original, 8, 8, "2026-06-05")))
+            transitionPreviewMessage(testResources, transitionPreview(original, 8, 8, "2026-06-05")))
     }
 
     @Test fun `a second change only frees days of the role it interrupts`() {
@@ -67,7 +74,7 @@ class TransitionPreviewTest {
         assertEquals(listOf(date("2026-06-08"), date("2026-06-09")), preview.becomeFree)
         assertEquals(emptyList<java.time.LocalDate>(), preview.becomeWork)
         // Uno anterior que reemplaza al del 06-08 deja libres los mismos días que ya lo eran.
-        assertNull(transitionPreviewMessage(transitionPreview(changed, 4, 4, "2026-06-06")))
+        assertNull(transitionPreviewMessage(testResources, transitionPreview(changed, 4, 4, "2026-06-06")))
     }
 
     @Test fun `invalid input gives no preview`() {

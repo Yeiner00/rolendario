@@ -22,7 +22,7 @@ class HolidayCalendar internal constructor(
 }
 
 /**
- * Feriados nacionales de Latinoamérica de habla hispana y España, de [HOLIDAY_FIRST_YEAR] a
+ * Feriados nacionales de Latinoamérica de habla hispana, España y Estados Unidos, de [HOLIDAY_FIRST_YEAR] a
  * [HOLIDAY_LAST_YEAR]. Las tablas las genera `scripts/generate_holidays.py`; cada país se lee
  * la primera vez que se pide.
  */
@@ -30,14 +30,28 @@ object Holidays {
     /** El país de siempre: quien ya usaba la app lo conserva al actualizar. */
     const val COSTA_RICA = "CR"
 
-    /** Código → nombre, en orden alfabético por nombre. */
+    /** Código → nombre en español, en orden alfabético por nombre. */
     val countries: Map<String, String> get() = HOLIDAY_COUNTRIES
+
+    /** Los códigos de los países con feriados, en orden alfabético por su nombre en [locale]. */
+    fun countryCodes(locale: Locale): List<String> {
+        if (locale.language == SPANISH) return HOLIDAY_COUNTRIES.keys.toList()
+        val collator = java.text.Collator.getInstance(locale)
+        return HOLIDAY_COUNTRIES.keys.sortedWith(compareBy(collator) { nameOf(it, locale).orEmpty() })
+    }
 
     private val cache = ConcurrentHashMap<String, HolidayCalendar>()
 
     fun isSupported(country: String?): Boolean = country != null && country in HOLIDAY_COUNTRIES
 
-    fun nameOf(country: String?): String? = country?.let { HOLIDAY_COUNTRIES[it] }
+    /** Nombre del país: en español el de las tablas; en otro idioma, el que da el sistema. */
+    fun nameOf(country: String?, locale: Locale = Locale.forLanguageTag("es-CR")): String? {
+        val spanish = country?.let { HOLIDAY_COUNTRIES[it] } ?: return null
+        if (locale.language == SPANISH) return spanish
+        return Locale.Builder().setRegion(country).build().getDisplayCountry(locale).ifEmpty { spanish }
+    }
+
+    private const val SPANISH = "es"
 
     fun forCountry(country: String?): HolidayCalendar {
         if (!isSupported(country)) return HolidayCalendar.NONE

@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.notifications
 
+import io.github.yeiner00.rolendario.ui.screens.AppLocale
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -57,7 +58,7 @@ class DayNoteReminders(private val context: Context) : NoteReminderScheduler {
     fun ensureChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, "Avisos de notas", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL, context.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
     }
@@ -121,16 +122,17 @@ class DayNoteAlarmReceiver : BroadcastReceiver() {
             }
             val open = PendingIntent.getActivity(context, 0, openDay,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val formattedDate = dueAt.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+            val formattedDate = dueAt.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern(
+                context.getString(R.string.date_numeric_pattern), AppLocale.resolve(context.resources)))
             // Versión visible con el teléfono bloqueado: la fecha, sin el texto de la nota.
             val publicVersion = NotificationCompat.Builder(context, DayNoteReminders.CHANNEL)
                 .setSmallIcon(R.drawable.symbol_edit)
-                .setContentTitle("Recordatorio")
-                .setContentText("Tienes una nota para el $formattedDate")
+                .setContentTitle(context.getString(R.string.notification_public_title))
+                .setContentText(context.getString(R.string.notification_public_text, formattedDate))
                 .setContentIntent(open).setAutoCancel(true).build()
             val notification = NotificationCompat.Builder(context, DayNoteReminders.CHANNEL)
                 .setSmallIcon(R.drawable.symbol_edit)
-                .setContentTitle("Detalle del $formattedDate")
+                .setContentTitle(context.getString(R.string.notification_title, formattedDate))
                 .setContentText(note.text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(note.text))
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

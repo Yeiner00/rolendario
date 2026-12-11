@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 class DayDetailVolumeTest {
     @get:Rule val rule = createComposeRule()
 

@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import io.github.yeiner00.rolendario.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -56,9 +58,9 @@ fun CalendarColorLegend(
         states.forEach { state ->
             LegendItem(name = state.name, color = appearance.stateLegendColor(state.colorIndex, state.isWork), against = barColor)
         }
-        if (hasHolidays) LegendItem(name = "Feriado", color = appearance.holiday, against = barColor)
+        if (hasHolidays) LegendItem(name = stringResource(R.string.legend_holiday), color = appearance.holiday, against = barColor)
         if (showPayDates && LocalPays.current.hasAnyIn(month)) {
-            LegendItem(name = "Pago", color = appearance.pay, against = barColor)
+            LegendItem(name = stringResource(R.string.legend_pay), color = appearance.pay, against = barColor)
         }
     }
 }

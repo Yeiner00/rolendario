@@ -28,7 +28,7 @@ import java.time.YearMonth
 
 /** El círculo sigue al dedo apenas toca la fecha; la selección se confirma al soltar. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DayPressPreviewTest {
     @get:Rule val rule = createComposeRule()
@@ -38,7 +38,7 @@ class DayPressPreviewTest {
     private val selected = mutableStateOf(initial)
 
     private fun day(date: LocalDate) = hasContentDescription(
-        "Día ${date.dayOfMonth}, ${date.month.getDisplayName(java.time.format.TextStyle.FULL, localeCR)} de ${date.year},",
+        "Día ${date.dayOfMonth}, ${date.month.getDisplayName(java.time.format.TextStyle.FULL, appLocale)} de ${date.year},",
         substring = true)
 
     private fun numberColor(date: LocalDate): Color {

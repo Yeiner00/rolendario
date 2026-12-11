@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 
 /** Más opciones → Marcas: sugerencias, crear, editar, ordenar y eliminar con aviso. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w393dp-h851dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w393dp-h851dp-mdpi")
 class MarksEditorTest {
     @get:Rule val rule = createComposeRule()
     // Catálogo de prueba que se comporta como el repositorio: agrega al final y mueve en orden.

@@ -1,5 +1,10 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,19 +37,16 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle as JavaTextStyle
 
-/** Nombre de cada color de la paleta de estados, para el menú y TalkBack. */
-internal val StateColorNames = listOf("Color de trabajo", "Color de libres", "Violeta", "Verde azulado", "Coral", "Salvia")
-
 /**
  * Resumen de un rol para el historial y los avisos: "8 días de trabajo y 8 libres" para un rol
  * clásico sin nombres propios; si no, sus tramos ("Día ×2, Noche ×2, Libre ×4").
  */
-internal fun roleSummary(pattern: ShiftPattern, config: ShiftConfig): String =
-    if (pattern.isClassic && pattern.segments.all { it.name == null }) roleSummary(pattern.workDays, pattern.freeDays)
+internal fun roleSummary(resources: Resources, pattern: ShiftPattern, config: ShiftConfig): String =
+    if (pattern.isClassic && pattern.segments.all { it.name == null }) roleSummary(resources, pattern.workDays, pattern.freeDays)
     else pattern.segments.joinToString(", ") { "${config.nameOf(it)} ×${it.days}" }
 
-internal fun roleSummary(work: Int, free: Int) =
-    "$work ${if (work == 1) "día" else "días"} de trabajo y $free ${if (free == 1) "libre" else "libres"}"
+internal fun roleSummary(resources: Resources, work: Int, free: Int): String = resources.getString(R.string.role_summary,
+    resources.getQuantityString(R.plurals.role_work_days, work, work), resources.getQuantityString(R.plurals.role_free_days, free, free))
 
 /**
  * Editor del ciclo: atajos, una fila por tramo (color, nombre, −×N+, eliminar) y "Agregar tramo".
@@ -52,36 +54,38 @@ internal fun roleSummary(work: Int, free: Int) =
  */
 @Composable
 internal fun RoleSegmentsEditor(draft: SettingsDraft, onDraftChange: (SettingsDraft) -> Unit, enabled: Boolean) {
+    val resources = LocalResources.current
+    val shortcuts = remember(resources) { roleShortcuts(resources) }
     StepCard(Modifier.testTag("role_segments_editor")) {
-        StepTitle(1, "Arma tu ciclo")
-        Text("Atajos", style = MaterialTheme.typography.labelMedium)
+        StepTitle(1, stringResource(R.string.role_step_cycle))
+        Text(stringResource(R.string.role_shortcuts), style = MaterialTheme.typography.labelMedium)
         // Los cuatro atajos caben en una línea: sin ícono de check (el elegido ya va relleno) y con
         // menos separación. FlowRow solo baja alguno si la letra del teléfono es muy grande.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            RoleShortcuts.forEach { shortcut ->
+            shortcuts.forEach { shortcut ->
                 val selected = draft.matches(shortcut)
                 FilterChip(
                     selected = selected, enabled = enabled,
                     onClick = { onDraftChange(draft.withShortcut(shortcut)) },
                     label = { Text(shortcut.label, maxLines = 1) },
-                    modifier = Modifier.testTag("shortcut_${shortcut.label}")
+                    modifier = Modifier.testTag("shortcut_${shortcut.key}")
                         .semantics { contentDescription = "${shortcut.label}: ${shortcut.description}" }
                 )
             }
         }
-        Text("Tramos del ciclo", style = MaterialTheme.typography.labelMedium,
+        Text(stringResource(R.string.role_segments), style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.semantics { heading() })
         draft.segments.forEachIndexed { index, segment ->
             SegmentRow(draft, index, segment, enabled, onDraftChange)
         }
-        TextButton(onClick = { onDraftChange(draft.withAddedSegment()) }, enabled = enabled,
+        TextButton(onClick = { onDraftChange(draft.withAddedSegment { resources.getString(R.string.segment_numbered, it) }) }, enabled = enabled,
             modifier = Modifier.testTag("add_segment_button")) {
             Icon(painterResource(R.drawable.symbol_add), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Agregar tramo")
+            Text(stringResource(R.string.role_add_segment))
         }
         draft.cycleProblem()?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+            Text(it.resolve(LocalResources.current), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("cycle_error").semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
@@ -96,6 +100,7 @@ private fun SegmentRow(
     onDraftChange: (SettingsDraft) -> Unit
 ) {
     val name = draft.displayName(segment)
+    val resources = LocalResources.current
     val daysError = segment.days !in ShiftConfigRules.dayRange
     // Una sola fila por tramo: nombre con su color dentro del campo, −×N+ y eliminar.
     // El horario, si lo tiene, va debajo del campo en letra pequeña.
@@ -104,7 +109,7 @@ private fun SegmentRow(
             OutlinedTextField(
                 value = segment.name.orEmpty(), onValueChange = { onDraftChange(draft.withName(index, it)) },
                 enabled = enabled, singleLine = true,
-                label = { Text(if (segment.isWork) "Tramo de trabajo" else "Tramo libre", maxLines = 1) },
+                label = { Text(stringResource(if (segment.isWork) R.string.role_work_segment else R.string.role_free_segment), maxLines = 1) },
                 placeholder = { Text(draft.baseline.nameOf(segment.copy(name = null)), maxLines = 1) },
                 trailingIcon = { SegmentColorButton(draft, index, segment, name, enabled, onDraftChange) },
                 supportingText = hoursLabel(segment.hours)?.let { hours -> { Text(hours, maxLines = 1) } },
@@ -112,25 +117,26 @@ private fun SegmentRow(
             )
             IconButton(onClick = { onDraftChange(draft.withDays(index, segment.days - 1)) }, enabled = enabled,
                 modifier = Modifier.testTag("segment_days_minus_$index")) {
-                Icon(painterResource(R.drawable.symbol_remove), contentDescription = "Un día menos de $name")
+                Icon(painterResource(R.drawable.symbol_remove), contentDescription = stringResource(R.string.a11y_segment_minus, name))
             }
             Text(
                 "×${segment.days}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 color = if (daysError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.widthIn(min = 40.dp).testTag("segment_days_$index").semantics {
-                    contentDescription = "$name: ${segment.days} ${if (segment.days == 1) "día" else "días"}"
+                    contentDescription = resources.getString(R.string.a11y_segment_days, name,
+                        resources.getQuantityString(R.plurals.days, segment.days, segment.days))
                     liveRegion = LiveRegionMode.Polite
-                    if (daysError) error("Entre ${ShiftConfigRules.MIN_DAYS} y ${ShiftConfigRules.MAX_DAYS} días")
+                    if (daysError) error(resources.getString(R.string.a11y_days_range, ShiftConfigRules.MIN_DAYS, ShiftConfigRules.MAX_DAYS))
                 }
             )
             IconButton(onClick = { onDraftChange(draft.withDays(index, segment.days + 1)) }, enabled = enabled,
                 modifier = Modifier.testTag("segment_days_plus_$index")) {
-                Icon(painterResource(R.drawable.symbol_add), contentDescription = "Un día más de $name")
+                Icon(painterResource(R.drawable.symbol_add), contentDescription = stringResource(R.string.a11y_segment_plus, name))
             }
             IconButton(onClick = { onDraftChange(draft.withoutSegment(index)) }, enabled = enabled,
                 modifier = Modifier.testTag("segment_delete_$index")) {
-                Icon(painterResource(R.drawable.symbol_delete), contentDescription = "Eliminar el tramo $name")
+                Icon(painterResource(R.drawable.symbol_delete), contentDescription = stringResource(R.string.a11y_segment_delete, name))
             }
         }
     }
@@ -149,23 +155,25 @@ private fun SegmentColorButton(
     val appearance = LocalCalendarAppearance.current
     val colorIndex = segment.color ?: if (segment.isWork) WORK_COLOR else FREE_COLOR
     var open by remember { mutableStateOf(false) }
+    val colorNames = stringArrayResource(R.array.state_color_names)
+    val colorDescription = stringResource(R.string.a11y_segment_color, name, colorNames[colorIndex])
     Box {
         Box(
             Modifier.size(48.dp).clip(CircleShape)
-                .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Cambiar color o tipo") { open = true }
-                .semantics { contentDescription = "Color de $name: ${StateColorNames[colorIndex]}" }
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = stringResource(R.string.a11y_change_color)) { open = true }
+                .semantics { contentDescription = colorDescription }
                 .testTag("segment_color_$index"),
             contentAlignment = Alignment.Center
         ) {
             ColorSwatch(appearance.stateLegendColor(colorIndex, segment.isWork), Modifier.size(28.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.testTag("segment_color_menu")) {
-            StateColorNames.forEachIndexed { color, colorName ->
+            colorNames.forEachIndexed { color, colorName ->
                 DropdownMenuItem(
                     text = { Text(colorName) },
                     leadingIcon = { ColorSwatch(appearance.stateLegendColor(color, segment.isWork), Modifier.size(20.dp)) },
                     trailingIcon = if (color == colorIndex) {
-                        { Icon(painterResource(R.drawable.symbol_check), contentDescription = "Elegido") }
+                        { Icon(painterResource(R.drawable.symbol_check), contentDescription = stringResource(R.string.a11y_chosen)) }
                     } else null,
                     onClick = { open = false; onDraftChange(draft.withColor(index, color)) },
                     modifier = Modifier.testTag("segment_color_option_$color")
@@ -174,9 +182,9 @@ private fun SegmentColorButton(
             HorizontalDivider()
             listOf(true, false).forEach { work ->
                 DropdownMenuItem(
-                    text = { Text(if (work) "Cuenta como trabajo" else "Cuenta como libre") },
+                    text = { Text(stringResource(if (work) R.string.role_counts_work else R.string.role_counts_free)) },
                     trailingIcon = if (work == segment.isWork) {
-                        { Icon(painterResource(R.drawable.symbol_check), contentDescription = "Elegido") }
+                        { Icon(painterResource(R.drawable.symbol_check), contentDescription = stringResource(R.string.a11y_chosen)) }
                     } else null,
                     onClick = { open = false; onDraftChange(draft.withKind(index, work)) },
                     modifier = Modifier.testTag(if (work) "segment_kind_work" else "segment_kind_free")
@@ -205,8 +213,8 @@ internal fun RolePreview(draft: SettingsDraft, today: LocalDate) {
     val answered = ShiftConfigRules.parseReferenceDate(draft.date) ?: today
     // Resultado, no un paso que se responde: cuadro solo con borde, sin relleno.
     StepCard(Modifier.testTag("role_preview"), outlined = true) {
-        StepTitle(4, "Vista previa")
-        Text("Así se pintará el calendario al guardar.", style = MaterialTheme.typography.bodySmall,
+        StepTitle(4, stringResource(R.string.role_step_preview))
+        Text(stringResource(R.string.role_preview_hint), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         CycleStrip(pattern.segments, config)
         PreviewMonth(YearMonth.from(answered), config, answered)
@@ -217,8 +225,8 @@ internal fun RolePreview(draft: SettingsDraft, today: LocalDate) {
 private fun CycleStrip(segments: List<ShiftSegment>, config: ShiftConfig) {
     val appearance = LocalCalendarAppearance.current
     val palette = remember(appearance) { CellPalette(appearance) }
-    val description = "Ciclo de ${segments.sumOf { it.days }} días: " +
-        segments.joinToString(", ") { "${config.nameOf(it)} ${it.days}" }
+    val description = pluralStringResource(R.plurals.a11y_cycle, segments.sumOf { it.days }, segments.sumOf { it.days },
+        segments.joinToString(", ") { "${config.nameOf(it)} ${it.days}" })
     // Cada tramo lleva su propia forma redondeada, igual que las celdas del mes: si se recortara la
     // fila entera, el borde de cada tramo quedaría cortado en las esquinas.
     val shape = RoundedCornerShape(6.dp)
@@ -246,16 +254,18 @@ private fun PreviewMonth(month: YearMonth, config: ShiftConfig, answered: LocalD
     val palette = remember(appearance) { CellPalette(appearance) }
     val dates = remember(month) { visibleGridDates(month) }
     val looks = remember(dates, config) { dayLooks(dates, config) }
-    val title = month.month.getDisplayName(JavaTextStyle.FULL, localeCR).replaceFirstChar { it.titlecase(localeCR) } +
+    val title = month.month.getDisplayName(JavaTextStyle.FULL, appLocale).replaceFirstChar { it.titlecase(appLocale) } +
         " ${month.year}"
+    val previewDescription = stringResource(R.string.a11y_preview_of, title)
+    val initials = stringArrayResource(R.array.weekdays_initial)
     Column(
         Modifier.fillMaxWidth().testTag("role_preview_month")
-            .clearAndSetSemantics { contentDescription = "Vista previa de $title" },
+            .clearAndSetSemantics { contentDescription = previewDescription },
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         Row(Modifier.fillMaxWidth()) {
-            listOf("D", "L", "K", "M", "J", "V", "S").forEach {
+            initials.forEach {
                 Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

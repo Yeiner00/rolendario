@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import io.github.yeiner00.rolendario.R
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -55,17 +57,17 @@ private fun AppTimePickerDialog(initial: LocalTime, onDismiss: () -> Unit, onCon
     var mode by remember { mutableStateOf(TimePickerDisplayMode.Picker) }
     TimePickerDialog(
         onDismissRequest = onDismiss,
-        // Título propio: el de Material sigue el idioma del teléfono y la app es toda en español.
+        // Título propio, con los textos de la app.
         title = {
-            Text(if (mode == TimePickerDisplayMode.Picker) "Selecciona la hora" else "Escribe la hora",
+            Text(stringResource(if (mode == TimePickerDisplayMode.Picker) R.string.time_picker_select else R.string.time_picker_type),
                 style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 20.dp))
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) },
-                modifier = Modifier.testTag("time_picker_confirm")) { Text("Aceptar") }
+                modifier = Modifier.testTag("time_picker_confirm")) { Text(stringResource(R.string.ok)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("time_picker_cancel")) { Text("Cancelar") }
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("time_picker_cancel")) { Text(stringResource(R.string.cancel)) }
         },
         modeToggleButton = {
             TimePickerDialogDefaults.DisplayModeToggle(

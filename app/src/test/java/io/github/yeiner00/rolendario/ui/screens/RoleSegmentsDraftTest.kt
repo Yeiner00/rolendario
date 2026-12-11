@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.entity.ShiftSegment
@@ -23,7 +24,9 @@ class RoleSegmentsDraftTest {
     private val today = LocalDate.parse("2026-12-07")
     private val config = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-12-01")
     private val draft = SettingsDraft.from(config, today)
-    private fun shortcut(label: String) = RoleShortcuts.first { it.label == label }
+    private val shortcuts get() = roleShortcuts(testResources)
+    private fun shortcut(key: String) = shortcuts.first { it.key == key }
+    private fun SettingsDraft.withAddedSegment() = withAddedSegment { testResources.getString(R.string.segment_numbered, it) }
 
     @Test fun `an untouched two segment role saves exactly as before`() {
         assertEquals(listOf("Trabajo", "Libre"), draft.segments.map { draft.displayName(it) })
@@ -48,7 +51,7 @@ class RoleSegmentsDraftTest {
         // Mismos tipos de tramo: la respuesta se conserva.
         val answered = draft.copy(segment = 1, dayOfSegment = 3)
         assertEquals(listOf(1, 3), answered.withShortcut(shortcut("8x8")).let { listOf(it.segment, it.dayOfSegment) })
-        for (each in RoleShortcuts) assertNull(each.label, draft.withShortcut(each).cycleProblem())
+        for (each in shortcuts) assertNull(each.label, draft.withShortcut(each).cycleProblem())
     }
 
     @Test fun `add inserts a work segment before the last free one with an unused color`() {
@@ -80,7 +83,7 @@ class RoleSegmentsDraftTest {
     }
 
     @Test fun `invalid cycles are explained inline and cannot be saved`() {
-        fun problem(d: SettingsDraft) = d.cycleProblem().also { if (it != null) assertNull(d.toPattern()) }
+        fun problem(d: SettingsDraft) = d.cycleProblem().also { if (it != null) assertNull(d.toPattern()) }?.resolve(testResources)
         assertEquals("El rol necesita al menos 2 tramos", problem(draft.withoutSegment(1)))
         assertEquals("El rol necesita al menos un tramo libre", problem(draft.withKind(1, isWork = true)))
         assertEquals("El rol necesita al menos un tramo de trabajo", problem(draft.withKind(0, isWork = false)))
@@ -107,11 +110,11 @@ class RoleSegmentsDraftTest {
     }
 
     @Test fun `history summaries list the segments of multi segment roles`() {
-        assertEquals("8 días de trabajo y 8 libres", roleSummary(config.base, config))
+        assertEquals("8 días de trabajo y 8 libres", roleSummary(testResources, config.base, config))
         val dayNight = draft.withShortcut(shortcut("2D-2N-4L")).toPattern()!!
-        assertEquals("Día ×2, Noche ×2, Libre ×4", roleSummary(dayNight, config))
+        assertEquals("Día ×2, Noche ×2, Libre ×4", roleSummary(testResources, dayNight, config))
         val day = ShiftPattern(listOf(ShiftSegment(1, true, "Turno 24 h"), ShiftSegment.free(2)), "2026-12-01")
-        assertEquals("Turno 24 h ×1, Libre ×2", roleSummary(day, config))
+        assertEquals("Turno 24 h ×1, Libre ×2", roleSummary(testResources, day, config))
     }
 
     @Test fun `the draft survives a round trip through the saver`() {

@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import io.github.yeiner00.rolendario.data.UiText
+import io.github.yeiner00.rolendario.R
 import android.app.Application
 import android.Manifest
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +35,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 class DayNoteEditorTest {
     @get:Rule val rule = createComposeRule()
 
@@ -54,8 +56,8 @@ class DayNoteEditorTest {
         rule.onNodeWithTag("note_text").performTextInput("Lavamos la lancha")
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithTag("note_text").assertTextContains("Lavamos la lancha")
-        rule.runOnIdle { state.value = NoteSaveState.Error("No se pudo guardar") }
-        rule.onNodeWithTag("note_error").assertTextContains("No se pudo guardar")
+        rule.runOnIdle { state.value = NoteSaveState.Error(UiText(R.string.note_save_failed)) }
+        rule.onNodeWithTag("note_error").assertTextContains("No se pudo guardar", substring = true)
         rule.onNodeWithTag("note_save").performClick()
         assertEquals("Lavamos la lancha", savedText)
         assertNull(savedTime)

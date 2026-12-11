@@ -10,6 +10,9 @@ android {
   namespace = "io.github.yeiner00.rolendario"
   compileSdk { version = release(37) { minorApiLevel = 1 } }
 
+  // Español (values) e inglés (values-en); Android 13+ ofrece elegir el idioma de la app.
+  androidResources { generateLocaleConfig = true }
+
   defaultConfig {
     applicationId = "io.github.yeiner00.rolendario"
     minSdk = 24

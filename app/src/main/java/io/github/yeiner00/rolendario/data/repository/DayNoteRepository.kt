@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.data.repository
 
+import io.github.yeiner00.rolendario.data.requireUser
+import io.github.yeiner00.rolendario.data.UiText
+import io.github.yeiner00.rolendario.R
 import androidx.room.withTransaction
 import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.DayNote
@@ -43,7 +46,7 @@ class DayNoteRepository(
         date: LocalDate, text: String, time: LocalTime?, id: String? = null, repeatYearly: Boolean = false
     ): DayNote = operations.withLock {
         val normalized = text.trim()
-        require(normalized.isNotEmpty() && normalized.length <= MAX_TEXT_LENGTH) { "Escribe un detalle de hasta $MAX_TEXT_LENGTH caracteres." }
+        requireUser(normalized.isNotEmpty() && normalized.length <= MAX_TEXT_LENGTH) { UiText(R.string.note_problem_length, MAX_TEXT_LENGTH) }
         val reminder = time?.withSecond(0)?.withNano(0)
         val yearly = repeatYearly && reminder != null
         val now = LocalDateTime.now(clock())
@@ -53,8 +56,8 @@ class DayNoteRepository(
             previous.reminderTime == reminder.toString() && !LocalDateTime.of(date, reminder).isAfter(now)
         // Un anual que ya existía puede editarse aunque su primera fecha haya pasado.
         val continuesYearly = yearly && previous?.isYearlyReminder == true
-        require(reminder == null || keepsExpired || continuesYearly || LocalDateTime.of(date, reminder).isAfter(now)) {
-            "Elige una hora futura para el aviso."
+        requireUser(reminder == null || keepsExpired || continuesYearly || LocalDateTime.of(date, reminder).isAfter(now)) {
+            UiText(R.string.note_error_future_time)
         }
         val note = when {
             reminder == null -> DayNote(id ?: UUID.randomUUID().toString(), date.toString(), normalized)
@@ -88,9 +91,9 @@ class DayNoteRepository(
      */
     suspend fun saveMark(date: LocalDate, markId: String, hours: GuardHours?, detail: String = ""): DayNote = operations.withLock {
         val text = detail.trim()
-        require(text.length <= MAX_MARK_DETAIL_LENGTH) { "Escribe un detalle de hasta $MAX_MARK_DETAIL_LENGTH caracteres." }
+        requireUser(text.length <= MAX_MARK_DETAIL_LENGTH) { UiText(R.string.note_problem_length, MAX_MARK_DETAIL_LENGTH) }
         database.withTransaction {
-            require(marks.find(markId) != null) { "Esta marca ya no está en el catálogo." }
+            requireUser(marks.find(markId) != null) { UiText(R.string.mark_gone) }
             val existing = dao.findMark(date.toString(), markId)
             val mark = existing?.copy(text = text, markHours = hours?.text)
                 ?: DayNote(UUID.randomUUID().toString(), date.toString(), text, markId = markId, markHours = hours?.text)

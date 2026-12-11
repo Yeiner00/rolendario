@@ -173,7 +173,7 @@ class SettingsStateRegressionTest {
                 dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             }
             rule.onNodeWithTag("reference_date_value", useUnmergedTree = true)
-                .assertTextEquals(shortDayLabel(LocalDate.of(2027, 1, 2), vm.today.value.year))
+                .assertTextEquals(shortDayLabel(testResources, LocalDate.of(2027, 1, 2), vm.today.value.year))
             // El día elegido es el primero de trabajo: el ancla es esa fecha en ISO.
             rule.onNodeWithTag("anchor_segment_0").performScrollTo().performClick()
             repeat(31) { rule.onNodeWithTag("anchor_day_previous").performScrollTo().performClick() }
@@ -211,7 +211,7 @@ class SettingsStateRegressionTest {
                 picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             }
             rule.onNodeWithTag("reference_date_value", useUnmergedTree = true)
-                .assertTextEquals(shortDayLabel(LocalDate.of(2027, 1, 2), today.year))
+                .assertTextEquals(shortDayLabel(testResources, LocalDate.of(2027, 1, 2), today.year))
             rule.assertSegmentDays(0, 6)
             rule.assertSegmentDays(1, 4)
             rule.runOnIdle {

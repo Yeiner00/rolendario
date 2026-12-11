@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -62,15 +64,15 @@ internal object AboutLinks {
 }
 
 /** Un componente de código abierto que la app incluye y la licencia con que se distribuye. */
-private data class LicensedPart(val name: String, val holder: String, val license: String)
+private data class LicensedPart(@StringRes val name: Int, @StringRes val holder: Int, val license: String)
 
 private val LicensedParts = listOf(
-    LicensedPart("Rolendario", "© 2026 Yeiner", "MIT"),
-    LicensedPart("Jetpack Compose y AndroidX", "Android Open Source Project", "Apache 2.0"),
-    LicensedPart("Room, Lifecycle y SplashScreen", "Android Open Source Project", "Apache 2.0"),
-    LicensedPart("Kotlin y kotlinx.coroutines", "JetBrains", "Apache 2.0"),
-    LicensedPart("Material Symbols y Material Icons", "Google", "Apache 2.0"),
-    LicensedPart("Feriados: python-holidays", "Vacanza Team y colaboradores", "MIT")
+    LicensedPart(R.string.license_part_app, R.string.license_holder_app, "MIT"),
+    LicensedPart(R.string.license_part_compose, R.string.license_holder_aosp, "Apache 2.0"),
+    LicensedPart(R.string.license_part_room, R.string.license_holder_aosp, "Apache 2.0"),
+    LicensedPart(R.string.license_part_kotlin, R.string.license_holder_jetbrains, "Apache 2.0"),
+    LicensedPart(R.string.license_part_symbols, R.string.license_holder_google, "Apache 2.0"),
+    LicensedPart(R.string.license_part_holidays, R.string.license_holder_holidays, "MIT")
 )
 
 /**
@@ -84,7 +86,7 @@ internal fun AboutDialog(onShowIntro: () -> Unit, onDismiss: () -> Unit) {
     var licenses by rememberSaveable { mutableStateOf(false) }
     NoteDialog(
         onDismissRequest = onDismiss,
-        title = { if (licenses) Text("Licencias") else AboutHeader(version) },
+        title = { if (licenses) Text(stringResource(R.string.about_licenses)) else AboutHeader(version) },
         text = {
             // Dentro del Dialog: su ventana recibe el atrás antes que la actividad.
             BackHandler(enabled = licenses) { licenses = false }
@@ -95,8 +97,8 @@ internal fun AboutDialog(onShowIntro: () -> Unit, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            if (licenses) TextButton(onClick = { licenses = false }, modifier = Modifier.testTag("licenses_back")) { Text("Volver") }
-            else TextButton(onClick = onDismiss, modifier = Modifier.testTag("about_close")) { Text("Cerrar") }
+            if (licenses) TextButton(onClick = { licenses = false }, modifier = Modifier.testTag("licenses_back")) { Text(stringResource(R.string.back)) }
+            else TextButton(onClick = onDismiss, modifier = Modifier.testTag("about_close")) { Text(stringResource(R.string.close)) }
         },
         dismissButton = {}
     )
@@ -109,10 +111,10 @@ private fun AboutHeader(version: String) {
         Spacer(Modifier.size(Spacing.m))
         Text("Rolendario", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.semantics { heading() })
-        Text("Versión $version", style = MaterialTheme.typography.bodyMedium,
+        Text(stringResource(R.string.about_version, version), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("about_version"))
         Spacer(Modifier.size(Spacing.s))
-        Text("Tu rol de turnos, de un vistazo.", style = MaterialTheme.typography.bodyMedium,
+        Text(stringResource(R.string.about_tagline), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
@@ -130,22 +132,23 @@ private fun AppIcon(modifier: Modifier) {
 @Composable
 private fun AboutContent(context: Context, version: String, onShowIntro: () -> Unit, onOpenLicenses: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        AboutRow(R.drawable.symbol_mail, "Enviar comentarios", "Ideas, errores o preguntas: escríbeme", "about_feedback") {
+        AboutRow(R.drawable.symbol_mail, stringResource(R.string.about_feedback), stringResource(R.string.about_feedback_hint), "about_feedback") {
             sendFeedback(context, version)
         }
-        AboutRow(R.drawable.symbol_auto_stories, "Ver la presentación", "Rol, marcas y temas en tres páginas", "about_intro",
+        AboutRow(R.drawable.symbol_auto_stories, stringResource(R.string.about_intro), stringResource(R.string.about_intro_hint), "about_intro",
             onClick = onShowIntro)
-        AboutRow(R.drawable.symbol_privacy_tip, "Política de privacidad", "Tus datos se quedan en tu teléfono", "about_privacy") {
-            openLink(context, AboutLinks.PRIVACY)
+        val privacyUrl = stringResource(R.string.privacy_url)
+        AboutRow(R.drawable.symbol_privacy_tip, stringResource(R.string.about_privacy), stringResource(R.string.about_privacy_hint), "about_privacy") {
+            openLink(context, privacyUrl)
         }
-        AboutRow(R.drawable.symbol_code, "Código fuente", "github.com/Yeiner00/rolendario", "about_source") {
+        AboutRow(R.drawable.symbol_code, stringResource(R.string.about_source), "github.com/Yeiner00/rolendario", "about_source") {
             openLink(context, AboutLinks.SOURCE)
         }
-        AboutRow(R.drawable.symbol_description, "Licencias", "El código abierto que usa la app", "about_licenses",
+        AboutRow(R.drawable.symbol_description, stringResource(R.string.about_licenses), stringResource(R.string.about_licenses_hint), "about_licenses",
             onClick = onOpenLicenses)
         Spacer(Modifier.size(Spacing.m))
         Text(
-            "Hecha en Costa Rica · Sin anuncios, sin cuenta y sin Internet",
+            stringResource(R.string.about_footer),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
         )
@@ -181,23 +184,23 @@ private fun LicensesContent(context: Context) {
     val mit = remember(context) { readAsset(context, "licenses/rolendario.txt") }
     val holidays = remember(context) { readAsset(context, "licenses/holidays.txt") }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-        Text("Rolendario es de código abierto y se apoya en estas bibliotecas. Gracias a quienes las hacen.",
+        Text(stringResource(R.string.licenses_intro),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 LicensedParts.forEachIndexed { index, part ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Column {
-                        Text(part.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        Text("${part.holder} · ${part.license}", style = MaterialTheme.typography.bodySmall,
+                        Text(stringResource(part.name), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text("${stringResource(part.holder)} · ${part.license}", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
-        LicenseText("Licencia MIT", mit, "license_mit")
-        LicenseText("Licencia MIT de python-holidays", holidays, "license_holidays")
-        LicenseText("Licencia Apache 2.0", apache, "license_apache")
+        LicenseText(stringResource(R.string.license_mit), mit, "license_mit")
+        LicenseText(stringResource(R.string.license_mit_holidays), holidays, "license_holidays")
+        LicenseText(stringResource(R.string.license_apache), apache, "license_apache")
     }
 }
 
@@ -232,8 +235,8 @@ internal fun sendFeedback(context: Context, version: String) {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         context.getSystemService(ClipboardManager::class.java)
-            ?.setPrimaryClip(ClipData.newPlainText("Correo", AboutLinks.FEEDBACK_EMAIL))
-        Toast.makeText(context, "No hay app de correo. Copié la dirección: ${AboutLinks.FEEDBACK_EMAIL}", Toast.LENGTH_LONG).show()
+            ?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.clip_email_label), AboutLinks.FEEDBACK_EMAIL))
+        Toast.makeText(context, context.getString(R.string.no_email_app, AboutLinks.FEEDBACK_EMAIL), Toast.LENGTH_LONG).show()
     }
 }
 
@@ -241,6 +244,6 @@ internal fun openLink(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, "No hay un navegador para abrir el enlace.", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.no_browser), Toast.LENGTH_LONG).show()
     }
 }

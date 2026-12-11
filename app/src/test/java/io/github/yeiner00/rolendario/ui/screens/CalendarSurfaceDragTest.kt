@@ -28,7 +28,7 @@ import java.time.YearMonth
 import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 class CalendarSurfaceDragTest {
     @get:Rule val rule = createComposeRule()
     private lateinit var vm: MainViewModel

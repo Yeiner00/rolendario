@@ -1,5 +1,9 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -105,45 +109,41 @@ internal fun WelcomeScreen(viewModel: MainViewModel) {
                 color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
             // En la última página sobra: Empezar hace lo mismo. Se oculta sin mover nada.
             TextButton(onClick = viewModel::finishWelcome, enabled = !last,
-                modifier = Modifier.alpha(if (last) 0f else 1f).testTag("welcome_skip")) { Text("Saltar") }
+                modifier = Modifier.alpha(if (last) 0f else 1f).testTag("welcome_skip")) { Text(stringResource(R.string.welcome_skip)) }
         }
         HorizontalPager(pager, Modifier.weight(1f).testTag("welcome_pager"), verticalAlignment = Alignment.Top) { page ->
             when (page) {
                 0 -> IntroPage(
                     tag = "welcome_page_roles",
-                    kicker = "Tu rol",
-                    title = "Tus turnos, de un vistazo",
-                    body = "Cada día toma el color de lo que te toca: trabajo o libre, día o noche. Elige un atajo " +
-                        "como 8x8, 24x48 o 2D-2N-4L, o arma tu propio ciclo con los tramos que tenga. " +
-                        "Los feriados y tus días de pago salen en el mismo calendario.",
+                    kicker = stringResource(R.string.welcome_roles_kicker),
+                    title = stringResource(R.string.welcome_roles_title),
+                    body = stringResource(R.string.welcome_roles_body),
                     illustration = { RolesIllustration() },
                     hints = listOf(
-                        Hint(R.drawable.symbol_more_vert, "Configúralo en ", "Más opciones → Rol"),
-                        Hint(R.drawable.symbol_flag, "Elige tu país en ", "Más opciones → Feriados"),
-                        Hint(R.drawable.symbol_payments, "Elige cuándo cobras en ", "Más opciones → Pagos")
+                        Hint(R.drawable.symbol_more_vert, R.string.welcome_hint_role, R.string.welcome_place_role),
+                        Hint(R.drawable.symbol_flag, R.string.welcome_hint_holidays, R.string.welcome_place_holidays),
+                        Hint(R.drawable.symbol_payments, R.string.welcome_hint_pays, R.string.welcome_place_pays)
                     )
                 )
                 1 -> IntroPage(
                     tag = "welcome_page_marks",
-                    kicker = "Apuntes y marcas",
-                    title = "Cada cosa en su día",
-                    body = "Escribe apuntes con aviso o registra marcas como guardias, horas extra o " +
-                        "capacitaciones, con su horario y un detalle. Todo queda en la Bitácora, con buscador.",
+                    kicker = stringResource(R.string.welcome_marks_kicker),
+                    title = stringResource(R.string.welcome_marks_title),
+                    body = stringResource(R.string.welcome_marks_body),
                     illustration = { MarksIllustration() },
                     hints = listOf(
-                        Hint(R.drawable.symbol_add, "Toca un día y usa el botón ", "+"),
-                        Hint(R.drawable.symbol_label, "Crea tus marcas en ", "Más opciones → Marcas"),
-                        Hint(R.drawable.symbol_manage_search, "Busca lo anotado en la ", "Bitácora")
+                        Hint(R.drawable.symbol_add, R.string.welcome_hint_add, R.string.welcome_place_add),
+                        Hint(R.drawable.symbol_label, R.string.welcome_hint_marks, R.string.welcome_place_marks),
+                        Hint(R.drawable.symbol_manage_search, R.string.welcome_hint_logbook, R.string.menu_logbook)
                     )
                 )
                 else -> IntroPage(
                     tag = "welcome_page_themes",
-                    kicker = "Temas",
-                    title = "Con el color que te guste",
-                    body = "Tres temas oscuros y tres claros, todos pensados para leer el rol de un vistazo. " +
-                        "Marino y oro viene de fábrica: su fondo negro gasta menos batería en pantallas OLED.",
+                    kicker = stringResource(R.string.themes),
+                    title = stringResource(R.string.welcome_themes_title),
+                    body = stringResource(R.string.welcome_themes_body),
                     illustration = { ThemesIllustration(themeMode, viewModel::setThemeMode) },
-                    hints = listOf(Hint(R.drawable.symbol_palette, "Toca uno para probarlo o cámbialo en ", "Más opciones → Temas"))
+                    hints = listOf(Hint(R.drawable.symbol_palette, R.string.welcome_hint_themes, R.string.welcome_place_themes))
                 )
             }
         }
@@ -155,13 +155,13 @@ internal fun WelcomeScreen(viewModel: MainViewModel) {
             Button(
                 onClick = { if (last) viewModel.finishWelcome() else goTo(pager.currentPage + 1) },
                 modifier = Modifier.heightIn(min = 48.dp).testTag("welcome_next")
-            ) { Text(if (last) "Empezar" else "Siguiente") }
+            ) { Text(stringResource(if (last) R.string.welcome_start else R.string.welcome_next)) }
         }
     }
 }
 
 /** Dónde se hace algo: el icono que la persona va a buscar y el camino, con el destino resaltado. */
-private data class Hint(val icon: Int, val lead: String, val place: String)
+private data class Hint(val icon: Int, @StringRes val lead: Int, @StringRes val place: Int)
 
 @Composable
 private fun IntroPage(
@@ -185,7 +185,7 @@ private fun IntroPage(
             }
         }
         Spacer(Modifier.height(28.dp))
-        Text(kicker.uppercase(localeCR), style = MaterialTheme.typography.labelLarge, letterSpacing = 1.5.sp,
+        Text(kicker.uppercase(appLocale), style = MaterialTheme.typography.labelLarge, letterSpacing = 1.5.sp,
             color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(Spacing.s))
         Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold,
@@ -211,11 +211,13 @@ private fun HintRow(hint: Hint) {
                 modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(Spacing.m))
+        val lead = stringResource(hint.lead)
+        val place = stringResource(hint.place)
         Text(
             buildAnnotatedString {
-                append(hint.lead)
+                append(lead)
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
-                    append(hint.place)
+                    append(place)
                 }
             },
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -225,8 +227,9 @@ private fun HintRow(hint: Hint) {
 
 @Composable
 private fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
+    val pageDescription = stringResource(R.string.a11y_page_of, current + 1, count)
     Row(
-        modifier.clearAndSetSemantics { contentDescription = "Página ${current + 1} de $count"; testTag = "welcome_dots" },
+        modifier.clearAndSetSemantics { contentDescription = pageDescription; testTag = "welcome_dots" },
         horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(count) { index ->
@@ -240,26 +243,32 @@ private fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     }
 }
 
-private val ExampleRole = RoleShortcuts.first { it.label == "2D-2N-4L" }
+/** El atajo de días, noches y libres, con los nombres en el idioma de la app. */
+@Composable
+private fun exampleRole(): RoleShortcut {
+    val resources = LocalResources.current
+    return remember(resources) { roleShortcuts(resources).first { it.key == "2D-2N-4L" } }
+}
 
 /** Dos semanas de un rol de días, noches y libres, con los colores del tema elegido. */
 @Composable
 private fun RolesIllustration() {
-    val config = remember { ShiftConfig.DEFAULT.copy(base = ShiftPattern(ExampleRole.segments, "2026-11-30")) }
+    val exampleRole = exampleRole()
+    val config = remember(exampleRole) { ShiftConfig.DEFAULT.copy(base = ShiftPattern(exampleRole.segments, "2026-11-30")) }
     val start = LocalDate.of(2026, 11, 29)
     val dates = remember { List(14) { start.plusDays(it.toLong()) } }
     val looks = remember(config) { dayLooks(dates, config) }
     val today = LocalDate.of(2026, 12, 3)
     val appearance = LocalCalendarAppearance.current
     val palette = remember(appearance) { CellPalette(appearance) }
+    val rolesDescription = stringResource(R.string.a11y_welcome_roles_example)
+    val initials = stringArrayResource(R.array.weekdays_initial)
     Column(
-        Modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = "Ejemplo: dos semanas de un rol de 2 días, 2 noches y 4 libres, cada día con su color"
-        },
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = rolesDescription },
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(Modifier.fillMaxWidth()) {
-            listOf("D", "L", "K", "M", "J", "V", "S").forEach {
+            initials.forEach {
                 Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -287,7 +296,7 @@ private fun RolesIllustration() {
         }
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterHorizontally)) {
-            ExampleRole.segments.forEach { segment ->
+            exampleRole.segments.forEach { segment ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).clip(CircleShape)
                         .background(appearance.stateLegendColor(segment.colorIndex(), segment.isWork)))
@@ -306,30 +315,32 @@ private fun RolesIllustration() {
  */
 @Composable
 private fun MarksIllustration() {
-    val course = remember { MarkSuggestions[5].draft.toMark("course", 0) }
-    val extra = remember { MarkSuggestions[2].draft.toMark("extra", 1) }
-    val night = remember { MarkSuggestions[1].let { it.draft.toMark(it.id ?: "night", 2) } }
-    val catalog = remember { MarkCatalog(listOf(course, extra, night)) }
-    val entries = remember {
+    val resources = LocalResources.current
+    val exampleRole = exampleRole()
+    val suggestions = remember(resources) { markSuggestions(resources) }
+    val course = remember(suggestions) { suggestions[5].draft.toMark("course", 0) }
+    val extra = remember(suggestions) { suggestions[2].draft.toMark("extra", 1) }
+    val night = remember(suggestions) { suggestions[1].let { it.draft.toMark(it.id ?: "night", 2) } }
+    val catalog = remember(course, extra, night) { MarkCatalog(listOf(course, extra, night)) }
+    val entries = remember(resources, course) {
         listOf(
-            DayNote("w1", "2026-12-15", "Primeros auxilios", markId = course.id, markHours = "08:00–16:00"),
-            DayNote("w3", "2026-12-16", "Pagar el marchamo", reminderTime = "08:00")
+            DayNote("w1", "2026-12-15", resources.getString(R.string.welcome_example_course), markId = course.id, markHours = "08:00–16:00"),
+            DayNote("w3", "2026-12-16", resources.getString(R.string.welcome_example_note), reminderTime = "08:00")
         )
     }
     val appearance = LocalCalendarAppearance.current
     val palette = remember(appearance) { CellPalette(appearance) }
     // Cada día con su tramo del rol de ejemplo y lo que lleva: marcas y, el 16, el apunte con aviso.
     val days = listOf(
-        Triple(15, ExampleRole.segments[0], listOf<@Composable () -> Unit>({ MarkBadge(course, size = 22.dp) })),
-        Triple(16, ExampleRole.segments[0], listOf<@Composable () -> Unit>(
+        Triple(15, exampleRole.segments[0], listOf<@Composable () -> Unit>({ MarkBadge(course, size = 22.dp) })),
+        Triple(16, exampleRole.segments[0], listOf<@Composable () -> Unit>(
             { MarkBadge(extra, size = 22.dp) }, { NoteBadge(reminder = true, size = 22.dp) })),
-        Triple(17, ExampleRole.segments[1], listOf<@Composable () -> Unit>({ MarkBadge(night, size = 22.dp) }))
+        Triple(17, exampleRole.segments[1], listOf<@Composable () -> Unit>({ MarkBadge(night, size = 22.dp) }))
     )
+    val marksDescription = stringResource(R.string.a11y_welcome_marks_example)
+    val logbookTitle = stringResource(R.string.welcome_logbook_december)
     Column(
-        Modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = "Ejemplo: días con insignias de capacitación, horas extra, un aviso y guardia de noche, " +
-                "y cómo se ven en la Bitácora"
-        },
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = marksDescription },
         verticalArrangement = Arrangement.spacedBy(Spacing.l)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -354,7 +365,7 @@ private fun MarksIllustration() {
                     Icon(painterResource(R.drawable.symbol_manage_search), contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(Spacing.s))
-                    Text("Bitácora · Diciembre", style = MaterialTheme.typography.labelLarge,
+                    Text(logbookTitle, style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 CompositionLocalProvider(LocalMarkCatalog provides catalog) {
@@ -388,8 +399,9 @@ private fun ThemeSample(theme: ThemeMode, selected: Boolean, modifier: Modifier,
     val palette = remember(theme) { CellPalette(definition.calendar) }
     val shape = RoundedCornerShape(16.dp)
     // Trabajo, libre, trabajo y una noche: lo que más se ve de cada tema.
-    val days = listOf(palette.of(true, ExampleRole.segments[0].colorIndex()), palette.of(false, ExampleRole.segments[2].colorIndex()),
-        palette.of(true, ExampleRole.segments[1].colorIndex()), palette.of(false, ExampleRole.segments[2].colorIndex()))
+    val segments = exampleRole().segments
+    val days = listOf(palette.of(true, segments[0].colorIndex()), palette.of(false, segments[2].colorIndex()),
+        palette.of(true, segments[1].colorIndex()), palette.of(false, segments[2].colorIndex()))
     Column(
         modifier.clip(shape).background(definition.colors.background)
             .border(if (selected) 2.dp else 1.dp,
@@ -408,7 +420,7 @@ private fun ThemeSample(theme: ThemeMode, selected: Boolean, modifier: Modifier,
             }
         }
         Spacer(Modifier.height(Spacing.s))
-        Text(theme.displayName, color = definition.colors.onBackground, fontSize = 12.sp, lineHeight = 14.sp,
+        Text(stringResource(theme.nameRes), color = definition.colors.onBackground, fontSize = 12.sp, lineHeight = 14.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center,
             minLines = 2, maxLines = 2)
     }

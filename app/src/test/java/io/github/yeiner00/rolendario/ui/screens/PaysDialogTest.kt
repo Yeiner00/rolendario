@@ -161,10 +161,10 @@ class PaysDialogTest {
     }
 
     @Test fun `menu label says which pays are marked`() {
-        assertEquals("Ninguno", PayCalendar(MyPayRule.NONE, HolidayCalendar.NONE).menuLabel())
-        assertEquals("Gobierno", PayCalendar(MyPayRule.GOVERNMENT, HolidayCalendar.NONE).menuLabel())
-        assertEquals("Quincenal", PayCalendar(MyPayRule(MyPayKind.SEMIMONTHLY), HolidayCalendar.NONE).menuLabel())
+        assertEquals("Ninguno", PayCalendar(MyPayRule.NONE, HolidayCalendar.NONE).menuLabel(testResources))
+        assertEquals("Gobierno", PayCalendar(MyPayRule.GOVERNMENT, HolidayCalendar.NONE).menuLabel(testResources))
+        assertEquals("Quincenal", PayCalendar(MyPayRule(MyPayKind.SEMIMONTHLY), HolidayCalendar.NONE).menuLabel(testResources))
         assertEquals("Cada dos semanas",
-            PayCalendar(MyPayRule(MyPayKind.BIWEEKLY, anchor = LocalDate.of(2026, 12, 4)), HolidayCalendar.NONE).menuLabel())
+            PayCalendar(MyPayRule(MyPayKind.BIWEEKLY, anchor = LocalDate.of(2026, 12, 4)), HolidayCalendar.NONE).menuLabel(testResources))
     }
 }

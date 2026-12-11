@@ -1,5 +1,9 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,17 +61,21 @@ import java.time.LocalTime
 /** Una marca lista para agregar de un toque; las guardias vuelven con su id de siempre. */
 internal data class MarkSuggestion(val draft: MarkDraft, val id: String? = null)
 
-internal val MarkSuggestions = listOf(
-    MarkSuggestion(Mark.guard(GuardShift.DAY).draft, GuardShift.DAY.name),
-    MarkSuggestion(Mark.guard(GuardShift.NIGHT).draft, GuardShift.NIGHT.name),
-    MarkSuggestion(MarkDraft("Horas extra", "clock", "HE", "green")),
-    MarkSuggestion(MarkDraft("Disponibilidad", "phone", color = "teal")),
-    MarkSuggestion(MarkDraft("Turno doble", "groups", "TD", "red")),
-    MarkSuggestion(MarkDraft("Capacitación", "school", color = "brown"))
+/** Las sugerencias en el idioma de la app; las guardias primero, luego horas extra, disponibilidad… */
+internal fun markSuggestions(resources: Resources) = listOf(
+    MarkSuggestion(Mark.guard(GuardShift.DAY, name = resources.getString(R.string.mark_guard_day)).draft, GuardShift.DAY.name),
+    MarkSuggestion(Mark.guard(GuardShift.NIGHT, name = resources.getString(R.string.mark_guard_night)).draft, GuardShift.NIGHT.name),
+    MarkSuggestion(MarkDraft(resources.getString(R.string.mark_overtime), "clock",
+        resources.getString(R.string.mark_overtime_letters), "green")),
+    MarkSuggestion(MarkDraft(resources.getString(R.string.mark_on_call), "phone", color = "teal")),
+    MarkSuggestion(MarkDraft(resources.getString(R.string.mark_double_shift), "groups",
+        resources.getString(R.string.mark_double_shift_letters), "red")),
+    MarkSuggestion(MarkDraft(resources.getString(R.string.mark_training), "school", color = "brown"))
 )
 
 /** Las sugerencias que todavía se pueden agregar: ninguna marca del catálogo lleva su nombre. */
-internal fun availableSuggestions(marks: List<Mark>) = MarkSuggestions.filter { it.draft.problem(marks) == null }
+internal fun availableSuggestions(marks: List<Mark>, suggestions: List<MarkSuggestion>) =
+    suggestions.filter { it.draft.problem(marks) == null }
 
 private const val LIST = "list"
 private const val NEW = "new"
@@ -131,16 +140,18 @@ private fun MarkList(
     onDismiss: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val suggestions = availableSuggestions(marks)
+    val resources = LocalResources.current
+    // La lista de marcas puede cambiar sin cambiar de instancia: se filtra en cada composición.
+    val allSuggestions = remember(resources) { markSuggestions(resources) }
+    val suggestions = availableSuggestions(marks, allSuggestions)
     NoteDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Marcas") },
+        title = { Text(stringResource(R.string.menu_marks)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).testTag("marks_dialog"),
                 verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 if (marks.isEmpty()) {
-                    Text("Lo que anotas en un día además del rol: guardias, horas extra, disponibilidad. " +
-                        "Cada marca lleva su insignia y, si quieres, un horario.",
+                    Text(stringResource(R.string.marks_intro),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 } else {
                     marks.forEachIndexed { index, mark ->
@@ -150,10 +161,10 @@ private fun MarkList(
                 TextButton(onClick = onNew, modifier = Modifier.testTag("mark_new")) {
                     Icon(painterResource(R.drawable.symbol_add), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(Spacing.s))
-                    Text("Nueva marca")
+                    Text(stringResource(R.string.mark_new))
                 }
                 if (suggestions.isNotEmpty()) {
-                    Text("Sugerencias", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
+                    Text(stringResource(R.string.mark_suggestions), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
                         modifier = Modifier.semantics { heading() })
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                         suggestions.forEach { suggestion ->
@@ -163,24 +174,24 @@ private fun MarkList(
                                 label = { Text(name) },
                                 leadingIcon = { MarkBadge(suggestion.draft.toMark(name, 0), size = 18.dp) },
                                 modifier = Modifier.testTag("mark_suggestion_$name")
-                                    .semantics { contentDescription = "Agregar $name" }
+                                    .semantics { contentDescription = resources.getString(R.string.a11y_add_named, name) }
                             )
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("marks_done")) { Text("Listo") } },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("marks_done")) { Text(stringResource(R.string.done)) } },
         dismissButton = {}
     )
 }
 
 @Composable
 private fun MarkRow(mark: Mark, uses: Int, index: Int, last: Int, onEdit: (Mark) -> Unit, onMove: (String, Int) -> Unit) {
-    val details = listOfNotNull(mark.hours, usesText(uses).takeIf { uses > 0 }).joinToString(" · ")
+    val details = listOfNotNull(mark.hours, usesText(LocalResources.current, uses).takeIf { uses > 0 }).joinToString(" · ")
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-            .clickable(onClickLabel = "Editar marca") { onEdit(mark) }
+            .clickable(onClickLabel = stringResource(R.string.a11y_edit_mark)) { onEdit(mark) }
             .padding(start = Spacing.s).testTag("mark_row_${mark.id}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -194,19 +205,19 @@ private fun MarkRow(mark: Mark, uses: Int, index: Int, last: Int, onEdit: (Mark)
         // Flechas en lugar de arrastrar: se alcanzan con TalkBack y no compiten con el desplazamiento.
         IconButton(onClick = { onMove(mark.id, index - 1) }, enabled = index > 0,
             modifier = Modifier.testTag("mark_up_${mark.id}")) {
-            Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = "Subir ${mark.name}",
+            Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = stringResource(R.string.a11y_move_up, mark.name),
                 modifier = Modifier.rotate(-90f))
         }
         IconButton(onClick = { onMove(mark.id, index + 1) }, enabled = index < last,
             modifier = Modifier.testTag("mark_down_${mark.id}")) {
-            Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = "Bajar ${mark.name}",
+            Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = stringResource(R.string.a11y_move_down, mark.name),
                 modifier = Modifier.rotate(90f))
         }
     }
 }
 
 // Espacio duro: "4 registros" no se parte entre dos líneas.
-internal fun usesText(uses: Int) = if (uses == 1) "1 registro" else "$uses registros"
+internal fun usesText(resources: Resources, uses: Int): String = resources.getQuantityString(R.plurals.mark_uses, uses, uses)
 
 /** Crear ([mark] null) o editar una marca; [formKey] reinicia el borrador al cambiar de marca. */
 @Composable
@@ -237,45 +248,45 @@ private fun MarkForm(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 MarkBadge(preview, size = 28.dp, modifier = Modifier.testTag("mark_form_preview"))
-                Text(if (mark == null) "Nueva marca" else "Editar marca")
+                Text(stringResource(if (mark == null) R.string.mark_new else R.string.a11y_edit_mark))
             }
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 OutlinedTextField(
                     value = name, onValueChange = { name = it.take(MarkDraft.MAX_NAME) }, singleLine = true,
-                    label = { Text("Nombre") }, placeholder = { Text("Horas extra") },
+                    label = { Text(stringResource(R.string.mark_name)) }, placeholder = { Text(stringResource(R.string.mark_overtime)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth().testTag("mark_form_name")
                 )
-                FormLabel("Insignia")
+                FormLabel(stringResource(R.string.mark_badge))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    FilterChip(selected = !useLetters, onClick = { useLetters = false }, label = { Text("Ícono") },
+                    FilterChip(selected = !useLetters, onClick = { useLetters = false }, label = { Text(stringResource(R.string.mark_icon)) },
                         modifier = Modifier.testTag("mark_form_mode_icon"))
-                    FilterChip(selected = useLetters, onClick = { useLetters = true }, label = { Text("Letras") },
+                    FilterChip(selected = useLetters, onClick = { useLetters = true }, label = { Text(stringResource(R.string.mark_letters)) },
                         modifier = Modifier.testTag("mark_form_mode_letters"))
                 }
                 if (useLetters) {
                     OutlinedTextField(
                         value = letters, onValueChange = { letters = it.take(MarkDraft.MAX_LETTERS) }, singleLine = true,
-                        label = { Text("Una o dos letras") }, placeholder = { Text("HE") },
+                        label = { Text(stringResource(R.string.mark_letters_hint)) }, placeholder = { Text(stringResource(R.string.mark_overtime_letters)) },
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                         modifier = Modifier.fillMaxWidth().testTag("mark_form_letters")
                     )
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         MarkIcons.all.forEach { option ->
-                            ChoiceCircle(selected = option.key == icon, label = option.label, tag = "mark_icon_${option.key}",
+                            ChoiceCircle(selected = option.key == icon, label = stringResource(option.labelRes), tag = "mark_icon_${option.key}",
                                 onClick = { icon = option.key }) {
                                 MarkBadge(preview.copy(icon = option.key, letters = null), size = 32.dp)
                             }
                         }
                     }
                 }
-                FormLabel("Color")
+                FormLabel(stringResource(R.string.mark_color))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     MarkPalette.colors.forEach { option ->
-                        ChoiceCircle(selected = option.key == color, label = option.label, tag = "mark_color_${option.key}",
+                        ChoiceCircle(selected = option.key == color, label = stringResource(option.labelRes), tag = "mark_color_${option.key}",
                             onClick = { color = option.key }) {
                             Box(Modifier.size(32.dp).clip(CircleShape).background(option.badge), contentAlignment = Alignment.Center) {
                                 if (option.key == color) {
@@ -286,10 +297,11 @@ private fun MarkForm(
                         }
                     }
                 }
+                val withDefaultHours = stringResource(R.string.a11y_with_default_hours)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Horario por defecto", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.mark_default_hours), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Switch(checked = withHours, onCheckedChange = { withHours = it },
-                        modifier = Modifier.testTag("mark_form_hours_switch").semantics { contentDescription = "Con horario por defecto" })
+                        modifier = Modifier.testTag("mark_form_hours_switch").semantics { contentDescription = withDefaultHours })
                 }
                 if (withHours) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -298,30 +310,29 @@ private fun MarkForm(
                         TimeButton(hours.end, "mark_form_end") { pickTime(hours.end) { hoursText = hours.copy(end = it).text } }
                     }
                     if (hours.end < hours.start) {
-                        Text("Termina al día siguiente.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text(stringResource(R.string.mark_ends_next_day), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }
                 Text(
-                    if (mark == null) "Al registrarla en un día puedes cambiar el horario o quitarlo."
-                    else "Los registros ya hechos conservan su horario.",
+                    stringResource(if (mark == null) R.string.mark_hours_hint_new else R.string.mark_hours_hint_edit),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant
                 )
                 // Sin nombre basta con no dejar guardar; los demás motivos se explican.
                 if (problem != null && name.isNotBlank()) {
-                    Text(problem, color = colors.error, style = MaterialTheme.typography.bodyMedium,
+                    Text(problem.resolve(LocalResources.current), color = colors.error, style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.testTag("mark_form_problem"))
                 }
             }
         },
         leadingAction = if (mark == null) null else { {
             TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
-                modifier = Modifier.testTag("mark_form_delete")) { Text("Eliminar") }
+                modifier = Modifier.testTag("mark_form_delete")) { Text(stringResource(R.string.delete)) }
         } },
         confirmButton = {
             TextButton(onClick = { onSave(draft) }, enabled = problem == null && draft != mark?.draft,
-                modifier = Modifier.testTag("mark_form_save")) { Text("Guardar") }
+                modifier = Modifier.testTag("mark_form_save")) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onBack) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
@@ -348,23 +359,20 @@ private fun DeleteMarkConfirm(mark: Mark, uses: Int, onConfirm: () -> Unit, onBa
     val colors = MaterialTheme.colorScheme
     NoteDialog(
         onDismissRequest = onBack,
-        title = { Text("¿Eliminar «${mark.name}»?") },
+        title = { Text(stringResource(R.string.mark_delete_title, mark.name)) },
         text = {
             Text(
-                if (uses == 0) "No tiene registros en el calendario."
-                else if (uses == 1) "Tiene 1 registro. Se queda en el calendario con un punto gris, como " +
-                    "«${MarkCatalog.DELETED_MARK_NAME}», y puedes borrarlo desde ese día."
-                else "Tiene $uses registros. Se quedan en el calendario con un punto gris, como " +
-                    "«${MarkCatalog.DELETED_MARK_NAME}», y puedes borrarlos uno por uno.",
+                if (uses == 0) stringResource(R.string.mark_delete_no_uses)
+                else pluralStringResource(R.plurals.mark_delete_uses, uses, uses, LocalMarkCatalog.current.deletedName),
                 style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
                 modifier = Modifier.testTag("mark_delete_message")
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirm, colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
-                modifier = Modifier.testTag("mark_delete_confirm")) { Text("Eliminar") }
+                modifier = Modifier.testTag("mark_delete_confirm")) { Text(stringResource(R.string.delete)) }
         },
-        dismissButton = { TextButton(onClick = onBack) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.cancel)) } }
     )
 }
 

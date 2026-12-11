@@ -31,7 +31,7 @@ CADA COSA EN SU DÍA
 • La Bitácora reúne todos tus apuntes y marcas ordenados por mes, con buscador y filtros por tipo.
 
 FERIADOS Y PAGOS
-• Los feriados nacionales de tu país: Costa Rica, el resto de Latinoamérica de habla hispana y España.
+• Los feriados nacionales de tu país: Costa Rica, el resto de Latinoamérica de habla hispana, España y Estados Unidos.
 • Tus días de pago: quincenal, mensual, cada dos semanas o semanal. Si caen en fin de semana o feriado, se adelantan al día hábil anterior.
 • En Costa Rica, también las fechas de pago del Gobierno.
 

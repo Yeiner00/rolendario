@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.PagerState
@@ -57,10 +58,12 @@ internal fun CalendarDateHeader(
     val yearText by remember(pagerState, anchorMonth) {
         derivedStateOf { monthForPage(anchorMonth, pagerState.currentPage).year.toString() }
     }
-    val monthNames = remember(Unit) {
-        Month.entries.map { it.getDisplayName(TextStyle.FULL, localeCR).replaceFirstChar { char -> char.titlecase() } }
+    val locale = appLocale
+    val monthNames = remember(locale) {
+        Month.entries.map { it.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { char -> char.titlecase(locale) } }
     }
 
+    val selectMonthDescription = stringResource(R.string.a11y_select_month)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // La escala se calcula con el mes más ancho: ningún mes se recorta ni cambia
         // de tamaño al deslizar. El ancho real de cada mes deja el año junto a él.
@@ -93,10 +96,10 @@ internal fun CalendarDateHeader(
             modifier = Modifier
                 .testTag("month_year_selector")
                 .clip(Radius.control)
-                .clickable(role = Role.Button, onClickLabel = "Cambiar mes y año", onClick = onSelectMonth)
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.a11y_change_month), onClick = onSelectMonth)
                 .heightIn(min = 48.dp)
                 .padding(horizontal = SelectorPadding, vertical = 4.dp)
-                .semantics { contentDescription = "Seleccionar mes y año actual" },
+                .semantics { contentDescription = selectMonthDescription },
             verticalAlignment = Alignment.CenterVertically
         ) {
             PagerMonthTitle(pagerState, anchorMonth, monthNames, metrics.monthWidths, dateStyle)
@@ -132,8 +135,10 @@ internal fun TodayAction(
     val style = MaterialTheme.typography.labelLarge
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val slotWidth = remember(textMeasurer, style, density) {
-        val text = textMeasurer.measure("HOY", style = style, maxLines = 1).multiParagraph.maxIntrinsicWidth
+    val todayLabel = stringResource(R.string.today_button)
+    val backToToday = stringResource(R.string.a11y_back_to_today)
+    val slotWidth = remember(textMeasurer, style, density, todayLabel) {
+        val text = textMeasurer.measure(todayLabel, style = style, maxLines = 1).multiParagraph.maxIntrinsicWidth
         maxOf(48.dp, with(density) { ceil(text).toDp() } + 16.dp)
     }
     Box(Modifier.width(slotWidth).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
@@ -142,10 +147,10 @@ internal fun TodayAction(
                 onClick = onToday,
                 modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .testTag("today_button")
-                    .semantics { contentDescription = "Volver al día de hoy" },
+                    .semantics { contentDescription = backToToday },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
-                Text("HOY", style = style, maxLines = 1, overflow = TextOverflow.Clip)
+                Text(todayLabel, style = style, maxLines = 1, overflow = TextOverflow.Clip)
             }
         }
     }

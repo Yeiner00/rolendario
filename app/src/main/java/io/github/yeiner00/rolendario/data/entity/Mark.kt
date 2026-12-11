@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.data.entity
 
+import io.github.yeiner00.rolendario.data.UiText
+import io.github.yeiner00.rolendario.R
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.util.UUID
@@ -28,9 +30,9 @@ data class Mark(
     val draft: MarkDraft get() = MarkDraft(name, icon, letters, color, hours)
 
     companion object {
-        /** La guardia de oficial tal como era antes del catálogo, con el horario dado. */
-        fun guard(shift: GuardShift, hours: String = shift.hours) =
-            Mark(shift.name, shift.label, shift.icon, color = shift.color, hours = hours, position = shift.ordinal)
+        /** La guardia de oficial tal como era antes del catálogo, con el horario y el nombre dados. */
+        fun guard(shift: GuardShift, hours: String = shift.hours, name: String = shift.label) =
+            Mark(shift.name, name, shift.icon, color = shift.color, hours = hours, position = shift.ordinal)
 
         /** Id de una marca nueva: no se repite y no choca con "DAY" ni "NIGHT". */
         fun newId(): String = "m-" + UUID.randomUUID()
@@ -49,17 +51,17 @@ data class MarkDraft(
     val hours: String? = null
 ) {
     /** null si se puede guardar junto a [catalog]; si no, el motivo para mostrar. [editingId] no choca consigo. */
-    fun problem(catalog: List<Mark>, editingId: String? = null): String? {
+    fun problem(catalog: List<Mark>, editingId: String? = null): UiText? {
         val trimmed = name.trim()
         val hoursValue = hours?.let(GuardHours::parse)
         return when {
-            trimmed.isEmpty() -> "Escribe un nombre."
-            trimmed.length > MAX_NAME -> "Usa como mucho $MAX_NAME caracteres."
+            trimmed.isEmpty() -> UiText(R.string.mark_problem_empty_name)
+            trimmed.length > MAX_NAME -> UiText(R.string.mark_problem_long_name, MAX_NAME)
             catalog.any { it.id != editingId && it.name.trim().equals(trimmed, ignoreCase = true) } ->
-                "Ya hay una marca con ese nombre."
-            letters != null && letters.trim().length !in 1..MAX_LETTERS -> "Escribe una o dos letras."
-            hours != null && hoursValue == null -> "El horario no es válido."
-            hoursValue != null && hoursValue.start == hoursValue.end -> "Debe terminar a otra hora."
+                UiText(R.string.mark_problem_duplicate)
+            letters != null && letters.trim().length !in 1..MAX_LETTERS -> UiText(R.string.mark_problem_letters)
+            hours != null && hoursValue == null -> UiText(R.string.mark_problem_invalid_hours)
+            hoursValue != null && hoursValue.start == hoursValue.end -> UiText(R.string.mark_problem_same_hours)
             else -> null
         }
     }

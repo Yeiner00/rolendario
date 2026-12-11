@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import android.content.res.Resources
+import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.data.ShiftConfigRules
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftChange
@@ -17,10 +19,10 @@ internal fun replacedChanges(baseline: ShiftConfig, effectiveFrom: String): List
     }
 }
 
-internal fun replacedChangesMessage(replaced: List<ShiftChange>): String? = when (replaced.size) {
+internal fun replacedChangesMessage(resources: Resources, replaced: List<ShiftChange>): String? = when (replaced.size) {
     0 -> null
-    1 -> "Se reemplazará el cambio guardado del ${replaced.single().effectiveFrom}."
-    else -> "Se reemplazarán ${replaced.size} cambios guardados (desde el ${replaced.first().effectiveFrom})."
+    1 -> resources.getString(R.string.role_replaces_one, replaced.single().effectiveFrom)
+    else -> resources.getString(R.string.role_replaces_many, replaced.size, replaced.first().effectiveFrom)
 }
 
 /** Días anteriores al cambio cuyo tipo cambia al guardarlo (descanso de transición o cambios borrados). */
@@ -45,16 +47,15 @@ internal fun transitionPreview(baseline: ShiftConfig, pattern: ShiftPattern, eff
     )
 }
 
-internal fun transitionPreviewMessage(preview: TransitionPreview?): String? {
+internal fun transitionPreviewMessage(resources: Resources, preview: TransitionPreview?): String? {
     if (preview == null) return null
-    fun span(days: List<LocalDate>, one: String, many: String) = when (days.size) {
+    fun span(days: List<LocalDate>, one: Int, many: Int) = when (days.size) {
         0 -> null
-        1 -> "El ${days.single()} $one"
-        else -> "Del ${days.first()} al ${days.last()} $many"
+        1 -> resources.getString(one, days.single())
+        else -> resources.getString(many, days.first(), days.last())
     }
     return listOfNotNull(
-        span(preview.becomeFree, "quedará como libre (en el rol anterior era de trabajo).",
-            "quedarán como libres (en el rol anterior eran de trabajo)."),
-        span(preview.becomeWork, "volverá a ser de trabajo.", "volverán a ser de trabajo.")
+        span(preview.becomeFree, R.string.transition_free_one, R.string.transition_free_many),
+        span(preview.becomeWork, R.string.transition_work_one, R.string.transition_work_many)
     ).joinToString(" ").ifEmpty { null }
 }

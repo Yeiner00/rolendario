@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario
 
+import io.github.yeiner00.rolendario.ui.screens.AppLocale
 import android.app.Application
 import android.os.Build
 import android.os.Bundle
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        AppLocale.update(resources)
         enableEdgeToEdge()
         val app = application
         mainViewModel = ViewModelProvider(this, MainViewModelFactory(app))[MainViewModel::class.java]

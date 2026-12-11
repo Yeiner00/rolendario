@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w393dp-h851dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w393dp-h851dp-mdpi")
 class NotesListDialogTest {
     @get:Rule val rule = createComposeRule()
     private val today = LocalDate.of(2026, 11, 30)
@@ -147,9 +147,9 @@ class NotesListDialogTest {
         val sections = noteSections(entries, today, "")
         val folded = bitacoraRows(sections, today, emptySet(), expandAll = false)
         assertEquals(listOf(
-            "header_Próximos", "month_up_${YearMonth.from(today.plusDays(1))}", "entry_up1",
+            "header_up", "month_up_${YearMonth.from(today.plusDays(1))}", "entry_up1",
             "month_up_${YearMonth.from(today.plusMonths(2))}", "entry_up2",
-            "header_Anteriores", "month_past_${YearMonth.from(today.minusDays(2))}", "entry_p1",
+            "header_past", "month_past_${YearMonth.from(today.minusDays(2))}", "entry_p1",
             "month_past_${YearMonth.from(today.minusMonths(1))}", "entry_p2",
             "year_${today.year - 1}", "year_${today.year - 2}"
         ), folded.map { it.key })
@@ -183,12 +183,12 @@ class NotesListDialogTest {
     }
 
     @Test fun `distant dates read in months and years`() {
-        assertEquals("Hoy", listRelativeLabel(today, today))
-        assertEquals("Hace 59 días", listRelativeLabel(today.minusDays(59), today))
-        assertEquals("Hace 3 meses", listRelativeLabel(today.minusMonths(3), today))
-        assertEquals("Hace 1 año", listRelativeLabel(today.minusMonths(13), today))
-        assertEquals("Hace 2 años", listRelativeLabel(today.minusYears(2), today))
-        assertEquals("En 5 meses", listRelativeLabel(today.plusMonths(5), today))
+        assertEquals("Hoy", listRelativeLabel(testResources, today, today))
+        assertEquals("Hace 59 días", listRelativeLabel(testResources, today.minusDays(59), today))
+        assertEquals("Hace 3 meses", listRelativeLabel(testResources, today.minusMonths(3), today))
+        assertEquals("Hace 1 año", listRelativeLabel(testResources, today.minusMonths(13), today))
+        assertEquals("Hace 2 años", listRelativeLabel(testResources, today.minusYears(2), today))
+        assertEquals("En 5 meses", listRelativeLabel(testResources, today.plusMonths(5), today))
         assertEquals("Diciembre 2026", monthHeaderLabel(YearMonth.of(2026, 12)))
     }
 
@@ -223,8 +223,8 @@ class NotesListDialogTest {
         val rows = bitacoraRows(noteSections(entries, today, ""), today, emptySet(), expandAll = false)
         val month = YearMonth.from(today)
         assertEquals(listOf(
-            "header_Próximos", "month_up_$month", "entry_next",
-            "header_Anteriores", "month_past_$month", "entry_past", "month_past_${month.minusMonths(1)}", "entry_old"
+            "header_up", "month_up_$month", "entry_next",
+            "header_past", "month_past_$month", "entry_past", "month_past_${month.minusMonths(1)}", "entry_old"
         ), rows.map { it.key })
     }
 

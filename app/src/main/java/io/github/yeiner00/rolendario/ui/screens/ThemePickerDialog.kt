@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.foundation.background
@@ -38,7 +40,7 @@ internal fun ThemePickerDialog(
     AlertDialog(
         containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
-        title = { DialogFade(); Text("Temas") },
+        title = { DialogFade(); Text(stringResource(R.string.themes)) },
         text = {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp)
@@ -68,10 +70,11 @@ internal fun ThemePickerDialog(
                             Box(Modifier.weight(1f).fillMaxHeight().background(definition.calendar.shiftLegendColor(isWork = false), Radius.swatch))
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(theme.displayName, style = MaterialTheme.typography.bodyMedium)
-                            val brightness = if (definition.calendar.flatSurfaces) "Negro puro · Sin recuadros" else if (theme.isDark) "Oscuro" else "Claro"
+                            Text(stringResource(theme.nameRes), style = MaterialTheme.typography.bodyMedium)
+                            val brightness = stringResource(if (definition.calendar.flatSurfaces) R.string.theme_kind_oled
+                                else if (theme.isDark) R.string.theme_kind_dark else R.string.theme_kind_light)
                             Text(
-                                if (theme == ThemeMode.DEFAULT) "$brightness · Predeterminado" else brightness,
+                                if (theme == ThemeMode.DEFAULT) stringResource(R.string.theme_default_suffix, brightness) else brightness,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -80,8 +83,8 @@ internal fun ThemePickerDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSelected(draftTheme) }, modifier = Modifier.testTag("save_theme_button")) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("close_theme_picker")) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onSelected(draftTheme) }, modifier = Modifier.testTag("save_theme_button")) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("close_theme_picker")) { Text(stringResource(R.string.cancel)) } },
         modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("theme_picker").semantics { testTagsAsResourceId = true }
     )
 }

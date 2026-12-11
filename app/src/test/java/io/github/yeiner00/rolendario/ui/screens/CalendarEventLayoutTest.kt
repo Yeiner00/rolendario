@@ -36,7 +36,7 @@ import java.time.YearMonth
 import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CalendarEventLayoutTest {
     @get:Rule val rule = createComposeRule()

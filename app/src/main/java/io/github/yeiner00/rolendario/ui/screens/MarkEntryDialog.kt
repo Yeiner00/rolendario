@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import io.github.yeiner00.rolendario.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,8 +66,8 @@ internal fun MarkEntryDialog(
     }
     var detail by rememberSaveable(markId, existing?.id) { mutableStateOf(existing?.text.orEmpty()) }
     val hours = GuardHours.parse(hoursText) ?: GuardHours.parse(DEFAULT_HOURS)!!
-    val problem = if (withHours && hours.start == hours.end) "Debe terminar a otra hora." else null
-    val name = mark?.name ?: MarkCatalog.DELETED_MARK_NAME
+    val problem = if (withHours && hours.start == hours.end) stringResource(R.string.mark_problem_same_hours) else null
+    val name = mark?.name ?: LocalMarkCatalog.current.deletedName
     NoteDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = {
@@ -72,14 +75,14 @@ internal fun MarkEntryDialog(
                 verticalAlignment = Alignment.CenterVertically) {
                 MarkBadge(mark, size = 24.dp)
                 Text(name, Modifier.weight(1f, fill = false))
-                Text(date.format(DateTimeFormatter.ofPattern("dd/MM/yy", localeCR)), style = MaterialTheme.typography.labelLarge,
+                Text(date.format(appDateFormat(stringResource(R.string.date_short_pattern))), style = MaterialTheme.typography.labelLarge,
                     color = colors.onSurfaceVariant.copy(alpha = 0.6f))
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 if (mark == null) {
-                    Text("Esta marca ya no está en el catálogo. Puedes eliminar el registro.",
+                    Text(stringResource(R.string.mark_entry_gone),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     existing?.markDetail?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                     existing?.markHoursText?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
@@ -88,15 +91,16 @@ internal fun MarkEntryDialog(
                     OutlinedTextField(
                         value = detail,
                         onValueChange = { if (it.length <= DayNoteRepository.MAX_MARK_DETAIL_LENGTH) detail = it.replace('\n', ' ') },
-                        label = { Text("Detalle (opcional)") },
+                        label = { Text(stringResource(R.string.mark_entry_detail)) },
                         singleLine = true, enabled = !busy,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth().testTag("mark_entry_detail")
                     )
+                    val withHoursDescription = stringResource(R.string.a11y_with_hours)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Horario", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.mark_hours), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         Switch(checked = withHours, onCheckedChange = { withHours = it }, enabled = !busy,
-                            modifier = Modifier.testTag("mark_entry_hours_switch").semantics { contentDescription = "Con horario" })
+                            modifier = Modifier.testTag("mark_entry_hours_switch").semantics { contentDescription = withHoursDescription })
                     }
                     if (withHours) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -106,7 +110,7 @@ internal fun MarkEntryDialog(
                         }
                         // 13:00–00:00 o 22:00–06:00: el fin cae al día siguiente.
                         if (problem == null && hours.end <= hours.start) {
-                            Text("Termina al día siguiente.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            Text(stringResource(R.string.mark_ends_next_day), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         }
                     }
                     if (problem != null) {
@@ -115,20 +119,20 @@ internal fun MarkEntryDialog(
                     }
                 }
                 (state as? NoteSaveState.Error)?.let {
-                    Text(it.message, color = colors.error, modifier = Modifier.testTag("mark_entry_error"))
+                    Text(it.message.resolve(LocalResources.current), color = colors.error, modifier = Modifier.testTag("mark_entry_error"))
                 }
             }
         },
         leadingAction = if (existing == null) null else { {
             TextButton(onClick = onDelete, enabled = !busy,
                 colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
-                modifier = Modifier.testTag("mark_entry_delete")) { Text("Eliminar") }
+                modifier = Modifier.testTag("mark_entry_delete")) { Text(stringResource(R.string.delete)) }
         } },
         confirmButton = {
             if (mark != null) TextButton(onClick = { onSave(if (withHours) hours else null, detail.trim()) },
-                enabled = !busy && problem == null, modifier = Modifier.testTag("mark_entry_save")) { Text("Guardar") }
+                enabled = !busy && problem == null, modifier = Modifier.testTag("mark_entry_save")) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
 

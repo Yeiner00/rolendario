@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -85,7 +88,7 @@ internal fun searchKeyOf(note: DayNote, catalog: MarkCatalog = MarkCatalog()): S
 
 /** Minúsculas y sin tildes: "reunion" encuentra "Reunión". */
 internal fun normalizeForSearch(text: String): String =
-    Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(localeCR)
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(appLocale)
 
 /**
  * Próximos (hoy en adelante, del más cercano al más lejano) y anteriores (del más
@@ -102,32 +105,36 @@ internal fun noteSections(entries: List<NoteEntry>, today: LocalDate, query: Str
 }
 
 /** "Jue 3": el mes y el año ya están en el encabezado del grupo. */
-private fun noteDateLabel(date: LocalDate): String {
-    val day = date.dayOfWeek.getDisplayName(TextStyle.SHORT, localeCR).replace(".", "")
-        .replaceFirstChar { it.titlecase(localeCR) }
-    return "$day ${date.dayOfMonth}"
+private fun noteDateLabel(resources: Resources, date: LocalDate): String {
+    val day = date.dayOfWeek.getDisplayName(TextStyle.SHORT, appLocale).replace(".", "")
+        .replaceFirstChar { it.titlecase(appLocale) }
+    return resources.getString(R.string.logbook_day_label, day, date.dayOfMonth)
 }
 
 /** "Diciembre 2026". */
 internal fun monthHeaderLabel(month: YearMonth): String =
-    month.month.getDisplayName(TextStyle.FULL_STANDALONE, localeCR).replaceFirstChar { it.titlecase(localeCR) } + " ${month.year}"
+    month.month.getDisplayName(TextStyle.FULL_STANDALONE, appLocale).replaceFirstChar { it.titlecase(appLocale) } + " ${month.year}"
 
 /**
  * Distancia en palabras: días hasta dos meses; después meses y luego años, para que
  * una entrada vieja no diga "Hace 412 días".
  */
-internal fun listRelativeLabel(date: LocalDate, today: LocalDate): String {
+internal fun listRelativeLabel(resources: Resources, date: LocalDate, today: LocalDate): String {
     val days = java.time.temporal.ChronoUnit.DAYS.between(today, date)
-    if (kotlin.math.abs(days) < 60) return relativeDayLabel(date, today) ?: "Hoy"
-    val months = kotlin.math.abs(java.time.temporal.ChronoUnit.MONTHS.between(today, date))
-    val amount = if (months >= 12) (months / 12).let { if (it == 1L) "1 año" else "$it años" } else "$months meses"
-    return if (days > 0) "En $amount" else "Hace $amount"
+    if (kotlin.math.abs(days) < 60) return relativeDayLabel(resources, date, today) ?: resources.getString(R.string.day_today)
+    val months = kotlin.math.abs(java.time.temporal.ChronoUnit.MONTHS.between(today, date)).toInt()
+    return when {
+        months >= 12 -> resources.getQuantityString(if (days > 0) R.plurals.years_in else R.plurals.years_ago,
+            months / 12, months / 12)
+        else -> resources.getQuantityString(if (days > 0) R.plurals.months_in else R.plurals.months_ago, months, months)
+    }
 }
 
 /** Filas de la bitácora ya agrupadas, en el orden en que se muestran. */
 internal sealed interface BitacoraRow {
     val key: String
-    data class Section(val title: String) : BitacoraRow { override val key get() = "header_$title" }
+    /** Próximos ([upcoming]) o Anteriores. */
+    data class Section(val upcoming: Boolean) : BitacoraRow { override val key get() = if (upcoming) "header_up" else "header_past" }
     /** [count] solo dentro de un año anterior desplegado. */
     data class Month(val section: String, val month: YearMonth, val count: Int?) : BitacoraRow {
         override val key get() = "month_${section}_$month"
@@ -152,11 +159,11 @@ internal fun bitacoraRows(
             }
         }
         if (sections.upcoming.isNotEmpty()) {
-            add(BitacoraRow.Section("Próximos"))
+            add(BitacoraRow.Section(upcoming = true))
             months("up", sections.upcoming, counted = false)
         }
         if (sections.past.isNotEmpty()) {
-            add(BitacoraRow.Section("Anteriores"))
+            add(BitacoraRow.Section(upcoming = false))
             sections.past.groupBy { it.date.year }.forEach { (year, entries) ->
                 if (year >= today.year) months("past", entries, counted = false)
                 else {
@@ -205,14 +212,14 @@ internal fun NotesListDialog(
         onDismissRequest = onDismiss,
         title = {
             // Bitácora: el registro de apuntes y marcas. El total va en el filtro «Todo».
-            Text("Bitácora")
+            Text(stringResource(R.string.menu_logbook))
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 when {
                     notes == null -> Unit
                     entries.isEmpty() -> Text(
-                        "La bitácora está vacía. Toca + en un día para agregar un apunte o una marca.",
+                        stringResource(R.string.logbook_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("notes_list_empty")
@@ -220,7 +227,7 @@ internal fun NotesListDialog(
                     else -> {
                         OutlinedTextField(
                             value = query, onValueChange = { query = it },
-                            placeholder = { Text("Buscar") },
+                            placeholder = { Text(stringResource(R.string.logbook_search)) },
                             leadingIcon = { Icon(painterResource(R.drawable.symbol_search), contentDescription = null) },
                             singleLine = true,
                             shape = RoundedCornerShape(50),
@@ -235,8 +242,8 @@ internal fun NotesListDialog(
                         ) {
                             counts.forEach { (option, count) ->
                                 val name = when (option) {
-                                    NoteFilter.All -> "Todo"
-                                    NoteFilter.Notes -> "Apuntes"
+                                    NoteFilter.All -> stringResource(R.string.logbook_filter_all)
+                                    NoteFilter.Notes -> stringResource(R.string.logbook_filter_notes)
                                     is NoteFilter.OfMark -> catalog.nameOf(option.markId)
                                 }
                                 FilterChip(
@@ -250,7 +257,7 @@ internal fun NotesListDialog(
                                 )
                             }
                         }
-                        if (sections.isEmpty) Text(if (query.isBlank()) "No hay nada de este tipo." else "Nada coincide con la búsqueda.",
+                        if (sections.isEmpty) Text(stringResource(if (query.isBlank()) R.string.logbook_no_kind else R.string.logbook_no_match),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         else LazyColumn(
@@ -268,7 +275,7 @@ internal fun NotesListDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("notes_list_close")) { Text("Cerrar") } },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("notes_list_close")) { Text(stringResource(R.string.close)) } },
         dismissButton = {}
     )
 }
@@ -281,7 +288,7 @@ private fun LazyListScope.bitacoraRow(
 ) {
     when (row) {
         is BitacoraRow.Section -> item(key = row.key, contentType = "header") {
-            Text(row.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            Text(stringResource(if (row.upcoming) R.string.logbook_upcoming else R.string.logbook_past), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = Spacing.xs).semantics { heading() })
         }
         // El mes queda fijo arriba mientras se recorren sus tarjetas.
@@ -316,6 +323,7 @@ private fun FilterIcon(option: NoteFilter) {
 private fun YearRow(row: BitacoraRow.Year, onToggle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val appearance = LocalCalendarAppearance.current
+    val resources = LocalResources.current
     Card(
         onClick = onToggle,
         shape = RoundedCornerShape(8.dp),
@@ -325,7 +333,7 @@ private fun YearRow(row: BitacoraRow.Year, onToggle: () -> Unit) {
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth().testTag(row.key).semantics {
-            stateDescription = if (row.expanded) "Desplegado" else "Plegado"
+            stateDescription = resources.getString(if (row.expanded) R.string.a11y_expanded else R.string.a11y_collapsed)
         }
     ) {
         Row(Modifier.padding(horizontal = Spacing.m, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -345,8 +353,9 @@ private fun NoteListItem(entry: NoteEntry, today: LocalDate, onOpenDate: (LocalD
     val appearance = LocalCalendarAppearance.current
     val muted = colors.onSurfaceVariant
     val note = entry.note
-    val dateLabel = remember(entry.date) { noteDateLabel(entry.date) }
-    val relative = remember(entry.date, today) { listRelativeLabel(entry.date, today) }
+    val resources = LocalResources.current
+    val dateLabel = remember(entry.date, resources) { noteDateLabel(resources, entry.date) }
+    val relative = remember(entry.date, today, resources) { listRelativeLabel(resources, entry.date, today) }
     Card(
         onClick = { onOpenDate(entry.date) },
         shape = RoundedCornerShape(8.dp),

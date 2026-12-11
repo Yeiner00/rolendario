@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -83,13 +85,14 @@ internal fun DayDetailPanel(
     // Sin transparencia: con alpha bajaba de 4.5:1 en los temas claros.
     val relativeColor = MaterialTheme.colorScheme.onSurfaceVariant
     val relativeSize = MaterialTheme.typography.labelLarge.fontSize
-    val formattedDate = remember(selectedDate, today, shiftLabel, relativeColor, relativeSize) {
+    val resources = LocalResources.current
+    val formattedDate = remember(selectedDate, today, shiftLabel, relativeColor, relativeSize, resources) {
         buildAnnotatedString {
-            append(shortDayLabel(selectedDate, (today ?: LocalDate.now()).year))
+            append(shortDayLabel(resources, selectedDate, (today ?: LocalDate.now()).year))
             if (today != null) {
                 withStyle(SpanStyle(color = relativeColor, fontSize = relativeSize, fontWeight = FontWeight.Normal)) {
                     append("  ·  ")
-                    append(relativeDayLabel(selectedDate, today) ?: "Hoy")
+                    append(relativeDayLabel(resources, selectedDate, today) ?: resources.getString(R.string.day_today))
                     append("  ·  ")
                     append(shiftLabel)
                 }
@@ -100,8 +103,8 @@ internal fun DayDetailPanel(
     val holidays = LocalHolidays.current
     val holidayName = remember(selectedDate, holidays) { holidays.nameOn(selectedDate) }
     val pays = LocalPays.current
-    val payInfo = remember(selectedDate, showPayDates, pays) {
-        if (showPayDates) pays.nameOn(selectedDate) else null
+    val payInfo = remember(selectedDate, showPayDates, pays, resources) {
+        if (showPayDates) pays.nameOn(selectedDate)?.let { payDisplayName(resources, it) } else null
     }
 
     Card(
@@ -159,7 +162,7 @@ internal fun DayDetailPanel(
             if (holidayName == null && payInfo == null && notes.isEmpty() && !notesLoading && !notesError) {
                 Box(contentModifier, contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Nada para este día",
+                        text = stringResource(R.string.day_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("day_empty_message")
@@ -187,7 +190,7 @@ internal fun DayDetailPanel(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.symbol_star),
-                                    contentDescription = "Feriado",
+                                    contentDescription = stringResource(R.string.legend_holiday),
                                     tint = holidayColors.icon,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -220,7 +223,7 @@ internal fun DayDetailPanel(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.symbol_payments),
-                                    contentDescription = "Pago de salario",
+                                    contentDescription = stringResource(R.string.a11y_salary_pay),
                                     tint = payColors.icon,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -268,7 +271,7 @@ private fun AddDayEntryButton(onAdd: (DayEntry) -> Unit, registered: Set<String>
         ) {
             Icon(
                 painter = painterResource(R.drawable.symbol_add),
-                contentDescription = if (marks.isEmpty()) "Agregar apunte" else "Agregar apunte o marca",
+                contentDescription = stringResource(if (marks.isEmpty()) R.string.a11y_add_note else R.string.a11y_add_note_or_mark),
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -280,6 +283,8 @@ private fun AddDayEntryButton(onAdd: (DayEntry) -> Unit, registered: Set<String>
             properties = PopupProperties(focusable = true)
         ) {
             fun pick(entry: DayEntry) { expanded = false; onAdd(entry) }
+            val addToDay = stringResource(R.string.a11y_add_to_day)
+            val alreadyRegistered = stringResource(R.string.a11y_already_registered)
             // Crece desde la esquina del botón; con animaciones desactivadas aparece ya abierto.
             val reducedMotion = rememberReducedMotion()
             val shown = remember { MutableTransitionState(reducedMotion) }.apply { targetState = true }
@@ -295,12 +300,12 @@ private fun AddDayEntryButton(onAdd: (DayEntry) -> Unit, registered: Set<String>
                     tonalElevation = 3.dp,
                     // Mismo tono que el panel: en temas oscuros el borde lo separa de él.
                     border = popupBorder(),
-                    modifier = Modifier.semantics { paneTitle = "Agregar al día" }.testTag("add_entry_menu")
+                    modifier = Modifier.semantics { paneTitle = addToDay }.testTag("add_entry_menu")
                 ) {
                     // Con muchas marcas el menú se desplaza en vez de salirse de la pantalla.
                     Column(Modifier.width(IntrinsicSize.Max).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                         DropdownMenuItem(
-                            text = { Text("Apunte") },
+                            text = { Text(stringResource(R.string.entry_note)) },
                             // Con el color del apunte, como cada marca lleva el suyo.
                             leadingIcon = { Icon(painterResource(R.drawable.symbol_edit), contentDescription = null,
                                 tint = noteGlyphColor(reminder = false, dark = appearance.isDark),
@@ -319,7 +324,7 @@ private fun AddDayEntryButton(onAdd: (DayEntry) -> Unit, registered: Set<String>
                                 } } else null,
                                 onClick = { pick(DayEntry.MarkEntry(mark.id)) },
                                 modifier = Modifier.testTag("add_entry_mark_${mark.id}").semantics {
-                                    if (has) stateDescription = "Ya registrada"
+                                    if (has) stateDescription = alreadyRegistered
                                 }
                             )
                         }

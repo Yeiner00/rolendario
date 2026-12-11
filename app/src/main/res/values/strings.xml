@@ -1,3 +1,513 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Rolendario</string>
+    <string name="app_name" translatable="false">Rolendario</string>
+
+    <!-- Fechas y calendario -->
+    <string name="locale_tag">es-CR</string>
+    <string name="day_tomorrow">Mañana</string>
+    <string name="day_yesterday">Ayer</string>
+    <string name="day_today">Hoy</string>
+    <string name="day_in_compact">En %1$d d</string>
+    <string name="day_ago_compact">Hace %1$d d</string>
+    <plurals name="day_in">
+        <item quantity="one">En %1$d día</item>
+        <item quantity="many">En %1$d días</item>
+        <item quantity="other">En %1$d días</item>
+    </plurals>
+    <plurals name="day_ago">
+        <item quantity="one">Hace %1$d día</item>
+        <item quantity="many">Hace %1$d días</item>
+        <item quantity="other">Hace %1$d días</item>
+    </plurals>
+    <string name="short_day_label">%1$s %2$d %3$s</string>
+    <string name="short_day_label_year">%1$s %2$d</string>
+    <string-array name="months_short_lower">
+        <item>ene</item>
+        <item>feb</item>
+        <item>mar</item>
+        <item>abr</item>
+        <item>may</item>
+        <item>jun</item>
+        <item>jul</item>
+        <item>ago</item>
+        <item>sep</item>
+        <item>oct</item>
+        <item>nov</item>
+        <item>dic</item>
+    </string-array>
+    <string-array name="weekdays_short">
+        <item>Dom</item>
+        <item>Lun</item>
+        <item>Mar</item>
+        <item>Mié</item>
+        <item>Jue</item>
+        <item>Vie</item>
+        <item>Sáb</item>
+    </string-array>
+    <string name="a11y_calendar_month">Calendario de %1$s de %2$d</string>
+    <string name="a11y_calendar_week">Semana del %1$d de %2$s de %3$d</string>
+    <string name="a11y_day_full">Día %1$d, %2$s de %3$d</string>
+    <string name="a11y_open_day">Ver detalle del día</string>
+    <string name="a11y_in_selected_block">En el bloque seleccionado</string>
+    <string name="a11y_today">hoy</string>
+    <string name="a11y_holiday">feriado %1$s</string>
+    <string name="a11y_pay">pago %1$s</string>
+    <string name="a11y_with_notes">con notas</string>
+    <plurals name="a11y_reminders">
+        <item quantity="one">%1$d recordatorio</item>
+        <item quantity="many">%1$d recordatorios</item>
+        <item quantity="other">%1$d recordatorios</item>
+    </plurals>
+    <string name="a11y_selected">seleccionado</string>
+    <string-array name="months_short_title">
+        <item>Ene</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Abr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Ago</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dic</item>
+    </string-array>
+    <string name="a11y_change_month">Cambiar mes y año</string>
+    <string name="a11y_select_month">Seleccionar mes y año actual</string>
+    <string name="today_button">HOY</string>
+    <string name="a11y_back_to_today">Volver al día de hoy</string>
+    <string name="a11y_previous_year">Año anterior</string>
+    <string name="a11y_next_year">Año siguiente</string>
+    <string name="a11y_current_year">Ir al año actual</string>
+    <string name="a11y_close_year_view">Cerrar vista de año</string>
+    <string name="a11y_open_month">Ver mes</string>
+    <string name="a11y_month_year">%1$s de %2$d</string>
+    <string name="legend_holiday">Feriado</string>
+    <string name="legend_pay">Pago</string>
+    <string name="event_guard">Guardia</string>
+    <string name="event_guard_day_short">G. día</string>
+    <string name="event_guard_night_short">G. noche</string>
+    <string name="event_guard_abbrev">Guar.</string>
+    <string name="event_pay">Pago</string>
+    <string name="event_holiday">Feriado</string>
+    <string name="event_note">Nota</string>
+    <string name="event_reminder">Recordar</string>
+
+    <!-- Menú principal -->
+    <string name="menu_logbook">Bitácora</string>
+    <string name="a11y_more_options">Más opciones</string>
+    <string name="menu_role">Rol</string>
+    <string name="menu_marks">Marcas</string>
+    <string name="menu_holidays">Feriados</string>
+    <string name="menu_pays">Pagos</string>
+    <string name="menu_about">Acerca de</string>
+    <string name="config_load_error">No se pudo leer la configuración. Reintenta para confirmar el rol.</string>
+    <string name="retry">Reintentar</string>
+
+    <!-- Temas -->
+    <string name="themes">Temas</string>
+    <string name="theme_navy_gold">Marino y oro</string>
+    <string name="theme_dark">Carbón y oro</string>
+    <string name="theme_oled_black">Negro OLED</string>
+    <string name="theme_naval_white">Blanco naval</string>
+    <string name="theme_pearl_gold">Perla y dorado</string>
+    <string name="theme_light">Crema y dorado</string>
+    <string name="theme_kind_oled">Negro puro · Sin recuadros</string>
+    <string name="theme_kind_dark">Oscuro</string>
+    <string name="theme_kind_light">Claro</string>
+    <string name="theme_default_suffix">%1$s · Predeterminado</string>
+
+    <!-- Feriados -->
+    <string name="holidays_intro">El calendario marca los feriados nacionales del país que elijas.</string>
+    <string name="holidays_none">Sin feriados</string>
+    <string name="holidays_phone_country">El de tu teléfono</string>
+
+    <!-- Comunes -->
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="list_and">%1$s y %2$s</string>
+    <string name="date_long_pattern">EEEE d \'de\' MMMM</string>
+
+    <!-- Pagos -->
+    <string name="pays_intro">¿Cuándo cobras? El calendario marca con un punto verde los días de pago.</string>
+    <string name="pays_government_years">Quincenas, salario escolar y aguinaldo de %1$s, según la Tesorería Nacional.</string>
+    <string name="pays_government_missing_year">Las fechas de %1$d aún no están en la app. Llegan con una actualización cuando la Tesorería las publica.</string>
+    <string name="pays_biweekly_anchor">Un día en que cobraste o vas a cobrar:</string>
+    <string name="pays_move_to_workday">Si cae en fin de semana o feriado, se adelanta al día hábil anterior</string>
+    <string name="pays_upcoming">Próximos: %1$s</string>
+    <string name="pays_upcoming_date">%1$s %2$d de %3$s</string>
+    <string name="a11y_day_before">Un día antes</string>
+    <string name="a11y_day_after">Un día después</string>
+    <string name="pays_day_of_month">Día %1$d</string>
+    <string name="pays_short_month">Si el mes es más corto, el último día.</string>
+    <string name="pay_kind_government">Gobierno de Costa Rica</string>
+    <string name="pay_kind_none">No marcar</string>
+    <string name="pay_kind_semimonthly">Quincenal</string>
+    <string name="pay_kind_monthly">Mensual</string>
+    <string name="pay_kind_biweekly">Cada dos semanas</string>
+    <string name="pay_kind_weekly">Semanal</string>
+    <string name="pay_hint_semimonthly">El 15 y el último día del mes</string>
+    <string name="pay_hint_monthly">Un día fijo del mes</string>
+    <string name="pay_hint_biweekly">Cada 14 días</string>
+    <string name="pay_hint_weekly">Un día fijo de la semana</string>
+    <string name="pay_menu_none">Ninguno</string>
+    <string name="pay_menu_government">Gobierno</string>
+    <string name="pay_first_half">Primera quincena</string>
+    <string name="pay_second_half">Segunda quincena</string>
+    <string name="pay_school_salary">Salario Escolar</string>
+    <string name="pay_aguinaldo">Aguinaldo</string>
+    <string name="pay_mine">Mi pago</string>
+
+    <!-- Panel del día -->
+    <string name="day_empty">Nada para este día</string>
+    <string name="a11y_salary_pay">Pago de salario</string>
+    <string name="a11y_add_note">Agregar apunte</string>
+    <string name="a11y_add_note_or_mark">Agregar apunte o marca</string>
+    <string name="a11y_add_to_day">Agregar al día</string>
+    <string name="entry_note">Apunte</string>
+    <string name="a11y_already_registered">Ya registrada</string>
+    <string name="a11y_panel_swipe_up">Desliza hacia arriba para mostrar el detalle del día</string>
+    <string name="a11y_panel_title">Detalle del día</string>
+    <string name="a11y_panel_hide">Ocultar detalle del día</string>
+    <string name="a11y_panel_show">Mostrar detalle del día</string>
+    <string name="a11y_panel_reduce">Reducir detalle del día</string>
+    <string name="a11y_panel_show_expanded">Mostrar detalle del día ampliado</string>
+    <string name="a11y_panel_expand">Ampliar detalle del día</string>
+
+    <!-- Apuntes -->
+    <string name="date_short_pattern">dd/MM/yy</string>
+    <string name="note_error_future_time">Elige una hora futura para el aviso.</string>
+    <string name="note_error_notifications_off">Las notificaciones están desactivadas. Habilítalas en los ajustes del teléfono o desactiva «Recordar» para guardar solo la nota.</string>
+    <string name="note_error_permission_denied">No se autorizó el aviso. Puedes activar las notificaciones en los ajustes del teléfono o guardar solo la nota desactivando «Recordar».</string>
+    <string name="note_text_label">Agregar</string>
+    <string name="note_remind">Recordar</string>
+    <string name="note_time">Hora: %1$s</string>
+    <string name="note_yearly">Cada año</string>
+    <string name="note_battery_hint">Android puede retrasar el aviso según el ahorro de batería.</string>
+    <string name="delete">Eliminar</string>
+    <string name="saving">Guardando…</string>
+    <string name="note_delete_title">¿Eliminar este detalle?</string>
+    <string name="note_delete_text">También se cancelará su aviso, si tiene uno.</string>
+    <string name="discard_title">¿Descartar los cambios?</string>
+    <string name="discard">Descartar</string>
+    <string name="keep_editing">Seguir editando</string>
+    <string name="notes_load_error">No se pudieron cargar los apuntes.</string>
+    <string name="a11y_edit_mark">Editar marca</string>
+    <string name="a11y_edit_note">Editar apunte</string>
+    <string name="reminder_detail_yearly">Cada año · %1$s</string>
+    <string name="reminder_detail_sent">Aviso enviado · %1$s</string>
+    <string name="reminder_detail">Aviso · %1$s</string>
+
+    <!-- Validaciones -->
+    <string name="cycle_min_segments">El rol necesita al menos %1$d tramos</string>
+    <string name="cycle_max_segments">El rol admite como máximo %1$d tramos</string>
+    <string name="cycle_needs_work">El rol necesita al menos un tramo de trabajo</string>
+    <string name="cycle_needs_free">El rol necesita al menos un tramo libre</string>
+    <string name="cycle_days_range">Cada tramo debe durar entre %1$d y %2$d días</string>
+    <string name="mark_problem_empty_name">Escribe un nombre.</string>
+    <string name="mark_problem_long_name">Usa como mucho %1$d caracteres.</string>
+    <string name="mark_problem_duplicate">Ya hay una marca con ese nombre.</string>
+    <string name="mark_problem_letters">Escribe una o dos letras.</string>
+    <string name="mark_problem_invalid_hours">El horario no es válido.</string>
+    <string name="mark_problem_same_hours">Debe terminar a otra hora.</string>
+    <string name="mark_gone">Esta marca ya no está en el catálogo.</string>
+    <string name="note_problem_length">Escribe un detalle de hasta %1$d caracteres.</string>
+    <string name="note_problem_generic">Revisa el detalle.</string>
+    <string name="note_save_failed">No se pudo guardar el cambio. Tu texto sigue aquí; inténtalo de nuevo.</string>
+
+    <!-- Registro de marca -->
+    <string name="mark_entry_gone">Esta marca ya no está en el catálogo. Puedes eliminar el registro.</string>
+    <string name="mark_entry_detail">Detalle (opcional)</string>
+    <string name="mark_hours">Horario</string>
+    <string name="a11y_with_hours">Con horario</string>
+    <string name="mark_ends_next_day">Termina al día siguiente.</string>
+
+    <!-- Marcas -->
+    <string name="marks_intro">Lo que anotas en un día además del rol: guardias, horas extra, disponibilidad. Cada marca lleva su insignia y, si quieres, un horario.</string>
+    <string name="mark_new">Nueva marca</string>
+    <string name="mark_suggestions">Sugerencias</string>
+    <string name="a11y_add_named">Agregar %1$s</string>
+    <string name="done">Listo</string>
+    <string name="a11y_move_up">Subir %1$s</string>
+    <string name="a11y_move_down">Bajar %1$s</string>
+    <plurals name="mark_uses">
+        <item quantity="one">%1$d registro</item>
+        <item quantity="many">%1$d registros</item>
+        <item quantity="other">%1$d registros</item>
+    </plurals>
+    <string name="mark_name">Nombre</string>
+    <string name="mark_badge">Insignia</string>
+    <string name="mark_icon">Ícono</string>
+    <string name="mark_letters">Letras</string>
+    <string name="mark_letters_hint">Una o dos letras</string>
+    <string name="mark_color">Color</string>
+    <string name="mark_default_hours">Horario por defecto</string>
+    <string name="a11y_with_default_hours">Con horario por defecto</string>
+    <string name="mark_hours_hint_new">Al registrarla en un día puedes cambiar el horario o quitarlo.</string>
+    <string name="mark_hours_hint_edit">Los registros ya hechos conservan su horario.</string>
+    <string name="mark_delete_title">¿Eliminar «%1$s»?</string>
+    <string name="mark_delete_no_uses">No tiene registros en el calendario.</string>
+    <plurals name="mark_delete_uses">
+        <item quantity="one">Tiene %1$d registro. Se queda en el calendario con un punto gris, como «%2$s», y puedes borrarlo desde ese día.</item>
+        <item quantity="many">Tiene %1$d registros. Se quedan en el calendario con un punto gris, como «%2$s», y puedes borrarlos uno por uno.</item>
+        <item quantity="other">Tiene %1$d registros. Se quedan en el calendario con un punto gris, como «%2$s», y puedes borrarlos uno por uno.</item>
+    </plurals>
+    <string name="mark_deleted">Marca eliminada</string>
+    <string name="mark_guard_day">Guardia de día</string>
+    <string name="mark_guard_night">Guardia de noche</string>
+    <string name="mark_overtime">Horas extra</string>
+    <string name="mark_overtime_letters">HE</string>
+    <string name="mark_on_call">Disponibilidad</string>
+    <string name="mark_double_shift">Turno doble</string>
+    <string name="mark_double_shift_letters">TD</string>
+    <string name="mark_training">Capacitación</string>
+    <string name="mark_icon_sun">Sol</string>
+    <string name="mark_icon_moon">Luna</string>
+    <string name="mark_icon_clock">Reloj</string>
+    <string name="mark_icon_phone">Teléfono</string>
+    <string name="mark_icon_school">Estudio</string>
+    <string name="mark_icon_health">Salud</string>
+    <string name="mark_icon_fire">Fuego</string>
+    <string name="mark_icon_shield">Escudo</string>
+    <string name="mark_icon_car">Vehículo</string>
+    <string name="mark_icon_groups">Compañeros</string>
+    <string name="mark_icon_money">Dinero</string>
+    <string name="mark_icon_star">Estrella</string>
+    <string name="mark_color_orange">Naranja</string>
+    <string name="mark_color_blue">Azul</string>
+    <string name="mark_color_green">Verde</string>
+    <string name="mark_color_red">Rojo</string>
+    <string name="mark_color_teal">Verde azulado</string>
+    <string name="mark_color_pink">Rosa</string>
+    <string name="mark_color_brown">Café</string>
+    <string name="mark_color_slate">Pizarra</string>
+    <string name="mark_color_neutral">Gris</string>
+
+    <!-- Bitácora -->
+    <string name="logbook_day_label">%1$s %2$d</string>
+    <plurals name="years_in">
+        <item quantity="one">En %1$d año</item>
+        <item quantity="many">En %1$d años</item>
+        <item quantity="other">En %1$d años</item>
+    </plurals>
+    <plurals name="years_ago">
+        <item quantity="one">Hace %1$d año</item>
+        <item quantity="many">Hace %1$d años</item>
+        <item quantity="other">Hace %1$d años</item>
+    </plurals>
+    <plurals name="months_in">
+        <item quantity="one">En %1$d mes</item>
+        <item quantity="many">En %1$d meses</item>
+        <item quantity="other">En %1$d meses</item>
+    </plurals>
+    <plurals name="months_ago">
+        <item quantity="one">Hace %1$d mes</item>
+        <item quantity="many">Hace %1$d meses</item>
+        <item quantity="other">Hace %1$d meses</item>
+    </plurals>
+    <string name="logbook_empty">La bitácora está vacía. Toca + en un día para agregar un apunte o una marca.</string>
+    <string name="logbook_search">Buscar</string>
+    <string name="logbook_filter_all">Todo</string>
+    <string name="logbook_filter_notes">Apuntes</string>
+    <string name="logbook_no_kind">No hay nada de este tipo.</string>
+    <string name="logbook_no_match">Nada coincide con la búsqueda.</string>
+    <string name="logbook_upcoming">Próximos</string>
+    <string name="logbook_past">Anteriores</string>
+    <string name="a11y_expanded">Desplegado</string>
+    <string name="a11y_collapsed">Plegado</string>
+
+    <!-- Rol -->
+    <string name="shortcut_8x8">8 días de trabajo y 8 libres</string>
+    <string name="shortcut_24x48">Turno de 24 horas y 2 días libres</string>
+    <string name="shortcut_dn_label">2D-2N-4L</string>
+    <string name="shortcut_dn">2 días, 2 noches y 4 libres</string>
+    <string name="shortcut_man_label">M-T-N</string>
+    <string name="shortcut_man">2 mañanas, 2 tardes, 2 noches y 3 libres</string>
+    <string name="segment_24h">Turno 24 h</string>
+    <string name="segment_day">Día</string>
+    <string name="segment_night">Noche</string>
+    <string name="segment_morning">Mañana</string>
+    <string name="segment_afternoon">Tarde</string>
+    <string name="segment_numbered">Turno %1$d</string>
+    <string name="ordinal">%1$d.º</string>
+    <string name="role_summary">%1$s de trabajo y %2$s</string>
+    <plurals name="role_work_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="role_free_days">
+        <item quantity="one">%1$d libre</item>
+        <item quantity="many">%1$d libres</item>
+        <item quantity="other">%1$d libres</item>
+    </plurals>
+    <string name="role_step_cycle">Arma tu ciclo</string>
+    <string name="role_shortcuts">Atajos</string>
+    <string name="role_segments">Tramos del ciclo</string>
+    <string name="role_add_segment">Agregar tramo</string>
+    <string name="role_work_segment">Tramo de trabajo</string>
+    <string name="role_free_segment">Tramo libre</string>
+    <string name="a11y_segment_minus">Un día menos de %1$s</string>
+    <string name="a11y_segment_plus">Un día más de %1$s</string>
+    <string name="a11y_segment_delete">Eliminar el tramo %1$s</string>
+    <string name="a11y_segment_days">%1$s: %2$s</string>
+    <plurals name="days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <string name="a11y_days_range">Entre %1$d y %2$d días</string>
+    <string name="a11y_segment_color">Color de %1$s: %2$s</string>
+    <string name="a11y_change_color">Cambiar color o tipo</string>
+    <string name="a11y_chosen">Elegido</string>
+    <string name="role_counts_work">Cuenta como trabajo</string>
+    <string name="role_counts_free">Cuenta como libre</string>
+    <string name="role_step_preview">Vista previa</string>
+    <string name="role_preview_hint">Así se pintará el calendario al guardar.</string>
+    <plurals name="a11y_cycle">
+        <item quantity="one">Ciclo de %1$d día: %2$s</item>
+        <item quantity="many">Ciclo de %1$d días: %2$s</item>
+        <item quantity="other">Ciclo de %1$d días: %2$s</item>
+    </plurals>
+    <string name="a11y_preview_of">Vista previa de %1$s</string>
+    <string-array name="weekdays_initial">
+        <item>D</item>
+        <item>L</item>
+        <item>K</item>
+        <item>M</item>
+        <item>J</item>
+        <item>V</item>
+        <item>S</item>
+    </string-array>
+    <string-array name="state_color_names">
+        <item>Color de trabajo</item>
+        <item>Color de libres</item>
+        <item>Violeta</item>
+        <item>Verde azulado</item>
+        <item>Coral</item>
+        <item>Salvia</item>
+    </string-array>
+    <string name="role_replaces_one">Se reemplazará el cambio guardado del %1$s.</string>
+    <string name="role_replaces_many">Se reemplazarán %1$d cambios guardados (desde el %2$s).</string>
+    <string name="transition_free_one">El %1$s quedará como libre (en el rol anterior era de trabajo).</string>
+    <string name="transition_free_many">Del %1$s al %2$s quedarán como libres (en el rol anterior eran de trabajo).</string>
+    <string name="transition_work_one">El %1$s volverá a ser de trabajo.</string>
+    <string name="transition_work_many">Del %1$s al %2$s volverán a ser de trabajo.</string>
+    <string name="invalid_date">Fecha inválida (usa el selector de fecha)</string>
+    <string name="role_history">Historial del rol</string>
+    <string name="role_original">Rol original: %1$s</string>
+    <string name="role_since">Desde %1$s: %2$s</string>
+    <string name="role_delete_change">Borrar</string>
+    <string name="role_current_since">Rol vigente desde el %1$s.</string>
+    <string name="role_next_change">Próximo cambio guardado: %1$s. %2$s.</string>
+    <string name="role_step_apply">¿Desde cuándo aplica?</string>
+    <string name="role_apply_from_date">Aplicar solo a partir de esta fecha</string>
+    <string name="role_apply_help_from">El nuevo rol empieza ese día. Los días anteriores conservan el rol que tenían.</string>
+    <string name="role_apply_help_all">El nuevo rol reemplaza todo el calendario, incluido el pasado. Márcalo si cambiaste de rol y quieres conservar los días anteriores.</string>
+    <string name="anchor_work_block">Bloque de trabajo: del %1$s al %2$s.</string>
+    <string name="anchor_next_work">Próximo inicio de trabajo: %1$s.</string>
+    <string name="anchor_question_today">¿Qué te toca hoy?</string>
+    <string name="anchor_question_day">¿Qué te toca ese día?</string>
+    <string name="a11y_pick_other_day">Elegir otro día</string>
+    <string name="anchor_new_role_starts">El nuevo rol empieza el</string>
+    <string name="anchor_other_day">Otro día</string>
+    <string name="anchor_which_day">¿Cuál día de ese tramo?</string>
+    <string name="a11y_anchor_previous">Día anterior del tramo</string>
+    <string name="a11y_anchor_next">Día siguiente del tramo</string>
+    <string name="anchor_day_of">%1$s de %2$d</string>
+
+    <!-- Ajustes del rol -->
+    <string name="settings_role_title">Configurar rol</string>
+    <string name="settings_delete_error">No se pudo borrar el cambio. Inténtalo de nuevo.</string>
+    <string name="settings_load_error">No se pudo leer la configuración. Reintenta antes de guardar.</string>
+    <string name="settings_save_error">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="settings_delete_change_title">¿Borrar el cambio del %1$s?</string>
+    <string name="settings_delete_change_text">Esos días volverán a calcularse con el rol anterior, hasta el siguiente cambio guardado.</string>
+    <string name="back">Volver</string>
+    <string name="settings_reset_title">¿Reemplazar todo el calendario?</string>
+    <plurals name="settings_reset_text">
+        <item quantity="one">Tienes %1$d cambio de rol guardado. Guardar sin \"Aplicar solo a partir de esta fecha\" los borra y recalcula todo el pasado con este rol.</item>
+        <item quantity="many">Tienes %1$d cambios de rol guardados. Guardar sin \"Aplicar solo a partir de esta fecha\" los borra y recalcula todo el pasado con este rol.</item>
+        <item quantity="other">Tienes %1$d cambios de rol guardados. Guardar sin \"Aplicar solo a partir de esta fecha\" los borra y recalcula todo el pasado con este rol.</item>
+    </plurals>
+    <string name="settings_reset_confirm">Reemplazar todo</string>
+
+    <!-- Acerca de -->
+    <string name="license_part_app">Rolendario</string>
+    <string name="license_holder_app">© 2026 Yeiner</string>
+    <string name="license_part_compose">Jetpack Compose y AndroidX</string>
+    <string name="license_part_room">Room, Lifecycle y SplashScreen</string>
+    <string name="license_part_kotlin">Kotlin y kotlinx.coroutines</string>
+    <string name="license_part_symbols">Material Symbols y Material Icons</string>
+    <string name="license_part_holidays">Feriados: python-holidays</string>
+    <string name="license_holder_aosp">Android Open Source Project</string>
+    <string name="license_holder_jetbrains">JetBrains</string>
+    <string name="license_holder_google">Google</string>
+    <string name="license_holder_holidays">Vacanza Team y colaboradores</string>
+    <string name="about_licenses">Licencias</string>
+    <string name="close">Cerrar</string>
+    <string name="about_version">Versión %1$s</string>
+    <string name="about_tagline">Tu rol de turnos, de un vistazo.</string>
+    <string name="about_feedback">Enviar comentarios</string>
+    <string name="about_feedback_hint">Ideas, errores o preguntas: escríbeme</string>
+    <string name="about_intro">Ver la presentación</string>
+    <string name="about_intro_hint">Rol, marcas y temas en tres páginas</string>
+    <string name="about_privacy">Política de privacidad</string>
+    <string name="about_privacy_hint">Tus datos se quedan en tu teléfono</string>
+    <string name="privacy_url">https://yeiner00.github.io/rolendario/privacidad.html</string>
+    <string name="about_source">Código fuente</string>
+    <string name="about_licenses_hint">El código abierto que usa la app</string>
+    <string name="about_footer">Hecha en Costa Rica · Sin anuncios, sin cuenta y sin Internet</string>
+    <string name="licenses_intro">Rolendario es de código abierto y se apoya en estas bibliotecas. Gracias a quienes las hacen.</string>
+    <string name="license_mit">Licencia MIT</string>
+    <string name="license_mit_holidays">Licencia MIT de python-holidays</string>
+    <string name="license_apache">Licencia Apache 2.0</string>
+    <string name="clip_email_label">Correo</string>
+    <string name="no_email_app">No hay app de correo. Copié la dirección: %1$s</string>
+    <string name="no_browser">No hay un navegador para abrir el enlace.</string>
+    <string name="time_picker_select">Selecciona la hora</string>
+    <string name="time_picker_type">Escribe la hora</string>
+    <string name="ok">Aceptar</string>
+
+    <!-- Bienvenida -->
+    <string name="welcome_skip">Saltar</string>
+    <string name="welcome_roles_kicker">Tu rol</string>
+    <string name="welcome_roles_title">Tus turnos, de un vistazo</string>
+    <string name="welcome_roles_body">Cada día toma el color de lo que te toca: trabajo o libre, día o noche. Elige un atajo como 8x8, 24x48 o 2D-2N-4L, o arma tu propio ciclo con los tramos que tenga. Los feriados y tus días de pago salen en el mismo calendario.</string>
+    <string name="welcome_hint_role">Configúralo en\u0020</string>
+    <string name="welcome_place_role">Más opciones → Rol</string>
+    <string name="welcome_hint_holidays">Elige tu país en\u0020</string>
+    <string name="welcome_place_holidays">Más opciones → Feriados</string>
+    <string name="welcome_hint_pays">Elige cuándo cobras en\u0020</string>
+    <string name="welcome_place_pays">Más opciones → Pagos</string>
+    <string name="welcome_marks_kicker">Apuntes y marcas</string>
+    <string name="welcome_marks_title">Cada cosa en su día</string>
+    <string name="welcome_marks_body">Escribe apuntes con aviso o registra marcas como guardias, horas extra o capacitaciones, con su horario y un detalle. Todo queda en la Bitácora, con buscador.</string>
+    <string name="welcome_hint_add">Toca un día y usa el botón\u0020</string>
+    <string name="welcome_place_add">+</string>
+    <string name="welcome_hint_marks">Crea tus marcas en\u0020</string>
+    <string name="welcome_place_marks">Más opciones → Marcas</string>
+    <string name="welcome_hint_logbook">Busca lo anotado en la\u0020</string>
+    <string name="welcome_themes_title">Con el color que te guste</string>
+    <string name="welcome_themes_body">Tres temas oscuros y tres claros, todos pensados para leer el rol de un vistazo. Marino y oro viene de fábrica: su fondo negro gasta menos batería en pantallas OLED.</string>
+    <string name="welcome_hint_themes">Toca uno para probarlo o cámbialo en\u0020</string>
+    <string name="welcome_place_themes">Más opciones → Temas</string>
+    <string name="welcome_start">Empezar</string>
+    <string name="welcome_next">Siguiente</string>
+    <string name="a11y_page_of">Página %1$d de %2$d</string>
+    <string name="a11y_welcome_roles_example">Ejemplo: dos semanas de un rol de 2 días, 2 noches y 4 libres, cada día con su color</string>
+    <string name="welcome_example_course">Primeros auxilios</string>
+    <string name="welcome_example_note">Pagar el marchamo</string>
+    <string name="a11y_welcome_marks_example">Ejemplo: días con insignias de capacitación, horas extra, un aviso y guardia de noche, y cómo se ven en la Bitácora</string>
+    <string name="welcome_logbook_december">Bitácora · Diciembre</string>
+
+    <!-- Avisos y etiquetas -->
+    <string name="notification_channel">Avisos de notas</string>
+    <string name="notification_public_title">Recordatorio</string>
+    <string name="notification_public_text">Tienes una nota para el %1$s</string>
+    <string name="notification_title">Detalle del %1$s</string>
+    <string name="date_numeric_pattern">dd/MM/yyyy</string>
+    <string name="label_work">Trabajo</string>
+    <string name="label_free">Libre</string>
 </resources>

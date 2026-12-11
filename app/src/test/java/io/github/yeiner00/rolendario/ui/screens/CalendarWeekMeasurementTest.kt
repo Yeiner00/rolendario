@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 class CalendarWeekMeasurementTest {
     @get:Rule val rule = createComposeRule()
 

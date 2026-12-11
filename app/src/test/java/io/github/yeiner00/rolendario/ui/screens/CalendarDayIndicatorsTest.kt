@@ -24,7 +24,7 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 class CalendarDayIndicatorsTest {
     @get:Rule val rule = createComposeRule()
     private val today = LocalDate.of(2026, 1, 13)
@@ -50,7 +50,7 @@ class CalendarDayIndicatorsTest {
     }
 
     private fun dateMatcher(date: LocalDate) = hasContentDescription(
-        "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year},",
+        "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, appLocale)} de ${date.year},",
         substring = true
     )
 

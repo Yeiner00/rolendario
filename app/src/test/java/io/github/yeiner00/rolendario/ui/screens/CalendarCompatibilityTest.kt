@@ -23,7 +23,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 class CalendarCompatibilityTest {
     @get:Rule val rule = createComposeRule()
 
@@ -104,7 +104,7 @@ class CalendarCompatibilityTest {
     }
 
     @Test
-    @Config(qualifiers = "w900dp-h900dp-mdpi")
+    @Config(qualifiers = "+w900dp-h900dp-mdpi")
     fun `wide layout shows calendar beside details and selection remains functional`() {
         val vm = vm()
         vm.selectMonth(YearMonth.of(2026, 9))

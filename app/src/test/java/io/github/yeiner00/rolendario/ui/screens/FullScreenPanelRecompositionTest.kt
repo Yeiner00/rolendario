@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
  * panel juntos): cada cuadro solo vuelve a medir, nunca recompone.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w411dp-h891dp-port")
+@Config(sdk = [36], qualifiers = "+w411dp-h891dp-port")
 class FullScreenPanelRecompositionTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 

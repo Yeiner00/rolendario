@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 import java.time.YearMonth
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 class CalendarLegendTest {
     @get:Rule val rule = createComposeRule()
     private val config = mutableStateOf(ShiftConfig.DEFAULT)

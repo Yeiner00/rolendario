@@ -11,9 +11,9 @@ data class ShiftConfig(
     /** El rol original, que también cubre las fechas anteriores a su ancla. */
     val base: ShiftPattern = ShiftPattern(8, 8, "2026-05-19", ReferenceType.WORK),
     /** Nombre de los tramos de trabajo sin nombre propio. */
-    val workLabel: String = "Trabajo",
+    val workLabel: String = DefaultLabels.WORK,
     /** Nombre de los tramos libres sin nombre propio. */
-    val freeLabel: String = "Libre",
+    val freeLabel: String = DefaultLabels.FREE,
     @ColumnInfo(defaultValue = "'[]'")
     val changes: List<ShiftChange> = emptyList()
 ) {
@@ -24,8 +24,8 @@ data class ShiftConfig(
         freeDays: Int,
         referenceDate: String = "2026-05-19",
         referenceType: ReferenceType = ReferenceType.WORK,
-        workLabel: String = "Trabajo",
-        freeLabel: String = "Libre",
+        workLabel: String = DefaultLabels.WORK,
+        freeLabel: String = DefaultLabels.FREE,
         changes: List<ShiftChange> = emptyList(),
         id: Int = 1
     ) : this(id, ShiftPattern(workDays, freeDays, referenceDate, referenceType), workLabel, freeLabel, changes)
@@ -35,12 +35,35 @@ data class ShiftConfig(
     val referenceDate: String get() = base.referenceDate
     val referenceType: ReferenceType get() = base.referenceType
 
-    /** Nombre que el calendario muestra para un tramo. */
+    /** Nombre que el calendario muestra para un tramo; las etiquetas de fábrica, en el idioma de la app. */
     fun nameOf(segment: ShiftSegment): String =
-        segment.name ?: if (segment.isWork) workLabel else freeLabel
+        segment.name ?: if (segment.isWork) DefaultLabels.display(workLabel, true) else DefaultLabels.display(freeLabel, false)
 
     companion object {
         val DEFAULT = ShiftConfig()
+    }
+}
+
+/**
+ * Etiquetas de fábrica. Se guardan en español (son datos); al mostrarlas se cambian por las del
+ * idioma de la app, que [display] recibe al arrancar. Una etiqueta que la persona cambió se respeta.
+ */
+object DefaultLabels {
+    const val WORK = "Trabajo"
+    const val FREE = "Libre"
+
+    @Volatile private var work = WORK
+    @Volatile private var free = FREE
+
+    fun update(work: String, free: String) {
+        this.work = work
+        this.free = free
+    }
+
+    fun display(label: String, isWork: Boolean): String = when {
+        isWork && label == WORK -> work
+        !isWork && label == FREE -> free
+        else -> label
     }
 }
 

@@ -1,13 +1,16 @@
 package io.github.yeiner00.rolendario.ui.theme
 
+import androidx.annotation.StringRes
+import io.github.yeiner00.rolendario.R
+
 // Orden del selector: tres oscuros y luego tres claros; seis filas caben sin recorte.
-enum class ThemeMode(val displayName: String, val isDark: Boolean, val testTag: String) {
-    NAVY_GOLD("Marino y oro", true, "theme_navy_gold"),
-    DARK("Carbón y oro", true, "theme_dark"),
-    OLED_BLACK("Negro OLED", true, "theme_oled_black"),
-    NAVAL_WHITE("Blanco naval", false, "theme_naval_white"),
-    PEARL_GOLD("Perla y dorado", false, "theme_pearl_gold"),
-    LIGHT("Crema y dorado", false, "theme_light");
+enum class ThemeMode(@StringRes val nameRes: Int, val isDark: Boolean, val testTag: String) {
+    NAVY_GOLD(R.string.theme_navy_gold, true, "theme_navy_gold"),
+    DARK(R.string.theme_dark, true, "theme_dark"),
+    OLED_BLACK(R.string.theme_oled_black, true, "theme_oled_black"),
+    NAVAL_WHITE(R.string.theme_naval_white, false, "theme_naval_white"),
+    PEARL_GOLD(R.string.theme_pearl_gold, false, "theme_pearl_gold"),
+    LIGHT(R.string.theme_light, false, "theme_light");
 
     companion object {
         /** Marino y oro: días con color sobre fondo negro, que en pantallas OLED gasta menos batería. */

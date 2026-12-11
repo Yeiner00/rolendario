@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.animation.core.*
@@ -65,7 +67,8 @@ fun MainScreen(
 ) {
     // El catálogo de marcas llega a la celda, el panel, la leyenda y la bitácora sin pasarlo por cada capa.
     val marks by viewModel.marks.collectAsStateWithLifecycle()
-    val catalog = remember(marks) { MarkCatalog(marks.orEmpty()) }
+    val deletedMarkName = stringResource(R.string.mark_deleted)
+    val catalog = remember(marks, deletedMarkName) { MarkCatalog(marks.orEmpty(), deletedMarkName) }
     val holidays by viewModel.holidays.collectAsStateWithLifecycle()
     val myPay by viewModel.myPay.collectAsStateWithLifecycle()
     // Las fechas de pago del Gobierno son de Costa Rica: con los feriados de otro país no existen.
@@ -309,7 +312,7 @@ private fun MainScreenContent(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.symbol_manage_search),
-                            contentDescription = "Bitácora",
+                            contentDescription = stringResource(R.string.menu_logbook),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -320,7 +323,7 @@ private fun MainScreenContent(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.symbol_more_vert),
-                                contentDescription = "Más opciones",
+                                contentDescription = stringResource(R.string.a11y_more_options),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -332,7 +335,7 @@ private fun MainScreenContent(
                             modifier = Modifier.testTag("options_menu").semantics { testTagsAsResourceId = true }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Rol") },
+                                text = { Text(stringResource(R.string.menu_role)) },
                                 leadingIcon = {
                                     Icon(painterResource(R.drawable.symbol_calendar_month), contentDescription = null)
                                 },
@@ -343,7 +346,7 @@ private fun MainScreenContent(
                                 modifier = Modifier.testTag("settings_button")
                             )
                             DropdownMenuItem(
-                                text = { Text("Marcas") },
+                                text = { Text(stringResource(R.string.menu_marks)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.symbol_label), contentDescription = null) },
                                 onClick = { showOptionsMenu = false; showMarks = true },
                                 modifier = Modifier.testTag("marks_button")
@@ -357,8 +360,8 @@ private fun MainScreenContent(
                             DropdownMenuItem(
                                 text = {
                                     Column {
-                                        Text("Feriados")
-                                        Text(holidays.menuLabel(), style = MaterialTheme.typography.labelSmall,
+                                        Text(stringResource(R.string.menu_holidays))
+                                        Text(holidays.menuLabel(LocalResources.current), style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 },
@@ -369,8 +372,8 @@ private fun MainScreenContent(
                             DropdownMenuItem(
                                 text = {
                                     Column {
-                                        Text("Pagos")
-                                        Text(pays.menuLabel(), style = MaterialTheme.typography.labelSmall,
+                                        Text(stringResource(R.string.menu_pays))
+                                        Text(pays.menuLabel(LocalResources.current), style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 },
@@ -379,7 +382,7 @@ private fun MainScreenContent(
                                 modifier = Modifier.testTag("pays_button")
                             )
                             DropdownMenuItem(
-                                text = { Text("Acerca de") },
+                                text = { Text(stringResource(R.string.menu_about)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.symbol_info), contentDescription = null) },
                                 onClick = { showOptionsMenu = false; showAbout = true },
                                 modifier = Modifier.testTag("about_button")
@@ -396,9 +399,9 @@ private fun MainScreenContent(
             if (configLoadState == ConfigLoadState.Error) {
                 Surface(color = MaterialTheme.colorScheme.errorContainer) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text("No se pudo leer la configuración. Reintenta para confirmar el rol.",
+                        Text(stringResource(R.string.config_load_error),
                             modifier = Modifier.weight(1f).testTag("config_load_error"))
-                        TextButton(onClick = viewModel::retryConfigLoad, modifier = Modifier.testTag("retry_config_load")) { Text("Reintentar") }
+                        TextButton(onClick = viewModel::retryConfigLoad, modifier = Modifier.testTag("retry_config_load")) { Text(stringResource(R.string.retry)) }
                     }
                 }
             }

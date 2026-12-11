@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import io.github.yeiner00.rolendario.R
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.ColorProducer
@@ -40,6 +43,17 @@ private data class CalendarEvent(
     val label: String, val tag: String, val color: Color, val onColor: Color,
     val outline: Color = Color.Unspecified, val guard: GuardShift? = null
 )
+/** Las etiquetas de los eventos de una celda, leídas una vez por idioma. */
+private class EventLabels(resources: android.content.res.Resources) {
+    val guard: String = resources.getString(R.string.event_guard)
+    val guardDay: String = resources.getString(R.string.event_guard_day_short)
+    val guardNight: String = resources.getString(R.string.event_guard_night_short)
+    val pay: String = resources.getString(R.string.event_pay)
+    val holiday: String = resources.getString(R.string.event_holiday)
+    val note: String = resources.getString(R.string.event_note)
+    val reminder: String = resources.getString(R.string.event_reminder)
+}
+
 private val DefaultNoteColor = Color(0xFF9F72E5)
 private val DefaultOnNoteColor = Color(0xFF1A1A1A)
 
@@ -87,8 +101,10 @@ internal fun CalendarDayEvents(
     val cornerOverflow = (corner.size - 1).coerceIn(0, MAX_WIDE_BADGES - 1)
     val total = (if (hasPay) 1 else 0) + (if (hasHoliday) 1 else 0) +
         if (iconStyle) 0 else noteCounts.notes + noteCounts.reminders + if (noteCounts.guard == null) 0 else 1
+    val resources = LocalResources.current
+    val labels = remember(resources) { EventLabels(resources) }
     val events = remember(iconStyle, hasPay, hasHoliday, noteCounts, payColor, holidayColor, outlineColor, cellColor, noteColor, onNoteColor,
-        guardDayColor, guardNightColor) {
+        guardDayColor, guardNightColor, labels) {
         // Solo los puntos que no contrastan 3:1 con la celda reciben aro.
         fun event(label: String, tag: String, color: Color, onColor: Color = Color(0xFF1A1A1A), guard: GuardShift? = null) =
             CalendarEvent(label, tag, color, onColor,
@@ -99,17 +115,18 @@ internal fun CalendarDayEvents(
             // La guardia va primero: nunca queda escondida en el +N.
             if (!iconStyle) noteCounts.guard?.let { shift ->
                 val color = if (shift == GuardShift.DAY) guardDayColor else guardNightColor
-                val label = if (markerStyle == GuardMarkerStyle.CHIP) "Guardia" else shift.shortLabel
+                val label = if (markerStyle == GuardMarkerStyle.CHIP) labels.guard
+                    else if (shift == GuardShift.DAY) labels.guardDay else labels.guardNight
                 add(event(label, "guard_marker", color, onGuardColor(color), shift))
             }
-            if (hasPay) add(event("Pago", "pay_marker", payColor))
-            if (hasHoliday) add(event("Feriado", "holiday_marker", holidayColor))
+            if (hasPay) add(event(labels.pay, "pay_marker", payColor))
+            if (hasHoliday) add(event(labels.holiday, "holiday_marker", holidayColor))
             if (!iconStyle) {
                 repeat(minOf(noteCounts.notes, MAX_VISIBLE_EVENTS - size)) {
-                    add(event("Nota", "note_marker", noteColor, onNoteColor))
+                    add(event(labels.note, "note_marker", noteColor, onNoteColor))
                 }
                 repeat(minOf(noteCounts.reminders, MAX_VISIBLE_EVENTS - size)) {
-                    add(event("Recordar", "reminder_marker", noteColor, onNoteColor))
+                    add(event(labels.reminder, "reminder_marker", noteColor, onNoteColor))
                 }
             }
         }
@@ -345,7 +362,7 @@ private fun CalendarEventMarker(event: CalendarEvent, style: GuardMarkerStyle) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.testTag("event_label"))
             // Celda angosta: "Guar." en vez de "Guardia" cortada con puntos suspensivos.
-            if (guardIcon) Text("Guar.", color = event.onColor,
+            if (guardIcon) Text(stringResource(R.string.event_guard_abbrev), color = event.onColor,
                 style = CalendarEventLabelStyle, maxLines = 1, overflow = TextOverflow.Clip,
                 textAlign = TextAlign.Center)
         }

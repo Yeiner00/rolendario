@@ -26,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w320dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w320dp-h800dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DayDetailHeaderTest {
     @get:Rule

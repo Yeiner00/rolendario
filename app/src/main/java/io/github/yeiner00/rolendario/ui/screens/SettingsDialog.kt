@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import androidx.compose.foundation.layout.*
@@ -48,7 +51,7 @@ private fun FullScreenSystemBars() {
 }
 
 /** Secciones de ajustes del rol. "Etiquetas" se absorbió en el nombre de cada tramo. */
-internal enum class SettingsSection(val title: String) { ROL("Configurar rol") }
+internal enum class SettingsSection(@StringRes val title: Int) { ROL(R.string.settings_role_title) }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,10 +109,10 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text(section.title) },
+                    title = { Text(stringResource(section.title)) },
                     navigationIcon = {
                         IconButton(onClick = cancel, enabled = !saving, modifier = Modifier.testTag("cancel_settings_button")) {
-                            Icon(painterResource(R.drawable.symbol_close), contentDescription = "Cancelar")
+                            Icon(painterResource(R.drawable.symbol_close), contentDescription = stringResource(R.string.cancel))
                         }
                     },
                     actions = {
@@ -121,7 +124,7 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
                                 }
                             }, enabled = valid && !saving && configLoadState == ConfigLoadState.Ready,
                             modifier = Modifier.testTag("save_pattern_button")
-                        ) { Text(if (saving) "Guardando…" else "Guardar") }
+                        ) { Text(stringResource(if (saving) R.string.saving else R.string.save)) }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
                 )
@@ -136,15 +139,15 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
                     historyBusy = historyBusy || configLoadState != ConfigLoadState.Ready,
                     onDeleteChange = { pendingDelete = it.effectiveFrom })
                 if (historyState == ConfigSaveState.Error) Text(
-                    "No se pudo borrar el cambio. Inténtalo de nuevo.", color = MaterialTheme.colorScheme.error,
+                    stringResource(R.string.settings_delete_error), color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.testTag("history_delete_error")
                 )
                 if (configLoadState == ConfigLoadState.Error) {
-                    Text("No se pudo leer la configuración. Reintenta antes de guardar.", color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = viewModel::retryConfigLoad) { Text("Reintentar") }
+                    Text(stringResource(R.string.settings_load_error), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = viewModel::retryConfigLoad) { Text(stringResource(R.string.retry)) }
                 }
                 if (state == ConfigSaveState.Error) Text(
-                    "No se pudo guardar. Inténtalo de nuevo.", color = MaterialTheme.colorScheme.error,
+                    stringResource(R.string.settings_save_error), color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.testTag("settings_save_error")
                 )
             }
@@ -154,18 +157,18 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         AlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { pendingDelete = null },
-            title = { DialogFade(); Text("¿Borrar el cambio del $date?") },
-            text = { Text("Esos días volverán a calcularse con el rol anterior, hasta el siguiente cambio guardado.") },
+            title = { DialogFade(); Text(stringResource(R.string.settings_delete_change_title, date)) },
+            text = { Text(stringResource(R.string.settings_delete_change_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingDelete = null
                     if (historyState == ConfigSaveState.Error) viewModel.consumeHistorySave(historyState)
                     viewModel.deleteShiftChange(date)
-                }, modifier = Modifier.testTag("confirm_delete_change_button")) { Text("Borrar") }
+                }, modifier = Modifier.testTag("confirm_delete_change_button")) { Text(stringResource(R.string.role_delete_change)) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null },
-                    modifier = Modifier.testTag("cancel_delete_change_button")) { Text("Volver") }
+                    modifier = Modifier.testTag("cancel_delete_change_button")) { Text(stringResource(R.string.back)) }
             },
             modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("confirm_delete_change_dialog").semantics { testTagsAsResourceId = true }
         )
@@ -174,22 +177,17 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
         AlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { confirmReset = false },
-            title = { DialogFade(); Text("¿Reemplazar todo el calendario?") },
+            title = { DialogFade(); Text(stringResource(R.string.settings_reset_title)) },
             text = {
-                Text(
-                    (if (savedChanges == 1) "Tienes 1 cambio de rol guardado. "
-                    else "Tienes $savedChanges cambios de rol guardados. ") +
-                        "Guardar sin \"Aplicar solo a partir de esta fecha\" los borra y recalcula " +
-                        "todo el pasado con este rol."
-                )
+                Text(pluralStringResource(R.plurals.settings_reset_text, savedChanges, savedChanges))
             },
             confirmButton = {
                 TextButton(onClick = { confirmReset = false; savePattern() },
-                    modifier = Modifier.testTag("confirm_reset_button")) { Text("Reemplazar todo") }
+                    modifier = Modifier.testTag("confirm_reset_button")) { Text(stringResource(R.string.settings_reset_confirm)) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmReset = false },
-                    modifier = Modifier.testTag("cancel_reset_button")) { Text("Volver") }
+                    modifier = Modifier.testTag("cancel_reset_button")) { Text(stringResource(R.string.back)) }
             },
             modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("confirm_reset_dialog").semantics { testTagsAsResourceId = true }
         )

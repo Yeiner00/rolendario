@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.data.repository
 
+import io.github.yeiner00.rolendario.data.UserMessageException
+import io.github.yeiner00.rolendario.data.UiText
+import io.github.yeiner00.rolendario.R
 import androidx.room.withTransaction
 import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.Mark
@@ -27,7 +30,7 @@ class MarkRepository(private val database: AppDatabase) {
      */
     suspend fun create(draft: MarkDraft, preferredId: String? = null): Mark = database.withTransaction {
         val catalog = dao.all()
-        draft.problem(catalog)?.let { throw IllegalArgumentException(it) }
+        draft.problem(catalog)?.let { throw UserMessageException(it) }
         val id = preferredId?.takeIf { wanted -> catalog.none { it.id == wanted } } ?: Mark.newId()
         val position = (catalog.maxOfOrNull { it.position } ?: -1) + 1
         draft.toMark(id, position).also { dao.insert(it) }
@@ -36,8 +39,8 @@ class MarkRepository(private val database: AppDatabase) {
     /** Cambia nombre, insignia, color u horario; los registros ya hechos conservan su horario. */
     suspend fun update(id: String, draft: MarkDraft) = database.withTransaction {
         val catalog = dao.all()
-        val current = catalog.firstOrNull { it.id == id } ?: throw IllegalArgumentException(GONE)
-        draft.problem(catalog, editingId = id)?.let { throw IllegalArgumentException(it) }
+        val current = catalog.firstOrNull { it.id == id } ?: throw UserMessageException(GONE)
+        draft.problem(catalog, editingId = id)?.let { throw UserMessageException(it) }
         dao.update(draft.toMark(id, current.position))
     }
 
@@ -45,7 +48,7 @@ class MarkRepository(private val database: AppDatabase) {
     suspend fun move(id: String, index: Int) = database.withTransaction {
         val catalog = dao.all().toMutableList()
         val from = catalog.indexOfFirst { it.id == id }
-        if (from < 0) throw IllegalArgumentException(GONE)
+        if (from < 0) throw UserMessageException(GONE)
         catalog.add(index.coerceIn(0, catalog.lastIndex), catalog.removeAt(from))
         catalog.forEachIndexed { position, mark -> if (mark.position != position) dao.setPosition(mark.id, position) }
     }
@@ -56,6 +59,6 @@ class MarkRepository(private val database: AppDatabase) {
     }
 
     private companion object {
-        const val GONE = "Esta marca ya no está en el catálogo."
+        val GONE = UiText(R.string.mark_gone)
     }
 }

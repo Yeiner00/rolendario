@@ -1,5 +1,9 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.annotation.StringRes
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -102,6 +106,8 @@ internal fun PaysDialog(
     val options = MyPayKind.entries.filter { it != MyPayKind.GOVERNMENT || governmentAvailable }
 
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val longDate = appDateFormat(stringResource(R.string.date_long_pattern))
     val reducedMotion = rememberReducedMotion()
     var picker by remember(context) { mutableStateOf<DatePickerDialog?>(null) }
     DisposableEffect(context) { onDispose { picker?.dismiss() } }
@@ -109,14 +115,14 @@ internal fun PaysDialog(
     AlertDialog(
         containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
-        title = { DialogFade(); Text("Pagos") },
+        title = { DialogFade(); Text(stringResource(R.string.menu_pays)) },
         text = {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("pays_content"),
                 verticalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
                 Text(
-                    "¿Cuándo cobras? El calendario marca con un punto verde los días de pago.",
+                    stringResource(R.string.pays_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -128,14 +134,13 @@ internal fun PaysDialog(
                                 Modifier.padding(start = OPTION_INDENT),
                                 verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                             ) {
-                                Text("Quincenas, salario escolar y aguinaldo de ${governmentYears()}, según la Tesorería Nacional.",
+                                Text(stringResource(R.string.pays_government_years, governmentYears(resources)),
                                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.testTag("government_years"))
                                 // Cada año se agregan en una actualización; hasta entonces el calendario no los marca.
                                 if (visibleYear > PayDayConfig.years.last()) {
                                     Text(
-                                        "Las fechas de $visibleYear aún no están en la app. Llegan con una actualización " +
-                                            "cuando la Tesorería las publica.",
+                                        stringResource(R.string.pays_government_missing_year, visibleYear),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.tertiary,
                                         modifier = Modifier.testTag("government_missing_year")
@@ -144,7 +149,7 @@ internal fun PaysDialog(
                             }
                             MyPayKind.MONTHLY -> DayStepper(day, onChange = { day = it })
                             MyPayKind.BIWEEKLY -> Column(Modifier.padding(start = OPTION_INDENT)) {
-                                Text("Un día en que cobraste o vas a cobrar:", style = MaterialTheme.typography.labelSmall,
+                                Text(stringResource(R.string.pays_biweekly_anchor), style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 OutlinedButton(
                                     onClick = {
@@ -158,7 +163,7 @@ internal fun PaysDialog(
                                         }
                                     },
                                     modifier = Modifier.testTag("my_pay_anchor")
-                                ) { Text(LocalDate.parse(anchor).format(LongDate).replaceFirstChar { it.uppercase() }) }
+                                ) { Text(LocalDate.parse(anchor).format(longDate).replaceFirstChar { it.uppercase() }) }
                             }
                             MyPayKind.WEEKLY -> FlowRow(
                                 Modifier.padding(start = OPTION_INDENT),
@@ -168,8 +173,8 @@ internal fun PaysDialog(
                                     FilterChip(
                                         selected = option == weekday,
                                         onClick = { weekday = option },
-                                        label = { Text(option.getDisplayName(TextStyle.SHORT, localeCR).replace(".", "")
-                                            .replaceFirstChar { it.uppercase() }) },
+                                        label = { Text(option.getDisplayName(TextStyle.SHORT, appLocale).replace(".", "")
+                                            .replaceFirstChar { it.titlecase(appLocale) }) },
                                         modifier = Modifier.testTag("my_pay_weekday_${option.value}")
                                     )
                                 }
@@ -188,13 +193,13 @@ internal fun PaysDialog(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.s)
                     ) {
                         Checkbox(checked = moveToWorkday, onCheckedChange = null)
-                        Text("Si cae en fin de semana o feriado, se adelanta al día hábil anterior",
+                        Text(stringResource(R.string.pays_move_to_workday),
                             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     }
                 }
                 if (upcoming.isNotEmpty()) {
                     Text(
-                        "Próximos: " + upcoming.joinToString(", ", transform = ::shortDate),
+                        stringResource(R.string.pays_upcoming, upcoming.joinToString(", ") { shortDate(resources, it) }),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("my_pay_upcoming")
@@ -212,9 +217,9 @@ internal fun PaysDialog(
                     })
                 },
                 modifier = Modifier.testTag("save_pays")
-            ) { Text("Guardar") }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("close_pays")) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("close_pays")) { Text(stringResource(R.string.cancel)) } },
         modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("pays_dialog")
             .semantics { testTagsAsResourceId = true }
     )
@@ -232,9 +237,9 @@ private fun KindRow(kind: MyPayKind, selected: Boolean, onClick: () -> Unit) {
     ) {
         RadioButton(selected = selected, onClick = null)
         Column(Modifier.weight(1f)) {
-            Text(kind.title(), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(kind.title()), style = MaterialTheme.typography.bodyMedium)
             kind.hint()?.let {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -246,61 +251,73 @@ private fun DayStepper(day: Int, onChange: (Int) -> Unit) {
     Column(Modifier.padding(start = OPTION_INDENT)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             FilledTonalIconButton(onClick = { onChange(day - 1) }, enabled = day > 1, modifier = Modifier.testTag("my_pay_day_minus")) {
-                Icon(painterResource(R.drawable.symbol_remove), contentDescription = "Un día antes", modifier = Modifier.size(20.dp))
+                Icon(painterResource(R.drawable.symbol_remove), contentDescription = stringResource(R.string.a11y_day_before), modifier = Modifier.size(20.dp))
             }
-            Text("Día $day", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("my_pay_day"))
+            Text(stringResource(R.string.pays_day_of_month, day), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("my_pay_day"))
             FilledTonalIconButton(onClick = { onChange(day + 1) }, enabled = day < 31, modifier = Modifier.testTag("my_pay_day_plus")) {
-                Icon(painterResource(R.drawable.symbol_add), contentDescription = "Un día después", modifier = Modifier.size(20.dp))
+                Icon(painterResource(R.drawable.symbol_add), contentDescription = stringResource(R.string.a11y_day_after), modifier = Modifier.size(20.dp))
             }
         }
         if (day > 28) {
-            Text("Si el mes es más corto, el último día.", style = MaterialTheme.typography.labelSmall,
+            Text(stringResource(R.string.pays_short_month), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
+@StringRes
 private fun MyPayKind.title() = when (this) {
-    MyPayKind.GOVERNMENT -> "Gobierno de Costa Rica"
-    MyPayKind.NONE -> "No marcar"
-    MyPayKind.SEMIMONTHLY -> "Quincenal"
-    MyPayKind.MONTHLY -> "Mensual"
-    MyPayKind.BIWEEKLY -> "Cada dos semanas"
-    MyPayKind.WEEKLY -> "Semanal"
+    MyPayKind.GOVERNMENT -> R.string.pay_kind_government
+    MyPayKind.NONE -> R.string.pay_kind_none
+    MyPayKind.SEMIMONTHLY -> R.string.pay_kind_semimonthly
+    MyPayKind.MONTHLY -> R.string.pay_kind_monthly
+    MyPayKind.BIWEEKLY -> R.string.pay_kind_biweekly
+    MyPayKind.WEEKLY -> R.string.pay_kind_weekly
 }
 
+@StringRes
 private fun MyPayKind.hint() = when (this) {
     MyPayKind.GOVERNMENT, MyPayKind.NONE -> null
-    MyPayKind.SEMIMONTHLY -> "El 15 y el último día del mes"
-    MyPayKind.MONTHLY -> "Un día fijo del mes"
-    MyPayKind.BIWEEKLY -> "Cada 14 días"
-    MyPayKind.WEEKLY -> "Un día fijo de la semana"
+    MyPayKind.SEMIMONTHLY -> R.string.pay_hint_semimonthly
+    MyPayKind.MONTHLY -> R.string.pay_hint_monthly
+    MyPayKind.BIWEEKLY -> R.string.pay_hint_biweekly
+    MyPayKind.WEEKLY -> R.string.pay_hint_weekly
 }
 
 /** "2026 y 2027": los años con fechas del Gobierno incluidos en la app. */
-private fun governmentYears(): String {
+private fun governmentYears(resources: Resources): String {
     val years = PayDayConfig.years.map(Int::toString)
-    return if (years.size < 2) years.joinToString() else years.dropLast(1).joinToString(", ") + " y " + years.last()
+    return if (years.size < 2) years.joinToString()
+        else resources.getString(R.string.list_and, years.dropLast(1).joinToString(", "), years.last())
 }
 
 /** Subtítulo del menú: qué pagos se marcan. */
-internal fun PayCalendar.menuLabel(): String = when {
-    !rule.isActive -> "Ninguno"
+internal fun PayCalendar.menuLabel(resources: Resources): String = resources.getString(when {
+    !rule.isActive -> R.string.pay_menu_none
     else -> when (rule.kind) {
-        MyPayKind.GOVERNMENT -> "Gobierno"
-        MyPayKind.SEMIMONTHLY -> "Quincenal"
-        MyPayKind.MONTHLY -> "Mensual"
-        MyPayKind.BIWEEKLY -> "Cada dos semanas"
-        MyPayKind.WEEKLY -> "Semanal"
-        MyPayKind.NONE -> "Ninguno"
+        MyPayKind.GOVERNMENT -> R.string.pay_menu_government
+        MyPayKind.SEMIMONTHLY -> R.string.pay_kind_semimonthly
+        MyPayKind.MONTHLY -> R.string.pay_kind_monthly
+        MyPayKind.BIWEEKLY -> R.string.pay_kind_biweekly
+        MyPayKind.WEEKLY -> R.string.pay_kind_weekly
+        MyPayKind.NONE -> R.string.pay_menu_none
     }
+})
+
+/** El nombre de un pago para mostrar: las claves de [PayDayConfig] y [PayCalendar.MY_PAY], traducidas. */
+internal fun payDisplayName(resources: Resources, key: String): String = when (key) {
+    PayDayConfig.FIRST_PAY -> resources.getString(R.string.pay_first_half)
+    PayDayConfig.SECOND_PAY -> resources.getString(R.string.pay_second_half)
+    PayDayConfig.SCHOOL_SALARY -> resources.getString(R.string.pay_school_salary)
+    PayDayConfig.AGUINALDO -> resources.getString(R.string.pay_aguinaldo)
+    PayCalendar.MY_PAY -> resources.getString(R.string.pay_mine)
+    else -> key
 }
 
 private val OPTION_INDENT = 40.dp
 private val WEEK = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY,
     DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
-private val LongDate = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", localeCR)
 /** "mié 16 de diciembre": el día abreviado, sin el punto que agrega Java. */
-private fun shortDate(date: LocalDate) =
-    "${date.dayOfWeek.getDisplayName(TextStyle.SHORT, localeCR).replace(".", "")} ${date.dayOfMonth} de " +
-        date.month.getDisplayName(TextStyle.FULL, localeCR)
+private fun shortDate(resources: Resources, date: LocalDate) = resources.getString(R.string.pays_upcoming_date,
+    date.dayOfWeek.getDisplayName(TextStyle.SHORT, appLocale).replace(".", ""), date.dayOfMonth,
+    date.month.getDisplayName(TextStyle.FULL, appLocale))

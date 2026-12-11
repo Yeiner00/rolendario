@@ -30,13 +30,13 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class OledThemeRenderingTest {
     @get:Rule val rule = createComposeRule()
 
     private fun day(date: LocalDate) = hasContentDescription(
-        "Día ${date.dayOfMonth}, ${date.month.getDisplayName(java.time.format.TextStyle.FULL, localeCR)} de ${date.year},",
+        "Día ${date.dayOfMonth}, ${date.month.getDisplayName(java.time.format.TextStyle.FULL, appLocale)} de ${date.year},",
         substring = true)
 
     private fun node(tag: String, date: LocalDate) = rule.onNode(

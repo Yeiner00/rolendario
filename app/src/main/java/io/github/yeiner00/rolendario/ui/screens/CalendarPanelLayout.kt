@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.res.stringArrayResource
+import io.github.yeiner00.rolendario.R
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -40,8 +42,9 @@ internal fun CalendarPanelLayout(
     val headerStyle = MaterialTheme.typography.labelSmall
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val dayHeaderPx = remember(headerStyle, measurer, density) {
-        measurer.measure("Dom", headerStyle, maxLines = 1, density = density).size.height
+    val sampleDay = stringArrayResource(R.array.weekdays_short)[0]
+    val dayHeaderPx = remember(headerStyle, measurer, density, sampleDay) {
+        measurer.measure(sampleDay, headerStyle, maxLines = 1, density = density).size.height
     }
     // Mínimo legible de la semana (cabecera incluida) cuando la ventana es muy baja o el texto grande.
     val minWeekHeight = 64.dp + 32.dp * density.fontScale.coerceAtLeast(1f)

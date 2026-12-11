@@ -1,5 +1,9 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.runtime.remember
+import android.content.res.Resources
+import androidx.compose.ui.res.stringResource
+import io.github.yeiner00.rolendario.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,16 +61,17 @@ internal fun HolidayPickerDialog(
 ) {
     // null = sin feriados; se guarda como texto para sobrevivir a la rotación.
     var draft by rememberSaveable(selected) { mutableStateOf(selected ?: NONE) }
-    val options = listOf(NONE) + Holidays.countries.keys
+    val locale = appLocale
+    val options = remember(locale) { listOf(NONE) + Holidays.countryCodes(locale) }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (options.indexOf(draft) - 2).coerceAtLeast(0))
     AlertDialog(
         containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
-        title = { DialogFade(); Text("Feriados") },
+        title = { DialogFade(); Text(stringResource(R.string.menu_holidays)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 Text(
-                    "El calendario marca los feriados nacionales del país que elijas.",
+                    stringResource(R.string.holidays_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -87,10 +92,10 @@ internal fun HolidayPickerDialog(
                         ) {
                             RadioButton(selected = isSelected, onClick = null)
                             Column(Modifier.weight(1f)) {
-                                Text(if (option == NONE) "Sin feriados" else Holidays.nameOf(option).orEmpty(),
+                                Text(if (option == NONE) stringResource(R.string.holidays_none) else Holidays.nameOf(option, locale).orEmpty(),
                                     style = MaterialTheme.typography.bodyMedium)
                                 if (option == phoneCountry) {
-                                    Text("El de tu teléfono", style = MaterialTheme.typography.labelSmall,
+                                    Text(stringResource(R.string.holidays_phone_country), style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
@@ -101,10 +106,10 @@ internal fun HolidayPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSelected(draft.takeIf { it != NONE }) }, modifier = Modifier.testTag("save_holiday_country")) {
-                Text("Guardar")
+                Text(stringResource(R.string.save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("close_holiday_picker")) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("close_holiday_picker")) { Text(stringResource(R.string.cancel)) } },
         modifier = Modifier.popupBorder(popupBorder(), AlertDialogDefaults.shape).testTag("holiday_picker")
             .semantics { testTagsAsResourceId = true }
     )
@@ -113,4 +118,5 @@ internal fun HolidayPickerDialog(
 private const val NONE = "NONE"
 
 /** Subtítulo del menú: el país elegido, o que no hay feriados. */
-internal fun HolidayCalendar.menuLabel(): String = Holidays.nameOf(country) ?: "Sin feriados"
+internal fun HolidayCalendar.menuLabel(resources: Resources): String =
+    Holidays.nameOf(country, appLocale) ?: resources.getString(R.string.holidays_none)

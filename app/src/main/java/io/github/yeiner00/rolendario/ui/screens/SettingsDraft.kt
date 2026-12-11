@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import android.content.res.Resources
+import io.github.yeiner00.rolendario.R
+import io.github.yeiner00.rolendario.data.UiText
 import androidx.compose.runtime.saveable.listSaver
 import io.github.yeiner00.rolendario.data.ShiftChangeCodec
 import io.github.yeiner00.rolendario.data.ShiftConfigRules
@@ -20,8 +23,12 @@ import java.time.LocalDate
 internal fun nextWorkStart(config: ShiftConfig, today: LocalDate): LocalDate =
     ShiftCalculator.nextWorkStart(config, today)
 
-/** "1.º", "2.º"… */
-internal fun ordinal(value: Int) = "$value.º"
+/** "1.º", "2.º"… en español; "1st", "2nd"… en inglés. */
+internal fun ordinal(resources: Resources, value: Int): String {
+    if (!resources.getString(R.string.locale_tag).startsWith("en")) return resources.getString(R.string.ordinal, value)
+    val suffix = if (value % 100 in 11..13) "th" else when (value % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
+    return "$value$suffix"
+}
 
 /** Días de un tramo que el editor deja escribir: uno más allá de cada límite, para avisar en línea. */
 internal val draftDayRange = (ShiftConfigRules.MIN_DAYS - 1)..(ShiftConfigRules.MAX_DAYS + 1)
@@ -45,7 +52,7 @@ internal data class SettingsDraft(
     val answerEdited: Boolean = false
 ) {
     /** Primer problema del ciclo, para mostrarlo en línea, o null si se puede guardar. */
-    fun cycleProblem(): String? = ShiftConfigRules.cycleProblem(segments)
+    fun cycleProblem(): UiText? = ShiftConfigRules.cycleProblem(segments)
 
     /**
      * Los tramos que se guardarían, o null si el ciclo no vale. Un nombre vacío o igual a la etiqueta
@@ -125,12 +132,13 @@ internal data class SettingsDraft(
      * Agrega un tramo de trabajo antes del último tramo libre (o al final si no hay), con el primer
      * color adicional libre de la paleta y un nombre que no se repite.
      */
-    fun withAddedSegment(): SettingsDraft {
+    /** Agrega un tramo de trabajo; [nameFor] da el nombre del tramo N ("Turno 3"). */
+    fun withAddedSegment(nameFor: (Int) -> String): SettingsDraft {
         val at = segments.indexOfLast { !it.isWork }.takeIf { it >= 0 } ?: segments.size
         val used = segments.mapNotNull { it.color }.toSet()
         val color = (FREE_COLOR + 1 until ShiftConfigRules.PALETTE_SIZE).firstOrNull { it !in used } ?: WORK_COLOR
         val names = segments.map { displayName(it) }.toSet()
-        val name = generateSequence(segments.count { it.isWork } + 1) { it + 1 }.map { "Turno $it" }.first { it !in names }
+        val name = generateSequence(segments.count { it.isWork } + 1) { it + 1 }.map(nameFor).first { it !in names }
         val added = ShiftSegment(DEFAULT_NEW_DAYS, isWork = true, name = name, color = color)
         val selected = selectedSegment()
         return copy(segments = segments.toMutableList().apply { add(at, added) },

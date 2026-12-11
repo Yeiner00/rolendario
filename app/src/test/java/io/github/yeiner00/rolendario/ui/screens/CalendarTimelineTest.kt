@@ -19,7 +19,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 class CalendarTimelineTest {
     @get:Rule val rule = createComposeRule()
     private val original = ShiftConfig.DEFAULT.copyRole(referenceDate = "2026-06-04")

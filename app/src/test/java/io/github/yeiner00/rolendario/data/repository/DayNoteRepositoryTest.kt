@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.data.repository
 
+import io.github.yeiner00.rolendario.ui.screens.testResources
+import io.github.yeiner00.rolendario.data.UserMessageException
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -217,7 +219,7 @@ class DayNoteRepositoryTest {
         assertTrue(scheduled.isEmpty())
         // Cambiar la hora a otra ya pasada sigue siendo un error.
         try { repository.save(date.minusDays(1), "Viejo", LocalTime.of(9, 0), past.id); fail("Expected validation failure") }
-        catch (expected: IllegalArgumentException) { assertEquals("Elige una hora futura para el aviso.", expected.message) }
+        catch (expected: UserMessageException) { assertEquals("Elige una hora futura para el aviso.", expected.text.resolve(testResources)) }
     }
 
     @Test fun `yearly reminder is scheduled and stays editable after its first date`() = runBlocking {

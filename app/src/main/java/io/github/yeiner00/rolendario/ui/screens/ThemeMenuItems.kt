@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -12,7 +13,7 @@ import io.github.yeiner00.rolendario.R
 @Composable
 internal fun ThemeMenuItems(onOpenThemes: () -> Unit) {
     DropdownMenuItem(
-        text = { Text("Temas") },
+        text = { Text(stringResource(R.string.themes)) },
         leadingIcon = { Icon(painterResource(R.drawable.symbol_palette), contentDescription = null) },
         onClick = onOpenThemes,
         modifier = Modifier.testTag("themes_button")

@@ -34,7 +34,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp")
 class DayPanelWindowRegressionTest {
     @get:Rule val rule = createComposeRule()
     private lateinit var drag: AnchoredDraggableState<DayPanelAnchor>

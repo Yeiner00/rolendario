@@ -23,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w393dp-h851dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w393dp-h851dp-mdpi")
 class CalendarWeekModeTest {
     @get:Rule val rule = createComposeRule()
     private lateinit var vm: MainViewModel

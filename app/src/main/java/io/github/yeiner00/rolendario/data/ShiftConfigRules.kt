@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.data
 
+import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.ReferenceType
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
@@ -36,12 +37,12 @@ internal object ShiftConfigRules {
     }
 
     /** Primer problema del ciclo, en palabras para la persona, o null si se puede guardar. */
-    fun cycleProblem(segments: List<ShiftSegment>): String? = when {
-        segments.size < MIN_SEGMENTS -> "El rol necesita al menos $MIN_SEGMENTS tramos"
-        segments.size > MAX_SEGMENTS -> "El rol admite como máximo $MAX_SEGMENTS tramos"
-        segments.none { it.isWork } -> "El rol necesita al menos un tramo de trabajo"
-        segments.none { !it.isWork } -> "El rol necesita al menos un tramo libre"
-        segments.any { it.days !in dayRange } -> "Cada tramo debe durar entre $MIN_DAYS y $MAX_DAYS días"
+    fun cycleProblem(segments: List<ShiftSegment>): UiText? = when {
+        segments.size < MIN_SEGMENTS -> UiText(R.string.cycle_min_segments, MIN_SEGMENTS)
+        segments.size > MAX_SEGMENTS -> UiText(R.string.cycle_max_segments, MAX_SEGMENTS)
+        segments.none { it.isWork } -> UiText(R.string.cycle_needs_work)
+        segments.none { !it.isWork } -> UiText(R.string.cycle_needs_free)
+        segments.any { it.days !in dayRange } -> UiText(R.string.cycle_days_range, MIN_DAYS, MAX_DAYS)
         else -> null
     }
 
@@ -50,7 +51,7 @@ internal object ShiftConfigRules {
      * = etiqueta del calendario) y horario normalizado. Lanza [IllegalArgumentException] si no vale.
      */
     fun validatePattern(pattern: ShiftPattern): ShiftPattern {
-        cycleProblem(pattern.segments)?.let { throw IllegalArgumentException(it) }
+        cycleProblem(pattern.segments)?.let { throw UserMessageException(it) }
         require(pattern.anchorSegment in pattern.segments.indices) { "Tramo de referencia inválido" }
         val date = requireNotNull(parseReferenceDate(pattern.referenceDate)) { "Fecha de referencia inválida" }
         val segments = pattern.segments.map { segment ->

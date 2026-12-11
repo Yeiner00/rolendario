@@ -42,7 +42,7 @@ class HolidaysTest {
     }
 
     @Test fun `todos los paises tienen feriados en cada anio de la tabla`() {
-        assertEquals(19, Holidays.countries.size)
+        assertEquals(20, Holidays.countries.size)
         for (country in Holidays.countries.keys) {
             val table = holidayTable(country)!!.split('|').groupingBy { it.take(4).toInt() }.eachCount()
             for (year in HOLIDAY_FIRST_YEAR..HOLIDAY_LAST_YEAR) {
@@ -58,9 +58,25 @@ class HolidaysTest {
         assertEquals("Costa Rica", Holidays.nameOf("CR"))
     }
 
+    @Test fun `estados unidos trae sus feriados federales en ingles`() {
+        val us = Holidays.forCountry("US")
+        assertEquals("Independence Day", us.nameOn(LocalDate.of(2026, 7, 4)))
+        assertEquals("Thanksgiving Day", us.nameOn(LocalDate.of(2026, 11, 26)))
+        assertEquals("Estados Unidos", Holidays.nameOf("US"))
+    }
+
+    @Test fun `en ingles los paises llevan su nombre en ingles y en ese orden`() {
+        val english = java.util.Locale.US
+        assertEquals("United States", Holidays.nameOf("US", english))
+        assertEquals("Spain", Holidays.nameOf("ES", english))
+        val names = Holidays.countryCodes(english).map { Holidays.nameOf(it, english) }
+        assertEquals(names.sortedWith(java.text.Collator.getInstance(english)), names)
+        assertEquals(Holidays.countries.keys, Holidays.countryCodes(english).toSet())
+    }
+
     @Test fun `un pais sin tabla o ninguno no tiene feriados`() {
         assertSame(HolidayCalendar.NONE, Holidays.forCountry(null))
-        assertSame(HolidayCalendar.NONE, Holidays.forCountry("US"))
+        assertSame(HolidayCalendar.NONE, Holidays.forCountry("PR"))
         assertNull(HolidayCalendar.NONE.nameOn(LocalDate.of(2027, 1, 1)))
         assertSame(cr, Holidays.forCountry("CR"))
     }
@@ -69,8 +85,9 @@ class HolidaysTest {
         assertEquals("NI", phoneCountry("ni", "cr", "MX"))
         assertEquals("CR", phoneCountry("", "cr", "MX"))
         assertEquals("MX", phoneCountry(null, " ", "MX"))
-        // La primera pista decide: un chip de EE. UU. no cae a la región del sistema.
-        assertNull(phoneCountry("us", "", "MX"))
+        // La primera pista decide: un chip de Puerto Rico no cae a la región del sistema.
+        assertNull(phoneCountry("pr", "", "MX"))
+        assertEquals("US", phoneCountry("us", "", "MX"))
         assertNull(phoneCountry(null, null, ""))
         assertTrue(Holidays.isSupported(phoneCountry("es", null, null)))
     }

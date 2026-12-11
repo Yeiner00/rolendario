@@ -1,0 +1,498 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Fechas y calendario -->
+    <string name="locale_tag">en-US</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="day_today">Today</string>
+    <string name="day_in_compact">In %1$d d</string>
+    <string name="day_ago_compact">%1$d d ago</string>
+    <plurals name="day_in">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
+    </plurals>
+    <plurals name="day_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <string name="short_day_label">%1$s, %3$s %2$d</string>
+    <string name="short_day_label_year">%1$s, %2$d</string>
+    <string-array name="months_short_lower">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <string-array name="weekdays_short">
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+    </string-array>
+    <string name="a11y_calendar_month">Calendar for %1$s %2$d</string>
+    <string name="a11y_calendar_week">Week of %2$s %1$d, %3$d</string>
+    <string name="a11y_day_full">%2$s %1$d, %3$d</string>
+    <string name="a11y_open_day">View day details</string>
+    <string name="a11y_in_selected_block">In the selected block</string>
+    <string name="a11y_today">today</string>
+    <string name="a11y_holiday">holiday %1$s</string>
+    <string name="a11y_pay">payday %1$s</string>
+    <string name="a11y_with_notes">with notes</string>
+    <plurals name="a11y_reminders">
+        <item quantity="one">%1$d reminder</item>
+        <item quantity="other">%1$d reminders</item>
+    </plurals>
+    <string name="a11y_selected">selected</string>
+    <string-array name="months_short_title">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <string name="a11y_change_month">Change month and year</string>
+    <string name="a11y_select_month">Select month and year</string>
+    <string name="today_button">TODAY</string>
+    <string name="a11y_back_to_today">Back to today</string>
+    <string name="a11y_previous_year">Previous year</string>
+    <string name="a11y_next_year">Next year</string>
+    <string name="a11y_current_year">Go to current year</string>
+    <string name="a11y_close_year_view">Close year view</string>
+    <string name="a11y_open_month">View month</string>
+    <string name="a11y_month_year">%1$s %2$d</string>
+    <string name="legend_holiday">Holiday</string>
+    <string name="legend_pay">Payday</string>
+    <string name="event_guard">Duty</string>
+    <string name="event_guard_day_short">D. day</string>
+    <string name="event_guard_night_short">D. night</string>
+    <string name="event_guard_abbrev">Duty</string>
+    <string name="event_pay">Pay</string>
+    <string name="event_holiday">Holiday</string>
+    <string name="event_note">Note</string>
+    <string name="event_reminder">Remind</string>
+
+    <!-- Menú principal -->
+    <string name="menu_logbook">Logbook</string>
+    <string name="a11y_more_options">More options</string>
+    <string name="menu_role">Rotation</string>
+    <string name="menu_marks">Marks</string>
+    <string name="menu_holidays">Holidays</string>
+    <string name="menu_pays">Paydays</string>
+    <string name="menu_about">About</string>
+    <string name="config_load_error">Couldn\'t read the settings. Try again to confirm your rotation.</string>
+    <string name="retry">Try again</string>
+
+    <!-- Temas -->
+    <string name="themes">Themes</string>
+    <string name="theme_navy_gold">Navy and gold</string>
+    <string name="theme_dark">Charcoal and gold</string>
+    <string name="theme_oled_black">OLED black</string>
+    <string name="theme_naval_white">Naval white</string>
+    <string name="theme_pearl_gold">Pearl and gold</string>
+    <string name="theme_light">Cream and gold</string>
+    <string name="theme_kind_oled">Pure black · No boxes</string>
+    <string name="theme_kind_dark">Dark</string>
+    <string name="theme_kind_light">Light</string>
+    <string name="theme_default_suffix">%1$s · Default</string>
+
+    <!-- Feriados -->
+    <string name="holidays_intro">The calendar marks the national holidays of the country you choose.</string>
+    <string name="holidays_none">No holidays</string>
+    <string name="holidays_phone_country">Your phone\'s country</string>
+
+    <!-- Comunes -->
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="list_and">%1$s and %2$s</string>
+    <string name="date_long_pattern">EEEE, MMMM d</string>
+
+    <!-- Pagos -->
+    <string name="pays_intro">When do you get paid? The calendar marks paydays with a green dot.</string>
+    <string name="pays_government_years">Half-month pay, school salary and aguinaldo for %1$s, per Costa Rica\'s National Treasury.</string>
+    <string name="pays_government_missing_year">The %1$d dates aren\'t in the app yet. They arrive with an update once the Treasury publishes them.</string>
+    <string name="pays_biweekly_anchor">A day you got paid or will get paid:</string>
+    <string name="pays_move_to_workday">If it falls on a weekend or holiday, move it to the previous business day</string>
+    <string name="pays_upcoming">Next: %1$s</string>
+    <string name="pays_upcoming_date">%1$s, %3$s %2$d</string>
+    <string name="a11y_day_before">One day earlier</string>
+    <string name="a11y_day_after">One day later</string>
+    <string name="pays_day_of_month">Day %1$d</string>
+    <string name="pays_short_month">If the month is shorter, the last day.</string>
+    <string name="pay_kind_government">Costa Rica government</string>
+    <string name="pay_kind_none">Don\'t mark</string>
+    <string name="pay_kind_semimonthly">Twice a month</string>
+    <string name="pay_kind_monthly">Monthly</string>
+    <string name="pay_kind_biweekly">Every two weeks</string>
+    <string name="pay_kind_weekly">Weekly</string>
+    <string name="pay_hint_semimonthly">The 15th and the last day of the month</string>
+    <string name="pay_hint_monthly">A fixed day of the month</string>
+    <string name="pay_hint_biweekly">Every 14 days</string>
+    <string name="pay_hint_weekly">A fixed day of the week</string>
+    <string name="pay_menu_none">None</string>
+    <string name="pay_menu_government">Government</string>
+    <string name="pay_first_half">First half-month pay</string>
+    <string name="pay_second_half">Second half-month pay</string>
+    <string name="pay_school_salary">School salary</string>
+    <string name="pay_aguinaldo">Aguinaldo (13th-month bonus)</string>
+    <string name="pay_mine">My payday</string>
+
+    <!-- Panel del día -->
+    <string name="day_empty">Nothing for this day</string>
+    <string name="a11y_salary_pay">Payday</string>
+    <string name="a11y_add_note">Add entry</string>
+    <string name="a11y_add_note_or_mark">Add entry or mark</string>
+    <string name="a11y_add_to_day">Add to day</string>
+    <string name="entry_note">Entry</string>
+    <string name="a11y_already_registered">Already added</string>
+    <string name="a11y_panel_swipe_up">Swipe up to show day details</string>
+    <string name="a11y_panel_title">Day details</string>
+    <string name="a11y_panel_hide">Hide day details</string>
+    <string name="a11y_panel_show">Show day details</string>
+    <string name="a11y_panel_reduce">Shrink day details</string>
+    <string name="a11y_panel_show_expanded">Show expanded day details</string>
+    <string name="a11y_panel_expand">Expand day details</string>
+
+    <!-- Apuntes -->
+    <string name="date_short_pattern">MM/dd/yy</string>
+    <string name="note_error_future_time">Pick a future time for the reminder.</string>
+    <string name="note_error_notifications_off">Notifications are off. Turn them on in your phone\'s settings, or turn off “Remind” to save just the note.</string>
+    <string name="note_error_permission_denied">The reminder wasn\'t allowed. You can turn on notifications in your phone\'s settings, or save just the note by turning off “Remind”.</string>
+    <string name="note_text_label">Add</string>
+    <string name="note_remind">Remind</string>
+    <string name="note_time">Time: %1$s</string>
+    <string name="note_yearly">Every year</string>
+    <string name="note_battery_hint">Android may delay the reminder depending on battery saving.</string>
+    <string name="delete">Delete</string>
+    <string name="saving">Saving…</string>
+    <string name="note_delete_title">Delete this item?</string>
+    <string name="note_delete_text">Its reminder, if any, will also be canceled.</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="notes_load_error">Couldn\'t load the entries.</string>
+    <string name="a11y_edit_mark">Edit mark</string>
+    <string name="a11y_edit_note">Edit entry</string>
+    <string name="reminder_detail_yearly">Every year · %1$s</string>
+    <string name="reminder_detail_sent">Reminder sent · %1$s</string>
+    <string name="reminder_detail">Reminder · %1$s</string>
+
+    <!-- Validaciones -->
+    <string name="cycle_min_segments">The rotation needs at least %1$d blocks</string>
+    <string name="cycle_max_segments">The rotation allows at most %1$d blocks</string>
+    <string name="cycle_needs_work">The rotation needs at least one work block</string>
+    <string name="cycle_needs_free">The rotation needs at least one off block</string>
+    <string name="cycle_days_range">Each block must last between %1$d and %2$d days</string>
+    <string name="mark_problem_empty_name">Enter a name.</string>
+    <string name="mark_problem_long_name">Use %1$d characters at most.</string>
+    <string name="mark_problem_duplicate">There\'s already a mark with that name.</string>
+    <string name="mark_problem_letters">Enter one or two letters.</string>
+    <string name="mark_problem_invalid_hours">The hours aren\'t valid.</string>
+    <string name="mark_problem_same_hours">It must end at a different time.</string>
+    <string name="mark_gone">This mark is no longer in the catalog.</string>
+    <string name="note_problem_length">Enter a detail of up to %1$d characters.</string>
+    <string name="note_problem_generic">Check the details.</string>
+    <string name="note_save_failed">Couldn\'t save the change. Your text is still here; try again.</string>
+
+    <!-- Registro de marca -->
+    <string name="mark_entry_gone">This mark is no longer in the catalog. You can delete the entry.</string>
+    <string name="mark_entry_detail">Detail (optional)</string>
+    <string name="mark_hours">Hours</string>
+    <string name="a11y_with_hours">With hours</string>
+    <string name="mark_ends_next_day">Ends the next day.</string>
+
+    <!-- Marcas -->
+    <string name="marks_intro">What you log on a day besides your rotation: duty shifts, overtime, on-call. Each mark has its own badge and, if you want, hours.</string>
+    <string name="mark_new">New mark</string>
+    <string name="mark_suggestions">Suggestions</string>
+    <string name="a11y_add_named">Add %1$s</string>
+    <string name="done">Done</string>
+    <string name="a11y_move_up">Move %1$s up</string>
+    <string name="a11y_move_down">Move %1$s down</string>
+    <plurals name="mark_uses">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="mark_name">Name</string>
+    <string name="mark_badge">Badge</string>
+    <string name="mark_icon">Icon</string>
+    <string name="mark_letters">Letters</string>
+    <string name="mark_letters_hint">One or two letters</string>
+    <string name="mark_color">Color</string>
+    <string name="mark_default_hours">Default hours</string>
+    <string name="a11y_with_default_hours">With default hours</string>
+    <string name="mark_hours_hint_new">When you add it to a day you can change or remove the hours.</string>
+    <string name="mark_hours_hint_edit">Existing entries keep their hours.</string>
+    <string name="mark_delete_title">Delete “%1$s”?</string>
+    <string name="mark_delete_no_uses">It has no entries on the calendar.</string>
+    <plurals name="mark_delete_uses">
+        <item quantity="one">It has %1$d entry. It stays on the calendar as a gray dot, as “%2$s”, and you can delete it from that day.</item>
+        <item quantity="other">It has %1$d entries. They stay on the calendar as gray dots, as “%2$s”, and you can delete them one by one.</item>
+    </plurals>
+    <string name="mark_deleted">Deleted mark</string>
+    <string name="mark_guard_day">Day duty</string>
+    <string name="mark_guard_night">Night duty</string>
+    <string name="mark_overtime">Overtime</string>
+    <string name="mark_overtime_letters">OT</string>
+    <string name="mark_on_call">On call</string>
+    <string name="mark_double_shift">Double shift</string>
+    <string name="mark_double_shift_letters">DS</string>
+    <string name="mark_training">Training</string>
+    <string name="mark_icon_sun">Sun</string>
+    <string name="mark_icon_moon">Moon</string>
+    <string name="mark_icon_clock">Clock</string>
+    <string name="mark_icon_phone">Phone</string>
+    <string name="mark_icon_school">Study</string>
+    <string name="mark_icon_health">Health</string>
+    <string name="mark_icon_fire">Fire</string>
+    <string name="mark_icon_shield">Shield</string>
+    <string name="mark_icon_car">Vehicle</string>
+    <string name="mark_icon_groups">Coworkers</string>
+    <string name="mark_icon_money">Money</string>
+    <string name="mark_icon_star">Star</string>
+    <string name="mark_color_orange">Orange</string>
+    <string name="mark_color_blue">Blue</string>
+    <string name="mark_color_green">Green</string>
+    <string name="mark_color_red">Red</string>
+    <string name="mark_color_teal">Teal</string>
+    <string name="mark_color_pink">Pink</string>
+    <string name="mark_color_brown">Brown</string>
+    <string name="mark_color_slate">Slate</string>
+    <string name="mark_color_neutral">Gray</string>
+
+    <!-- Bitácora -->
+    <string name="logbook_day_label">%1$s %2$d</string>
+    <plurals name="years_in">
+        <item quantity="one">In %1$d year</item>
+        <item quantity="other">In %1$d years</item>
+    </plurals>
+    <plurals name="years_ago">
+        <item quantity="one">%1$d year ago</item>
+        <item quantity="other">%1$d years ago</item>
+    </plurals>
+    <plurals name="months_in">
+        <item quantity="one">In %1$d month</item>
+        <item quantity="other">In %1$d months</item>
+    </plurals>
+    <plurals name="months_ago">
+        <item quantity="one">%1$d month ago</item>
+        <item quantity="other">%1$d months ago</item>
+    </plurals>
+    <string name="logbook_empty">The logbook is empty. Tap + on a day to add an entry or a mark.</string>
+    <string name="logbook_search">Search</string>
+    <string name="logbook_filter_all">All</string>
+    <string name="logbook_filter_notes">Entries</string>
+    <string name="logbook_no_kind">Nothing of this kind.</string>
+    <string name="logbook_no_match">Nothing matches your search.</string>
+    <string name="logbook_upcoming">Upcoming</string>
+    <string name="logbook_past">Past</string>
+    <string name="a11y_expanded">Expanded</string>
+    <string name="a11y_collapsed">Collapsed</string>
+
+    <!-- Rol -->
+    <string name="shortcut_8x8">8 days on and 8 off</string>
+    <string name="shortcut_24x48">24-hour shift and 2 days off</string>
+    <string name="shortcut_dn_label">2D-2N-4O</string>
+    <string name="shortcut_dn">2 days, 2 nights and 4 off</string>
+    <string name="shortcut_man_label">M-A-N</string>
+    <string name="shortcut_man">2 mornings, 2 afternoons, 2 nights and 3 off</string>
+    <string name="segment_24h">24 h shift</string>
+    <string name="segment_day">Day</string>
+    <string name="segment_night">Night</string>
+    <string name="segment_morning">Morning</string>
+    <string name="segment_afternoon">Afternoon</string>
+    <string name="segment_numbered">Shift %1$d</string>
+    <string name="ordinal">%1$d</string>
+    <string name="role_summary">%1$s on and %2$s off</string>
+    <plurals name="role_work_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="role_free_days">
+        <item quantity="one">%1$d</item>
+        <item quantity="other">%1$d</item>
+    </plurals>
+    <string name="role_step_cycle">Build your cycle</string>
+    <string name="role_shortcuts">Shortcuts</string>
+    <string name="role_segments">Cycle blocks</string>
+    <string name="role_add_segment">Add block</string>
+    <string name="role_work_segment">Work block</string>
+    <string name="role_free_segment">Off block</string>
+    <string name="a11y_segment_minus">One day less of %1$s</string>
+    <string name="a11y_segment_plus">One more day of %1$s</string>
+    <string name="a11y_segment_delete">Delete block %1$s</string>
+    <string name="a11y_segment_days">%1$s: %2$s</string>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="a11y_days_range">Between %1$d and %2$d days</string>
+    <string name="a11y_segment_color">%1$s color: %2$s</string>
+    <string name="a11y_change_color">Change color or type</string>
+    <string name="a11y_chosen">Selected</string>
+    <string name="role_counts_work">Counts as work</string>
+    <string name="role_counts_free">Counts as off</string>
+    <string name="role_step_preview">Preview</string>
+    <string name="role_preview_hint">This is how the calendar will look when you save.</string>
+    <plurals name="a11y_cycle">
+        <item quantity="one">%1$d-day cycle: %2$s</item>
+        <item quantity="other">%1$d-day cycle: %2$s</item>
+    </plurals>
+    <string name="a11y_preview_of">Preview of %1$s</string>
+    <string-array name="weekdays_initial">
+        <item>S</item>
+        <item>M</item>
+        <item>T</item>
+        <item>W</item>
+        <item>T</item>
+        <item>F</item>
+        <item>S</item>
+    </string-array>
+    <string-array name="state_color_names">
+        <item>Work color</item>
+        <item>Off color</item>
+        <item>Violet</item>
+        <item>Teal</item>
+        <item>Coral</item>
+        <item>Sage</item>
+    </string-array>
+    <string name="role_replaces_one">The change saved for %1$s will be replaced.</string>
+    <string name="role_replaces_many">%1$d saved changes will be replaced (from %2$s).</string>
+    <string name="transition_free_one">%1$s will be off (it was a work day in the previous rotation).</string>
+    <string name="transition_free_many">%1$s to %2$s will be off (they were work days in the previous rotation).</string>
+    <string name="transition_work_one">%1$s will be a work day again.</string>
+    <string name="transition_work_many">%1$s to %2$s will be work days again.</string>
+    <string name="invalid_date">Invalid date (use the date picker)</string>
+    <string name="role_history">Rotation history</string>
+    <string name="role_original">Original rotation: %1$s</string>
+    <string name="role_since">From %1$s: %2$s</string>
+    <string name="role_delete_change">Delete</string>
+    <string name="role_current_since">Current rotation since %1$s.</string>
+    <string name="role_next_change">Next saved change: %1$s. %2$s.</string>
+    <string name="role_step_apply">When does it start?</string>
+    <string name="role_apply_from_date">Apply only from this date</string>
+    <string name="role_apply_help_from">The new rotation starts that day. Earlier days keep the rotation they had.</string>
+    <string name="role_apply_help_all">The new rotation replaces the whole calendar, including the past. Check it if you changed rotations and want to keep earlier days.</string>
+    <string name="anchor_work_block">Work block: %1$s to %2$s.</string>
+    <string name="anchor_next_work">Next work start: %1$s.</string>
+    <string name="anchor_question_today">What are you on today?</string>
+    <string name="anchor_question_day">What are you on that day?</string>
+    <string name="a11y_pick_other_day">Pick another day</string>
+    <string name="anchor_new_role_starts">The new rotation starts on</string>
+    <string name="anchor_other_day">Another day</string>
+    <string name="anchor_which_day">Which day of that block?</string>
+    <string name="a11y_anchor_previous">Previous day of the block</string>
+    <string name="a11y_anchor_next">Next day of the block</string>
+    <string name="anchor_day_of">%1$s of %2$d</string>
+
+    <!-- Ajustes del rol -->
+    <string name="settings_role_title">Set up rotation</string>
+    <string name="settings_delete_error">Couldn\'t delete the change. Try again.</string>
+    <string name="settings_load_error">Couldn\'t read the settings. Try again before saving.</string>
+    <string name="settings_save_error">Couldn\'t save. Try again.</string>
+    <string name="settings_delete_change_title">Delete the change from %1$s?</string>
+    <string name="settings_delete_change_text">Those days will be calculated again with the previous rotation, up to the next saved change.</string>
+    <string name="back">Back</string>
+    <string name="settings_reset_title">Replace the whole calendar?</string>
+    <plurals name="settings_reset_text">
+        <item quantity="one">You have %1$d saved rotation change. Saving without “Apply only from this date” deletes it and recalculates the whole past with this rotation.</item>
+        <item quantity="other">You have %1$d saved rotation changes. Saving without “Apply only from this date” deletes them and recalculates the whole past with this rotation.</item>
+    </plurals>
+    <string name="settings_reset_confirm">Replace all</string>
+
+    <!-- Acerca de -->
+    <string name="license_part_app">Rolendario</string>
+    <string name="license_holder_app">© 2026 Yeiner</string>
+    <string name="license_part_compose">Jetpack Compose and AndroidX</string>
+    <string name="license_part_room">Room, Lifecycle and SplashScreen</string>
+    <string name="license_part_kotlin">Kotlin and kotlinx.coroutines</string>
+    <string name="license_part_symbols">Material Symbols and Material Icons</string>
+    <string name="license_part_holidays">Holidays: python-holidays</string>
+    <string name="license_holder_aosp">Android Open Source Project</string>
+    <string name="license_holder_jetbrains">JetBrains</string>
+    <string name="license_holder_google">Google</string>
+    <string name="license_holder_holidays">Vacanza Team and contributors</string>
+    <string name="about_licenses">Licenses</string>
+    <string name="close">Close</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_tagline">Your shift rotation at a glance.</string>
+    <string name="about_feedback">Send feedback</string>
+    <string name="about_feedback_hint">Ideas, bugs or questions: write to me</string>
+    <string name="about_intro">View the introduction</string>
+    <string name="about_intro_hint">Rotation, marks and themes in three pages</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_privacy_hint">Your data stays on your phone</string>
+    <string name="privacy_url">https://yeiner00.github.io/rolendario/privacy.html</string>
+    <string name="about_source">Source code</string>
+    <string name="about_licenses_hint">The open source the app uses</string>
+    <string name="about_footer">Made in Costa Rica · No ads, no account and no internet</string>
+    <string name="licenses_intro">Rolendario is open source and builds on these libraries. Thanks to the people who make them.</string>
+    <string name="license_mit">MIT License</string>
+    <string name="license_mit_holidays">python-holidays MIT License</string>
+    <string name="license_apache">Apache License 2.0</string>
+    <string name="clip_email_label">Email</string>
+    <string name="no_email_app">No email app found. I copied the address: %1$s</string>
+    <string name="no_browser">No browser to open the link.</string>
+    <string name="time_picker_select">Select time</string>
+    <string name="time_picker_type">Enter time</string>
+    <string name="ok">OK</string>
+
+    <!-- Bienvenida -->
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_roles_kicker">Your rotation</string>
+    <string name="welcome_roles_title">Your shifts at a glance</string>
+    <string name="welcome_roles_body">Each day takes the color of what you\'re on: work or off, day or night. Pick a shortcut like 8x8, 24x48 or 2D-2N-4O, or build your own cycle with as many blocks as it has. Holidays and your paydays show up on the same calendar.</string>
+    <string name="welcome_hint_role">Set it up in\u0020</string>
+    <string name="welcome_place_role">More options → Rotation</string>
+    <string name="welcome_hint_holidays">Pick your country in\u0020</string>
+    <string name="welcome_place_holidays">More options → Holidays</string>
+    <string name="welcome_hint_pays">Pick when you get paid in\u0020</string>
+    <string name="welcome_place_pays">More options → Paydays</string>
+    <string name="welcome_marks_kicker">Notes and marks</string>
+    <string name="welcome_marks_title">Everything on its day</string>
+    <string name="welcome_marks_body">Write notes with reminders or log marks like on-call shifts, overtime or training, with their hours and a detail. Everything stays in the Logbook, with search.</string>
+    <string name="welcome_hint_add">Tap a day and use the\u0020</string>
+    <string name="welcome_place_add">+ button</string>
+    <string name="welcome_hint_marks">Create your marks in\u0020</string>
+    <string name="welcome_place_marks">More options → Marks</string>
+    <string name="welcome_hint_logbook">Search what you wrote in the\u0020</string>
+    <string name="welcome_themes_title">In the colors you like</string>
+    <string name="welcome_themes_body">Three dark themes and three light ones, all made to read your rotation at a glance. Navy and gold is the default: its black background uses less battery on OLED screens.</string>
+    <string name="welcome_hint_themes">Tap one to try it, or change it in\u0020</string>
+    <string name="welcome_place_themes">More options → Themes</string>
+    <string name="welcome_start">Get started</string>
+    <string name="welcome_next">Next</string>
+    <string name="a11y_page_of">Page %1$d of %2$d</string>
+    <string name="a11y_welcome_roles_example">Example: two weeks of a 2 days, 2 nights and 4 off rotation, each day in its color</string>
+    <string name="welcome_example_course">First aid</string>
+    <string name="welcome_example_note">Renew car registration</string>
+    <string name="a11y_welcome_marks_example">Example: days with training, overtime, reminder and night on-call badges, and how they look in the Logbook</string>
+    <string name="welcome_logbook_december">Logbook · December</string>
+
+    <!-- Avisos y etiquetas -->
+    <string name="notification_channel">Note reminders</string>
+    <string name="notification_public_title">Reminder</string>
+    <string name="notification_public_text">You have a note for %1$s</string>
+    <string name="notification_title">Note for %1$s</string>
+    <string name="date_numeric_pattern">MM/dd/yyyy</string>
+    <string name="label_work">Work</string>
+    <string name="label_free">Off</string>
+</resources>

@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 
 /** Registrar una marca: el horario parte del de la marca y se puede cambiar o quitar. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w393dp-h851dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w393dp-h851dp-mdpi")
 class MarkEntryDialogTest {
     @get:Rule val rule = createComposeRule()
     private val date = LocalDate.of(2026, 12, 5)

@@ -23,7 +23,7 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CalendarBlockHighlightTest {
     @get:Rule val rule = createComposeRule()
@@ -40,7 +40,7 @@ class CalendarBlockHighlightTest {
     }
 
     private fun day(date: LocalDate) = rule.onNode(hasContentDescription(
-        "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, localeCR)} de ${date.year},",
+        "Día ${date.dayOfMonth}, ${date.month.getDisplayName(TextStyle.FULL, appLocale)} de ${date.year},",
         substring = true))
 
     private fun assertBlock(start: LocalDate, end: LocalDate) {

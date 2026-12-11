@@ -23,7 +23,7 @@ import java.time.YearMonth
 import org.junit.Assert.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 class CalendarRestorationRegressionTest {
     @get:Rule val rule = createComposeRule()
     private var model: MainViewModel? = null

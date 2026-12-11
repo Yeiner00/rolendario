@@ -40,7 +40,7 @@ internal fun workStateLetters(pattern: ShiftPattern, config: ShiftConfig): Map<S
         val name = config.nameOf(segment)
         if (isFullDay(segment) || name.contains("24")) return "24 h"
         val letters = name.filter { it.isLetterOrDigit() }.ifEmpty { "?" }
-        return letters.take(count).lowercase(localeCR).replaceFirstChar { it.titlecase(localeCR) }
+        return letters.take(count).lowercase(appLocale).replaceFirstChar { it.titlecase(appLocale) }
     }
     val single = work.map { initials(it, 1) }
     return work.mapIndexed { index, segment ->

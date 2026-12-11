@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 
 /** La celda muestra dos insignias como mucho; con más, la primera marca del catálogo y un "+N". */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "+w360dp-h800dp-mdpi")
 class MarkBadgeLayoutTest {
     @get:Rule val rule = createComposeRule()
 

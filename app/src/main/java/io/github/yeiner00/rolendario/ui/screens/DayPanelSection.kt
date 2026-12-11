@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.yeiner00.rolendario.R
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.AnimationSpec
@@ -66,6 +68,7 @@ internal fun DayPanelSection(
     showPayDates: Boolean = true,
     today: LocalDate? = null
 ) {
+    val resources = LocalResources.current
     val reducedMotion = rememberReducedMotion()
     val snapSpec = remember(reducedMotion) { dayPanelSnapSpec(reducedMotion) }
     val flingBehavior = rememberDayPanelFlingBehavior(panelDragState)
@@ -167,19 +170,19 @@ internal fun DayPanelSection(
                 .testTag(if (panelDragState.settledValue == DayPanelAnchor.Hidden) "day_panel_handle" else "day_panel_controls")
                 .semantics {
                     val current = panelDragState.settledValue
-                    contentDescription = if (current == DayPanelAnchor.Hidden) {
-                        "Desliza hacia arriba para mostrar el detalle del día"
-                    } else "Detalle del día"
+                    contentDescription = resources.getString(if (current == DayPanelAnchor.Hidden) {
+                        R.string.a11y_panel_swipe_up
+                    } else R.string.a11y_panel_title)
                     // Acciones de lector sobre anclas alcanzables; la pestaña
                     // conserva el gesto y no intercepta el tap.
                     customActions = DayPanelAnchor.entries
                         .filter { it != current && !panelDragState.anchors.positionOf(it).isNaN() }
                         .map { target ->
-                            val label = when (target) {
-                                DayPanelAnchor.Hidden -> "Ocultar detalle del día"
-                                DayPanelAnchor.Normal -> if (current == DayPanelAnchor.Hidden) "Mostrar detalle del día" else "Reducir detalle del día"
-                                DayPanelAnchor.Expanded -> if (current == DayPanelAnchor.Hidden) "Mostrar detalle del día ampliado" else "Ampliar detalle del día"
-                            }
+                            val label = resources.getString(when (target) {
+                                DayPanelAnchor.Hidden -> R.string.a11y_panel_hide
+                                DayPanelAnchor.Normal -> if (current == DayPanelAnchor.Hidden) R.string.a11y_panel_show else R.string.a11y_panel_reduce
+                                DayPanelAnchor.Expanded -> if (current == DayPanelAnchor.Hidden) R.string.a11y_panel_show_expanded else R.string.a11y_panel_expand
+                            })
                             CustomAccessibilityAction(label) {
                                 panelScope.launch { panelDragState.animateTo(target, snapSpec) }
                                 true

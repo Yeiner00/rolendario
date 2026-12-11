@@ -322,7 +322,7 @@ class HeaderStabilityTest {
     }
 
     @Test
-    @Config(qualifiers = "w320dp-h800dp-mdpi")
+    @Config(qualifiers = "+w320dp-h800dp-mdpi")
     fun `September with enlarged text fits separate controls and places today beside apuntes and the menu`() {
         setUpMain(initialMonth = YearMonth.of(2025, 9), fontScale = 1.3f)
         composeTestRule.waitForIdle()

@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import android.Manifest
@@ -48,7 +51,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 
 /** Fecha corta del título del editor: 30/11/26. */
-private val ShortDate = DateTimeFormatter.ofPattern("dd/MM/yy", localeCR)
 
 @Composable
 internal fun DayNoteEditor(
@@ -65,6 +67,7 @@ internal fun DayNoteEditor(
     pickTime: TimePicker = rememberAppTimePicker()
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var text by rememberSaveable(date, id) { mutableStateOf(initialText) }
     val initialYearlyReminder = initialYearly && initialTime != null
     // Un aviso único ya vencido no se edita: se conserva como registro al guardar.
@@ -94,9 +97,9 @@ internal fun DayNoteEditor(
     fun submit() {
         val selectedTime = if (hasReminder) LocalTime.parse(time) else expiredTime?.let(LocalTime::parse)
         if (hasReminder && !timeAccepted()) {
-            localError = "Elige una hora futura para el aviso."
+            localError = resources.getString(R.string.note_error_future_time)
         } else if (hasReminder && !scheduler.notificationsEnabled()) {
-            localError = "Las notificaciones están desactivadas. Habilítalas en los ajustes del teléfono o desactiva «Recordar» para guardar solo la nota."
+            localError = resources.getString(R.string.note_error_notifications_off)
         } else {
             localError = null
             onSave(text, selectedTime, repeats)
@@ -104,7 +107,7 @@ internal fun DayNoteEditor(
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) submit()
-        else localError = "No se autorizó el aviso. Puedes activar las notificaciones en los ajustes del teléfono o guardar solo la nota desactivando «Recordar»."
+        else localError = resources.getString(R.string.note_error_permission_denied)
     }
     // Solo cambia algo si se confirma una hora.
     fun chooseTime(onPicked: (String) -> Unit) = pickTime(LocalTime.parse(time)) { picked ->
@@ -122,8 +125,8 @@ internal fun DayNoteEditor(
         // Un solo título para crear y editar; la fecha corta va en la misma línea.
         title = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                Text("Apunte", Modifier.weight(1f, fill = false).alignByBaseline())
-                Text(date.format(ShortDate), style = MaterialTheme.typography.labelLarge,
+                Text(stringResource(R.string.entry_note), Modifier.weight(1f, fill = false).alignByBaseline())
+                Text(date.format(appDateFormat(stringResource(R.string.date_short_pattern))), style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier.alignByBaseline().testTag("note_date"))
             }
@@ -132,7 +135,7 @@ internal fun DayNoteEditor(
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = text, onValueChange = { if (it.length <= DayNoteRepository.MAX_TEXT_LENGTH) text = it },
-                    label = { Text("Agregar") },
+                    label = { Text(stringResource(R.string.note_text_label)) },
                     minLines = 3, maxLines = 7, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().testTag("note_text")
                 )
@@ -154,7 +157,7 @@ internal fun DayNoteEditor(
                             // En un anual de fecha pasada, el aviso solo puede volver como anual.
                             else chooseTime { picked -> time = picked; reminder = true; if (date.isBefore(today)) yearly = true }
                         },
-                        label = { Text("Recordar") },
+                        label = { Text(stringResource(R.string.note_remind)) },
                         leadingIcon = { Icon(painterResource(R.drawable.symbol_notifications), contentDescription = null,
                             modifier = Modifier.size(FilterChipDefaults.IconSize)) },
                         colors = chipColors,
@@ -163,7 +166,7 @@ internal fun DayNoteEditor(
                     if (hasReminder) AssistChip(
                         onClick = { chooseTime { picked -> time = picked } },
                         enabled = !busy,
-                        label = { Text("Hora: $time") },
+                        label = { Text(stringResource(R.string.note_time, time)) },
                         modifier = Modifier.testTag("note_time")
                     )
                     if (hasReminder) FilterChip(
@@ -175,13 +178,13 @@ internal fun DayNoteEditor(
                             if (yearly && date.isBefore(today)) reminder = false
                             yearly = !yearly
                         },
-                        label = { Text("Cada año") },
+                        label = { Text(stringResource(R.string.note_yearly)) },
                         colors = chipColors,
                         modifier = Modifier.testTag("note_yearly")
                     )
                 }
-                if (hasReminder) Text("Android puede retrasar el aviso según el ahorro de batería.", style = MaterialTheme.typography.bodySmall)
-                val error = localError ?: (state as? NoteSaveState.Error)?.message
+                if (hasReminder) Text(stringResource(R.string.note_battery_hint), style = MaterialTheme.typography.bodySmall)
+                val error = localError ?: (state as? NoteSaveState.Error)?.message?.resolve(resources)
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("note_error"))
             }
         },
@@ -189,35 +192,35 @@ internal fun DayNoteEditor(
         leadingAction = if (id == null) null else { {
             TextButton(onClick = { confirmDelete = true }, enabled = !busy,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.testTag("note_delete")) { Text("Eliminar") }
+                modifier = Modifier.testTag("note_delete")) { Text(stringResource(R.string.delete)) }
         } },
         confirmButton = {
             TextButton(enabled = !busy && text.isNotBlank(), onClick = {
                 if (hasReminder && !timeAccepted()) {
-                    localError = "Elige una hora futura para el aviso."
+                    localError = resources.getString(R.string.note_error_future_time)
                 } else if (hasReminder && Build.VERSION.SDK_INT >= 33 &&
                     androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                     android.content.pm.PackageManager.PERMISSION_GRANTED) {
                     scheduler.ensureChannel()
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else submit()
-            }, modifier = Modifier.testTag("note_save")) { Text(if (busy) "Guardando…" else "Guardar") }
+            }, modifier = Modifier.testTag("note_save")) { Text(stringResource(if (busy) R.string.saving else R.string.save)) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = { dismiss() }) { Text("Cancelar") } }
+        dismissButton = { TextButton(enabled = !busy, onClick = { dismiss() }) { Text(stringResource(R.string.cancel)) } }
     )
     if (confirmDelete) NoteDialog(
         onDismissRequest = { if (!busy) confirmDelete = false },
-        title = { Text("¿Eliminar este detalle?") },
-        text = { Text("También se cancelará su aviso, si tiene uno.") },
+        title = { Text(stringResource(R.string.note_delete_title)) },
+        text = { Text(stringResource(R.string.note_delete_text)) },
         confirmButton = { TextButton(enabled = !busy, onClick = { confirmDelete = false; onDelete() },
-            modifier = Modifier.testTag("note_delete_confirm")) { Text("Eliminar") } },
-        dismissButton = { TextButton(enabled = !busy, onClick = { confirmDelete = false }) { Text("Cancelar") } }
+            modifier = Modifier.testTag("note_delete_confirm")) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } }
     )
     if (confirmDiscard) NoteDialog(
         onDismissRequest = { confirmDiscard = false },
-        title = { Text("¿Descartar los cambios?") },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Descartar") } },
-        dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Seguir editando") } }
+        title = { Text(stringResource(R.string.discard_title)) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.discard)) } },
+        dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.keep_editing)) } }
     )
 }
 
@@ -264,14 +267,14 @@ internal fun LazyListScope.dayNotesItems(
         // seguir. En onSurface: el primary del tema crema no llega a 4.5:1 sobre el panel.
         error -> item(key = "notes_error", contentType = "status") {
             Row(Modifier.fillMaxWidth().testTag("notes_error"), verticalAlignment = Alignment.CenterVertically) {
-                Text("No se pudieron cargar los apuntes.", style = MaterialTheme.typography.bodyMedium,
+                Text(stringResource(R.string.notes_load_error), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 TextButton(onClick = onRetry,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                     Icon(painterResource(R.drawable.symbol_refresh), contentDescription = null,
                         modifier = Modifier.size(ButtonDefaults.IconSize))
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text("Reintentar")
+                    Text(stringResource(R.string.retry))
                 }
             }
         }
@@ -289,7 +292,7 @@ private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     // clickable propio en vez de Card(onClick): TalkBack anuncia qué hace el toque
     // ("doble toque para editar marca") en lugar de un "activar" genérico.
-    val clickLabel = if (note.isMark) "Editar marca" else "Editar apunte"
+    val clickLabel = stringResource(if (note.isMark) R.string.a11y_edit_mark else R.string.a11y_edit_note)
     Card(shape = shape,
         colors = CardDefaults.cardColors(containerColor = noteBackground, contentColor = colors.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -338,7 +341,7 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
         }
         val detail = when {
             markId != null -> note.markHoursText
-            reminder != null -> reminderDetail(note, reminder)
+            reminder != null -> reminderDetail(LocalResources.current, note, reminder)
             else -> null
         }
         if (detail != null) Text(detail, style = MaterialTheme.typography.labelSmall, color = muted)
@@ -365,8 +368,8 @@ internal fun noteGlyphColor(reminder: Boolean, dark: Boolean): Color = when {
     else -> if (dark) Color(0xFFB48CF0) else Color(0xFF6A3FB5)
 }
 
-internal fun reminderDetail(note: DayNote, reminder: String) = when {
-    note.repeatYearly -> "Cada año · $reminder"
-    note.delivered -> "Aviso enviado · $reminder"
-    else -> "Aviso · $reminder"
-}
+internal fun reminderDetail(resources: Resources, note: DayNote, reminder: String): String = resources.getString(when {
+    note.repeatYearly -> R.string.reminder_detail_yearly
+    note.delivered -> R.string.reminder_detail_sent
+    else -> R.string.reminder_detail
+}, reminder)

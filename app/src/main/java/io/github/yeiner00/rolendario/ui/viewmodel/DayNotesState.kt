@@ -1,5 +1,8 @@
 package io.github.yeiner00.rolendario.ui.viewmodel
 
+import io.github.yeiner00.rolendario.data.UserMessageException
+import io.github.yeiner00.rolendario.data.UiText
+import io.github.yeiner00.rolendario.R
 import android.util.Log
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.DayNoteCounts
@@ -53,7 +56,7 @@ sealed interface NoteSaveState {
     data object Idle : NoteSaveState
     data object Saving : NoteSaveState
     data object Success : NoteSaveState
-    data class Error(val message: String) : NoteSaveState
+    data class Error(val message: UiText) : NoteSaveState
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -107,8 +110,9 @@ class DayNotesState(private val repository: DayNoteRepository, private val scope
         scope.launch {
             try { operation(); _save.value = NoteSaveState.Success }
             catch (cancelled: CancellationException) { _save.value = NoteSaveState.Idle; throw cancelled }
-            catch (invalid: IllegalArgumentException) { _save.value = NoteSaveState.Error(invalid.message ?: "Revisa el detalle.") }
-            catch (_: Exception) { _save.value = NoteSaveState.Error("No se pudo guardar el cambio. Tu texto sigue aquí; inténtalo de nuevo.") }
+            catch (invalid: UserMessageException) { _save.value = NoteSaveState.Error(invalid.text) }
+            catch (_: IllegalArgumentException) { _save.value = NoteSaveState.Error(UiText(R.string.note_problem_generic)) }
+            catch (_: Exception) { _save.value = NoteSaveState.Error(UiText(R.string.note_save_failed)) }
         }
     }
 }

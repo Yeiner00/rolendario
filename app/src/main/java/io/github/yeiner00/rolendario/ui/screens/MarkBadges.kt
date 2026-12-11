@@ -1,5 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.annotation.StringRes
+import io.github.yeiner00.rolendario.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -28,7 +30,7 @@ import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
  */
 @Immutable
 internal data class MarkColor(
-    val key: String, val label: String, val badge: Color, val glyph: Color, val onDarkCard: Color, val onLightCard: Color
+    val key: String, @StringRes val labelRes: Int, val badge: Color, val glyph: Color, val onDarkCard: Color, val onLightCard: Color
 ) {
     fun onCard(dark: Boolean) = if (dark) onDarkCard else onLightCard
 }
@@ -39,26 +41,30 @@ internal data class MarkColor(
  */
 internal object MarkPalette {
     val colors = listOf(
-        MarkColor("orange", "Naranja", GuardDayBadge, GuardDayGlyph, Color(0xFFFF8A3D), GuardDayBadge),
-        MarkColor("blue", "Azul", GuardNightBadge, GuardNightGlyph, Color(0xFF8EB8FF), GuardNightBadge),
-        MarkColor("green", "Verde", Color(0xFF1E7F4F), Color.White, Color(0xFF5FD39A), Color(0xFF1E7F4F)),
-        MarkColor("red", "Rojo", Color(0xFFC62828), Color.White, Color(0xFFFF8A80), Color(0xFFC62828)),
-        MarkColor("teal", "Verde azulado", Color(0xFF00796B), Color.White, Color(0xFF4DD0C1), Color(0xFF00796B)),
-        MarkColor("pink", "Rosa", Color(0xFFAD1457), Color.White, Color(0xFFF48FB1), Color(0xFFAD1457)),
-        MarkColor("brown", "Café", Color(0xFF7B5338), Color.White, Color(0xFFD7B49E), Color(0xFF7B5338)),
-        MarkColor("slate", "Pizarra", Color(0xFF455A64), Color.White, Color(0xFFB0BEC5), Color(0xFF455A64))
+        MarkColor("orange", R.string.mark_color_orange, GuardDayBadge, GuardDayGlyph, Color(0xFFFF8A3D), GuardDayBadge),
+        MarkColor("blue", R.string.mark_color_blue, GuardNightBadge, GuardNightGlyph, Color(0xFF8EB8FF), GuardNightBadge),
+        MarkColor("green", R.string.mark_color_green, Color(0xFF1E7F4F), Color.White, Color(0xFF5FD39A), Color(0xFF1E7F4F)),
+        MarkColor("red", R.string.mark_color_red, Color(0xFFC62828), Color.White, Color(0xFFFF8A80), Color(0xFFC62828)),
+        MarkColor("teal", R.string.mark_color_teal, Color(0xFF00796B), Color.White, Color(0xFF4DD0C1), Color(0xFF00796B)),
+        MarkColor("pink", R.string.mark_color_pink, Color(0xFFAD1457), Color.White, Color(0xFFF48FB1), Color(0xFFAD1457)),
+        MarkColor("brown", R.string.mark_color_brown, Color(0xFF7B5338), Color.White, Color(0xFFD7B49E), Color(0xFF7B5338)),
+        MarkColor("slate", R.string.mark_color_slate, Color(0xFF455A64), Color.White, Color(0xFFB0BEC5), Color(0xFF455A64))
     )
     private val byKey = colors.associateBy { it.key }
 
     /** Gris de lo que no tiene color propio: la marca eliminada y el círculo "+N". */
-    val neutral = MarkColor("neutral", "Gris", Color(0xFF6B7280), Color.White, Color(0xFFB8BEC7), Color(0xFF5F6670))
+    val neutral = MarkColor("neutral", R.string.mark_color_neutral, Color(0xFF6B7280), Color.White, Color(0xFFB8BEC7), Color(0xFF5F6670))
 
     fun of(key: String?): MarkColor = byKey[key] ?: neutral
 }
 
 /** El catálogo de marcas tal como lo dibuja la interfaz: buscar por id y ordenar por su posición. */
 @Immutable
-internal data class MarkCatalog(val marks: List<Mark> = emptyList()) {
+internal data class MarkCatalog(
+    val marks: List<Mark> = emptyList(),
+    /** Nombre de los registros de una marca eliminada, en el idioma de la app. */
+    val deletedName: String = DELETED_MARK_NAME
+) {
     private val byId = marks.associateBy { it.id }
     private val order = marks.withIndex().associate { it.value.id to it.index }
 
@@ -69,7 +75,7 @@ internal data class MarkCatalog(val marks: List<Mark> = emptyList()) {
         items.sortedWith(compareBy { order[id(it)] ?: Int.MAX_VALUE })
 
     /** Nombre para mostrar; un registro de una marca eliminada conserva su lugar con este nombre. */
-    fun nameOf(id: String): String = byId[id]?.name ?: DELETED_MARK_NAME
+    fun nameOf(id: String): String = byId[id]?.name ?: deletedName
 
     companion object {
         const val DELETED_MARK_NAME = "Marca eliminada"

@@ -2,7 +2,8 @@
 
 Rolendario no tiene permiso de Internet: los feriados viajan en el APK como
 código Kotlin generado (utils/HolidayTables.kt). Este script los toma de la
-biblioteca python-holidays (MIT), solo los nacionales, con nombres en español.
+biblioteca python-holidays (MIT), solo los nacionales, con nombres en español
+(Estados Unidos, con los suyos en inglés).
 
 Uso, una vez por versión anual (junto con las fechas de pago):
 
@@ -22,8 +23,8 @@ import holidays
 FIRST_YEAR = 2015
 LAST_YEAR = 2035
 
-# Latinoamérica de habla hispana y España. Puerto Rico queda fuera: la
-# biblioteca solo lo trae en inglés y con los feriados federales de EE. UU.
+# Latinoamérica de habla hispana, España y Estados Unidos. Puerto Rico queda
+# fuera: la biblioteca solo lo trae con los feriados federales de EE. UU.
 COUNTRIES = {
     "AR": "Argentina",
     "BO": "Bolivia",
@@ -35,6 +36,7 @@ COUNTRIES = {
     "EC": "Ecuador",
     "SV": "El Salvador",
     "ES": "España",
+    "US": "Estados Unidos",
     "GT": "Guatemala",
     "HN": "Honduras",
     "MX": "México",
@@ -45,6 +47,9 @@ COUNTRIES = {
     "UY": "Uruguay",
     "VE": "Venezuela",
 }
+
+# Idioma de los nombres; los demás países, en español.
+LANGUAGES = {"US": "en_US"}
 
 # Costa Rica: también los feriados de pago no obligatorio, como siempre mostró
 # la app, y los nombres que ya conocen sus usuarios.
@@ -81,7 +86,7 @@ def rename(name: str, renames: dict[str, str]) -> str:
 def table(code: str) -> str:
     categories = ("public",) + EXTRA_CATEGORIES.get(code, ())
     days = holidays.country_holidays(
-        code, years=range(FIRST_YEAR, LAST_YEAR + 1), categories=categories, language="es"
+        code, years=range(FIRST_YEAR, LAST_YEAR + 1), categories=categories, language=LANGUAGES.get(code, "es")
     )
     renames = RENAMES.get(code, {})
     entries = []

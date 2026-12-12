@@ -62,8 +62,12 @@ class CalendarSurfaceDragTest {
             clockProvider = { Clock.fixed(Instant.parse("2026-09-16T12:00:00Z"), ZoneOffset.UTC) },
             savedStateHandle = SavedStateHandle()).apply { rememberPanelAnchor(initial) }
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
-        rule.waitForIdle()
-        rule.waitUntil(20_000) { !vm.notes.window.value.forDate(date).loading }
+        // Room emite fuera del reloj de Compose. Procesar también la cola principal
+        // de Robolectric para que el StateFlow reciba el resultado antes del gesto.
+        rule.waitUntil(20_000) {
+            rule.waitForIdle()
+            !vm.notes.window.value.forDate(date).loading
+        }
         val loaded = vm.notes.window.value.forDate(date)
         assertFalse(loaded.error)
         assertEquals(if (withNotes) 30 else 0, loaded.notes.size)

@@ -76,9 +76,10 @@ internal fun DayDetailPanel(
     val payColors = remember(appearance, surface, onSurface) { appearance.payCardColors(surface, onSurface) }
     // El turno del día (el nombre de la leyenda) es lo primero que se busca al abrirlo.
     // "Noche  ·  19:00–07:00 (+1)": el estado del día y, si lo tiene, su horario.
-    val shiftLabel = remember(selectedDate, config) {
+    val use24 = LocalUse24Hour.current
+    val shiftLabel = remember(selectedDate, config, use24) {
         val look = dayLooks(listOf(selectedDate), config).single()
-        listOfNotNull(look.name, hoursLabel(look.segment?.hours)).joinToString("  ·  ")
+        listOfNotNull(look.name, hoursLabel(look.segment?.hours, use24)).joinToString("  ·  ")
     }
     // "Lunes 30 nov · En 20 días · Bravo": fecha corta y, en gris, su distancia a hoy y su turno.
     // Todo en un mismo texto: con letra grande pasa a dos líneas en vez de cortarse.

@@ -92,7 +92,7 @@ class TodayStateRegressionTest {
         }
         fun weight(day: String): FontWeight? {
             val results = mutableListOf<TextLayoutResult>()
-            rule.onNodeWithText(day).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            rule.onNodeWithText(day).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(results)) }
             return results.single().layoutInput.style.fontWeight
         }
         assertEquals(FontWeight.ExtraBold, weight("14"))

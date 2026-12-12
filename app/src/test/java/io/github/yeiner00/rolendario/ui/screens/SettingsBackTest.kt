@@ -46,7 +46,10 @@ class SettingsBackTest {
     }
     /** Configurar rol ocupa la pantalla completa: no hay "afuera"; se sale con atrás. */
     private fun back() {
-        composeTestRule.runOnUiThread { ShadowDialog.getLatestDialog().onBackPressed() }
+        composeTestRule.runOnUiThread {
+            val dialog = ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog
+            dialog.onBackPressedDispatcher.onBackPressed()
+        }
         composeTestRule.waitForIdle()
     }
 

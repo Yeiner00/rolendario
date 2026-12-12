@@ -21,8 +21,7 @@ internal fun replacedChanges(baseline: ShiftConfig, effectiveFrom: String): List
 
 internal fun replacedChangesMessage(resources: Resources, replaced: List<ShiftChange>): String? = when (replaced.size) {
     0 -> null
-    1 -> resources.getString(R.string.role_replaces_one, replaced.single().effectiveFrom)
-    else -> resources.getString(R.string.role_replaces_many, replaced.size, replaced.first().effectiveFrom)
+    else -> resources.getQuantityString(R.plurals.role_replaces, replaced.size, replaced.size, replaced.first().effectiveFrom)
 }
 
 /** Días anteriores al cambio cuyo tipo cambia al guardarlo (descanso de transición o cambios borrados). */

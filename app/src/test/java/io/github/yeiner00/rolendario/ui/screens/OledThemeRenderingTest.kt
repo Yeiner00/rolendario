@@ -44,7 +44,7 @@ class OledThemeRenderingTest {
 
     private fun numberColor(date: LocalDate): Color {
         val layouts = mutableListOf<TextLayoutResult>()
-        node("day_number", date).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        node("day_number", date).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
         return layouts.single().layoutInput.style.color
     }
 

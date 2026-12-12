@@ -342,9 +342,10 @@ private fun RowScope.CalendarDayCell(
     }
     // TalkBack nombra cada marca con su horario, en el orden del catálogo: ", guardia de noche 00:00–11:00".
     val catalog = LocalMarkCatalog.current
-    val marksDescription = remember(noteCounts.marks, catalog) {
+    val use24 = LocalUse24Hour.current
+    val marksDescription = remember(noteCounts.marks, catalog, use24) {
         catalog.sorted(noteCounts.marks) { it.id }.joinToString("") { mark ->
-            ", " + catalog.nameOf(mark.id).lowercase(appLocale) + (mark.hoursText?.let { " $it" } ?: "")
+            ", " + catalog.nameOf(mark.id).lowercase(appLocale) + (displayHours(mark.hoursText, use24)?.let { " $it" } ?: "")
         }
     }
     // Marcos sin cambiar la caja, el tamaño del número ni el área de toque.

@@ -85,7 +85,7 @@ internal fun MarkEntryDialog(
                     Text(stringResource(R.string.mark_entry_gone),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     existing?.markDetail?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-                    existing?.markHoursText?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                    displayHours(existing?.markHoursText, LocalUse24Hour.current)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                 } else {
                     // Sin foco al abrir: registrar una guardia sigue siendo abrir y guardar.
                     OutlinedTextField(

@@ -90,8 +90,9 @@ internal fun SettingsDialog(viewModel: MainViewModel, section: SettingsSection, 
     // Sin fecha se reemplaza todo el calendario: con historial guardado se confirma antes.
     var confirmReset by rememberSaveable(viewModel, section) { mutableStateOf(false) }
     val savedChanges = draft.baseline.changes.size
-    val savePattern = {
-        draft.toPattern()?.let { viewModel.saveShiftPattern(it, effectiveFrom = draft.date.takeIf { draft.applyFromDate }) }
+    fun savePattern() {
+        val pattern = draft.toPattern() ?: return
+        viewModel.saveShiftPattern(pattern, effectiveFrom = draft.date.takeIf { draft.applyFromDate })
     }
     // Pantalla completa: es un formulario largo de cuatro pasos y en un diálogo flotante quedaba angosto.
     // Cerrar (✕) y atrás descartan el borrador; Guardar va arriba a la derecha, como en Material.

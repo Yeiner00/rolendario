@@ -108,7 +108,11 @@ class DayNotesState(private val repository: DayNoteRepository, private val scope
         if ((previous != NoteSaveState.Idle && previous !is NoteSaveState.Error) ||
             !_save.compareAndSet(previous, NoteSaveState.Saving)) return
         scope.launch {
-            try { operation(); _save.value = NoteSaveState.Success }
+            try {
+                // La ventana observable de Room entrega los datos actualizados.
+                val _ = operation()
+                _save.value = NoteSaveState.Success
+            }
             catch (cancelled: CancellationException) { _save.value = NoteSaveState.Idle; throw cancelled }
             catch (invalid: UserMessageException) { _save.value = NoteSaveState.Error(invalid.text) }
             catch (_: IllegalArgumentException) { _save.value = NoteSaveState.Error(UiText(R.string.note_problem_generic)) }

@@ -44,7 +44,7 @@ class DayPressPreviewTest {
     private fun numberColor(date: LocalDate): Color {
         val layouts = mutableListOf<TextLayoutResult>()
         rule.onNode(hasTestTag("day_number") and hasAnyAncestor(day(date)), useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
         return layouts.single().layoutInput.style.color
     }
 

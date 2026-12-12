@@ -188,7 +188,7 @@ private fun MarkList(
 
 @Composable
 private fun MarkRow(mark: Mark, uses: Int, index: Int, last: Int, onEdit: (Mark) -> Unit, onMove: (String, Int) -> Unit) {
-    val details = listOfNotNull(mark.hours, usesText(LocalResources.current, uses).takeIf { uses > 0 }).joinToString(" · ")
+    val details = listOfNotNull(displayHours(mark.hours, LocalUse24Hour.current), usesText(LocalResources.current, uses).takeIf { uses > 0 }).joinToString(" · ")
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .clickable(onClickLabel = stringResource(R.string.a11y_edit_mark)) { onEdit(mark) }

@@ -1,6 +1,10 @@
 package io.github.yeiner00.rolendario.ui.screens
 
 import android.app.Application
+import androidx.room.Room
+import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
+import io.github.yeiner00.rolendario.notifications.DayNoteReminders
+import org.junit.After
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -34,22 +38,35 @@ class CalendarSurfaceDragTest {
     private lateinit var vm: MainViewModel
     private val date = LocalDate.of(2026, 9, 16)
 
+    private lateinit var database: AppDatabase
+
+    @After fun closeDatabase() {
+        if (::database.isInitialized) database.close()
+    }
+
     private fun show(initial: DayPanelAnchor, withNotes: Boolean = false) {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        if (withNotes) runBlocking {
-            repeat(30) { index ->
-                AppDatabase.getDatabase(app).dayNoteDao().save(
+        // Aislar las notas de cada gesto y abrir Room antes de iniciar la composición.
+        database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
+        runBlocking {
+            val dao = database.dayNoteDao()
+            assertTrue(dao.pendingReminders().isEmpty())
+            if (withNotes) repeat(30) { index ->
+                dao.save(
                     DayNote("surface_$index", date.toString(), "Nota $index para probar el desplazamiento."))
             }
         }
         vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
             app.getSharedPreferences("surface_drag", 0),
+            noteRepository = DayNoteRepository(database, DayNoteReminders(app)),
             clockProvider = { Clock.fixed(Instant.parse("2026-09-16T12:00:00Z"), ZoneOffset.UTC) },
             savedStateHandle = SavedStateHandle()).apply { rememberPanelAnchor(initial) }
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         rule.waitForIdle()
-        // Room lee en otro hilo con reloj real: con toda la suite en paralelo, 5 s no alcanzaban.
         rule.waitUntil(20_000) { !vm.notes.window.value.forDate(date).loading }
+        val loaded = vm.notes.window.value.forDate(date)
+        assertFalse(loaded.error)
+        assertEquals(if (withNotes) 30 else 0, loaded.notes.size)
     }
 
     private fun day(number: Int) = rule.onNode(hasContentDescription("Día $number, septiembre de 2026,", substring = true))

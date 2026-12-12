@@ -33,7 +33,8 @@ $plain = $null
 
 Push-Location $repoRoot
 try {
-    & .\gradlew.bat --no-daemon :app:bundleRelease
+    # La configuración de firma solo debe existir durante esta ejecución.
+    & .\gradlew.bat --no-daemon --no-configuration-cache :app:bundleRelease
     if ($LASTEXITCODE -ne 0) { throw "Gradle falló con código $LASTEXITCODE." }
 
     $aab = Get-Item -LiteralPath (Join-Path $repoRoot 'app\build\outputs\bundle\release\app-release.aab')

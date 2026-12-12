@@ -2,6 +2,10 @@ package io.github.yeiner00.rolendario
 
 import io.github.yeiner00.rolendario.ui.screens.AppLocale
 import android.app.Application
+import android.text.format.DateFormat
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import io.github.yeiner00.rolendario.ui.screens.LocalUse24Hour
 import android.os.Build
 import android.os.Bundle
 import android.content.Intent
@@ -34,10 +38,18 @@ import java.time.LocalDate
 class MainActivity : ComponentActivity() {
     private lateinit var mainViewModel: MainViewModel
 
+    private val use24Hour = mutableStateOf(true)
+
+    override fun onResume() {
+        super.onResume()
+        use24Hour.value = DateFormat.is24HourFormat(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         AppLocale.update(resources)
+        use24Hour.value = DateFormat.is24HourFormat(this)
         enableEdgeToEdge()
         val app = application
         mainViewModel = ViewModelProvider(this, MainViewModelFactory(app))[MainViewModel::class.java]
@@ -65,7 +77,9 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    RolendarioApp(mainViewModel = mainViewModel)
+                    CompositionLocalProvider(LocalUse24Hour provides use24Hour.value) {
+                        RolendarioApp(mainViewModel = mainViewModel)
+                    }
                 }
             }
         }

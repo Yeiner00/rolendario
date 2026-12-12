@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Rolendario</string>
 
     <!-- Fechas y calendario -->
@@ -132,7 +132,8 @@
     <!-- Pagos -->
     <string name="pays_intro">¿Cuándo cobras? El calendario marca con un punto verde los días de pago.</string>
     <string name="pays_government_years">Quincenas, salario escolar y aguinaldo de %1$s, según la Tesorería Nacional.</string>
-    <string name="pays_government_missing_year">Las fechas de %1$d aún no están en la app. Llegan con una actualización cuando la Tesorería las publica.</string>
+    <!-- El número es un año, no una cantidad de fechas. -->
+    <string name="pays_government_missing_year" tools:ignore="PluralsCandidate">Las fechas de %1$d aún no están en la app. Llegan con una actualización cuando la Tesorería las publica.</string>
     <string name="pays_biweekly_anchor">Un día en que cobraste o vas a cobrar:</string>
     <string name="pays_move_to_workday">Si cae en fin de semana o feriado, se adelanta al día hábil anterior</string>
     <string name="pays_upcoming">Próximos: %1$s</string>
@@ -184,7 +185,7 @@
     <string name="note_remind">Recordar</string>
     <string name="note_time">Hora: %1$s</string>
     <string name="note_yearly">Cada año</string>
-    <string name="note_battery_hint">Android puede retrasar el aviso según el ahorro de batería.</string>
+    <string name="note_battery_hint">Android puede retrasar el aviso, sobre todo con el ahorro de batería activo.</string>
     <string name="delete">Eliminar</string>
     <string name="saving">Guardando…</string>
     <string name="note_delete_title">¿Eliminar este detalle?</string>
@@ -200,19 +201,20 @@
     <string name="reminder_detail">Aviso · %1$s</string>
 
     <!-- Validaciones -->
-    <string name="cycle_min_segments">El rol necesita al menos %1$d tramos</string>
-    <string name="cycle_max_segments">El rol admite como máximo %1$d tramos</string>
+    <!-- Límites de 2 y 6 tramos y rangos de 1 a 31 días, siempre en plural. -->
+    <string name="cycle_min_segments" tools:ignore="PluralsCandidate">El rol necesita al menos %1$d tramos</string>
+    <string name="cycle_max_segments" tools:ignore="PluralsCandidate">El rol admite como máximo %1$d tramos</string>
     <string name="cycle_needs_work">El rol necesita al menos un tramo de trabajo</string>
     <string name="cycle_needs_free">El rol necesita al menos un tramo libre</string>
-    <string name="cycle_days_range">Cada tramo debe durar entre %1$d y %2$d días</string>
+    <string name="cycle_days_range" tools:ignore="PluralsCandidate">Cada tramo debe durar entre %1$d y %2$d días</string>
     <string name="mark_problem_empty_name">Escribe un nombre.</string>
-    <string name="mark_problem_long_name">Usa como mucho %1$d caracteres.</string>
+    <string name="mark_problem_long_name" tools:ignore="PluralsCandidate">Usa como mucho %1$d caracteres.</string>
     <string name="mark_problem_duplicate">Ya hay una marca con ese nombre.</string>
     <string name="mark_problem_letters">Escribe una o dos letras.</string>
     <string name="mark_problem_invalid_hours">El horario no es válido.</string>
     <string name="mark_problem_same_hours">Debe terminar a otra hora.</string>
     <string name="mark_gone">Esta marca ya no está en el catálogo.</string>
-    <string name="note_problem_length">Escribe un detalle de hasta %1$d caracteres.</string>
+    <string name="note_problem_length" tools:ignore="PluralsCandidate">Escribe un detalle de hasta %1$d caracteres.</string>
     <string name="note_problem_generic">Revisa el detalle.</string>
     <string name="note_save_failed">No se pudo guardar el cambio. Tu texto sigue aquí; inténtalo de nuevo.</string>
 
@@ -357,7 +359,7 @@
         <item quantity="many">%1$d días</item>
         <item quantity="other">%1$d días</item>
     </plurals>
-    <string name="a11y_days_range">Entre %1$d y %2$d días</string>
+    <string name="a11y_days_range" tools:ignore="PluralsCandidate">Entre %1$d y %2$d días</string>
     <string name="a11y_segment_color">Color de %1$s: %2$s</string>
     <string name="a11y_change_color">Cambiar color o tipo</string>
     <string name="a11y_chosen">Elegido</string>
@@ -388,8 +390,10 @@
         <item>Coral</item>
         <item>Salvia</item>
     </string-array>
-    <string name="role_replaces_one">Se reemplazará el cambio guardado del %1$s.</string>
-    <string name="role_replaces_many">Se reemplazarán %1$d cambios guardados (desde el %2$s).</string>
+    <plurals name="role_replaces">
+        <item quantity="one">Se reemplazará el cambio guardado del %2$s.</item>
+        <item quantity="other">Se reemplazarán %1$d cambios guardados (desde el %2$s).</item>
+    </plurals>
     <string name="transition_free_one">El %1$s quedará como libre (en el rol anterior era de trabajo).</string>
     <string name="transition_free_many">Del %1$s al %2$s quedarán como libres (en el rol anterior eran de trabajo).</string>
     <string name="transition_work_one">El %1$s volverá a ser de trabajo.</string>
@@ -454,7 +458,7 @@
     <string name="about_intro">Ver la presentación</string>
     <string name="about_intro_hint">Rol, marcas y temas en tres páginas</string>
     <string name="about_privacy">Política de privacidad</string>
-    <string name="about_privacy_hint">Tus datos se quedan en tu teléfono</string>
+    <string name="about_privacy_hint">Almacenamiento local y copia de Android</string>
     <string name="privacy_url">https://yeiner00.github.io/rolendario/privacidad.html</string>
     <string name="about_source">Código fuente</string>
     <string name="about_licenses_hint">El código abierto que usa la app</string>
@@ -490,7 +494,7 @@
     <string name="welcome_place_marks">Más opciones → Marcas</string>
     <string name="welcome_hint_logbook">Busca lo anotado en la\u0020</string>
     <string name="welcome_themes_title">Con el color que te guste</string>
-    <string name="welcome_themes_body">Tres temas oscuros y tres claros, todos pensados para leer el rol de un vistazo. Marino y oro viene de fábrica: su fondo negro gasta menos batería en pantallas OLED.</string>
+    <string name="welcome_themes_body">Tres temas oscuros y tres claros, todos pensados para leer el rol de un vistazo. Marino y oro, el tema predeterminado, tiene fondo negro.</string>
     <string name="welcome_hint_themes">Toca uno para probarlo o cámbialo en\u0020</string>
     <string name="welcome_place_themes">Más opciones → Temas</string>
     <string name="welcome_start">Empezar</string>

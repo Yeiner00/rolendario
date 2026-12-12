@@ -75,9 +75,11 @@ class DayNoteRepository(
                 if (schedules) scheduler.schedule(note) else if (!keepsExpired) scheduler.cancel(note.id)
             }
         } catch (failure: Exception) {
-            runCatching {
+            try {
                 if (previous?.dueAt(now) != null) scheduler.schedule(previous)
                 else scheduler.cancel(note.id)
+            } catch (restoreFailure: Exception) {
+                failure.addSuppressed(restoreFailure)
             }
             throw failure
         }

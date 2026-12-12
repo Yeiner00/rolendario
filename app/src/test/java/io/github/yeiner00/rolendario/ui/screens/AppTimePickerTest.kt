@@ -1,5 +1,6 @@
 package io.github.yeiner00.rolendario.ui.screens
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
@@ -23,11 +24,11 @@ class AppTimePickerTest {
 
     private var picked: LocalTime? = null
 
-    private fun showOpener(initial: LocalTime) {
-        rule.setContent { RolendarioTheme {
+    private fun showOpener(initial: LocalTime, use24: Boolean = true) {
+        rule.setContent { CompositionLocalProvider(LocalUse24Hour provides use24) { RolendarioTheme {
             val pickTime = rememberAppTimePicker()
             Button(onClick = { pickTime(initial) { picked = it } }, modifier = Modifier.testTag("open")) { Text("Abrir") }
-        } }
+        } } }
         rule.onNodeWithTag("open").performClick()
     }
 
@@ -40,6 +41,18 @@ class AppTimePickerTest {
         rule.onNodeWithTag("time_picker_confirm").performClick()
         assertEquals(LocalTime.of(14, 35), picked)
         rule.onNodeWithTag("time_picker_confirm").assertDoesNotExist()
+    }
+
+    @Test fun twelveHourClockKeepsAfternoonAndOvernightValues() {
+        showOpener(LocalTime.of(14, 35), use24 = false)
+        rule.onNodeWithText("14").assertDoesNotExist()
+        rule.onNodeWithTag("time_picker_confirm").performClick()
+        assertEquals(LocalTime.of(14, 35), picked)
+        val hours = "23:00–00:00"
+        assertEquals("23:00–00:00 (+1)", hoursLabel(hours, true))
+        val label = hoursLabel(hours, false)!!
+        org.junit.Assert.assertTrue(label.startsWith("11:00") && label.contains("–12:00") && label.endsWith(" (+1)"))
+        org.junit.Assert.assertNotEquals(displayTime(LocalTime.MIDNIGHT, false), displayTime(LocalTime.NOON, false))
     }
 
     @Test fun `cancelling returns nothing and the picker opens again`() {

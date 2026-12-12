@@ -90,7 +90,7 @@ class NavigationRegressionTest {
         rule.onNodeWithTag("month_pager").assertIsDisplayed()
         val click = rule.onNodeWithTag("settings_button").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
         rule.mainClock.autoAdvance = false
-        rule.runOnUiThread { click(); click() }
+        rule.runOnUiThread { check(click()); check(click()) }
         rule.mainClock.advanceTimeBy(500)
         rule.mainClock.autoAdvance = true
         rule.onNodeWithTag("cancel_settings_button").performClick()

@@ -166,7 +166,7 @@ internal fun DayNoteEditor(
                     if (hasReminder) AssistChip(
                         onClick = { chooseTime { picked -> time = picked } },
                         enabled = !busy,
-                        label = { Text(stringResource(R.string.note_time, time)) },
+                        label = { Text(stringResource(R.string.note_time, displayTime(LocalTime.parse(time), LocalUse24Hour.current))) },
                         modifier = Modifier.testTag("note_time")
                     )
                     if (hasReminder) FilterChip(
@@ -340,8 +340,8 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
                 maxLines = maxTextLines, overflow = TextOverflow.Ellipsis)
         }
         val detail = when {
-            markId != null -> note.markHoursText
-            reminder != null -> reminderDetail(LocalResources.current, note, reminder)
+            markId != null -> displayHours(note.markHoursText, LocalUse24Hour.current)
+            reminder != null -> reminderDetail(LocalResources.current, note, displayTime(LocalTime.parse(reminder), LocalUse24Hour.current))
             else -> null
         }
         if (detail != null) Text(detail, style = MaterialTheme.typography.labelSmall, color = muted)

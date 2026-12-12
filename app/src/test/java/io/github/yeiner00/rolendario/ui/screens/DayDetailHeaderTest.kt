@@ -81,7 +81,7 @@ class DayDetailHeaderTest {
         rule.onAllNodesWithText("Agregar", useUnmergedTree = true).assertCountEquals(0)
 
         val layouts = mutableListOf<TextLayoutResult>()
-        dateNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        dateNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
         val layout = layouts.single()
         val dateBounds = dateNode.fetchSemanticsNode().boundsInRoot
         val addBounds = add.fetchSemanticsNode().boundsInRoot

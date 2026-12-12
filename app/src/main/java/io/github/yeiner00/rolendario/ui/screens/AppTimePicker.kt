@@ -15,6 +15,8 @@ import androidx.compose.material3.TimePickerDialogDefaults
 import androidx.compose.material3.TimePickerDisplayMode
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,7 +28,7 @@ import io.github.yeiner00.rolendario.ui.anim.DialogFade
 import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
+import io.github.yeiner00.rolendario.data.entity.GuardHours
 
 /** Abre un selector de hora con [current] y entrega la hora elegida solo si se confirma. */
 internal typealias TimePicker = (current: LocalTime, onPicked: (LocalTime) -> Unit) -> Unit
@@ -52,7 +54,10 @@ private class TimeRequest(val initial: LocalTime, val onPicked: (LocalTime) -> U
 
 @Composable
 private fun AppTimePickerDialog(initial: LocalTime, onDismiss: () -> Unit, onConfirm: (LocalTime) -> Unit) {
-    val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
+    val use24 = LocalUse24Hour.current
+    val state = key(use24) {
+        rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = use24)
+    }
     // Reloj por defecto; el botón alterna con el teclado, como el selector del sistema.
     var mode by remember { mutableStateOf(TimePickerDisplayMode.Picker) }
     TimePickerDialog(
@@ -85,12 +90,22 @@ private fun AppTimePickerDialog(initial: LocalTime, onDismiss: () -> Unit, onCon
     }
 }
 
-/** Botón con una hora (HH:mm) que abre el selector. */
+/** Botón con una hora en el formato del teléfono que abre el selector. */
 @Composable
 internal fun TimeButton(time: LocalTime, tag: String, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = Modifier.testTag(tag), contentPadding = PaddingValues(horizontal = 12.dp)) {
-        Text(time.format(HourFormat))
+        Text(displayTime(time, LocalUse24Hour.current))
     }
 }
 
-private val HourFormat = DateTimeFormatter.ofPattern("HH:mm")
+// Solo presentación. Room y los borradores conservan siempre las horas en formato de 24 h.
+internal val LocalUse24Hour = compositionLocalOf { true }
+
+internal fun displayTime(time: LocalTime, use24: Boolean): String =
+    time.format(appDateFormat(if (use24) "HH:mm" else "h:mm a"))
+
+internal fun displayHours(hours: String?, use24: Boolean): String? {
+    if (use24 || hours == null) return hours
+    val range = GuardHours.parse(hours) ?: return hours
+    return displayTime(range.start, false) + "–" + displayTime(range.end, false)
+}

@@ -112,7 +112,7 @@ private fun SegmentRow(
                 label = { Text(stringResource(if (segment.isWork) R.string.role_work_segment else R.string.role_free_segment), maxLines = 1) },
                 placeholder = { Text(draft.baseline.nameOf(segment.copy(name = null)), maxLines = 1) },
                 trailingIcon = { SegmentColorButton(draft, index, segment, name, enabled, onDraftChange) },
-                supportingText = hoursLabel(segment.hours)?.let { hours -> { Text(hours, maxLines = 1) } },
+                supportingText = hoursLabel(segment.hours, LocalUse24Hour.current)?.let { hours -> { Text(hours, maxLines = 1) } },
                 modifier = Modifier.weight(1f).testTag("segment_name_$index")
             )
             IconButton(onClick = { onDraftChange(draft.withDays(index, segment.days - 1)) }, enabled = enabled,

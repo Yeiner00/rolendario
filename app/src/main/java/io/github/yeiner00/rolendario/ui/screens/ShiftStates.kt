@@ -61,9 +61,9 @@ private fun hoursParts(hours: String?): Pair<String, String>? {
 }
 
 /** "19:00–07:00 (+1)": el turno termina al día siguiente del que lo muestra el calendario. */
-internal fun hoursLabel(hours: String?): String? {
+internal fun hoursLabel(hours: String?, use24: Boolean = true): String? {
     val (start, end) = hoursParts(hours) ?: return hours?.takeIf { it.isNotBlank() }
-    return "$start–$end" + if (end <= start) " (+1)" else ""
+    return displayHours("$start–$end", use24) + if (end <= start) " (+1)" else ""
 }
 
 /** Roles del historial resueltos una sola vez: qué rol gobierna cada fecha y sus letras. */

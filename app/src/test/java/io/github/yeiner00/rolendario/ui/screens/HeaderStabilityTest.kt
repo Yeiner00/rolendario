@@ -121,7 +121,7 @@ class HeaderStabilityTest {
         }
         if (atRest) assertEquals("$context: solo el mes actual debe verse", listOf(currentId), visible.map { it.first })
         val sorted = visible.sortedBy { it.second }
-        sorted.zipWithNext { a, b ->
+        sorted.zipWithNext().forEach { (a, b) ->
             assertTrue("$context: dos meses se solapan (${a.third} > ${b.second})", a.third <= b.second + tolerance)
         }
     }
@@ -335,7 +335,7 @@ class HeaderStabilityTest {
 
         for (text in listOf(month, year, composeTestRule.onNodeWithText("HOY", useUnmergedTree = true))) {
             val results = mutableListOf<TextLayoutResult>()
-            text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(results)) }
             val result = results.single()
             val label = result.layoutInput.text.text
             val visibleWidth = text.fetchSemanticsNode().boundsInRoot.width

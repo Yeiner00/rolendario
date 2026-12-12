@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Fechas y calendario -->
     <string name="locale_tag">en-US</string>
@@ -128,7 +128,8 @@
     <!-- Pagos -->
     <string name="pays_intro">When do you get paid? The calendar marks paydays with a green dot.</string>
     <string name="pays_government_years">Half-month pay, school salary and aguinaldo for %1$s, per Costa Rica\'s National Treasury.</string>
-    <string name="pays_government_missing_year">The %1$d dates aren\'t in the app yet. They arrive with an update once the Treasury publishes them.</string>
+    <!-- El número es un año, no una cantidad de fechas. -->
+    <string name="pays_government_missing_year" tools:ignore="PluralsCandidate">The %1$d dates aren\'t in the app yet. They arrive with an update once the Treasury publishes them.</string>
     <string name="pays_biweekly_anchor">A day you got paid or will get paid:</string>
     <string name="pays_move_to_workday">If it falls on a weekend or holiday, move it to the previous business day</string>
     <string name="pays_upcoming">Next: %1$s</string>
@@ -180,7 +181,7 @@
     <string name="note_remind">Remind</string>
     <string name="note_time">Time: %1$s</string>
     <string name="note_yearly">Every year</string>
-    <string name="note_battery_hint">Android may delay the reminder depending on battery saving.</string>
+    <string name="note_battery_hint">Android may delay reminders, especially when Battery Saver is on.</string>
     <string name="delete">Delete</string>
     <string name="saving">Saving…</string>
     <string name="note_delete_title">Delete this item?</string>
@@ -196,19 +197,20 @@
     <string name="reminder_detail">Reminder · %1$s</string>
 
     <!-- Validaciones -->
-    <string name="cycle_min_segments">The rotation needs at least %1$d blocks</string>
-    <string name="cycle_max_segments">The rotation allows at most %1$d blocks</string>
+    <!-- Límites de 2 y 6 tramos y rangos de 1 a 31 días, siempre en plural. -->
+    <string name="cycle_min_segments" tools:ignore="PluralsCandidate">The rotation needs at least %1$d blocks</string>
+    <string name="cycle_max_segments" tools:ignore="PluralsCandidate">The rotation allows at most %1$d blocks</string>
     <string name="cycle_needs_work">The rotation needs at least one work block</string>
     <string name="cycle_needs_free">The rotation needs at least one off block</string>
-    <string name="cycle_days_range">Each block must last between %1$d and %2$d days</string>
+    <string name="cycle_days_range" tools:ignore="PluralsCandidate">Each block must last between %1$d and %2$d days</string>
     <string name="mark_problem_empty_name">Enter a name.</string>
-    <string name="mark_problem_long_name">Use %1$d characters at most.</string>
+    <string name="mark_problem_long_name" tools:ignore="PluralsCandidate">Use %1$d characters at most.</string>
     <string name="mark_problem_duplicate">There\'s already a mark with that name.</string>
     <string name="mark_problem_letters">Enter one or two letters.</string>
     <string name="mark_problem_invalid_hours">The hours aren\'t valid.</string>
     <string name="mark_problem_same_hours">It must end at a different time.</string>
     <string name="mark_gone">This mark is no longer in the catalog.</string>
-    <string name="note_problem_length">Enter a detail of up to %1$d characters.</string>
+    <string name="note_problem_length" tools:ignore="PluralsCandidate">Enter a detail of up to %1$d characters.</string>
     <string name="note_problem_generic">Check the details.</string>
     <string name="note_save_failed">Couldn\'t save the change. Your text is still here; try again.</string>
 
@@ -344,7 +346,7 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <string name="a11y_days_range">Between %1$d and %2$d days</string>
+    <string name="a11y_days_range" tools:ignore="PluralsCandidate">Between %1$d and %2$d days</string>
     <string name="a11y_segment_color">%1$s color: %2$s</string>
     <string name="a11y_change_color">Change color or type</string>
     <string name="a11y_chosen">Selected</string>
@@ -374,8 +376,10 @@
         <item>Coral</item>
         <item>Sage</item>
     </string-array>
-    <string name="role_replaces_one">The change saved for %1$s will be replaced.</string>
-    <string name="role_replaces_many">%1$d saved changes will be replaced (from %2$s).</string>
+    <plurals name="role_replaces">
+        <item quantity="one">The change saved for %2$s will be replaced.</item>
+        <item quantity="other">%1$d saved changes will be replaced (from %2$s).</item>
+    </plurals>
     <string name="transition_free_one">%1$s will be off (it was a work day in the previous rotation).</string>
     <string name="transition_free_many">%1$s to %2$s will be off (they were work days in the previous rotation).</string>
     <string name="transition_work_one">%1$s will be a work day again.</string>
@@ -439,7 +443,7 @@
     <string name="about_intro">View the introduction</string>
     <string name="about_intro_hint">Rotation, marks and themes in three pages</string>
     <string name="about_privacy">Privacy policy</string>
-    <string name="about_privacy_hint">Your data stays on your phone</string>
+    <string name="about_privacy_hint">Local storage and Android backup</string>
     <string name="privacy_url">https://yeiner00.github.io/rolendario/privacy.html</string>
     <string name="about_source">Source code</string>
     <string name="about_licenses_hint">The open source the app uses</string>
@@ -475,7 +479,7 @@
     <string name="welcome_place_marks">More options → Marks</string>
     <string name="welcome_hint_logbook">Search what you wrote in the\u0020</string>
     <string name="welcome_themes_title">In the colors you like</string>
-    <string name="welcome_themes_body">Three dark themes and three light ones, all made to read your rotation at a glance. Navy and gold is the default: its black background uses less battery on OLED screens.</string>
+    <string name="welcome_themes_body">Three dark themes and three light ones, all made to read your rotation at a glance. Navy and gold, the default theme, has a black background.</string>
     <string name="welcome_hint_themes">Tap one to try it, or change it in\u0020</string>
     <string name="welcome_place_themes">More options → Themes</string>
     <string name="welcome_start">Get started</string>

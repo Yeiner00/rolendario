@@ -84,9 +84,16 @@ sin Internet, sin cuenta y sin anuncios.
 ### A tu gusto
 
 - Seis temas, tres claros y tres oscuros. **Marino y oro**, el predeterminado,
-  usa fondo negro y gasta menos batería en pantallas OLED.
+  usa fondo negro.
 - Etiquetas y colores personalizables para cada tramo del rol.
 - Compatible con TalkBack.
+
+## Si usabas el APK 1.1
+
+La versión de Google Play se instala como una aplicación distinta. Los apuntes
+y el rol de la 1.1 se quedan en la instalación anterior. Conserva esa app hasta
+que hayas copiado y comprobado tus datos en la nueva. No borres sus datos ni la
+desinstales antes. La versión 2.0 de Play se actualiza con el mismo identificador.
 
 ## Primeros pasos
 
@@ -109,7 +116,9 @@ se configuran los **Feriados**, los **Pagos**, las **Marcas** y los **Temas**.
 
 ## Privacidad
 
-Todos los datos se guardan solo en el teléfono. Rolendario no pide permiso de
+Rolendario guarda los datos en el almacenamiento privado de la app. Android puede
+incluirlos en copias de seguridad y transferirlos a un teléfono nuevo según tus ajustes.
+Rolendario no pide permiso de
 acceso a Internet, así que no puede enviar información a ningún servidor; solo
 solicita los permisos de notificaciones y de reprogramar los avisos al reiniciar
 el teléfono. Consulta la [política de privacidad](docs/privacidad.html).

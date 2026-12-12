@@ -25,24 +25,26 @@ TU ROL, CLARO
 • Cambia de rol a partir de una fecha sin perder tu historial.
 
 CADA COSA EN SU DÍA
-• Apuntes en cualquier día, con aviso a la hora que elijas o cada año, para cumpleaños y fechas que se repiten.
+• Apuntes en cualquier día, con avisos únicos o anuales para cumpleaños y otras fechas. Elige la hora del aviso. Android puede retrasar la entrega.
 • Marcas para lo que pasa fuera de tu rol: guardias, horas extra, disponibilidad, capacitaciones o las que crees tú, con su horario y un detalle corto, como el nombre del curso.
 • Cada marca se ve en el calendario con su propia insignia de color.
 • La Bitácora reúne todos tus apuntes y marcas ordenados por mes, con buscador y filtros por tipo.
 
 FERIADOS Y PAGOS
 • Los feriados nacionales de tu país: Costa Rica, el resto de Latinoamérica de habla hispana, España y Estados Unidos.
-• Tus días de pago: quincenal, mensual, cada dos semanas o semanal. Si caen en fin de semana o feriado, se adelantan al día hábil anterior.
+• Tus días de pago: quincenal, mensual, cada dos semanas o semanal. Puedes adelantar los pagos que caen en fin de semana o feriado al día hábil anterior.
 • En Costa Rica, también las fechas de pago del Gobierno.
 
 A TU GUSTO
-• Seis temas, tres claros y tres oscuros. Marino y oro, el de fábrica, tiene fondo negro y gasta menos batería en pantallas OLED.
+• Seis temas, tres claros y tres oscuros. Marino y oro, el de fábrica, tiene fondo negro.
 
 TUS DATOS SON TUYOS
-Rolendario funciona sin Internet, sin cuenta y sin anuncios. Todo se guarda solo en tu teléfono; la app ni siquiera tiene permiso para conectarse a Internet.
+Rolendario funciona sin Internet, sin cuenta y sin anuncios. La app guarda tus datos en el teléfono y no tiene permiso para conectarse a Internet. Según tus ajustes, Android puede hacer copias de seguridad o transferir tus datos a otro dispositivo.
 
 AVISO
-Rolendario es una aplicación independiente y no representa a ninguna institución ni entidad del Gobierno. Las fechas de pago se toman del calendario oficial de la Tesorería Nacional de Costa Rica, y los feriados de la biblioteca de código abierto python-holidays; ambos se actualizan cada año con la app. Ante cualquier duda, consulta la fuente oficial.
+Rolendario es una aplicación independiente y no representa a ninguna institución ni entidad del Gobierno. Los feriados provienen de la biblioteca de código abierto python-holidays. Para los pagos del Gobierno de Costa Rica usamos los calendarios de salarios y pensiones de la Tesorería Nacional.
+2026 · https://www.hacienda.go.cr/docs/CalendarioDeSalariosYPensiones2026.pdf
+2027 · https://www.hacienda.go.cr/docs/Calendario_Salarios_y_Pensiones_2027.pdf
 
 Rolendario es de código abierto: https://github.com/Yeiner00/rolendario
 ```
@@ -68,6 +70,7 @@ Rolendario ahora también en inglés.
 
 • Con el teléfono en inglés, toda la app sale en inglés, con fechas al estilo de Estados Unidos.
 • Feriados de Estados Unidos.
+• Los horarios y avisos respetan el formato de 12 o 24 horas de tu teléfono.
 • Puedes elegir el idioma de la app en los ajustes de Android (13 o más).
 ```
 
@@ -75,6 +78,6 @@ Rolendario ahora también en inglés.
 
 | Recurso | Archivo | Requisito de Play |
 |---|---|---|
-| Icono | `icono-512.png` | 512×512 PNG |
+| Icono | `icono-512.png` | 512×512 PNG RGBA de 32 bits |
 | Gráfico destacado | `grafico-destacado.png` | 1024×500 PNG sin transparencia |
 | Capturas del teléfono | `captura-1` a `captura-5` (en ese orden) | 2 a 8, proporción máxima 2:1 |

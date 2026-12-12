@@ -19,20 +19,33 @@ if (-not (Test-Path -LiteralPath $keystore)) {
     throw "No se encontró la clave de subida en $keystore. Restáurala desde tu respaldo o define KEYSTORE_PATH."
 }
 
-$secure = Read-Host 'Contraseña de la clave de subida' -AsSecureString
-$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-try {
-    $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
-} finally {
-    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
-}
-
-$env:STORE_PASSWORD = $plain
-$env:KEY_PASSWORD = $plain
-$plain = $null
+$keytool = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin\keytool.exe' } else { 'keytool.exe' }
 
 Push-Location $repoRoot
 try {
+    do {
+        $secure = Read-Host 'Contraseña de la clave de subida (Enter vacío para cancelar)' -AsSecureString
+        try {
+            if ($secure.Length -eq 0) { throw 'Firma cancelada.' }
+            $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+            try {
+                $env:STORE_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+            } finally {
+                [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+            }
+        } finally {
+            $secure.Dispose()
+        }
+        # keytool lee la contraseña desde el entorno, nunca desde la línea de comandos.
+        & $keytool -list -keystore $keystore -alias upload -storepass:env STORE_PASSWORD
+        $valid = $LASTEXITCODE -eq 0
+        if (-not $valid) {
+            Remove-Item Env:STORE_PASSWORD -ErrorAction SilentlyContinue
+            Write-Warning 'No se pudo abrir la clave upload. Revisa la contraseña o pulsa Enter para cancelar.'
+        }
+    } until ($valid)
+    $env:KEY_PASSWORD = $env:STORE_PASSWORD
+    Write-Host 'Clave verificada. Generando el AAB firmado...' -ForegroundColor Green
     # La configuración de firma solo debe existir durante esta ejecución.
     & .\gradlew.bat --no-daemon --no-configuration-cache :app:bundleRelease
     if ($LASTEXITCODE -ne 0) { throw "Gradle falló con código $LASTEXITCODE." }

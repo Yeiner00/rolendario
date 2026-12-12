@@ -44,6 +44,8 @@ class DayDetailHeaderTest {
 
     private fun showPanel(
         notes: List<DayNote> = emptyList(),
+        selected: LocalDate = date,
+        today: LocalDate = LocalDate.of(2026, 9, 10),
         onAdd: () -> Unit = {},
         onEdit: (DayNote) -> Unit = {}
     ) {
@@ -52,13 +54,13 @@ class DayDetailHeaderTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
                 RolendarioTheme {
                     DayDetailPanel(
-                        selectedDate = date,
+                        selectedDate = selected,
                         config = config,
                         modifier = Modifier.height(320.dp),
                         notes = notes,
                         onAddNote = { onAdd() },
                         onEditNote = onEdit,
-                        today = LocalDate.of(2026, 9, 10)
+                        today = today
                     )
                 }
             }
@@ -72,7 +74,7 @@ class DayDetailHeaderTest {
         showPanel(onAdd = { additions++ })
         val dateNode = rule.onNodeWithTag("day_detail_date", useUnmergedTree = true)
         val add = rule.onNodeWithTag("add_day_note")
-        dateNode.assertTextEquals("Miércoles 30 sep  ·  En 20 días  ·  Trabajo")
+        dateNode.assertTextEquals("Miércoles 30 sep\u00A0·\u00A0En 20 días\u00A0·\u00A0Trabajo")
         // El fondo compacto puede ser menor; los toques conservan su área mínima.
         add.assertIsDisplayed().assertIsEnabled()
             .assertContentDescriptionEquals("Agregar apunte")
@@ -90,6 +92,8 @@ class DayDetailHeaderTest {
         assertEquals("La fecha debe verse completa", layout.layoutInput.text.length,
             layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
         for (line in 0 until layout.lineCount) {
+            val text = layout.layoutInput.text.text.substring(layout.getLineStart(line), layout.getLineEnd(line)).trim()
+            assertFalse("Separador suelto en $text", text.startsWith("·") || text.endsWith("·"))
             assertFalse("La fecha no debe abreviarse", layout.isLineEllipsized(line))
             assertTrue("Cada línea debe caber en su espacio", layout.getLineRight(line) <= dateBounds.width + 1f)
         }
@@ -100,6 +104,21 @@ class DayDetailHeaderTest {
         add.performClick()
         // Catálogo vacío: el + abre el apunte directo, sin menú.
         rule.runOnIdle { assertEquals(1, additions) }
+    }
+
+    @Test fun nextYearHeaderNeverLeavesASeparatorAlone() {
+        showPanel(selected = LocalDate.of(2027, 1, 2), today = LocalDate.of(2026, 12, 12))
+        val layouts = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithTag("day_detail_date", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
+        val result = layouts.single()
+        assertTrue(result.layoutInput.text.text.contains("2027"))
+        assertEquals(2, result.lineCount)
+        for (line in 0 until result.lineCount) {
+            val value = result.layoutInput.text.text.substring(result.getLineStart(line), result.getLineEnd(line)).trim()
+            assertFalse("Separador suelto en $value", value.startsWith("·") || value.endsWith("·"))
+            assertFalse(result.isLineEllipsized(line))
+        }
     }
 
     @Test

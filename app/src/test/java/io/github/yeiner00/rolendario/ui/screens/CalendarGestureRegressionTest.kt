@@ -30,6 +30,40 @@ class CalendarGestureRegressionTest {
     }
 
     @Test
+    fun rapidSwipesAcrossNewYearKeepTheGridAndTitleTogether() {
+        val vm = viewModel()
+        val december = YearMonth.of(2026, 12)
+        vm.selectMonth(december)
+        val selected = vm.selectedDate.value
+        rule.setContent { RolendarioTheme { MainScreen(vm) } }
+        rule.waitForIdle()
+        val pager = rule.onNodeWithTag("month_pager")
+        rule.mainClock.autoAdvance = false
+        try {
+            // Mismo recorrido que en el teléfono. Invertir antes de que termine el ajuste.
+            repeat(8) { index ->
+                val forward = index % 2 == 0
+                pager.performTouchInput {
+                    val from = Offset(width * .81f, centerY)
+                    val to = Offset(width * .16f, centerY)
+                    if (forward) swipe(from, to, 360) else swipe(to, from, 360)
+                }
+                rule.mainClock.advanceTimeBy(80)
+                rule.onNodeWithTag("header_month", useUnmergedTree = true)
+                    .assertTextEquals(if (forward) "Enero" else "Diciembre")
+                rule.onNodeWithTag("header_year", useUnmergedTree = true)
+                    .assertTextEquals(if (forward) "2027" else "2026")
+            }
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
+        rule.waitForIdle()
+        assertEquals(december, vm.currentMonth.value)
+        assertEquals(selected, vm.selectedDate.value)
+        rule.onNodeWithContentDescription("Día 15, diciembre de 2026,", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `restored pager cannot overwrite a newer month or oscillate`() {
         val vm = viewModel()
         val visible = mutableStateOf(true)

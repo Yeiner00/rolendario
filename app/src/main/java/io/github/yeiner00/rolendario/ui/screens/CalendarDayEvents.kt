@@ -57,6 +57,15 @@ private class EventLabels(resources: android.content.res.Resources) {
 private val DefaultNoteColor = Color(0xFF9F72E5)
 private val DefaultOnNoteColor = Color(0xFF1A1A1A)
 
+@Composable
+internal fun CalendarDayNumber(day: String, color: ColorProducer, bold: Boolean, modifier: Modifier = Modifier) {
+    BasicText(day, color = color,
+        style = MaterialTheme.typography.bodyMedium.merge(
+            fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold,
+            textAlign = TextAlign.Center),
+        maxLines = 1, modifier = modifier.testTag("day_number"))
+}
+
 /** Cambia la colocación en medición; el arrastre no recompone las 42 fechas. */
 @Composable
 internal fun CalendarDayEvents(
@@ -134,11 +143,7 @@ internal fun CalendarDayEvents(
     Layout(
         modifier = modifier,
         content = {
-            BasicText(day, color = numberColorProducer ?: ColorProducer { numberColor },
-                style = MaterialTheme.typography.bodyMedium.merge(
-                    fontWeight = if (isToday || emphasizeNumber) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    textAlign = TextAlign.Center),
-                maxLines = 1, modifier = Modifier.testTag("day_number"))
+            CalendarDayNumber(day, numberColorProducer ?: ColorProducer { numberColor }, isToday || emphasizeNumber)
             events.forEach { event -> CalendarEventMarker(event, markerStyle) }
             // Opciones acotadas: solo se coloca el contador que cabe en esta altura.
             // El texto y las celdas conservan su identidad al invertir el gesto.
@@ -149,9 +154,11 @@ internal fun CalendarDayEvents(
                     modifier = Modifier.testTag("event_overflow"))
             }
             // Al final: los índices de puntos y contadores no cambian.
-            val measurer = rememberTextMeasurer()
-            corner.forEach { CornerBadgeIcon(it, measurer) }
-            for (shown in 1..cornerOverflow) OverflowBadgeIcon(corner.size - shown, measurer)
+            if (corner.isNotEmpty()) {
+                val measurer = rememberTextMeasurer()
+                corner.forEach { CornerBadgeIcon(it, measurer) }
+                for (shown in 1..cornerOverflow) OverflowBadgeIcon(corner.size - shown, measurer)
+            }
             if (stateLetter != null) {
                 BasicText(stateLetter, color = { textColor },
                     style = StateLetterStyle, maxLines = 1, modifier = Modifier.testTag("state_letter"))
@@ -172,7 +179,7 @@ internal fun CalendarDayEvents(
         val circleBase = maxOf(number.height, minOf(numberLineHeight.roundToPx(), height))
         fun clearTop(markerHeight: Int) = (circleBase + MarkerTopGap.roundToPx())
             .coerceAtMost(height - markerHeight).coerceAtLeast(number.height + gap)
-        val tallCell = showLabels() && height >= 70.dp.roundToPx() && height - clearTop(labelHeight) >= labelHeight
+        val tallCell = height >= 70.dp.roundToPx() && height - clearTop(labelHeight) >= labelHeight && showLabels()
         // Con insignias, la celda alta no abre pago y feriado en etiquetas (la leyenda y el
         // panel ya los nombran): siguen siendo puntos y el espacio agranda las insignias.
         val labels = tallCell && !iconStyle

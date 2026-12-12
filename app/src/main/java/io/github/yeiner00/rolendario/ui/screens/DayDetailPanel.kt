@@ -35,8 +35,10 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.utils.ShiftCalculator
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.Radius
@@ -51,6 +53,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+
+// El punto medio no puede quedar solo al principio o al final de una línea.
+private const val DETAIL_SEPARATOR = "\u00A0·\u00A0"
 
 @Composable
 internal fun DayDetailPanel(
@@ -78,8 +83,8 @@ internal fun DayDetailPanel(
     // "Noche  ·  19:00–07:00 (+1)": el estado del día y, si lo tiene, su horario.
     val use24 = LocalUse24Hour.current
     val shiftLabel = remember(selectedDate, config, use24) {
-        val look = dayLooks(listOf(selectedDate), config).single()
-        listOfNotNull(look.name, hoursLabel(look.segment?.hours, use24)).joinToString("  ·  ")
+        val segment = ShiftCalculator.stateAt(selectedDate, config).segment
+        listOfNotNull(config.nameOf(segment), hoursLabel(segment.hours, use24)).joinToString(DETAIL_SEPARATOR)
     }
     // "Lunes 30 nov · En 20 días · Bravo": fecha corta y, en gris, su distancia a hoy y su turno.
     // Todo en un mismo texto: con letra grande pasa a dos líneas en vez de cortarse.
@@ -92,9 +97,9 @@ internal fun DayDetailPanel(
             append(shortDayLabel(resources, selectedDate, (today ?: LocalDate.now()).year))
             if (today != null) {
                 withStyle(SpanStyle(color = relativeColor, fontSize = relativeSize, fontWeight = FontWeight.Normal)) {
-                    append("  ·  ")
+                    append(DETAIL_SEPARATOR)
                     append(relativeDayLabel(resources, selectedDate, today) ?: resources.getString(R.string.day_today))
-                    append("  ·  ")
+                    append(DETAIL_SEPARATOR)
                     append(shiftLabel)
                 }
             }
@@ -145,7 +150,7 @@ internal fun DayDetailPanel(
             ) {
                 Text(
                     text = formattedDate,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

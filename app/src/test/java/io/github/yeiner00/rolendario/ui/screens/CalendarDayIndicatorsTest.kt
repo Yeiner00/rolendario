@@ -70,6 +70,32 @@ class CalendarDayIndicatorsTest {
         assertEquals(expected.height, actual.height, 0.01f)
     }
 
+    @Test fun addingAndRemovingNotesKeepsNumberAndTapTargetInPlace() {
+        val counts = mutableStateOf<Map<LocalDate, DayNoteCounts>>(emptyMap())
+        rule.setContent {
+            RolendarioTheme {
+                CalendarDaysGrid(
+                    currentMonth = YearMonth.from(initialSelection),
+                    selectedDate = initialSelection, config = ShiftConfig.DEFAULT, isExpanded = true,
+                    today = today, onDayClick = { taps += it }, noteCounts = counts.value
+                )
+            }
+        }
+        val date = initialSelection
+        val id = day(date).fetchSemanticsNode().id
+        val bounds = day(date).fetchSemanticsNode().boundsInRoot
+        val number = marker("day_number", date).fetchSemanticsNode().boundsInRoot
+        for (hasNote in listOf(true, false)) {
+            rule.runOnIdle { counts.value = if (hasNote) mapOf(date to DayNoteCounts(notes = 1)) else emptyMap() }
+            if (hasNote) marker("note_marker", date).assertIsDisplayed() else marker("note_marker", date).assertDoesNotExist()
+            assertEquals(id, day(date).fetchSemanticsNode().id)
+            assertSameBounds(bounds, day(date).fetchSemanticsNode().boundsInRoot)
+            assertSameBounds(number, marker("day_number", date).fetchSemanticsNode().boundsInRoot)
+            day(date).assertIsSelected().performClick()
+        }
+        assertEquals(listOf(date, date), taps)
+    }
+
     // Los nombres de prueba se conservan; las aserciones siguen el diseño restaurado.
     @Test fun `today keeps its circle independently of selection and coexists with note and pay markers`() {
         show()

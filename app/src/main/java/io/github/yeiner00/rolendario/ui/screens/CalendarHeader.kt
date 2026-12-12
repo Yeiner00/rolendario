@@ -53,7 +53,8 @@ internal fun CalendarDateHeader(
     modifier: Modifier = Modifier
 ) {
     val monthStyle = MaterialTheme.typography.titleLarge
-    val textMeasurer = rememberTextMeasurer()
+    // Los doce meses y el año a escala normal y ajustada, incluso al cruzar de año.
+    val textMeasurer = rememberTextMeasurer(cacheSize = 32)
     val density = LocalDensity.current
     val yearText by remember(pagerState, anchorMonth) {
         derivedStateOf { monthForPage(anchorMonth, pagerState.currentPage).year.toString() }

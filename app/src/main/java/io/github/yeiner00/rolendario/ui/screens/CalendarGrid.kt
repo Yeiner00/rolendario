@@ -13,7 +13,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -51,6 +53,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
+
+// Identidad estable para poder omitir las celdas sin cambios al mover la selección.
+private val EmptyCounts = DayNoteCounts()
 
 @Composable
 internal fun CalendarDaysGrid(
@@ -94,6 +99,17 @@ internal fun CalendarDaysGrid(
         baseDays.indexOfFirst { it.date == date } / 7
     }
     val pressedDate = remember { mutableStateOf<LocalDate?>(null) }
+    // Todas las marcas comparten el mismo umbral. El tamaño de cada celda decide qué cabe.
+    val showEventLabels = remember(panelDragState) {
+        derivedStateOf {
+            if (panelDragState == null) return@derivedStateOf true
+            val anchors = panelDragState.anchors
+            val normal = anchors.positionOf(DayPanelAnchor.Normal)
+            val expanded = anchors.positionOf(DayPanelAnchor.Expanded)
+            val offset = panelDragState.offset
+            offset < normal || (expanded > normal && offset >= (normal + expanded) / 2)
+        }
+    }
 
     Column(
         modifier = modifier
@@ -148,18 +164,8 @@ internal fun CalendarDaysGrid(
                                 stateLetter = look.letter,
                                 holidayName = holidayName,
                                 payInfo = payInfo,
-                                noteCounts = noteCounts[date] ?: DayNoteCounts(),
-                                showEventLabels = {
-                                    val anchors = panelDragState?.anchors
-                                    val normal = anchors?.positionOf(DayPanelAnchor.Normal)
-                                    val expanded = anchors?.positionOf(DayPanelAnchor.Expanded)
-                                    val offset = panelDragState?.offset
-                                    // Etiquetas con los días altos: el mes ampliado al bajar el panel y, al
-                                    // subirlo, desde la mitad del camino a la semana, que también las lleva.
-                                    panelDragState == null || (normal != null && offset != null &&
-                                        (offset < normal || (expanded != null && expanded > normal &&
-                                            offset >= (normal + expanded) / 2)))
-                                },
+                                noteCounts = noteCounts[date] ?: EmptyCounts,
+                                showEventLabels = { showEventLabels.value },
                                 onDayClick = onDayClick,
                                 isExpanded = isExpanded,
                                 pressedDate = pressedDate
@@ -243,7 +249,7 @@ internal fun CalendarWeekGrid(
                     stateLetter = look.letter,
                     holidayName = holidayName,
                     payInfo = payInfo,
-                    noteCounts = noteCounts[date] ?: DayNoteCounts(),
+                    noteCounts = noteCounts[date] ?: EmptyCounts,
                     // Los días miden como los del mes con el panel escondido: llevan sus mismas etiquetas.
                     showEventLabels = { true },
                     onDayClick = onDayClick,
@@ -285,14 +291,15 @@ internal fun CalendarWeekRows(
         // Conservar las seis filas compuestas y sus keys; medir solo las que
         // se van a colocar dentro del recorte. Al invertir el gesto vuelven a
         // medirse con sus restricciones actuales, sin recrear las celdas.
-        val placeables = rows.mapIndexedNotNull { row, measurable ->
+        val rowConstraints = Constraints.fixed(width, rowHeight)
+        val placeables = Array(rows.size) { row ->
             val y = row * rowHeight - shift
-            if (y < height && y + rowHeight > 0) {
-                y to measurable.measure(Constraints.fixed(width, rowHeight))
-            } else null
+            if (y < height && y + rowHeight > 0) rows[row].measure(rowConstraints) else null
         }
         layout(width, height) {
-            placeables.forEach { (y, placeable) -> placeable.placeRelative(0, y) }
+            placeables.forEachIndexed { row, placeable ->
+                placeable?.placeRelative(0, row * rowHeight - shift)
+            }
         }
     }
 }
@@ -336,10 +343,10 @@ private fun RowScope.CalendarDayCell(
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
     // Los textos de TalkBack se arman solo al leer la semántica, nunca al dibujar.
     val resources = LocalResources.current
-    val fullDate = remember(date, resources) {
+    val fullDate by remember(date, resources) { lazy {
         resources.getString(R.string.a11y_day_full, date.dayOfMonth,
             date.month.getDisplayName(TextStyle.FULL, appLocale), date.year)
-    }
+    } }
     // TalkBack nombra cada marca con su horario, en el orden del catálogo: ", guardia de noche 00:00–11:00".
     val catalog = LocalMarkCatalog.current
     val use24 = LocalUse24Hour.current
@@ -348,10 +355,13 @@ private fun RowScope.CalendarDayCell(
             ", " + catalog.nameOf(mark.id).lowercase(appLocale) + (displayHours(mark.hoursText, use24)?.let { " $it" } ?: "")
         }
     }
-    // Marcos sin cambiar la caja, el tamaño del número ni el área de toque.
+    val letter = stateLetter.takeIf { isCurrentMonth }
+    val onlyNumber = holidayName == null && payInfo == null && letter == null && noteCounts == EmptyCounts
+    // El fondo ya se dibuja redondeado. El recorte adicional protege las insignias
+    // de las esquinas cuando el panel se mueve.
     val cellMod = (if (isExpanded) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f).aspectRatio(1f))
         .padding(2.dp)
-        .clip(Radius.cell)
+        .then(if (onlyNumber) Modifier else Modifier.clip(Radius.cell))
         .pointerInput(date, pressedDate) {
             // Sin consumir: el pager, el panel y clickable reciben el mismo gesto.
             awaitEachGesture {
@@ -399,7 +409,7 @@ private fun RowScope.CalendarDayCell(
         Box(
             modifier = Modifier.fillMaxSize()
                 .testTag("day_surface")
-                .drawWithCache {
+                .drawBehind {
                     val radius = CornerRadius(4.dp.toPx())
                     val stroke = 0.35.dp.toPx()
                     val inset = 2.dp.toPx() + stroke / 2f
@@ -411,21 +421,19 @@ private fun RowScope.CalendarDayCell(
                     val center = Offset(size.width / 2f, numberTop + numberHeight / 2f)
                     val circle = minOf(numberLineHeight.toPx() / 2f + SELECTION_RADIUS_EXTRA.toPx(),
                         size.width / 2f - 1.dp.toPx(), center.y - 1.dp.toPx())
-                    onDrawBehind {
-                        drawRoundRect(baseColor, cornerRadius = radius)
-                        if (!appearance.flatSurfaces && isInSelectedBlock && size.minDimension > inset * 2f) {
-                            drawRoundRect(
-                                color = periodOutline,
-                                topLeft = Offset(inset, inset),
-                                size = Size(size.width - inset * 2f, size.height - inset * 2f),
-                                cornerRadius = CornerRadius((radius.x - inset).coerceAtLeast(0f)),
-                                style = Stroke(stroke)
-                            )
-                        }
-                        if (circle > 0f) {
-                            if (showsSelection()) drawCircle(borderColor, circle, center)
-                            else if (isToday) drawCircle(borderColor, circle - ring / 2f, center, style = Stroke(ring))
-                        }
+                    drawRoundRect(baseColor, cornerRadius = radius)
+                    if (!appearance.flatSurfaces && isInSelectedBlock && size.minDimension > inset * 2f) {
+                        drawRoundRect(
+                            color = periodOutline,
+                            topLeft = Offset(inset, inset),
+                            size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                            cornerRadius = CornerRadius((radius.x - inset).coerceAtLeast(0f)),
+                            style = Stroke(stroke)
+                        )
+                    }
+                    if (circle > 0f) {
+                        if (showsSelection()) drawCircle(borderColor, circle, center)
+                        else if (isToday) drawCircle(borderColor, circle - ring / 2f, center, style = Stroke(ring))
                     }
                 }
         ) {
@@ -433,7 +441,16 @@ private fun RowScope.CalendarDayCell(
                 // Marca con el área completa de la celda; el círculo se dibuja en la superficie.
                 Box(Modifier.matchParentSize().testTag(if (isToday) "today_marker" else "selection_marker"))
             }
-            CalendarDayEvents(
+            // El número solo necesita una línea, independientemente de la altura de la fila.
+            if (onlyNumber) {
+                CalendarDayNumber(
+                    date.dayOfMonth.toString(), numberColor,
+                    bold = isToday || (appearance.flatSurfaces && isInSelectedBlock),
+                    modifier = Modifier.align(Alignment.TopCenter)
+                        .padding(top = DAY_CONTENT_PADDING, bottom = 2.dp)
+                        .heightIn(max = with(LocalDensity.current) { numberLineHeight.toDp() })
+                )
+            } else CalendarDayEvents(
                 day = date.dayOfMonth.toString(),
                 isToday = isToday,
                 textColor = finalTextColor,
@@ -453,15 +470,15 @@ private fun RowScope.CalendarDayCell(
                 guardNightColor = appearance.guardNight,
                 contentTop = DAY_CONTENT_PADDING,
                 // Fuera del mes la celda es gris y no muestra el estado: tampoco su letra.
-                stateLetter = stateLetter.takeIf { isCurrentMonth },
+                stateLetter = letter,
                 modifier = Modifier.fillMaxSize().padding(top = DAY_CONTENT_PADDING, bottom = 2.dp)
             )
         }
     }
 }
 
-/** Espera antes de mover el círculo al dedo apoyado: el tap timeout de Android (100 ms). */
-private const val PRESS_PREVIEW_DELAY_MS = 100L
+/** Espera antes de mover el círculo al dedo apoyado: deja que el pager detecte primero un deslizamiento. */
+private const val PRESS_PREVIEW_DELAY_MS = 64L
 
 /** Relleno superior del número; el círculo de selección y el aro de hoy se centran con él. */
 private val DAY_CONTENT_PADDING = 6.dp

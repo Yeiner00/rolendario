@@ -145,6 +145,6 @@ class MarkPanelTest {
         val expected = if (io.github.yeiner00.rolendario.utils.ShiftCalculator.isWorkDay(today, config))
             config.workLabel else config.freeLabel
         rule.onNodeWithTag("day_detail_date", useUnmergedTree = true)
-            .assertTextEquals("Sábado 5 dic  ·  Hoy  ·  $expected")
+            .assertTextEquals("Sábado 5 dic\u00A0·\u00A0Hoy\u00A0·\u00A0$expected")
     }
 }

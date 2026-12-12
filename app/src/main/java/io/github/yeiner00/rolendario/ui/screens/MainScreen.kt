@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -99,13 +100,13 @@ private fun MainScreenContent(
     var showPays by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
-    val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
+    // El toque invalida la página visible y el detalle, no el Scaffold ni la barra superior.
+    val selection = viewModel.selectedDate.collectAsStateWithLifecycle()
     val config by viewModel.shiftConfig.collectAsStateWithLifecycle()
     val configLoadState by viewModel.configLoadState.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
     val notesController = viewModel.notes
     val noteWindow by notesController.window.collectAsStateWithLifecycle()
-    val noteList = noteWindow.forDate(selectedDate)
     val noteSave by notesController.save.collectAsStateWithLifecycle()
     val loadedCounts = remember(noteWindow) { noteWindow.countsByDate() }
     val noteCounts = if (catalogReady) loadedCounts else emptyMap()
@@ -116,9 +117,8 @@ private fun MainScreenContent(
     var editorYearly by rememberSaveable(viewModel) { mutableStateOf(false) }
     // Registro de marca abierto: "fecha|id de la marca".
     var markEntry by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
-    val notesForDate = noteList.notes
-    val notesLoading = noteList.loading || !catalogReady
     val addNote: (DayEntry) -> Unit = { entry ->
+        val selectedDate = selection.value
         notesController.reset()
         if (entry is DayEntry.MarkEntry) markEntry = "$selectedDate|${entry.markId}"
         else {
@@ -427,7 +427,7 @@ private fun MainScreenContent(
                 Row(modifier = Modifier.fillMaxSize()) {
                     CalendarMonthPager(
                         pagerState = pagerState, anchorMonth = anchorMonth,
-                        selectedDate = selectedDate, config = config, today = today,
+                        selection = selection, config = config, today = today, reducedMotion = reducedMotion,
                         noteCounts = noteCounts, showPayDates = showPayDates, onDayClick = onDayClick,
                         modifier = Modifier.weight(1.2f).fillMaxHeight(),
                         onCellsPositioned = onCellsPositioned
@@ -435,11 +435,12 @@ private fun MainScreenContent(
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                         CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates)
                         Spacer(modifier = Modifier.height(4.dp))
+                        val noteList = noteWindow.forDate(selection.value)
                         DayDetailPanel(
-                            selectedDate = selectedDate,
+                            selectedDate = selection.value,
                             config = config,
                             modifier = Modifier.height(320.dp),
-                            notes = notesForDate, notesLoading = notesLoading,
+                            notes = noteList.notes, notesLoading = noteList.loading || !catalogReady,
                             notesError = noteList.error,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,
                             showPayDates = showPayDates,
@@ -466,7 +467,7 @@ private fun MainScreenContent(
                             // reaparece al instante, ya en el mes del día marcado.
                             CalendarMonthPager(
                                 pagerState = pagerState, anchorMonth = anchorMonth,
-                                selectedDate = selectedDate, config = config, today = today,
+                                selection = selection, config = config, today = today, reducedMotion = reducedMotion,
                                 noteCounts = noteCounts, showPayDates = showPayDates, onDayClick = onDayClick,
                                 // Oculto también para TalkBack: la semana es lo único en pantalla.
                                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (weekMode) 0f else 1f }
@@ -477,7 +478,7 @@ private fun MainScreenContent(
                             )
                             if (weekMode) {
                                 CalendarWeekPager(
-                                    selectedDate = selectedDate, month = currentMonth, config = config, today = today,
+                                    selectedDate = selection.value, month = currentMonth, config = config, today = today,
                                     noteCounts = noteCounts, showPayDates = showPayDates,
                                     onDayClick = onDayClick, onWeekChange = onWeekChange,
                                     modifier = Modifier.fillMaxSize()
@@ -502,16 +503,17 @@ private fun MainScreenContent(
                         )
                     },
                     panel = {
+                        val noteList = noteWindow.forDate(selection.value)
                         DayPanelSection(
                             contentMaxHeight = contentMaxHeight,
                             panelDragState = panelDragState,
                             panelScope = panelScope,
-                            selectedDate = selectedDate,
+                            selectedDate = selection.value,
                             config = config,
                             isPanelExpanded = isPanelExpanded,
                             compactWeek = true,
                             dragHandledByParent = true,
-                            notes = notesForDate, notesLoading = notesLoading,
+                            notes = noteList.notes, notesLoading = noteList.loading || !catalogReady,
                             notesError = noteList.error,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,
                             showPayDates = showPayDates,
@@ -631,7 +633,8 @@ private fun MainScreenContent(
 private fun CalendarMonthPager(
     pagerState: PagerState,
     anchorMonth: YearMonth,
-    selectedDate: LocalDate,
+    selection: State<LocalDate>,
+    reducedMotion: Boolean,
     config: ShiftConfig,
     today: LocalDate,
     noteCounts: Map<LocalDate, DayNoteCounts>,
@@ -642,17 +645,23 @@ private fun CalendarMonthPager(
     userScrollEnabled: Boolean = true,
     onCellsPositioned: ((LayoutCoordinates) -> Unit)? = null
 ) {
+    // Acabar el tramo que queda tras soltar el dedo antes del siguiente gesto.
+    // No bloquear un nuevo arrastre ni cambiar el umbral de página del pager.
+    val snapSpec = remember(reducedMotion) {
+        tween<Float>(durationMillis = if (reducedMotion) 0 else 160, easing = LinearOutSlowInEasing)
+    }
     HorizontalPager(
         state = pagerState,
+        flingBehavior = PagerDefaults.flingBehavior(state = pagerState, snapAnimationSpec = snapSpec),
         userScrollEnabled = userScrollEnabled,
         beyondViewportPageCount = 0,
         modifier = modifier.testTag("month_pager"),
-        key = { page -> monthForPage(anchorMonth, page).toString() }
+        key = { page -> page }
     ) { page ->
         val month = remember(anchorMonth, page) { monthForPage(anchorMonth, page) }
         CalendarDaysGrid(
             currentMonth = month,
-            selectedDate = selectedDate,
+            selectedDate = selection.value,
             config = config,
             today = today,
             noteCounts = noteCounts,

@@ -92,7 +92,7 @@
     <string name="event_pay">Pago</string>
     <string name="event_holiday">Feriado</string>
     <string name="event_note">Nota</string>
-    <string name="event_reminder">Recordar</string>
+    <string name="event_reminder">Aviso</string>
 
     <!-- Menú principal -->
     <string name="menu_logbook">Bitácora</string>
@@ -179,13 +179,11 @@
     <!-- Apuntes -->
     <string name="date_short_pattern">dd/MM/yy</string>
     <string name="note_error_future_time">Elige una hora futura para el aviso.</string>
-    <string name="note_error_notifications_off">Las notificaciones están desactivadas. Habilítalas en los ajustes del teléfono o desactiva «Recordar» para guardar solo la nota.</string>
-    <string name="note_error_permission_denied">No se autorizó el aviso. Puedes activar las notificaciones en los ajustes del teléfono o guardar solo la nota desactivando «Recordar».</string>
+    <string name="note_error_notifications_off">Activa las notificaciones en los ajustes del teléfono o quita los avisos para guardar.</string>
+    <string name="note_error_permission_denied">Sin permiso para notificar. Activa las notificaciones o quita los avisos para guardar.</string>
     <string name="note_text_label">Agregar</string>
-    <string name="note_remind">Recordar</string>
-    <string name="note_time">Hora: %1$s</string>
+    <string name="note_remind">Avisar</string>
     <string name="note_yearly">Cada año</string>
-    <string name="note_battery_hint">Android puede retrasar el aviso, sobre todo con el ahorro de batería activo.</string>
     <string name="delete">Eliminar</string>
     <string name="saving">Guardando…</string>
     <string name="note_delete_title">¿Eliminar este detalle?</string>
@@ -222,7 +220,6 @@
     <string name="mark_entry_gone">Esta marca ya no está en el catálogo. Puedes eliminar el registro.</string>
     <string name="mark_entry_detail">Detalle (opcional)</string>
     <string name="mark_hours">Horario</string>
-    <string name="a11y_with_hours">Con horario</string>
     <string name="mark_ends_next_day">Termina al día siguiente.</string>
 
     <!-- Marcas -->
@@ -244,10 +241,6 @@
     <string name="mark_letters">Letras</string>
     <string name="mark_letters_hint">Una o dos letras</string>
     <string name="mark_color">Color</string>
-    <string name="mark_default_hours">Horario por defecto</string>
-    <string name="a11y_with_default_hours">Con horario por defecto</string>
-    <string name="mark_hours_hint_new">Al registrarla en un día puedes cambiar el horario o quitarlo.</string>
-    <string name="mark_hours_hint_edit">Los registros ya hechos conservan su horario.</string>
     <string name="mark_delete_title">¿Eliminar «%1$s»?</string>
     <string name="mark_delete_no_uses">No tiene registros en el calendario.</string>
     <plurals name="mark_delete_uses">
@@ -507,11 +500,29 @@
     <string name="welcome_logbook_december">Bitácora · Diciembre</string>
 
     <!-- Avisos y etiquetas -->
-    <string name="notification_channel">Avisos de notas</string>
+    <string name="notification_channel">Avisos de notas y marcas</string>
     <string name="notification_public_title">Recordatorio</string>
-    <string name="notification_public_text">Tienes una nota para el %1$s</string>
-    <string name="notification_title">Detalle del %1$s</string>
+    <string name="notification_public_text">Tienes un recordatorio para el %1$s</string>
+    <string name="notification_title">Recordatorio del %1$s</string>
     <string name="date_numeric_pattern">dd/MM/yyyy</string>
     <string name="label_work">Trabajo</string>
     <string name="label_free">Libre</string>
+    <string name="alert_conflict">Ese día ya tiene esta marca.</string>
+    <string name="alert_duplicate">Dos avisos coinciden. Cambia uno o quítalo.</string>
+    <string name="alert_add">Agregar otro aviso</string>
+    <string name="alert_default">Avisos para nuevos registros</string>
+    <string name="alert_today">El mismo día</string>
+    <string name="alert_yesterday">Un día antes</string>
+    <plurals name="alert_days">
+        <item quantity="one">%1$d día antes</item>
+        <item quantity="other">%1$d días antes</item>
+    </plurals>
+    <string name="alert_custom">Personalizar</string>
+    <string name="alert_days_label">Días antes (0–365)</string>
+    <string name="alert_remove">Quitar %1$s</string>
+    <string name="alert_elapsed">Ya pasó</string>
+    <string name="alert_move">Cambiar fecha</string>
+    <string name="hours_start">Hora de inicio</string>
+    <string name="hours_end">Hora de finalización</string>
+    <string name="mark_defaults">Para nuevos registros</string>
 </resources>

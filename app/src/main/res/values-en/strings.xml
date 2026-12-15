@@ -88,7 +88,7 @@
     <string name="event_pay">Pay</string>
     <string name="event_holiday">Holiday</string>
     <string name="event_note">Note</string>
-    <string name="event_reminder">Remind</string>
+    <string name="event_reminder">Reminder</string>
 
     <!-- Menú principal -->
     <string name="menu_logbook">Logbook</string>
@@ -175,13 +175,11 @@
     <!-- Apuntes -->
     <string name="date_short_pattern">MM/dd/yy</string>
     <string name="note_error_future_time">Pick a future time for the reminder.</string>
-    <string name="note_error_notifications_off">Notifications are off. Turn them on in your phone\'s settings, or turn off “Remind” to save just the note.</string>
-    <string name="note_error_permission_denied">The reminder wasn\'t allowed. You can turn on notifications in your phone\'s settings, or save just the note by turning off “Remind”.</string>
+    <string name="note_error_notifications_off">Enable notifications in phone settings or remove reminders to save.</string>
+    <string name="note_error_permission_denied">Permission denied. Enable notifications or remove reminders to save.</string>
     <string name="note_text_label">Add</string>
-    <string name="note_remind">Remind</string>
-    <string name="note_time">Time: %1$s</string>
+    <string name="note_remind">Remind me</string>
     <string name="note_yearly">Every year</string>
-    <string name="note_battery_hint">Android may delay reminders, especially when Battery Saver is on.</string>
     <string name="delete">Delete</string>
     <string name="saving">Saving…</string>
     <string name="note_delete_title">Delete this item?</string>
@@ -218,7 +216,6 @@
     <string name="mark_entry_gone">This mark is no longer in the catalog. You can delete the entry.</string>
     <string name="mark_entry_detail">Detail (optional)</string>
     <string name="mark_hours">Hours</string>
-    <string name="a11y_with_hours">With hours</string>
     <string name="mark_ends_next_day">Ends the next day.</string>
 
     <!-- Marcas -->
@@ -239,10 +236,6 @@
     <string name="mark_letters">Letters</string>
     <string name="mark_letters_hint">One or two letters</string>
     <string name="mark_color">Color</string>
-    <string name="mark_default_hours">Default hours</string>
-    <string name="a11y_with_default_hours">With default hours</string>
-    <string name="mark_hours_hint_new">When you add it to a day you can change or remove the hours.</string>
-    <string name="mark_hours_hint_edit">Existing entries keep their hours.</string>
     <string name="mark_delete_title">Delete “%1$s”?</string>
     <string name="mark_delete_no_uses">It has no entries on the calendar.</string>
     <plurals name="mark_delete_uses">
@@ -492,11 +485,29 @@
     <string name="welcome_logbook_december">Logbook · December</string>
 
     <!-- Avisos y etiquetas -->
-    <string name="notification_channel">Note reminders</string>
+    <string name="notification_channel">Note and mark reminders</string>
     <string name="notification_public_title">Reminder</string>
-    <string name="notification_public_text">You have a note for %1$s</string>
-    <string name="notification_title">Note for %1$s</string>
+    <string name="notification_public_text">You have a reminder for %1$s</string>
+    <string name="notification_title">Reminder for %1$s</string>
     <string name="date_numeric_pattern">MM/dd/yyyy</string>
     <string name="label_work">Work</string>
     <string name="label_free">Off</string>
+    <string name="alert_conflict">That day already has this mark.</string>
+    <string name="alert_duplicate">Two reminders coincide. Change or remove one.</string>
+    <string name="alert_add">Add another reminder</string>
+    <string name="alert_default">Reminders for new entries</string>
+    <string name="alert_today">Same day</string>
+    <string name="alert_yesterday">One day before</string>
+    <plurals name="alert_days">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
+    <string name="alert_custom">Customize</string>
+    <string name="alert_days_label">Days before (0–365)</string>
+    <string name="alert_remove">Remove %1$s</string>
+    <string name="alert_elapsed">Already passed</string>
+    <string name="alert_move">Change date</string>
+    <string name="hours_start">Start time</string>
+    <string name="hours_end">End time</string>
+    <string name="mark_defaults">For new entries</string>
 </resources>

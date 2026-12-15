@@ -92,7 +92,7 @@ class CalendarEventLayoutTest {
         val compositions = recomposer.changeCount
         rule.runOnIdle { drag.dispatchRawDelta(-160f) }
         rule.waitForIdle()
-        listOf("Pago", "Feriado", "Nota", "Recordar").forEach { rule.onNodeWithText(it).assertIsDisplayed() }
+        listOf("Pago", "Feriado", "Nota", "Aviso").forEach { rule.onNodeWithText(it).assertIsDisplayed() }
         val labels = tags.map { rule.onNodeWithTag(it).assertIsDisplayed().fetchSemanticsNode() }
         assertEquals(initial.map { it.id }, labels.map { it.id })
         labels.zipWithNext().forEach { (above, below) ->
@@ -108,7 +108,7 @@ class CalendarEventLayoutTest {
         assertEquals(compositions, recomposer.changeCount)
         rule.runOnIdle { drag.dispatchRawDelta(160f) }
         rule.waitForIdle()
-        rule.onNodeWithText("Recordar").assertIsNotDisplayed()
+        rule.onNodeWithText("Aviso").assertIsNotDisplayed()
         assertEquals(compositions, recomposer.changeCount)
         tags.forEach { rule.onNodeWithTag(it).assertHeightIsEqualTo(6.dp) }
     }
@@ -127,7 +127,7 @@ class CalendarEventLayoutTest {
         rule.onAllNodesWithTag("reminder_marker", useUnmergedTree = true).onFirst()
             .assertIsDisplayed().assertHeightIsEqualTo(17.dp)
         rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).assertCountEquals(0)
-        rule.onNodeWithText("Recordar", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithText("Aviso", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun `badges sit in the bottom corner and pay moves beside the number`() {

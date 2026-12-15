@@ -5,10 +5,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -20,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -33,10 +28,12 @@ import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.morphingChipShapes
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
-import io.github.yeiner00.rolendario.notifications.DayNoteReminders
 import io.github.yeiner00.rolendario.ui.anim.DialogFade
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.viewmodel.NoteSaveState
+import io.github.yeiner00.rolendario.data.entity.Alert
+import io.github.yeiner00.rolendario.data.entity.encoded
+import io.github.yeiner00.rolendario.data.entity.fixedTimes
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -59,64 +56,49 @@ internal fun DayNoteEditor(
     initialText: String,
     initialTime: String?,
     state: NoteSaveState,
-    onSave: (String, LocalTime?, Boolean) -> Unit,
+    onSave: (String, AlertSelection, Boolean) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
     today: LocalDate = LocalDate.now(),
     initialYearly: Boolean = false,
-    pickTime: TimePicker = rememberAppTimePicker()
+    initialAlerts: String? = null,
+    pickTime: TimePicker? = null
 ) {
-    val context = LocalContext.current
     val resources = LocalResources.current
     var text by rememberSaveable(date, id) { mutableStateOf(initialText) }
-    val initialYearlyReminder = initialYearly && initialTime != null
-    // Un aviso único ya vencido no se edita: se conserva como registro al guardar.
-    val expiredTime = remember(date, id, initialTime, initialYearlyReminder, today) {
-        initialTime?.takeIf {
-            !initialYearlyReminder && (date.isBefore(today) || !LocalDateTime.of(date, LocalTime.parse(it)).isAfter(LocalDateTime.now()))
-        }
+    var day by rememberSaveable(date, id) { mutableStateOf(date) }
+    val initial = remember(initialAlerts, initialTime) {
+        initialAlerts?.let { Alert.decode(it).fixedTimes(null).encoded() } ?: initialTime?.let { "0@$it" }
     }
-    val initialReminder = initialTime != null && expiredTime == null
-    var reminder by rememberSaveable(date, id) { mutableStateOf(initialReminder) }
-    var yearly by rememberSaveable(date, id) { mutableStateOf(initialYearlyReminder) }
-    // Días pasados no muestran avisos, salvo un anual: vuelve a sonar el próximo año.
-    val canRemind = !date.isBefore(today) || initialYearlyReminder
-    val hasReminder = canRemind && reminder
-    var time by rememberSaveable(date, id) { mutableStateOf(initialTime ?: "08:00") }
+    var raw by rememberSaveable(date, id) { mutableStateOf(initial) }
+    val rules = remember(raw) { Alert.decode(raw) }
+    var yearly by rememberSaveable(date, id) { mutableStateOf(initialYearly) }
+    val canRemind = day >= today || initialYearly
+    val hasReminder = canRemind && rules.isNotEmpty()
     var localError by rememberSaveable(date, id) { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable(date, id) { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable(date, id) { mutableStateOf(false) }
     val busy = state == NoteSaveState.Saving
-    val scheduler = remember(context) { DayNoteReminders(context) }
     val appearance = LocalCalendarAppearance.current
-
     val repeats = hasReminder && yearly
-    // Un anual que ya existía puede tener su primera fecha en el pasado.
-    fun timeAccepted() = (repeats && initialYearlyReminder) ||
-        LocalDateTime.of(date, LocalTime.parse(time)).isAfter(LocalDateTime.now())
-    fun submit() {
-        val selectedTime = if (hasReminder) LocalTime.parse(time) else expiredTime?.let(LocalTime::parse)
-        if (hasReminder && !timeAccepted()) {
-            localError = resources.getString(R.string.note_error_future_time)
-        } else if (hasReminder && !scheduler.notificationsEnabled()) {
-            localError = resources.getString(R.string.note_error_notifications_off)
-        } else {
-            localError = null
-            onSave(text, selectedTime, repeats)
-        }
+    val preserve = day == date && raw == initial && repeats == initialYearly
+    val selected = if (canRemind || preserve) rules else emptyList()
+    val future = remember(day, rules) {
+        val now = LocalDateTime.now()
+        rules.any { it.at(day, null) > now }
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) submit()
-        else localError = resources.getString(R.string.note_error_permission_denied)
+    val submit = rememberAlertSubmit(hasReminder && (future || repeats),
+        !hasReminder || preserve || future || (repeats && initialYearly), { localError = it }) {
+        onSave(text, AlertSelection(day, selected), repeats)
     }
-    // Solo cambia algo si se confirma una hora.
-    fun chooseTime(onPicked: (String) -> Unit) = pickTime(LocalTime.parse(time)) { picked ->
-        onPicked(picked.toString()); localError = null
+    fun update(next: List<Alert>) {
+        raw = next.encoded()
+        if (next.isEmpty()) yearly = false else if (day < today) yearly = true
+        localError = null
     }
     fun dismiss() {
         if (busy) return
-        if (text != initialText || hasReminder != initialReminder || (hasReminder && time != initialTime) ||
-            repeats != initialYearlyReminder) confirmDiscard = true
+        if (text != initialText || !preserve) confirmDiscard = true
         else onDismiss()
     }
 
@@ -125,10 +107,8 @@ internal fun DayNoteEditor(
         // Un solo título para crear y editar; la fecha corta va en la misma línea.
         title = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                Text(stringResource(R.string.entry_note), Modifier.weight(1f, fill = false).alignByBaseline())
-                Text(date.format(appDateFormat(stringResource(R.string.date_short_pattern))), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    modifier = Modifier.alignByBaseline().testTag("note_date"))
+                Text(stringResource(R.string.entry_note), Modifier.weight(1f, fill = false).align(Alignment.CenterVertically))
+                EntryDate(day, !busy) { day = it; localError = null }
             }
         },
         text = {
@@ -139,51 +119,32 @@ internal fun DayNoteEditor(
                     minLines = 3, maxLines = 7, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().testTag("note_text")
                 )
-                // Desde hoy en adelante: Recordar elige la hora y convierte la nota en
-                // recordatorio; apagarlo la devuelve a nota. En días pasados no aparece.
-                if (canRemind) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    // Activo usa el mismo acento que el botón +.
+                if (canRemind) {
+                    // Una nota anual conserva su fecha de origen. Editar los avisos de la próxima repetición.
+                    val event = if (day < today && initialYearly) {
+                        val anniversary = java.time.MonthDay.from(day)
+                        anniversary.atYear(today.year).takeUnless { it < today } ?: anniversary.atYear(today.year + 1)
+                    } else day
+                    AlertControls(rules, busy, pickTime, event, change = ::update)
+                }
+                if (hasReminder) {
                     val chipColors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = appearance.add,
-                        selectedLabelColor = appearance.onAdd,
-                        selectedLeadingIconColor = appearance.onAdd
+                        selectedLabelColor = appearance.onAdd
                     )
                     FilterChip(
-                        shapes = morphingChipShapes(),
-                        selected = hasReminder, enabled = !busy,
-                        onClick = {
-                            localError = null
-                            if (hasReminder) { reminder = false; yearly = false }
-                            // En un anual de fecha pasada, el aviso solo puede volver como anual.
-                            else chooseTime { picked -> time = picked; reminder = true; if (date.isBefore(today)) yearly = true }
-                        },
-                        label = { Text(stringResource(R.string.note_remind)) },
-                        leadingIcon = { Icon(painterResource(R.drawable.symbol_notifications), contentDescription = null,
-                            modifier = Modifier.size(FilterChipDefaults.IconSize)) },
-                        colors = chipColors,
-                        modifier = Modifier.testTag("note_reminder")
-                    )
-                    if (hasReminder) AssistChip(
-                        onClick = { chooseTime { picked -> time = picked } },
-                        enabled = !busy,
-                        label = { Text(stringResource(R.string.note_time, displayTime(LocalTime.parse(time), LocalUse24Hour.current))) },
-                        modifier = Modifier.testTag("note_time")
-                    )
-                    if (hasReminder) FilterChip(
                         shapes = morphingChipShapes(),
                         selected = yearly, enabled = !busy,
                         onClick = {
                             localError = null
                             // Un anual cuya fecha ya pasó solo existe como anual: sin repetición vuelve a nota.
-                            if (yearly && date.isBefore(today)) reminder = false
-                            yearly = !yearly
+                            if (yearly && day < today) update(emptyList()) else yearly = !yearly
                         },
                         label = { Text(stringResource(R.string.note_yearly)) },
                         colors = chipColors,
                         modifier = Modifier.testTag("note_yearly")
                     )
                 }
-                if (hasReminder) Text(stringResource(R.string.note_battery_hint), style = MaterialTheme.typography.bodySmall)
                 val error = localError ?: (state as? NoteSaveState.Error)?.message?.resolve(resources)
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("note_error"))
             }
@@ -195,16 +156,8 @@ internal fun DayNoteEditor(
                 modifier = Modifier.testTag("note_delete")) { Text(stringResource(R.string.delete)) }
         } },
         confirmButton = {
-            TextButton(enabled = !busy && text.isNotBlank(), onClick = {
-                if (hasReminder && !timeAccepted()) {
-                    localError = resources.getString(R.string.note_error_future_time)
-                } else if (hasReminder && Build.VERSION.SDK_INT >= 33 &&
-                    androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                    android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                    scheduler.ensureChannel()
-                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else submit()
-            }, modifier = Modifier.testTag("note_save")) { Text(stringResource(if (busy) R.string.saving else R.string.save)) }
+            TextButton(enabled = !busy && text.isNotBlank(), onClick = submit,
+                modifier = Modifier.testTag("note_save")) { Text(stringResource(if (busy) R.string.saving else R.string.save)) }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = { dismiss() }) { Text(stringResource(R.string.cancel)) } }
     )
@@ -284,19 +237,25 @@ internal fun LazyListScope.dayNotesItems(
 }
 
 @Composable
-private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
+internal fun DayEntryCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     val appearance = LocalCalendarAppearance.current
     val noteBackground = if (appearance.flatSurfaces) colors.surface
         else colors.onSurface.copy(alpha = if (appearance.isDark) 0.08f else 0.04f)
     val shape = RoundedCornerShape(8.dp)
-    // clickable propio en vez de Card(onClick): TalkBack anuncia qué hace el toque
-    // ("doble toque para editar marca") en lugar de un "activar" genérico.
-    val clickLabel = stringResource(if (note.isMark) R.string.a11y_edit_mark else R.string.a11y_edit_note)
     Card(shape = shape,
         colors = CardDefaults.cardColors(containerColor = noteBackground, contentColor = colors.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth().clip(shape)
+        modifier = Modifier.fillMaxWidth().clip(shape).then(modifier),
+        content = content)
+}
+
+@Composable
+private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
+    // clickable propio en vez de Card(onClick): TalkBack anuncia qué hace el toque
+    // ("doble toque para editar marca") en lugar de un "activar" genérico.
+    val clickLabel = stringResource(if (note.isMark) R.string.a11y_edit_mark else R.string.a11y_edit_note)
+    DayEntryCard(Modifier
             .clickable(onClickLabel = clickLabel, role = Role.Button) { onEdit(note) }
             .testTag("note_${note.id}")) {
         // Misma tarjeta que la lista de apuntes, sin la línea de fecha: el panel ya la muestra.
@@ -332,7 +291,10 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
         val lineHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.height(lineHeight).testTag("entry_glyph"), contentAlignment = Alignment.Center) {
-                if (markId != null) MarkGlyph(catalog[markId]) else NoteGlyph(reminder != null)
+                if (markId != null) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MarkGlyph(catalog[markId])
+                    if (reminder != null && !note.delivered) NoteGlyph(true)
+                } else NoteGlyph(reminder != null && !note.delivered)
             }
             // Una marca con detalle se lee de corrido: "Capacitación · Primeros auxilios".
             val title = markId?.let { listOfNotNull(catalog.nameOf(it), note.markDetail).joinToString(" · ") } ?: note.text
@@ -340,6 +302,13 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
                 maxLines = maxTextLines, overflow = TextOverflow.Ellipsis)
         }
         val detail = when {
+            note.alarmDate != null || (markId != null && reminder != null) -> {
+                val hour = displayTime(LocalTime.parse(reminder), LocalUse24Hour.current)
+                val day = LocalDate.parse(note.alarmDate ?: note.date)
+                    .format(appDateFormat(stringResource(R.string.date_short_pattern)))
+                listOfNotNull(displayHours(note.markHoursText, LocalUse24Hour.current),
+                    reminderDetail(LocalResources.current, note, "$day · $hour")).joinToString(" · ")
+            }
             markId != null -> displayHours(note.markHoursText, LocalUse24Hour.current)
             reminder != null -> reminderDetail(LocalResources.current, note, displayTime(LocalTime.parse(reminder), LocalUse24Hour.current))
             else -> null

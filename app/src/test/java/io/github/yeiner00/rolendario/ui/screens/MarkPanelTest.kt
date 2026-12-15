@@ -50,7 +50,7 @@ class MarkPanelTest {
         val notes = listOf(
             DayNote("n", today.toString(), "Relevo a las 18:00"),
             DayNote("x", today.toString(), "", markId = "extra", markHours = "15:00–18:00"),
-            DayNote("g", today.toString(), "", markId = GuardShift.NIGHT.name),
+            DayNote("g", today.toString(), "", markId = GuardShift.NIGHT.name, markHours = GuardShift.NIGHT.hours),
             DayNote("gone", today.toString(), "", markId = "borrada", markHours = "08:00–12:00")
         )
         show(today, notes, height = 760)
@@ -61,6 +61,12 @@ class MarkPanelTest {
         rule.onNodeWithText("Marca eliminada").assertIsDisplayed()
         fun top(id: String) = rule.onNodeWithTag("note_$id").fetchSemanticsNode().boundsInRoot.top
         assertEquals(listOf("g", "x", "gone", "n"), listOf("g", "x", "gone", "n").sortedBy(::top))
+    }
+
+    @Test fun guardWithoutHoursDoesNotDisplayCatalogHours() {
+        show(today, listOf(DayNote("g", today.toString(), "", markId = GuardShift.NIGHT.name)))
+        rule.onNodeWithText("Guardia de noche").assertIsDisplayed()
+        rule.onNodeWithText("00:00–11:00").assertDoesNotExist()
     }
 
     @Test fun `add menu offers apunte and each mark in catalog order and reports the choice`() {
@@ -114,7 +120,7 @@ class MarkPanelTest {
 
     @Test fun `TalkBack reads each card once and names what the tap does`() {
         val notes = listOf(
-            DayNote("g", today.toString(), "", markId = GuardShift.NIGHT.name),
+            DayNote("g", today.toString(), "", markId = GuardShift.NIGHT.name, markHours = GuardShift.NIGHT.hours),
             DayNote("n", today.toString(), "Relevo a las 18:00")
         )
         show(today, notes)

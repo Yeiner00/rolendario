@@ -56,7 +56,7 @@ class MarkMigrationTest {
     private fun open(name: String, legacyHours: (GuardShift) -> String? = { null }) =
         Room.databaseBuilder(context, AppDatabase::class.java, name)
             .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4,
-                AppDatabase.MIGRATION_4_5, AppDatabase.migration5To6(legacyHours)).build()
+                AppDatabase.MIGRATION_4_5, AppDatabase.migration5To6(legacyHours), AppDatabase.MIGRATION_6_7).build()
 
     /** Un año de guardias de un oficial, con horarios propios, notas, avisos y un rol. */
     private fun fillWithRealisticData(db: SQLiteDatabase) {
@@ -70,7 +70,7 @@ class MarkMigrationTest {
         db.execSQL(insert, arrayOf<Any?>("d2", "2026-10-05", "", null, null, 0, 0, null, "DAY", "14:00–01:00"))
         db.execSQL(insert, arrayOf<Any?>("n1", "2026-10-02", "", null, null, 0, 0, null, "NIGHT", "00:00–11:00"))
         db.execSQL(insert, arrayOf<Any?>("n2", "2026-10-09", "", null, null, 0, 0, null, "NIGHT", "01:00–12:00"))
-        // Guardia sin horario guardado: se sigue mostrando con el original del turno.
+        // Guardia sin horario guardado: se conserva sin horas.
         db.execSQL(insert, arrayOf<Any?>("n3", "2026-10-12", "", null, null, 0, 0, null, "NIGHT", null))
         // El mismo día de una guardia: un apunte, un aviso entregado y uno pendiente.
         db.execSQL(insert, arrayOf<Any?>("a1", "2026-10-05", "Relevo a las 14:00", null, null, 0, 0, null, null, null))
@@ -98,7 +98,10 @@ class MarkMigrationTest {
         // El horario que la persona había configurado para las guardias nuevas.
         val room = open(name) { if (it == GuardShift.DAY) "14:00–01:00" else "01:00–12:00" }
         try {
-            assertEquals("Ningún apunte ni rol cambia", before, snapshot(room.openHelper.writableDatabase))
+            // v7 agrega dos campos nulos, sin activar avisos ni alterar ninguna columna anterior.
+            val (notes, roles) = requireNotNull(before)
+            val expected = notes.map { it + listOf(null, null) } to roles
+            assertEquals("Ningún apunte ni rol cambia", expected, snapshot(room.openHelper.writableDatabase))
             assertEquals(listOf(
                 Mark("DAY", "Guardia de día", "sun", null, "orange", "14:00–01:00", 0),
                 Mark("NIGHT", "Guardia de noche", "moon", null, "blue", "01:00–12:00", 1)
@@ -107,14 +110,14 @@ class MarkMigrationTest {
             val dao = room.dayNoteDao()
             // Cada guardia se ve igual que antes: mismo turno, mismo horario.
             mapOf("d1" to "13:00–00:00", "d2" to "14:00–01:00", "n1" to "00:00–11:00", "n2" to "01:00–12:00",
-                "n3" to "00:00–11:00").forEach { (id, hours) ->
+                "n3" to null).forEach { (id, hours) ->
                 assertEquals(id, hours, dao.find(id)!!.guardHoursText)
             }
             assertEquals(GuardShift.DAY, dao.find("d2")!!.guardShift)
             assertEquals(GuardShift.NIGHT, dao.find("n3")!!.guardShift)
 
             val counts = dao.observeAll().first().groupBy { it.date }.mapValues { it.value.toDayNoteCounts() }
-            assertEquals(DayNoteCounts(notes = 1, reminders = 1, marks = listOf(DayMark("DAY", "14:00–01:00"))), counts["2026-10-05"])
+            assertEquals(DayNoteCounts(notes = 2, reminders = 0, marks = listOf(DayMark("DAY", "14:00–01:00"))), counts["2026-10-05"])
             assertEquals(GuardShift.DAY, counts.getValue("2026-10-05").guard)
             assertEquals(DayNoteCounts(marks = listOf(DayMark("NIGHT", "01:00–12:00"))), counts["2026-10-09"])
             assertEquals(DayNoteCounts(reminders = 1), counts["2026-12-24"])

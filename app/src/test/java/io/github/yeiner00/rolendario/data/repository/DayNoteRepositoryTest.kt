@@ -13,6 +13,9 @@ import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.Mark
 import io.github.yeiner00.rolendario.ui.viewmodel.NoteWindowState
+import io.github.yeiner00.rolendario.data.entity.nextAlert
+import io.github.yeiner00.rolendario.data.entity.eventDay
+import java.time.LocalDateTime
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -202,7 +205,7 @@ class DayNoteRepositoryTest {
         assertEquals(mapOf(date to DayNoteCounts(1, 1), otherDate to DayNoteCounts(1, 0)),
             counts())
         db.dayNoteDao().markDelivered(reminder.id, reminder.reminderToken!!)
-        assertEquals(DayNoteCounts(1, 1), counts()[date])
+        assertEquals(DayNoteCounts(2, 0), counts()[date])
         repository.save(date, "Solo texto", null, reminder.id)
         assertEquals(DayNoteCounts(2, 0), counts()[date])
         repository.delete(note)
@@ -318,5 +321,90 @@ class DayNoteRepositoryTest {
         }
         assertEquals(LocalDate.of(2026, 11, 1), range.start)
         assertEquals(LocalDate.of(2027, 2, 6), range.endInclusive)
+    }
+
+    @Test fun multipleAlertsFollowDateAndStartAndCanBeRemoved() = runBlocking {
+        val mark = Mark.guard(GuardShift.NIGHT).copy(defaultAlerts = "1@19:00,120")
+        db.markDao().insert(mark)
+        val day = date.plusDays(2)
+        val first = repository.saveMark(day, mark.id, GuardShift.NIGHT.defaultHours)
+        val now = LocalDateTime.now(clock)
+        val evening = day.minusDays(1).atTime(19, 0)
+        assertEquals(evening, first.dueAt(now))
+        assertEquals(day, first.eventDay(evening))
+        val second = first.nextAlert(evening)
+        assertEquals(day.minusDays(1).atTime(22, 0), second.dueAt(now))
+        assertTrue(second.nextAlert(day.atStartOfDay()).delivered)
+        assertEquals(1, scheduled.size)
+        val changed = repository.saveMark(day.plusDays(1), mark.id, GuardHours.parse("09:00–17:00"),
+            originalDate = day)
+        assertEquals(first.id, changed.id)
+        assertNotEquals(first.reminderToken, changed.reminderToken)
+        assertNull(db.dayNoteDao().findMark(day.toString(), mark.id))
+        assertEquals(day.plusDays(1).atTime(7, 0), changed.nextAlert(day.atTime(19, 0)).dueAt(now))
+        val off = repository.saveMark(day.plusDays(1), mark.id, null, alerts = "", editingId = first.id)
+        assertNull(off.reminderTime)
+        assertTrue(scheduled.isEmpty())
+        assertNull(repository.saveMark(day.plusDays(1), mark.id, null).reminderTime)
+    }
+
+    @Test fun anniversaryAlertsCrossYearsAndHandleLeapDays() = runBlocking {
+        val origin = LocalDate.of(2027, 1, 1)
+        val note = repository.save(origin, "Aniversario", null, repeatYearly = true, alerts = "1@19:00,0@08:00")
+        val first = origin.minusDays(1).atTime(19, 0)
+        assertEquals(first, note.dueAt(LocalDateTime.now(clock)))
+        assertEquals(origin, note.eventDay(first))
+        val second = note.nextAlert(first)
+        assertEquals(origin.atTime(8, 0), second.dueAt(first))
+        assertEquals(first.plusYears(1), second.nextAlert(origin.atTime(8, 0)).dueAt(first))
+        val leap = note.copy(date = "2028-02-29").nextAlert(LocalDateTime.parse("2029-02-01T00:00"))
+        assertEquals("2029-02-27", leap.alarmDate)
+    }
+
+    @Test fun defaultsSkipExpiredTimesAndEditsIgnoreLaterCatalogChanges() = runBlocking {
+        val mark = Mark.guard(GuardShift.DAY).copy(defaultAlerts = "1@19:00,15")
+        db.markDao().insert(mark)
+        val entry = repository.saveMark(date, mark.id, GuardShift.DAY.defaultHours)
+        assertEquals("15", entry.alerts)
+        db.markDao().update(mark.copy(defaultAlerts = "0"))
+        assertEquals("15", repository.saveMark(date, mark.id, GuardShift.DAY.defaultHours, "Nuevo").alerts)
+        assertEquals("0", repository.saveMark(date.plusDays(1), mark.id, GuardShift.DAY.defaultHours).alerts)
+        assertTrue(runCatching {
+            repository.saveMark(date.plusDays(1), mark.id, null, originalDate = date)
+        }.isFailure)
+        assertEquals(2, scheduled.size)
+    }
+
+    @Test fun hourBeforeMidnightUsesPreviousDayWithoutChangingTheNoteDate() = runBlocking {
+        val day = date.plusDays(3)
+        val saved = repository.save(day, "Curso", null, alerts = "60~00:30,1@19:00")
+        val first = day.minusDays(1).atTime(19, 0)
+        assertEquals(first, saved.dueAt(LocalDateTime.now(clock)))
+        val next = saved.nextAlert(first)
+        assertEquals(day.minusDays(1).atTime(23, 30), next.dueAt(first))
+        assertEquals(day, next.eventDay(next.dueAt(first)!!))
+        assertEquals("60~00:30,1@19:00", db.dayNoteDao().find(saved.id)!!.alerts)
+    }
+
+    @Test fun customDateMayBeMoreThanOneYearAheadOfTheReminder() = runBlocking {
+        val day = date.plusDays(800)
+        val saved = repository.save(day, "Curso", null, repeatYearly = true, alerts = "800@18:30")
+        val first = date.atTime(18, 30)
+        assertEquals(first, saved.dueAt(LocalDateTime.now(clock)))
+        assertEquals(day, saved.eventDay(first))
+        val next = saved.nextAlert(first)
+        assertEquals(day.plusYears(1), next.eventDay(next.dueAt(first)!!))
+    }
+
+    @Test fun previousHourOffsetsConvertWithoutChangingTheAlarmOrRequiringAShift() = runBlocking {
+        val mark = Mark.guard(GuardShift.NIGHT)
+        db.markDao().insert(mark)
+        val day = date.plusDays(2)
+        val old = repository.saveMark(day, mark.id, GuardShift.NIGHT.defaultHours, alerts = "120")
+        val saved = repository.saveMark(day, mark.id, null, alerts = "1@22:00", editingId = old.id)
+        assertEquals(old.reminderToken, saved.reminderToken)
+        assertEquals(old.dueAt(LocalDateTime.now(clock)), saved.dueAt(LocalDateTime.now(clock)))
+        assertNull(saved.markHours)
+        assertEquals("1@22:00", saved.alerts)
     }
 }

@@ -11,7 +11,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,8 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
@@ -33,8 +30,14 @@ import io.github.yeiner00.rolendario.data.entity.Mark
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.viewmodel.NoteSaveState
 import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
+import java.time.LocalDateTime
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.remember
+import io.github.yeiner00.rolendario.data.entity.Alert
+import io.github.yeiner00.rolendario.data.entity.encoded
+import io.github.yeiner00.rolendario.data.entity.fixedTimes
+import io.github.yeiner00.rolendario.data.entity.rules
 
 /**
  * Registrar una marca en un día, o cambiar o eliminar la que ya tiene. Lleva un detalle corto
@@ -52,21 +55,36 @@ internal fun MarkEntryDialog(
     existing: DayNote?,
     state: NoteSaveState,
     /** El horario (null: sin horario) y el detalle, que puede ir vacío. */
-    onSave: (GuardHours?, String) -> Unit,
+    onSave: (GuardHours?, String, AlertSelection) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
-    pickTime: TimePicker = rememberAppTimePicker()
+    pickTime: TimePicker? = null
 ) {
     val busy = state == NoteSaveState.Saving
     val colors = MaterialTheme.colorScheme
     val initial = if (existing != null) existing.markHoursText else mark?.hours
-    var withHours by rememberSaveable(markId, existing?.id) { mutableStateOf(initial != null) }
-    var hoursText by rememberSaveable(markId, existing?.id) {
-        mutableStateOf(initial ?: mark?.hours ?: DEFAULT_HOURS)
-    }
+    var hoursText by rememberSaveable(markId, existing?.id) { mutableStateOf(initial) }
+    val hours = remember(hoursText) { GuardHours.parse(hoursText) }
     var detail by rememberSaveable(markId, existing?.id) { mutableStateOf(existing?.text.orEmpty()) }
-    val hours = GuardHours.parse(hoursText) ?: GuardHours.parse(DEFAULT_HOURS)!!
-    val problem = if (withHours && hours.start == hours.end) stringResource(R.string.mark_problem_same_hours) else null
+    var day by rememberSaveable(date, markId) { mutableStateOf(date) }
+    var error by rememberSaveable(date, markId) { mutableStateOf<String?>(null) }
+    val initialRules = remember(existing, mark, date) {
+        val start = GuardHours.parse(initial)?.start
+        if (existing != null) existing.rules().fixedTimes(start)
+        else {
+            val now = LocalDateTime.now()
+            Alert.decode(mark?.defaultAlerts).fixedTimes(start).filter { it.at(date, null) > now }
+        }
+    }
+    var raw by rememberSaveable(date, markId, existing?.id) { mutableStateOf(initialRules.encoded()) }
+    val rules = remember(raw) { Alert.decode(raw) }
+    val preserve = existing != null && day == date && initialRules == rules
+    val selected = if (day < LocalDate.now() && !preserve) emptyList() else rules
+    val active = selected.any { it.at(day, null) > LocalDateTime.now() }
+    val submit = rememberAlertSubmit(active, selected.isEmpty() || preserve || active, { error = it }) {
+        onSave(hours, detail.trim(), AlertSelection(day, selected))
+    }
+    val invalidHours = hours != null && hours.start == hours.end
     val name = mark?.name ?: LocalMarkCatalog.current.deletedName
     NoteDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -75,12 +93,11 @@ internal fun MarkEntryDialog(
                 verticalAlignment = Alignment.CenterVertically) {
                 MarkBadge(mark, size = 24.dp)
                 Text(name, Modifier.weight(1f, fill = false))
-                Text(date.format(appDateFormat(stringResource(R.string.date_short_pattern))), style = MaterialTheme.typography.labelLarge,
-                    color = colors.onSurfaceVariant.copy(alpha = 0.6f))
+                EntryDate(day, !busy && mark != null) { day = it; error = null }
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 if (mark == null) {
                     Text(stringResource(R.string.mark_entry_gone),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
@@ -96,27 +113,13 @@ internal fun MarkEntryDialog(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth().testTag("mark_entry_detail")
                     )
-                    val withHoursDescription = stringResource(R.string.a11y_with_hours)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.mark_hours), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        Switch(checked = withHours, onCheckedChange = { withHours = it }, enabled = !busy,
-                            modifier = Modifier.testTag("mark_entry_hours_switch").semantics { contentDescription = withHoursDescription })
+                    MarkHoursControl(hours, busy, pickTime) { hoursText = it?.text }
+                    if (invalidHours) Text(stringResource(R.string.mark_problem_same_hours), color = colors.error)
+                    if (day >= LocalDate.now()) AlertControls(rules, busy, pickTime, day) {
+                        raw = it.encoded()
+                        error = null
                     }
-                    if (withHours) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                            TimeButton(hours.start, "mark_entry_start") { pickTime(hours.start) { hoursText = hours.copy(start = it).text } }
-                            Text("–", color = colors.onSurfaceVariant)
-                            TimeButton(hours.end, "mark_entry_end") { pickTime(hours.end) { hoursText = hours.copy(end = it).text } }
-                        }
-                        // 13:00–00:00 o 22:00–06:00: el fin cae al día siguiente.
-                        if (problem == null && hours.end <= hours.start) {
-                            Text(stringResource(R.string.mark_ends_next_day), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                        }
-                    }
-                    if (problem != null) {
-                        Text(problem, color = colors.error, style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.testTag("mark_entry_problem"))
-                    }
+                    error?.let { Text(it, color = colors.error) }
                 }
                 (state as? NoteSaveState.Error)?.let {
                     Text(it.message.resolve(LocalResources.current), color = colors.error, modifier = Modifier.testTag("mark_entry_error"))
@@ -129,12 +132,9 @@ internal fun MarkEntryDialog(
                 modifier = Modifier.testTag("mark_entry_delete")) { Text(stringResource(R.string.delete)) }
         } },
         confirmButton = {
-            if (mark != null) TextButton(onClick = { onSave(if (withHours) hours else null, detail.trim()) },
-                enabled = !busy && problem == null, modifier = Modifier.testTag("mark_entry_save")) { Text(stringResource(R.string.save)) }
+            if (mark != null) TextButton(onClick = submit,
+                enabled = !busy && !invalidHours, modifier = Modifier.testTag("mark_entry_save")) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
-
-// Punto de partida al activar el horario en una marca que no tiene uno.
-private val DEFAULT_HOURS = GuardHours(LocalTime.of(8, 0), LocalTime.of(16, 0)).text

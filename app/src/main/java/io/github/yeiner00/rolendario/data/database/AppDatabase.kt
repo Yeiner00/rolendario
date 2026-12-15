@@ -36,7 +36,7 @@ class Converters {
     fun toPattern(value: String): ShiftPattern = ShiftChangeCodec.decodePattern(value)
 }
 
-@Database(entities = [ShiftConfig::class, DayNote::class, Mark::class], version = 6, exportSchema = true)
+@Database(entities = [ShiftConfig::class, DayNote::class, Mark::class], version = 7, exportSchema = true)
 @TypeConverters(Converters::class)
 // v2: recordatorios anuales. v3: guardias de oficial. v4: horario de cada guardia. v5: roles por tramos.
 // v6: catálogo de marcas. Cada cambio futuro de entidades debe subir la versión y
@@ -128,6 +128,15 @@ abstract class AppDatabase : RoomDatabase() {
         /** Sin preferencias a mano (pruebas): las guardias quedan con su horario original. */
         val MIGRATION_5_6 = migration5To6 { null }
 
+        // Las filas sin reglas conservan íntegro el aviso único de versiones anteriores.
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE marks ADD COLUMN defaultAlerts TEXT")
+                db.execSQL("ALTER TABLE day_notes ADD COLUMN alerts TEXT")
+                db.execSQL("ALTER TABLE day_notes ADD COLUMN alarmDate TEXT")
+            }
+        }
+
         // Igual que el createSql del esquema exportado 6.json; Room valida la tabla al abrir.
         private const val CREATE_MARKS = "CREATE TABLE IF NOT EXISTS `marks` (`id` TEXT NOT NULL, " +
             "`name` TEXT NOT NULL, `icon` TEXT NOT NULL, `letters` TEXT, `color` TEXT NOT NULL, " +
@@ -144,7 +153,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "rolendario_database"
                 ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                    migration5To6 { shift -> legacyGuardHours(context, shift) }).build()
+                    migration5To6 { shift -> legacyGuardHours(context, shift) }, MIGRATION_6_7).build()
                 INSTANCE = instance
                 instance
             }

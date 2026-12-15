@@ -23,7 +23,8 @@ import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.data.repository.NoteReminderScheduler
-import java.time.LocalDate
+import io.github.yeiner00.rolendario.data.entity.eventDay
+import io.github.yeiner00.rolendario.data.entity.nextAlert
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -35,11 +36,20 @@ import kotlinx.coroutines.sync.withLock
 class DayNoteReminders(private val context: Context) : NoteReminderScheduler {
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
+    fun precise() = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()
+
     override fun schedule(note: DayNote) {
         val due = note.dueAt(LocalDateTime.now()) ?: return
         val millis = due.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis.coerceAtLeast(System.currentTimeMillis()),
-            pendingIntent(note.id, note.reminderToken))
+        val trigger = millis.coerceAtLeast(System.currentTimeMillis())
+        val intent = pendingIntent(note.id, note.reminderToken)
+        if (precise()) try {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, intent)
+            return
+        } catch (_: SecurityException) {
+            // El usuario puede revocar el acceso entre la comprobación y la llamada.
+        }
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, intent)
     }
 
     override fun cancel(id: String) {
@@ -115,14 +125,19 @@ class DayNoteAlarmReceiver : BroadcastReceiver() {
                 return@withLock
             }
             if (!reminder.notificationsEnabled()) return@withLock
+            val eventDay = note.eventDay(dueAt)
+            val body = note.markId?.let {
+                listOfNotNull(database.markDao().find(it)?.name ?: context.getString(R.string.mark_deleted),
+                    note.markDetail, note.markHours).joinToString(" · ")
+            } ?: note.text
             val openDay = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 data = Uri.Builder().scheme("rolendario").authority("day").appendPath(note.id).build()
-                putExtra(DayNoteReminders.EXTRA_DATE, dueAt.toLocalDate().toString())
+                putExtra(DayNoteReminders.EXTRA_DATE, eventDay.toString())
             }
             val open = PendingIntent.getActivity(context, 0, openDay,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val formattedDate = dueAt.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern(
+            val formattedDate = eventDay.format(java.time.format.DateTimeFormatter.ofPattern(
                 context.getString(R.string.date_numeric_pattern), AppLocale.resolve(context.resources)))
             // Versión visible con el teléfono bloqueado: la fecha, sin el texto de la nota.
             val publicVersion = NotificationCompat.Builder(context, DayNoteReminders.CHANNEL)
@@ -133,15 +148,20 @@ class DayNoteAlarmReceiver : BroadcastReceiver() {
             val notification = NotificationCompat.Builder(context, DayNoteReminders.CHANNEL)
                 .setSmallIcon(R.drawable.symbol_edit)
                 .setContentTitle(context.getString(R.string.notification_title, formattedDate))
-                .setContentText(note.text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(note.text))
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPublicVersion(publicVersion)
                 .setContentIntent(open).setAutoCancel(true).build()
             // Si publicar falla, no declarar una entrega que nunca ocurrió.
             // Tras una interrupción, el mismo tag/id reemplaza el aviso al reintentar.
             publish(id, 0, notification)
-            if (note.repeatYearly) {
+            if (note.alerts != null) {
+                // Si el teléfono estuvo apagado, agrupar los avisos vencidos en uno solo.
+                val next = note.nextAlert(maxOf(dueAt, LocalDateTime.now()))
+                dao.save(next)
+                if (!next.delivered) reminder.schedule(next)
+            } else if (note.repeatYearly) {
                 // El anual sigue activo: queda programado para el año siguiente.
                 val occurrence = dueAt.toLocalDate().toString()
                 dao.markOccurrenceDelivered(id, token, occurrence)
@@ -154,7 +174,8 @@ class DayNoteAlarmReceiver : BroadcastReceiver() {
 class DayNoteRestoreReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED,
-                Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED)) return
+                Intent.ACTION_TIMEZONE_CHANGED, AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+                Intent.ACTION_MY_PACKAGE_REPLACED)) return
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try { DayNoteReminders.repository(context).reschedule() }

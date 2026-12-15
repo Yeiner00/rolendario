@@ -24,10 +24,11 @@ data class Mark(
     /** Horario por defecto de los registros nuevos ([GuardHours.text]); null si no lleva. */
     val hours: String? = null,
     /** Orden en el catálogo; también decide qué insignia se dibuja primero en la celda. */
-    val position: Int
+    val position: Int,
+    val defaultAlerts: String? = null
 ) {
     /** Lo que se edita de la marca; el id y la posición no cambian al editar. */
-    val draft: MarkDraft get() = MarkDraft(name, icon, letters, color, hours)
+    val draft: MarkDraft get() = MarkDraft(name, icon, letters, color, hours, defaultAlerts)
 
     companion object {
         /** La guardia de oficial tal como era antes del catálogo, con el horario y el nombre dados. */
@@ -48,7 +49,8 @@ data class MarkDraft(
     val icon: String,
     val letters: String? = null,
     val color: String,
-    val hours: String? = null
+    val hours: String? = null,
+    val defaultAlerts: String? = null
 ) {
     /** null si se puede guardar junto a [catalog]; si no, el motivo para mostrar. [editingId] no choca consigo. */
     fun problem(catalog: List<Mark>, editingId: String? = null): UiText? {
@@ -67,7 +69,7 @@ data class MarkDraft(
     }
 
     fun toMark(id: String, position: Int) =
-        Mark(id, name.trim(), icon, letters?.trim(), color, hours, position)
+        Mark(id, name.trim(), icon, letters?.trim(), color, hours, position, defaultAlerts)
 
     companion object {
         const val MAX_NAME = 30

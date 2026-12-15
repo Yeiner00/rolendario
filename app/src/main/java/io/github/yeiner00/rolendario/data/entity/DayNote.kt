@@ -33,17 +33,19 @@ data class DayNote(
      * Horario de esa marca ([GuardHours.text]), guardado al registrarla: si después
      * cambia el horario de la marca, el historial conserva el que se trabajó.
      */
-    @ColumnInfo(name = "guardHours") val markHours: String? = null
+    @ColumnInfo(name = "guardHours") val markHours: String? = null,
+    /** Reglas relativas y fecha local del siguiente aviso. Nulas en avisos simples heredados. */
+    val alerts: String? = null,
+    val alarmDate: String? = null
 ) {
     val isYearlyReminder get() = repeatYearly && reminderTime != null
     val isMark get() = markId != null
     val guardShift: GuardShift? get() = GuardShift.parse(markId)
-    /** Horario mostrado de la guardia: el guardado o, si falta, el original del turno. */
-    val guardHoursText: String? get() = guardShift?.let { markHours ?: it.hours }
+    val guardHoursText: String? get() = guardShift?.let { markHoursText }
     /** Detalle corto de una marca ("Primeros auxilios"), guardado en [text]; null si no tiene. */
     val markDetail: String? get() = text.trim().takeIf { isMark && it.isNotEmpty() }
-    /** Horario mostrado de la marca: el guardado o, en una guardia sin horario, el original. */
-    val markHoursText: String? get() = markId?.let { DayMark(it, markHours).hoursText }
+    /** El horario del catálogo solo se ofrece al crear. Una marca sin horas queda sin horario. */
+    val markHoursText: String? get() = if (isMark) markHours?.ifEmpty { null } else null
 
     /** Fecha de este apunte en el año dado; un 29 de febrero cae el 28 en años no bisiestos. */
     fun occurrenceIn(year: Int): LocalDate = yearlyOccurrence(LocalDate.parse(date), year)
@@ -54,6 +56,8 @@ data class DayNote(
      */
     fun dueAt(now: LocalDateTime): LocalDateTime? {
         val time = reminderTime?.let(LocalTime::parse) ?: return null
+        if (delivered) return null
+        alarmDate?.let { return LocalDate.parse(it).atTime(time) }
         val origin = LocalDate.parse(date)
         if (!repeatYearly) return if (delivered) null else origin.atTime(time)
         val first = deliveredOccurrence?.let { LocalDate.parse(it).year + 1 } ?: origin.year

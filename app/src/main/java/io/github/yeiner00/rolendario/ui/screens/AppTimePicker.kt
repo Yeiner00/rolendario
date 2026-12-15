@@ -2,10 +2,8 @@ package io.github.yeiner00.rolendario.ui.screens
 
 import androidx.compose.ui.res.stringResource
 import io.github.yeiner00.rolendario.R
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
@@ -27,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.ui.anim.DialogFade
 import io.github.yeiner00.rolendario.ui.theme.popupBorder
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import io.github.yeiner00.rolendario.data.entity.GuardHours
 
@@ -38,11 +38,13 @@ internal typealias TimePicker = (current: LocalTime, onPicked: (LocalTime) -> Un
  * diálogos de la app. Entrega la hora solo si se confirma.
  */
 @Composable
-internal fun rememberAppTimePicker(): TimePicker {
+internal fun rememberAppTimePicker(
+    alertDate: LocalDate? = null, titleRes: Int? = null, differentFrom: LocalTime? = null
+): TimePicker {
     var request by remember { mutableStateOf<TimeRequest?>(null) }
     request?.let { current ->
         AppTimePickerDialog(
-            initial = current.initial,
+            initial = current.initial, alertDate = alertDate, titleRes = titleRes, differentFrom = differentFrom,
             onDismiss = { request = null },
             onConfirm = { picked -> request = null; current.onPicked(picked) }
         )
@@ -53,22 +55,35 @@ internal fun rememberAppTimePicker(): TimePicker {
 private class TimeRequest(val initial: LocalTime, val onPicked: (LocalTime) -> Unit)
 
 @Composable
-private fun AppTimePickerDialog(initial: LocalTime, onDismiss: () -> Unit, onConfirm: (LocalTime) -> Unit) {
+private fun AppTimePickerDialog(
+    initial: LocalTime, alertDate: LocalDate?, titleRes: Int?, differentFrom: LocalTime?,
+    onDismiss: () -> Unit, onConfirm: (LocalTime) -> Unit
+) {
     val use24 = LocalUse24Hour.current
     val state = key(use24) {
         rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = use24)
     }
     // Reloj por defecto; el botón alterna con el teclado, como el selector del sistema.
     var mode by remember { mutableStateOf(TimePickerDisplayMode.Picker) }
+    val invalid = when {
+        alertDate != null && alertDate.atTime(state.hour, state.minute) <= LocalDateTime.now() -> R.string.note_error_future_time
+        differentFrom != null && differentFrom.hour == state.hour && differentFrom.minute == state.minute -> R.string.mark_problem_same_hours
+        else -> null
+    }
     TimePickerDialog(
         onDismissRequest = onDismiss,
         // Título propio, con los textos de la app.
         title = {
-            Text(stringResource(if (mode == TimePickerDisplayMode.Picker) R.string.time_picker_select else R.string.time_picker_type),
+            Text(stringResource(when {
+                invalid != null -> invalid
+                titleRes != null -> titleRes
+                mode == TimePickerDisplayMode.Picker -> R.string.time_picker_select
+                else -> R.string.time_picker_type
+            }), color = if (invalid != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 20.dp))
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) },
+            TextButton(enabled = invalid == null, onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) },
                 modifier = Modifier.testTag("time_picker_confirm")) { Text(stringResource(R.string.ok)) }
         },
         dismissButton = {
@@ -87,14 +102,6 @@ private fun AppTimePickerDialog(initial: LocalTime, onDismiss: () -> Unit, onCon
     ) {
         DialogFade()
         if (mode == TimePickerDisplayMode.Picker) MaterialTimePicker(state = state) else TimeInput(state = state)
-    }
-}
-
-/** Botón con una hora en el formato del teléfono que abre el selector. */
-@Composable
-internal fun TimeButton(time: LocalTime, tag: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.testTag(tag), contentPadding = PaddingValues(horizontal = 12.dp)) {
-        Text(displayTime(time, LocalUse24Hour.current))
     }
 }
 

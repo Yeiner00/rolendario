@@ -8,6 +8,11 @@ import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.lastPassedOccurrence
+import io.github.yeiner00.rolendario.data.entity.Alert
+import io.github.yeiner00.rolendario.data.entity.encoded
+import io.github.yeiner00.rolendario.data.entity.fixedTimes
+import io.github.yeiner00.rolendario.data.entity.nextAlert
+import io.github.yeiner00.rolendario.data.entity.rules
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -38,44 +43,97 @@ class DayNoteRepository(
 
     fun observeYearly() = dao.observeYearly()
 
-    /**
-     * Guarda una nota o un recordatorio. Un recordatorio ya vencido que se guarda sin
-     * cambiar su hora sigue siendo recordatorio: queda como registro de que hubo aviso.
-     */
     suspend fun save(
-        date: LocalDate, text: String, time: LocalTime?, id: String? = null, repeatYearly: Boolean = false
+        date: LocalDate, text: String, time: LocalTime?, id: String? = null, repeatYearly: Boolean = false,
+        alerts: String? = null, originalDate: LocalDate = date
     ): DayNote = operations.withLock {
         val normalized = text.trim()
-        requireUser(normalized.isNotEmpty() && normalized.length <= MAX_TEXT_LENGTH) { UiText(R.string.note_problem_length, MAX_TEXT_LENGTH) }
-        val reminder = time?.withSecond(0)?.withNano(0)
-        val yearly = repeatYearly && reminder != null
-        val now = LocalDateTime.now(clock())
+        requireUser(normalized.isNotEmpty() && normalized.length <= MAX_TEXT_LENGTH) {
+            UiText(R.string.note_problem_length, MAX_TEXT_LENGTH)
+        }
         val previous = id?.let { dao.find(it) }
-        check(id == null || previous?.date == date.toString()) { "Este detalle ya no está disponible. Vuelve a abrir el día." }
-        val keepsExpired = reminder != null && !yearly && previous != null && !previous.repeatYearly &&
-            previous.reminderTime == reminder.toString() && !LocalDateTime.of(date, reminder).isAfter(now)
-        // Un anual que ya existía puede editarse aunque su primera fecha haya pasado.
-        val continuesYearly = yearly && previous?.isYearlyReminder == true
-        requireUser(reminder == null || keepsExpired || continuesYearly || LocalDateTime.of(date, reminder).isAfter(now)) {
-            UiText(R.string.note_error_future_time)
+        check(id == null || (previous?.date == originalDate.toString() && !previous.isMark))
+        val rules = alerts ?: time?.let { Alert(0, it.withSecond(0).withNano(0)).encode() }
+        val entry = DayNote(id ?: UUID.randomUUID().toString(), date.toString(), normalized)
+        persist(previous, entry, rules, repeatYearly)
+    }
+
+    /** null aplica el catálogo al crear y conserva el registro al editar. "" desactiva los avisos. */
+    suspend fun saveMark(
+        date: LocalDate, markId: String, hours: GuardHours?, detail: String = "",
+        alerts: String? = null, originalDate: LocalDate = date, editingId: String? = null
+    ): DayNote = operations.withLock {
+        requireUser(hours == null || hours.start != hours.end) { UiText(R.string.mark_problem_same_hours) }
+        val text = detail.trim()
+        requireUser(text.length <= MAX_MARK_DETAIL_LENGTH) { UiText(R.string.note_problem_length, MAX_MARK_DETAIL_LENGTH) }
+        val mark = marks.find(markId)
+        requireUser(mark != null) { UiText(R.string.mark_gone) }
+        val previous = dao.findMark(originalDate.toString(), markId)
+        if (editingId != null || (date != originalDate && alerts != null)) requireUser(previous?.id == editingId) { UiText(R.string.alert_conflict) }
+        if (date != originalDate) {
+            requireUser(dao.findMark(date.toString(), markId) == null) { UiText(R.string.alert_conflict) }
         }
+        val entry = DayNote(previous?.id ?: UUID.randomUUID().toString(), date.toString(), text,
+            markId = markId, markHours = hours?.text)
+        val rules = alerts ?: if (previous != null) {
+            previous.rules().filter { hours != null || it.time != null || it.reference != null }.encoded()
+        } else {
+            val now = LocalDateTime.now(clock())
+            Alert.decode(mark?.defaultAlerts).filter {
+                (hours != null || it.time != null || it.reference != null) && it.at(date, hours?.start) > now
+            }.encoded()
+        }
+        persist(previous, entry, rules, false)
+    }
+
+    private suspend fun persist(previous: DayNote?, entry: DayNote, raw: String?, yearly: Boolean): DayNote {
+        val now = LocalDateTime.now(clock())
+        val date = LocalDate.parse(entry.date)
+        val rules = Alert.decode(raw).distinct()
+        val repeats = yearly && rules.isNotEmpty()
+        val previousRules = previous?.rules().orEmpty()
+        val previousFixed = previousRules.fixedTimes(GuardHours.parse(previous?.markHours)?.start)
+        val unchanged = previous != null && previous.date == entry.date && previous.repeatYearly == repeats &&
+            ((previous.markHours == entry.markHours && previousRules == rules) || previousFixed == rules)
         val note = when {
-            reminder == null -> DayNote(id ?: UUID.randomUUID().toString(), date.toString(), normalized)
-            keepsExpired -> previous.copy(text = normalized)
-            else -> DayNote(id ?: UUID.randomUUID().toString(), date.toString(), normalized,
-                reminder.toString(), UUID.randomUUID().toString(), repeatYearly = yearly,
-                deliveredOccurrence = if (yearly) lastPassedOccurrence(date, reminder, now)?.toString() else null)
+            unchanged -> previous.copy(text = entry.text, markHours = entry.markHours,
+                alerts = if (previousRules == rules) previous.alerts else rules.encoded())
+            rules.isEmpty() -> entry
+            else -> {
+                val start = GuardHours.parse(entry.markHours)?.start
+                val times = rules.map { it.at(date, start) }
+                requireUser(times.distinct().size == times.size) { UiText(R.string.alert_duplicate) }
+                // Conservar un aviso ya entregado al editar otro no lo vuelve a programar.
+                val keepsDates = previous?.date == entry.date
+                requireUser((repeats && previous?.repeatYearly == true) || times.indices.all { i ->
+                    times[i] > now || (keepsDates && rules[i] in previousFixed)
+                }) {
+                    UiText(R.string.note_error_future_time)
+                }
+                val token = UUID.randomUUID().toString()
+                val single = rules.singleOrNull()?.takeIf { it.offset == 0 }?.time
+                if (!repeats && times.none { it > now }) {
+                    val last = times.max()
+                    entry.copy(alerts = rules.encoded(), alarmDate = last.toLocalDate().toString(),
+                        reminderTime = last.toLocalTime().toString(), delivered = true)
+                } else if (single != null) entry.copy(reminderTime = single.toString(), reminderToken = token,
+                    repeatYearly = repeats, deliveredOccurrence = if (repeats)
+                        lastPassedOccurrence(date, single, now)?.toString() else null)
+                else entry.copy(alerts = rules.encoded(), reminderToken = token, repeatYearly = repeats).nextAlert(now)
+            }
         }
-        val schedules = reminder != null && !keepsExpired
-        // Schedule inside the DB transaction: if the platform rejects the alarm,
-        // preserve the original note and restore its previous alarm below.
+        var touched = false
         try {
             database.withTransaction {
+                entry.markId?.let { requireUser(marks.find(it) != null) { UiText(R.string.mark_gone) } }
                 dao.save(note)
-                if (schedules) scheduler.schedule(note) else if (!keepsExpired) scheduler.cancel(note.id)
+                if (!unchanged && (note.reminderTime != null || previous?.reminderTime != null)) {
+                    touched = true
+                    if (note.reminderTime != null && !note.delivered) scheduler.schedule(note) else scheduler.cancel(note.id)
+                }
             }
         } catch (failure: Exception) {
-            try {
+            if (touched) try {
                 if (previous?.dueAt(now) != null) scheduler.schedule(previous)
                 else scheduler.cancel(note.id)
             } catch (restoreFailure: Exception) {
@@ -83,25 +141,7 @@ class DayNoteRepository(
             }
             throw failure
         }
-        note
-    }
-
-    /**
-     * Registra la marca [markId] en el día con [hours] (null: sin horario) y un [detail] corto
-     * opcional ("Primeros auxilios"), guardado en el texto del registro. Un día puede llevar
-     * varias marcas, pero cada una a lo sumo una vez: si ya estaba, se actualizan los dos.
-     */
-    suspend fun saveMark(date: LocalDate, markId: String, hours: GuardHours?, detail: String = ""): DayNote = operations.withLock {
-        val text = detail.trim()
-        requireUser(text.length <= MAX_MARK_DETAIL_LENGTH) { UiText(R.string.note_problem_length, MAX_MARK_DETAIL_LENGTH) }
-        database.withTransaction {
-            requireUser(marks.find(markId) != null) { UiText(R.string.mark_gone) }
-            val existing = dao.findMark(date.toString(), markId)
-            val mark = existing?.copy(text = text, markHours = hours?.text)
-                ?: DayNote(UUID.randomUUID().toString(), date.toString(), text, markId = markId, markHours = hours?.text)
-            dao.save(mark)
-            mark
-        }
+        return note
     }
 
     suspend fun delete(note: DayNote) = operations.withLock {

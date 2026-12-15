@@ -86,12 +86,14 @@ class DayNotesState(private val repository: DayNoteRepository, private val scope
 
     fun retry() { reload.value++ }
     fun reset() { if (_save.value != NoteSaveState.Saving) _save.value = NoteSaveState.Idle }
-    fun save(date: LocalDate, text: String, time: LocalTime?, id: String?, repeatYearly: Boolean = false) = mutate {
-        repository.save(date, text, time, id, repeatYearly)
+    fun save(date: LocalDate, text: String, time: LocalTime?, id: String?, repeatYearly: Boolean = false,
+             alerts: String? = null, originalDate: LocalDate = date) = mutate {
+        repository.save(date, text, time, id, repeatYearly, alerts, originalDate)
     }
     /** Registra la marca en el día con [hours] (null: sin horario) y su [detail]; si ya estaba, los cambia. */
-    fun saveMark(date: LocalDate, markId: String, hours: GuardHours?, detail: String = "") =
-        mutate { repository.saveMark(date, markId, hours, detail) }
+    fun saveMark(date: LocalDate, markId: String, hours: GuardHours?, detail: String = "",
+                 alerts: String? = null, originalDate: LocalDate = date, editingId: String? = null) =
+        mutate { repository.saveMark(date, markId, hours, detail, alerts, originalDate, editingId) }
     fun delete(note: DayNote) = mutate { repository.delete(note) }
     private var restoreRemindersJob: Job? = null
     fun restoreReminders(): Job {

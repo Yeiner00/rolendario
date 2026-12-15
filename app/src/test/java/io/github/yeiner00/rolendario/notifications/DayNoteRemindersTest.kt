@@ -149,4 +149,27 @@ class DayNoteRemindersTest {
         // Al desbloquear se ve lo mismo que antes.
         assertEquals(note.text, notification.extras.getCharSequence("android.text").toString())
     }
+
+    @Test fun earlyMarkNotificationOpensEventAndQueuesOnlyRemainingAlert() = runBlocking {
+        val tomorrow = LocalDate.now().plusDays(1)
+        val mark = io.github.yeiner00.rolendario.data.entity.Mark("course", "Capacitación", "school",
+            color = "brown", position = 0)
+        db.markDao().insert(mark)
+        val note = note("early").copy(date = tomorrow.toString(), text = "Primeros auxilios",
+            markId = mark.id, markHours = "08:00–16:00", alerts = "2@00:00,60",
+            alarmDate = tomorrow.minusDays(2).toString())
+        db.dayNoteDao().save(note)
+        val receiver = DayNoteAlarmReceiver()
+        var posts = 0
+        repeat(2) {
+            receiver.deliver(app, note.id, note.reminderToken!!, db) { _, _, notification ->
+                posts++
+                assertEquals(note.date, shadowOf(notification.contentIntent).savedIntent.getStringExtra(DayNoteReminders.EXTRA_DATE))
+                assertTrue(notification.extras.getCharSequence("android.text").toString().contains("Capacitación"))
+            }
+        }
+        assertEquals(1, posts)
+        assertEquals("07:00", db.dayNoteDao().find(note.id)!!.reminderTime)
+        assertEquals(1, shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.size)
+    }
 }

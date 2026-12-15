@@ -26,7 +26,7 @@ class MarksEditorTest {
     private val moves = mutableListOf<Pair<String, Int>>()
     private val deleted = mutableListOf<String>()
     private var dismissed = false
-    private var nextTime = LocalTime.of(0, 0)
+    private val picks = mutableListOf<LocalTime?>()
 
     private fun show(vararg initial: Mark, uses: Map<String, Int> = emptyMap()) {
         marks += initial
@@ -38,7 +38,7 @@ class MarksEditorTest {
                 onMove = { id, index -> moves += id to index },
                 onDelete = { id -> deleted += id; marks.removeAll { it.id == id } },
                 onDismiss = { dismissed = true },
-                pickTime = { _, onPicked -> onPicked(nextTime) }
+                pickTime = { _, onPicked -> picks.removeAt(0)?.let(onPicked) }
             )
         } }
     }
@@ -47,7 +47,7 @@ class MarksEditorTest {
         show()
         rule.onNodeWithText("Lo que anotas en un día", substring = true).assertIsDisplayed()
         rule.onNodeWithTag("mark_suggestion_Guardia de noche").performScrollTo().performClick()
-        assertEquals(listOf(Mark.guard(GuardShift.NIGHT).copy(position = 0)), marks.toList())
+        assertEquals(listOf(Mark.guard(GuardShift.NIGHT).copy(position = 0, defaultAlerts = "1@22:00")), marks.toList())
         // La sugerencia ya agregada desaparece; la marca aparece en la lista.
         rule.onNodeWithTag("mark_suggestion_Guardia de noche").assertDoesNotExist()
         rule.onNodeWithTag("mark_row_NIGHT").assertIsDisplayed()
@@ -64,16 +64,30 @@ class MarksEditorTest {
         rule.onNodeWithTag("mark_form_mode_letters").performClick()
         rule.onNodeWithTag("mark_form_letters").performTextInput("RTX")
         rule.onNodeWithTag("mark_color_red").performScrollTo().performClick()
-        rule.onNodeWithTag("mark_form_hours_switch").performScrollTo().performClick()
-        nextTime = LocalTime.of(22, 0)
-        rule.onNodeWithTag("mark_form_start").performScrollTo().performClick()
-        nextTime = LocalTime.of(6, 0)
-        rule.onNodeWithTag("mark_form_end").performClick()
+        rule.onNodeWithTag("mark_form_hours_switch").assertDoesNotExist()
+        picks.addAll(listOf(LocalTime.of(22, 0), LocalTime.of(6, 0)))
+        rule.onNodeWithTag("add_hours").performScrollTo().performClick()
+        rule.onNodeWithText("22:00 – 06:00").assertExists()
         rule.onNodeWithText("Termina al día siguiente.").assertExists()
         rule.onNodeWithTag("mark_form_save").assertIsEnabled().performClick()
         // Las letras se recortan a dos al escribir.
         assertEquals(MarkDraft("Retén", "star", "RT", "red", "22:00–06:00").toMark("m1", 1), marks.last())
         rule.onNodeWithTag("mark_row_m1").assertIsDisplayed()
+    }
+
+    @Test fun cancelledEditAndRemovalKeepDefaultReminders() {
+        val night = Mark.guard(GuardShift.NIGHT).copy(defaultAlerts = "1@22:00")
+        show(night)
+        rule.onNodeWithTag("mark_row_NIGHT").performClick()
+        picks.addAll(listOf(LocalTime.of(21, 0), null))
+        rule.onNodeWithTag("edit_hours").performScrollTo().performClick()
+        rule.onNodeWithText("00:00 – 11:00").assertExists()
+        rule.onNodeWithTag("mark_form_save").assertIsNotEnabled()
+        rule.onNodeWithTag("remove_hours").performScrollTo().performClick()
+        rule.onNodeWithTag("add_hours").assertExists()
+        rule.onNodeWithTag("alert_0").assertExists()
+        rule.onNodeWithTag("mark_form_save").performClick()
+        assertEquals(night.copy(hours = null), marks.single())
     }
 
     @Test fun `a repeated name is explained and cannot be saved`() {

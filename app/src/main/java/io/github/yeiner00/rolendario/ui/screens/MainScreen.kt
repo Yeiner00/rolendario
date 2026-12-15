@@ -114,6 +114,7 @@ private fun MainScreenContent(
     var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorText by rememberSaveable(viewModel) { mutableStateOf("") }
     var editorTime by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
+    var editorAlerts by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorYearly by rememberSaveable(viewModel) { mutableStateOf(false) }
     // Registro de marca abierto: "fecha|id de la marca".
     var markEntry by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
@@ -122,7 +123,7 @@ private fun MainScreenContent(
         notesController.reset()
         if (entry is DayEntry.MarkEntry) markEntry = "$selectedDate|${entry.markId}"
         else {
-            editorId = null; editorText = ""; editorTime = null; editorYearly = false
+            editorId = null; editorText = ""; editorTime = null; editorAlerts = null; editorYearly = false
             editorDate = selectedDate.toString()
         }
     }
@@ -131,7 +132,7 @@ private fun MainScreenContent(
         // Una marca se cambia en su propio diálogo, no en el editor de texto.
         if (note.markId != null) markEntry = "${note.date}|${note.markId}"
         else {
-            editorId = note.id; editorText = note.text; editorTime = note.reminderTime
+            editorId = note.id; editorText = note.text; editorTime = note.reminderTime; editorAlerts = note.alerts
             editorYearly = note.repeatYearly; editorDate = note.date
         }
     }
@@ -552,7 +553,10 @@ private fun MainScreenContent(
             DayNoteEditor(
                 date = LocalDate.parse(date), id = editorId, initialText = editorText,
                 initialTime = editorTime, state = noteSave, today = today, initialYearly = editorYearly,
-                onSave = { text, time, yearly -> notesController.save(LocalDate.parse(date), text, time, editorId, yearly) },
+                initialAlerts = editorAlerts,
+                onSave = { text, alerts, yearly ->
+                    notesController.save(alerts.date, text, null, editorId, yearly, alerts.encoded, LocalDate.parse(date))
+                },
                 onDelete = { editorId?.let { notesController.delete(DayNote(it, date, editorText)) } },
                 onDismiss = { editorDate = null; notesController.reset() }
             )
@@ -565,7 +569,9 @@ private fun MainScreenContent(
         val existing = noteWindow.forDate(day).notes.firstOrNull { it.markId == markId }
         MarkEntryDialog(
             date = day, markId = markId, mark = catalog[markId], existing = existing, state = noteSave,
-            onSave = { hours, detail -> notesController.saveMark(day, markId, hours, detail) },
+            onSave = { hours, detail, alerts ->
+                notesController.saveMark(alerts.date, markId, hours, detail, alerts.encoded, day, existing?.id)
+            },
             onDelete = { existing?.let(notesController::delete) },
             onDismiss = { markEntry = null; notesController.reset() }
         )

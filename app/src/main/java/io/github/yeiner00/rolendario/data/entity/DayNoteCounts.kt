@@ -12,8 +12,8 @@ data class DayNoteCounts(val notes: Int = 0, val reminders: Int = 0, val marks: 
 
 /** Una marca registrada en un día y el horario con que se registró ([GuardHours.text]). */
 data class DayMark(val id: String, val hours: String? = null) {
-    /** El horario que se muestra: el guardado o, en una guardia sin horario, el original del turno. */
-    val hoursText: String? get() = hours ?: GuardShift.parse(id)?.hours
+    /** Una guardia sin horario tampoco debe anunciar horas en TalkBack. */
+    val hoursText: String? get() = hours
 }
 
 /**
@@ -21,8 +21,8 @@ data class DayMark(val id: String, val hours: String? = null) {
  * aparece una sola vez, en orden estable por id.
  */
 fun List<DayNote>.toDayNoteCounts() = DayNoteCounts(
-    notes = count { it.reminderTime == null && !it.isMark },
-    reminders = count { it.reminderTime != null },
+    notes = count { !it.isMark && (it.reminderTime == null || it.delivered) },
+    reminders = count { it.reminderTime != null && !it.delivered },
     marks = mapNotNull { note -> note.markId?.let { DayMark(it, note.markHours?.ifEmpty { null }) } }
         .distinctBy { it.id }.sortedBy { it.id }
 )

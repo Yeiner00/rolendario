@@ -50,7 +50,7 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.NOON
         restoration.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), null, "", null, state.value,
-                { text, time, _ -> savedText = text; savedTime = time }, {}, {}, pickTime = picker)
+                { text, time, _ -> savedText = text; savedTime = time.rules.firstOrNull()?.time }, {}, {}, pickTime = picker)
         } }
         rule.onNodeWithTag("note_save").assertIsNotEnabled()
         rule.onNodeWithTag("note_text").performTextInput("Lavamos la lancha")
@@ -68,12 +68,12 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.NOON
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.of(2020, 1, 2), null, "Patrullaje", null,
-                NoteSaveState.Idle, { _, time, _ -> calls++; savedTime = time }, {}, {}, pickTime = picker)
+                NoteSaveState.Idle, { _, time, _ -> calls++; savedTime = time.rules.firstOrNull()?.time }, {}, {}, pickTime = picker)
         } }
-        rule.onNodeWithText("Avisarme").assertDoesNotExist()
+        rule.onNodeWithText("Avisar").assertDoesNotExist()
         // En días pasados no aparece nada de recordatorios.
-        rule.onNodeWithTag("note_reminder").assertDoesNotExist()
-        rule.onNodeWithTag("note_time").assertDoesNotExist()
+        rule.onNodeWithTag("add_alert").assertDoesNotExist()
+        rule.onNodeWithTag("alert_0").assertDoesNotExist()
         rule.onNodeWithTag("note_save").performClick()
         assertEquals(1, calls)
         assertNull(savedTime)
@@ -85,12 +85,12 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = null
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().plusDays(2), null, "Revisar motor", null,
-                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {}, pickTime = picker)
+                NoteSaveState.Idle, { _, time, _ -> savedTime = time.rules.firstOrNull()?.time }, {}, {}, pickTime = picker)
         } }
-        // Tocar Recordar abre directamente el selector de hora.
         nextTime = LocalTime.of(14, 35)
-        rule.onNodeWithTag("note_reminder").performClick()
-        rule.onNodeWithTag("note_time").assertTextContains("Hora: 14:35")
+        rule.onNodeWithTag("add_alert").performClick()
+        rule.onNodeWithTag("preset_today").performClick()
+        rule.onNodeWithText("14:35", substring = true).assertExists()
         rule.onNodeWithTag("note_save").performClick()
         assertEquals(LocalTime.of(14, 35), savedTime)
     }
@@ -100,17 +100,19 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.MIDNIGHT
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().plusDays(2), "existing", "Revisar motor", null,
-                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {}, pickTime = picker)
+                NoteSaveState.Idle, { _, time, _ -> savedTime = time.rules.firstOrNull()?.time }, {}, {}, pickTime = picker)
         } }
         // Sin hora elegida: el selector se cerró sin confirmar.
-        rule.onNodeWithTag("note_reminder").assertIsNotSelected().performClick()
-        rule.onNodeWithTag("note_reminder").assertIsNotSelected()
-        rule.onNodeWithTag("note_time").assertDoesNotExist()
+        rule.onNodeWithTag("add_alert").performClick()
+        rule.onNodeWithTag("preset_today").performClick()
+        rule.onNodeWithText("Avisar").assertIsDisplayed()
+        rule.onNodeWithTag("alert_0").assertDoesNotExist()
 
         nextTime = LocalTime.of(9, 15)
-        rule.onNodeWithTag("note_reminder").performClick()
-        rule.onNodeWithTag("note_reminder").assertIsSelected()
-        rule.onNodeWithTag("note_time").assertTextContains("Hora: 09:15")
+        rule.onNodeWithTag("add_alert").performClick()
+        rule.onNodeWithTag("preset_today").performClick()
+        rule.onNodeWithTag("alert_0").assertExists()
+        rule.onNodeWithText("09:15", substring = true).assertExists()
         rule.onNodeWithTag("note_save").performClick()
         assertEquals(LocalTime.of(9, 15), savedTime)
     }
@@ -120,11 +122,12 @@ class DayNoteEditorTest {
         var saved: Pair<LocalTime?, Boolean>? = null
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().plusDays(3), null, "Cumpleaños", null,
-                NoteSaveState.Idle, { _, time, yearly -> saved = time to yearly }, {}, {}, pickTime = picker)
+                NoteSaveState.Idle, { _, time, yearly -> saved = time.rules.firstOrNull()?.time to yearly }, {}, {}, pickTime = picker)
         } }
         rule.onNodeWithTag("note_yearly").assertDoesNotExist()
         nextTime = LocalTime.of(8, 0)
-        rule.onNodeWithTag("note_reminder").performClick()
+        rule.onNodeWithTag("add_alert").performClick()
+        rule.onNodeWithTag("preset_today").performClick()
         rule.onNodeWithTag("note_yearly").assertIsNotSelected().performClick()
         rule.onNodeWithTag("note_yearly").assertIsSelected()
         rule.onNodeWithTag("note_save").performClick()
@@ -136,9 +139,9 @@ class DayNoteEditorTest {
         var saved: Pair<LocalTime?, Boolean>? = null
         rule.setContent { RolendarioTheme {
             DayNoteEditor(LocalDate.now().minusYears(1), "y", "Aniversario", "08:00",
-                NoteSaveState.Idle, { _, time, yearly -> saved = time to yearly }, {}, {}, initialYearly = true, pickTime = picker)
+                NoteSaveState.Idle, { _, time, yearly -> saved = time.rules.firstOrNull()?.time to yearly }, {}, {}, initialYearly = true, pickTime = picker)
         } }
-        rule.onNodeWithTag("note_reminder").assertIsSelected()
+        rule.onNodeWithTag("alert_0").assertExists()
         rule.onNodeWithTag("note_yearly").assertIsSelected()
         rule.onNodeWithTag("note_save").performClick()
         assertEquals(LocalTime.of(8, 0) to true, saved)
@@ -151,11 +154,11 @@ class DayNoteEditorTest {
             DayNoteEditor(LocalDate.now(), null, "Revisión", null,
                 NoteSaveState.Idle, { _, _, _ -> calls++ }, {}, {}, pickTime = picker)
         } }
-        // Tocar Recordar abre directamente el selector de hora.
         nextTime = LocalTime.of(0, 0)
-        rule.onNodeWithTag("note_reminder").performClick()
-        rule.onNodeWithTag("note_save").performClick()
-        rule.onNodeWithTag("note_error").assertTextContains("Elige una hora futura para el aviso.")
+        rule.onNodeWithTag("add_alert").performClick()
+        rule.onNodeWithTag("preset_today").assertDoesNotExist()
+        rule.onNodeWithTag("alert_error").assertTextContains("Elige una hora futura para el aviso.")
+        rule.onNodeWithTag("alert_0").assertDoesNotExist()
         assertEquals(0, calls)
     }
 
@@ -166,17 +169,83 @@ class DayNoteEditorTest {
         var savedTime: LocalTime? = LocalTime.NOON
         restoration.setContent { RolendarioTheme {
             DayNoteEditor(date, "existing", "Patrullaje", "23:59",
-                NoteSaveState.Idle, { _, time, _ -> savedTime = time }, {}, {}, today = today.value, pickTime = picker)
+                NoteSaveState.Idle, { _, time, _ -> savedTime = time.rules.firstOrNull()?.time }, {}, {}, today = today.value, pickTime = picker)
         } }
-        rule.onNodeWithTag("note_reminder").assertIsSelected()
+        rule.onNodeWithTag("alert_0").assertExists()
         restoration.emulateSavedInstanceStateRestore()
         rule.runOnIdle { today.value = date.plusDays(1) }
-        rule.onNodeWithText("Avisarme").assertDoesNotExist()
+        rule.onNodeWithText("Avisar").assertDoesNotExist()
         // Sin controles de aviso, pero al guardar conserva su hora: sigue siendo recordatorio.
-        rule.onNodeWithTag("note_reminder").assertDoesNotExist()
-        rule.onNodeWithTag("note_time").assertDoesNotExist()
+        rule.onNodeWithTag("add_alert").assertDoesNotExist()
+        rule.onNodeWithTag("alert_0").assertDoesNotExist()
         rule.onNodeWithTag("note_save").performClick()
         assertEquals(LocalTime.of(23, 59), savedTime)
+    }
+
+    @Test fun oneActionOffersValidTimesAndEditableCards() {
+        rule.setContent { RolendarioTheme {
+            DayNoteEditor(LocalDate.now().plusDays(3), null, "Curso", null,
+                NoteSaveState.Idle, { _, _, _ -> }, {}, {}, pickTime = picker)
+        } }
+        rule.onNodeWithText("Anticipar").assertDoesNotExist()
+        rule.onNodeWithText("Recordar").assertDoesNotExist()
+        rule.onNodeWithText("Avisar").performClick()
+        rule.onNodeWithTag("preset_60").assertDoesNotExist()
+        rule.onNodeWithTag("preset_custom").assertIsEnabled()
+        nextTime = LocalTime.of(18, 20)
+        rule.onNodeWithTag("preset_day").assertIsEnabled().performClick()
+        rule.onNodeWithText("Un día antes").assertExists()
+        rule.onNodeWithText("18:20", substring = true).assertExists()
+        rule.onNodeWithText("Permitir avisos exactos").assertDoesNotExist()
+        nextTime = LocalTime.of(17, 25)
+        rule.onNodeWithText("Un día antes").performClick()
+        rule.onNodeWithText("17:25", substring = true).assertExists()
+        rule.onNodeWithText("Agregar otro aviso").performScrollTo().performClick()
+        nextTime = LocalTime.of(8, 15)
+        rule.onNodeWithTag("preset_today").performClick()
+        rule.onNodeWithTag("alert_1").assertExists()
+        rule.onNodeWithTag("remove_alert_0").performScrollTo().performClick()
+        rule.onNodeWithText("08:15", substring = true).assertExists()
+        rule.onNodeWithTag("remove_alert_0").performScrollTo().performClick()
+        rule.onNodeWithText("Avisar").assertExists()
+    }
+
+    @Test fun tomorrowOffersOnlySameDayOrPreviousDayAndAlwaysAsksForTime() {
+        rule.setContent { RolendarioTheme {
+            DayNoteEditor(LocalDate.now().plusDays(1), null, "Curso", null,
+                NoteSaveState.Idle, { _, _, _ -> }, {}, {}, pickTime = picker)
+        } }
+        rule.onNodeWithText("Avisar").performClick()
+        rule.onNodeWithTag("preset_custom").assertDoesNotExist()
+        rule.onNodeWithTag("preset_60").assertDoesNotExist()
+        rule.onNodeWithTag("preset_today").assertIsEnabled()
+        if (LocalTime.now() < LocalTime.of(23, 59)) {
+            rule.onNodeWithTag("preset_day").performClick()
+            // Cancelar el reloj no agrega un aviso a una hora predeterminada.
+            rule.onNodeWithTag("alert_0").assertDoesNotExist()
+        }
+    }
+
+    @Test fun customDateIsBoundedByTodayAndEventThenAsksForTime() {
+        val today = LocalDate.now()
+        val date = today.plusDays(12)
+        val zone = java.time.ZoneId.systemDefault()
+        nextTime = LocalTime.of(15, 45)
+        rule.setContent { RolendarioTheme {
+            DayNoteEditor(date, null, "Curso", null, NoteSaveState.Idle, { _, _, _ -> }, {}, {}, pickTime = picker)
+        } }
+        rule.onNodeWithText("Avisar").performClick()
+        rule.onNodeWithTag("preset_custom").performClick()
+        rule.runOnIdle {
+            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.DatePickerDialog
+            assertEquals(today.atStartOfDay(zone).toInstant().toEpochMilli(), dialog.datePicker.minDate)
+            assertEquals(date.atStartOfDay(zone).toInstant().toEpochMilli(), dialog.datePicker.maxDate)
+            val chosen = date.minusDays(5)
+            dialog.updateDate(chosen.year, chosen.monthValue - 1, chosen.dayOfMonth)
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        }
+        rule.onNodeWithText("5 días antes").assertExists()
+        rule.onNodeWithText("15:45", substring = true).assertExists()
     }
 
     @Test fun `pending write blocks duplicate submit and delete requires confirmation`() {

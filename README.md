@@ -64,8 +64,10 @@ sin Internet, sin cuenta y sin anuncios.
 
 ### Cada cosa en su día
 
-- **Apuntes** en cualquier día, con aviso a la hora que elijas o repetidos cada
-  año para cumpleaños y fechas fijas.
+- **Apuntes y marcas con varios avisos** el mismo día o días antes.
+  El horario de la marca es independiente de sus avisos. Edita la marca del catálogo
+  para definir los avisos de futuros registros. Cada registro permite ajustarlos
+  y tocar la fecha para moverlo. Las notas pueden repetirse cada año.
 - **Marcas** para lo que pasa fuera del rol: guardias de día o de noche, horas
   extra, disponibilidad, capacitaciones o las que crees tú, con horario y un
   detalle corto. Cada una se ve en el calendario con su propia insignia.
@@ -110,18 +112,21 @@ Para anotar algo, selecciona un día y toca **+**. Desde **Más opciones** tambi
 se configuran los **Feriados**, los **Pagos**, las **Marcas** y los **Temas**.
 
 > [!NOTE]
-> Los avisos dependen de las restricciones de batería de Android y no son
-> alarmas exactas. Por privacidad, no muestran el texto del apunte en la
-> pantalla de bloqueo.
+> **Avisar** abre el reloj para hoy. Para mañana puedes elegir el mismo día
+> o un día antes y luego la hora. Para fechas posteriores, **Personalizar**
+> permite elegir cualquier fecha desde hoy hasta el evento. Cada tarjeta muestra el aviso
+> programado y permite editarlo o quitarlo. En Android 13 y posteriores el
+> calendario usa USE_EXACT_ALARM. En Android 12 el acceso depende del sistema.
+> Si Android impide la programación exacta, el aviso puede retrasarse.
+> La pantalla de bloqueo oculta el contenido del registro.
 
 ## Privacidad
 
 Rolendario guarda los datos en el almacenamiento privado de la app. Android puede
 incluirlos en copias de seguridad y transferirlos a un teléfono nuevo según tus ajustes.
 Rolendario no pide permiso de
-acceso a Internet, así que no puede enviar información a ningún servidor; solo
-solicita los permisos de notificaciones y de reprogramar los avisos al reiniciar
-el teléfono. Consulta la [política de privacidad](docs/privacidad.html).
+acceso a Internet. Usa permisos para notificar, reprogramar avisos al reiniciar
+el teléfono y programar alarmas exactas para los eventos del calendario. Consulta la [política de privacidad](docs/privacidad.html).
 
 ## Desarrollo
 

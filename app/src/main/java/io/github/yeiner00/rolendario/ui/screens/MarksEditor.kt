@@ -29,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,22 +54,24 @@ import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.Mark
 import io.github.yeiner00.rolendario.data.entity.MarkDraft
+import io.github.yeiner00.rolendario.data.entity.Alert
+import io.github.yeiner00.rolendario.data.entity.encoded
+import io.github.yeiner00.rolendario.data.entity.fixedTimes
 import io.github.yeiner00.rolendario.ui.theme.Spacing
-import java.time.LocalTime
 
 /** Una marca lista para agregar de un toque; las guardias vuelven con su id de siempre. */
 internal data class MarkSuggestion(val draft: MarkDraft, val id: String? = null)
 
 /** Las sugerencias en el idioma de la app; las guardias primero, luego horas extra, disponibilidad… */
 internal fun markSuggestions(resources: Resources) = listOf(
-    MarkSuggestion(Mark.guard(GuardShift.DAY, name = resources.getString(R.string.mark_guard_day)).draft, GuardShift.DAY.name),
-    MarkSuggestion(Mark.guard(GuardShift.NIGHT, name = resources.getString(R.string.mark_guard_night)).draft, GuardShift.NIGHT.name),
+    MarkSuggestion(Mark.guard(GuardShift.DAY, name = resources.getString(R.string.mark_guard_day)).draft.copy(defaultAlerts = "0@12:00"), GuardShift.DAY.name),
+    MarkSuggestion(Mark.guard(GuardShift.NIGHT, name = resources.getString(R.string.mark_guard_night)).draft.copy(defaultAlerts = "1@22:00"), GuardShift.NIGHT.name),
     MarkSuggestion(MarkDraft(resources.getString(R.string.mark_overtime), "clock",
         resources.getString(R.string.mark_overtime_letters), "green")),
     MarkSuggestion(MarkDraft(resources.getString(R.string.mark_on_call), "phone", color = "teal")),
     MarkSuggestion(MarkDraft(resources.getString(R.string.mark_double_shift), "groups",
         resources.getString(R.string.mark_double_shift_letters), "red")),
-    MarkSuggestion(MarkDraft(resources.getString(R.string.mark_training), "school", color = "brown"))
+    MarkSuggestion(MarkDraft(resources.getString(R.string.mark_training), "school", color = "brown", defaultAlerts = "1@19:00"))
 )
 
 /** Las sugerencias que todavía se pueden agregar: ninguna marca del catálogo lleva su nombre. */
@@ -96,7 +97,7 @@ internal fun MarksDialog(
     onMove: (String, Int) -> Unit,
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit,
-    pickTime: TimePicker = rememberAppTimePicker()
+    pickTime: TimePicker? = null
 ) {
     var screen by rememberSaveable { mutableStateOf(LIST) }
     val markId = screen.substringAfter(':', "").ifEmpty { null }
@@ -197,7 +198,11 @@ private fun MarkRow(mark: Mark, uses: Int, index: Int, last: Int, onEdit: (Mark)
     ) {
         MarkBadge(mark, size = 28.dp)
         Column(Modifier.weight(1f).padding(horizontal = Spacing.m, vertical = Spacing.s)) {
-            Text(mark.name, style = MaterialTheme.typography.bodyLarge)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(mark.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f, fill = false))
+                if (mark.defaultAlerts != null) Icon(painterResource(R.drawable.symbol_notifications),
+                    stringResource(R.string.alert_default), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            }
             if (details.isNotEmpty()) {
                 Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -225,7 +230,7 @@ private fun MarkForm(
     mark: Mark?,
     marks: List<Mark>,
     formKey: String,
-    pickTime: TimePicker,
+    pickTime: TimePicker?,
     onSave: (MarkDraft) -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit
@@ -237,10 +242,13 @@ private fun MarkForm(
     var useLetters by rememberSaveable(formKey) { mutableStateOf(start.letters != null) }
     var letters by rememberSaveable(formKey) { mutableStateOf(start.letters.orEmpty()) }
     var color by rememberSaveable(formKey) { mutableStateOf(start.color) }
-    var withHours by rememberSaveable(formKey) { mutableStateOf(start.hours != null) }
-    var hoursText by rememberSaveable(formKey) { mutableStateOf(start.hours ?: DEFAULT_MARK_HOURS) }
-    val hours = GuardHours.parse(hoursText) ?: GuardHours.parse(DEFAULT_MARK_HOURS)!!
-    val draft = MarkDraft(name, icon, letters.takeIf { useLetters }, color, hours.text.takeIf { withHours })
+    var hoursText by rememberSaveable(formKey) { mutableStateOf(start.hours) }
+    val hours = remember(hoursText) { GuardHours.parse(hoursText) }
+    var raw by rememberSaveable(formKey) {
+        mutableStateOf(Alert.decode(start.defaultAlerts).fixedTimes(GuardHours.parse(start.hours)?.start).encoded())
+    }
+    val rules = remember(raw) { Alert.decode(raw) }
+    val draft = MarkDraft(name, icon, letters.takeIf { useLetters }, color, hoursText, rules.encoded())
     val problem = draft.problem(marks, editingId = mark?.id)
     val preview = draft.toMark(mark?.id ?: "preview", 0)
     NoteDialog(
@@ -297,26 +305,9 @@ private fun MarkForm(
                         }
                     }
                 }
-                val withDefaultHours = stringResource(R.string.a11y_with_default_hours)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.mark_default_hours), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(checked = withHours, onCheckedChange = { withHours = it },
-                        modifier = Modifier.testTag("mark_form_hours_switch").semantics { contentDescription = withDefaultHours })
-                }
-                if (withHours) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                        TimeButton(hours.start, "mark_form_start") { pickTime(hours.start) { hoursText = hours.copy(start = it).text } }
-                        Text("–", color = colors.onSurfaceVariant)
-                        TimeButton(hours.end, "mark_form_end") { pickTime(hours.end) { hoursText = hours.copy(end = it).text } }
-                    }
-                    if (hours.end < hours.start) {
-                        Text(stringResource(R.string.mark_ends_next_day), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    }
-                }
-                Text(
-                    stringResource(if (mark == null) R.string.mark_hours_hint_new else R.string.mark_hours_hint_edit),
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant
-                )
+                FormLabel(stringResource(R.string.mark_defaults))
+                MarkHoursControl(hours, false, pickTime) { hoursText = it?.text }
+                AlertControls(rules, false, pickTime) { raw = it.encoded() }
                 // Sin nombre basta con no dejar guardar; los demás motivos se explican.
                 if (problem != null && name.isNotBlank()) {
                     Text(problem.resolve(LocalResources.current), color = colors.error, style = MaterialTheme.typography.bodyMedium,
@@ -379,6 +370,3 @@ private fun DeleteMarkConfirm(mark: Mark, uses: Int, onConfirm: () -> Unit, onBa
 /** El primer color de la paleta que ninguna marca usa; si están todos, el verde. */
 private fun firstFreeColor(marks: List<Mark>): String =
     MarkPalette.colors.firstOrNull { option -> marks.none { it.color == option.key } }?.key ?: "green"
-
-// Punto de partida al activar el horario de una marca que no tiene uno.
-private val DEFAULT_MARK_HOURS = GuardHours(LocalTime.of(8, 0), LocalTime.of(16, 0)).text

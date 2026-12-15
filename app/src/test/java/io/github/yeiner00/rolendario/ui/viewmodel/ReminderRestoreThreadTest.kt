@@ -8,6 +8,7 @@ import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.data.repository.NoteReminderScheduler
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -45,7 +46,8 @@ class ReminderRestoreThreadTest {
                 }
                 override fun cancel(id: String) = Unit
             }, reminderDispatcher = dispatcher)
-            val notes = DayNotesState(repository, scope, MutableStateFlow(LocalDate.of(2026, 10, 22)))
+            val date = LocalDate.of(2026, 10, 22)
+            val notes = DayNotesState(repository, scope, MutableStateFlow(YearMonth.from(date)), MutableStateFlow(date))
             val firstRestore = notes.restoreReminders()
             val overlappingRestore = notes.restoreReminders()
             assertSame(firstRestore, overlappingRestore)

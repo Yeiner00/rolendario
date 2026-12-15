@@ -268,7 +268,9 @@ class MainViewModel(
 
     fun rememberPanelAnchor(anchor: DayPanelAnchor) { savedStateHandle[STATE_PANEL] = anchor.name }
 
-    val notes by lazy { DayNotesState(noteRepository ?: DayNoteReminders.repository(application), viewModelScope, selectedDate) }
+    val notes by lazy {
+        DayNotesState(noteRepository ?: DayNoteReminders.repository(application), viewModelScope, currentMonth, selectedDate)
+    }
     private val _noteOpenRequest = MutableStateFlow<LocalDate?>(null)
     val noteOpenRequest = _noteOpenRequest.asStateFlow()
     private val _noteOpenSequence = MutableStateFlow(savedStateHandle.get<Int>(STATE_NOTE_SEQUENCE) ?: 0)

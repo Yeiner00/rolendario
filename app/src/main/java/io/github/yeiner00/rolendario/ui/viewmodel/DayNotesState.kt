@@ -27,9 +27,11 @@ data class NoteWindowState(
     val start: LocalDate? = null,
     val endInclusive: LocalDate? = null,
     val notesByDate: Map<String, List<DayNote>> = emptyMap(),
-    val error: Boolean = false
+    val error: Boolean = false,
+    val outsideSelection: NoteListState? = null
 ) {
     fun forDate(date: LocalDate): NoteListState {
+        if (outsideSelection?.date == date) return outsideSelection
         if (start == null || endInclusive == null || date < start || date > endInclusive) return NoteListState(date)
         return NoteListState(date, notesByDate[date.toString()].orEmpty(), loading = false, error = error)
     }
@@ -60,22 +62,40 @@ sealed interface NoteSaveState {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DayNotesState(private val repository: DayNoteRepository, private val scope: CoroutineScope, date: StateFlow<LocalDate>) {
+class DayNotesState(
+    private val repository: DayNoteRepository,
+    private val scope: CoroutineScope,
+    visibleMonth: StateFlow<YearMonth>,
+    selectedDate: StateFlow<LocalDate>
+) {
     private val reload = MutableStateFlow(0)
     // Los anuales se repiten sin fin: se proyectan sobre la ventana visible.
     private val yearly = repository.observeYearly()
-    // Una consulta observable por mes, no por toque. Cubre los meses vecinos y de ella salen
-    // también los conteos del calendario; Room la mantiene al día al guardar, editar o borrar.
-    val window = combine(date.map { YearMonth.from(it) }.distinctUntilChanged(), reload) { month, _ -> month }
-        .flatMapLatest { month ->
-            val range = NoteWindowState.rangeFor(month)
+    // Deslizar cambia el mes visible sin mover la selección del panel. Si queda lejos,
+    // consultar solo ese día adicional, sin cargar todos los meses intermedios.
+    private val ranges = visibleMonth.map { NoteWindowState.rangeFor(it) }
+    private val coverage = combine(ranges, selectedDate) { range, date ->
+        range to date.takeUnless { it in range }
+    }.distinctUntilChanged()
+
+    val window = combine(coverage, reload) { dates, _ -> dates }
+        .flatMapLatest { (range, outside) ->
             val start = range.start
             val end = range.endInclusive
-            combine(repository.observeWindow(start, end), yearly) { notes, yearlyNotes ->
-                NoteWindowState(start, end, groupWithYearly(notes, yearlyNotes, start, end))
+            val panel = if (outside == null) flowOf(emptyList()) else repository.observeWindow(outside, outside)
+            combine(repository.observeWindow(start, end), yearly, panel) { notes, yearlyNotes, panelNotes ->
+                val selection = outside?.let { day ->
+                    val grouped = groupWithYearly(panelNotes, yearlyNotes, day, day)
+                    NoteListState(day, grouped[day.toString()].orEmpty(), loading = false)
+                }
+                NoteWindowState(start, end, groupWithYearly(notes, yearlyNotes, start, end), outsideSelection = selection)
             }
                 .flowOn(Dispatchers.Default)
-                .catch { emit(NoteWindowState(start, end, error = true)) }
+                .catch {
+                    emit(NoteWindowState(start, end, error = true, outsideSelection = outside?.let {
+                        NoteListState(it, loading = false, error = true)
+                    }))
+                }
             // Sin estado de carga intermedio: la ventana anterior sigue sirviendo
             // para fechas cubiertas mientras llega la siguiente consulta.
         }.stateIn(scope, SharingStarted.WhileSubscribed(5000), NoteWindowState())

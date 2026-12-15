@@ -8,7 +8,10 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.yeiner00.rolendario.data.database.AppDatabase
 import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.entity.GuardShift
+import io.github.yeiner00.rolendario.data.entity.Mark
 import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
+import io.github.yeiner00.rolendario.data.repository.MarkRepository
 import io.github.yeiner00.rolendario.data.repository.NoteReminderScheduler
 import io.github.yeiner00.rolendario.data.repository.ShiftRepository
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
@@ -64,16 +67,16 @@ class DaySelectionReadTest {
         })
         vm = MainViewModel(app, ShiftRepository(ControlledShiftConfigDao()),
             app.getSharedPreferences("day-selection-read", 0), noteRepository = repository,
-            savedStateHandle = SavedStateHandle(), phoneCountryProvider = { "CR" })
+            savedStateHandle = SavedStateHandle(), markRepository = MarkRepository(db), phoneCountryProvider = { "CR" })
         vm.selectMonth(YearMonth.from(date))
         vm.selectDate(date)
     }
 
     @After fun close() { release.countDown(); db.close() }
 
-    private fun show() {
+    private fun show(initialDate: LocalDate = date) {
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
-        awaitUpdate { !vm.notes.window.value.forDate(date).loading }
+        awaitUpdate { !vm.notes.window.value.forDate(initialDate).loading }
     }
 
     // Room y Default terminan fuera del reloj de Compose. Drenar también el
@@ -111,12 +114,44 @@ class DaySelectionReadTest {
         assertEquals("Seleccionar fechas no debe volver a consultar Room", initialReads, reads.get())
     }
 
+    @Test fun `returning from a future selection restores visible marks without losing the panel`() {
+        val december = LocalDate.of(2026, 12, 5)
+        val future = LocalDate.of(2027, 3, 25)
+        val between = LocalDate.of(2027, 2, 15)
+        val night = GuardShift.NIGHT
+        runBlocking {
+            db.markDao().insertIfMissing(Mark.guard(night))
+            repository.saveMark(december, night.name, night.defaultHours)
+            repository.save(future, "Detalle de marzo", null)
+            repository.save(between, "Fuera de ambas fechas", null)
+        }
+        vm.selectMonth(YearMonth.from(december))
+        vm.selectDate(december)
+        show(december)
+        val pager = rule.onNodeWithTag("month_pager")
+        repeat(3) { pager.performTouchInput { swipeLeft() } }
+        awaitUpdate { vm.notes.window.value.countsByDate()[future]?.notes == 1 }
+        rule.onNodeWithContentDescription("Día 25, marzo de 2027,", substring = true).performClick()
+        repeat(3) { pager.performTouchInput { swipeRight() } }
+        awaitUpdate { vm.notes.window.value.outsideSelection?.date == future }
+        assertEquals(YearMonth.from(december), vm.currentMonth.value)
+        assertEquals(night.name, vm.notes.window.value.countsByDate().getValue(december).marks.single().id)
+        assertEquals(future, vm.selectedDate.value)
+        rule.onNodeWithText("Detalle de marzo").assertIsDisplayed()
+        assertTrue(vm.notes.window.value.forDate(between).loading)
+        rule.onNodeWithContentDescription("Día 5, diciembre de 2026,", substring = true)
+            .assert(hasContentDescription("guardia de noche", substring = true))
+    }
+
     @Test fun `adjacent month stays ready during a slow refresh and a distant date never shows stale notes`() {
         val adjacent = LocalDate.of(2026, 11, 1)
         val note = runBlocking { repository.save(adjacent, "Detalle de noviembre", null) }
         show()
         blockNextRead.set(true)
-        rule.runOnIdle { vm.selectDate(adjacent) }
+        rule.runOnIdle {
+            vm.selectMonth(YearMonth.from(adjacent))
+            vm.selectDate(adjacent)
+        }
         awaitUpdate { entered.count == 0L }
         assertFalse(vm.notes.window.value.forDate(adjacent).loading)
         rule.onNodeWithText(note.text).assertIsDisplayed()

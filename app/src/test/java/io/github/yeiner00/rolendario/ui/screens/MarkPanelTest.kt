@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.DayNote
+import io.github.yeiner00.rolendario.data.entity.toDayNoteCounts
 import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.Mark
 import androidx.compose.runtime.CompositionLocalProvider
@@ -110,15 +111,28 @@ class MarkPanelTest {
                 LayoutDirection.Ltr, IntSize(315, 315)))
     }
 
-    @Test fun `the menu marks what the day already has`() {
+    @Test fun `the menu tells TalkBack what the day already has`() {
         show(today, listOf(DayNote("g", today.toString(), "", markId = GuardShift.NIGHT.name)))
         rule.onNodeWithTag("add_day_note").performClick()
-        rule.onNodeWithTag("add_entry_registered_NIGHT", useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithTag("add_entry_registered_DAY", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithTag("add_entry_mark_NIGHT")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ya registrada"))
         rule.onNodeWithTag("add_entry_menu")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Agregar al día"))
+    }
+
+    @Test fun `a mark with a reminder keeps its single glyph and no bell`() {
+        val plain = DayNote("p", today.toString(), "", markId = GuardShift.DAY.name)
+        val reminded = DayNote("r", today.toString(), "", markId = GuardShift.NIGHT.name, reminderTime = "08:00")
+        show(today, listOf(plain, reminded))
+        val glyphs = rule.onAllNodesWithTag("entry_glyph", useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(2, glyphs.size)
+        assertEquals(glyphs[0].size.width, glyphs[1].size.width)
+        // En la celda tampoco suma una insignia aparte; el apunte con aviso sí conserva la suya.
+        val note = DayNote("n", today.toString(), "Pagar luz", reminderTime = "08:00")
+        val counts = listOf(plain, reminded, note).toDayNoteCounts()
+        assertEquals(1, counts.reminders)
+        assertEquals(0, counts.notes)
+        assertEquals(2, counts.marks.size)
     }
 
     @Test fun `TalkBack reads each card once and names what the tap does`() {

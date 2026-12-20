@@ -111,8 +111,12 @@ internal val LocalUse24Hour = compositionLocalOf { true }
 internal fun displayTime(time: LocalTime, use24: Boolean): String =
     time.format(appDateFormat(if (use24) "HH:mm" else "h:mm a"))
 
+/**
+ * "07:00–19:00" o "7:00 a.m. – 7:00 p.m.": con a.m./p.m. el guion lleva espacios, porque pegado al
+ * punto y al número se perdía. Si no cabe en una línea, se parte entre las dos horas.
+ */
 internal fun displayHours(hours: String?, use24: Boolean): String? {
     if (use24 || hours == null) return hours
     val range = GuardHours.parse(hours) ?: return hours
-    return displayTime(range.start, false) + "–" + displayTime(range.end, false)
+    return listOf(range.start, range.end).joinToString("\u00A0– ") { displayTime(it, false).replace(' ', '\u00A0') }
 }

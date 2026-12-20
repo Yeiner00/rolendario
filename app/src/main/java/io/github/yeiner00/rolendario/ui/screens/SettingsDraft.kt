@@ -6,6 +6,7 @@ import io.github.yeiner00.rolendario.data.UiText
 import androidx.compose.runtime.saveable.listSaver
 import io.github.yeiner00.rolendario.data.ShiftChangeCodec
 import io.github.yeiner00.rolendario.data.ShiftConfigRules
+import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.entity.ShiftSegment
@@ -102,6 +103,9 @@ internal data class SettingsDraft(
 
     fun withName(index: Int, name: String): SettingsDraft = updated(index) { it.copy(name = name) }
 
+    /** Cambia el horario de un tramo; null lo deja sin horario. */
+    fun withHours(index: Int, hours: GuardHours?): SettingsDraft = updated(index) { it.copy(hours = hours?.text) }
+
     fun withColor(index: Int, color: Int): SettingsDraft =
         updated(index) { it.copy(color = color.coerceIn(0 until ShiftConfigRules.PALETTE_SIZE)) }
 
@@ -195,7 +199,9 @@ internal data class SettingsDraft(
             val shared = config.nameOf(copy(name = null))
             return copy(
                 name = typed?.takeIf { it != shared },
-                color = color?.takeIf { it != defaultColor(isWork) && it in 0 until ShiftConfigRules.PALETTE_SIZE }
+                color = color?.takeIf { it != defaultColor(isWork) && it in 0 until ShiftConfigRules.PALETTE_SIZE },
+                // Un libre no tiene horario, aunque lo haya tenido antes de dejar de ser trabajo.
+                hours = hours.takeIf { isWork }
             )
         }
 

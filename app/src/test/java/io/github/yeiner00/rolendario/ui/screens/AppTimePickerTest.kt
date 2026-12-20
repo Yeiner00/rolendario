@@ -49,9 +49,12 @@ class AppTimePickerTest {
         rule.onNodeWithTag("time_picker_confirm").performClick()
         assertEquals(LocalTime.of(14, 35), picked)
         val hours = "23:00–00:00"
-        assertEquals("23:00–00:00 (+1)", hoursLabel(hours, true))
+        assertEquals("23:00–00:00\u00A0(+1)", hoursLabel(hours, true))
         val label = hoursLabel(hours, false)!!
-        org.junit.Assert.assertTrue(label.startsWith("11:00") && label.contains("–12:00") && label.endsWith(" (+1)"))
+        org.junit.Assert.assertTrue(label.startsWith("11:00") && label.endsWith("\u00A0(+1)"))
+        // El guion va separado de las dos horas y la línea solo se puede partir después de él.
+        org.junit.Assert.assertTrue(label, label.contains("\u00A0– 12:00"))
+        assertEquals(1, label.count { it == ' ' })
         org.junit.Assert.assertNotEquals(displayTime(LocalTime.MIDNIGHT, false), displayTime(LocalTime.NOON, false))
     }
 

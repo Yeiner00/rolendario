@@ -1,6 +1,7 @@
 package io.github.yeiner00.rolendario.ui.screens
 
 import io.github.yeiner00.rolendario.R
+import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.entity.ShiftSegment
@@ -52,6 +53,20 @@ class RoleSegmentsDraftTest {
         val answered = draft.copy(segment = 1, dayOfSegment = 3)
         assertEquals(listOf(1, 3), answered.withShortcut(shortcut("8x8")).let { listOf(it.segment, it.dayOfSegment) })
         for (each in shortcuts) assertNull(each.label, draft.withShortcut(each).cycleProblem())
+    }
+
+    @Test fun `hours can be changed or removed and a free segment never keeps them`() {
+        val dayNight = draft.withShortcut(shortcut("2D-2N-4L"))
+        val changed = dayNight.withHours(0, GuardHours.parse("06:00–18:00"))
+        assertEquals(listOf("06:00–18:00", "19:00–07:00", null), changed.toPattern()!!.segments.map { it.hours })
+        assertFalse(changed.matches(shortcut("2D-2N-4L")))
+        assertNull(changed.withHours(0, null).toPattern()!!.segments[0].hours)
+        // 24 horas: empieza y termina a la misma hora.
+        assertEquals("06:00–06:00", dayNight.withHours(0, GuardHours.parse("06:00–06:00")).toPattern()!!.segments[0].hours)
+        // Si el turno pasa a libre se guarda sin horario; si vuelve a trabajo antes de guardar, lo recupera.
+        val free = changed.withKind(0, false)
+        assertNull(free.toPattern()!!.segments[0].hours)
+        assertEquals("06:00–18:00", free.withKind(0, true).toPattern()!!.segments[0].hours)
     }
 
     @Test fun `add inserts a work segment before the last free one with an unused color`() {

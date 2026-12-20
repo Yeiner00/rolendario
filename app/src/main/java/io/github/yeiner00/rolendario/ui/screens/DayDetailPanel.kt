@@ -98,7 +98,7 @@ internal fun DayDetailPanel(
     // "Día · 7:00 a.m.–7:00 p.m.": el estado y, si lo tiene, su horario. El avance ya se lee en el contorno.
     val shiftLabel = remember(selectedDate, config, use24) {
         val segment = ShiftCalculator.stateAt(selectedDate, config).segment
-        listOfNotNull(config.nameOf(segment), hoursLabel(segment.hours, use24)?.replace(' ', '\u00A0'))
+        listOfNotNull(config.nameOf(segment), hoursLabel(segment.hours, use24))
             .joinToString(DETAIL_SEPARATOR)
     }
 
@@ -231,8 +231,8 @@ private fun DayNoticeRow(text: String, color: Color, diamond: Boolean, maxLines:
 
 /**
  * Botón + del día. Sin marcas en el catálogo abre el apunte directo; con marcas, un menú con
- * «Apunte» y cada marca en el orden del catálogo. Las que el día ya tiene llevan una marca
- * de verificación a la derecha: tocarlas abre su registro para cambiarlo.
+ * «Apunte» y cada marca en el orden del catálogo. Las que el día ya tiene se ven igual que las
+ * demás: tocarlas abre su registro para cambiarlo, y TalkBack lo avisa.
  */
 @Composable
 private fun AddDayEntryButton(onAdd: (DayEntry) -> Unit, registered: Set<String> = emptySet()) {
@@ -302,10 +302,6 @@ private fun AddDayEntryButton(onAdd: (DayEntry) -> Unit, registered: Set<String>
                             DropdownMenuItem(
                                 text = { Text(mark.name) },
                                 leadingIcon = { MarkGlyph(mark, size = 20.dp) },
-                                trailingIcon = if (has) { {
-                                    Icon(painterResource(R.drawable.symbol_check), contentDescription = null,
-                                        modifier = Modifier.size(18.dp).testTag("add_entry_registered_${mark.id}"))
-                                } } else null,
                                 onClick = { pick(DayEntry.MarkEntry(mark.id)) },
                                 modifier = Modifier.testTag("add_entry_mark_${mark.id}").semantics {
                                     if (has) stateDescription = alreadyRegistered

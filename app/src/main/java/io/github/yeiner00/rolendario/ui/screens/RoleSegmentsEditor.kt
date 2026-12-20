@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.data.ShiftConfigRules
+import io.github.yeiner00.rolendario.data.entity.GuardHours
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.data.entity.ShiftSegment
@@ -33,7 +34,9 @@ import io.github.yeiner00.rolendario.ui.theme.FREE_COLOR
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
 import io.github.yeiner00.rolendario.ui.theme.WORK_COLOR
 import io.github.yeiner00.rolendario.ui.theme.stateLegendColor
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.TextStyle as JavaTextStyle
 
@@ -49,11 +52,14 @@ internal fun roleSummary(resources: Resources, work: Int, free: Int): String = r
     resources.getQuantityString(R.plurals.role_work_days, work, work), resources.getQuantityString(R.plurals.role_free_days, free, free))
 
 /**
- * Editor del ciclo: atajos, una fila por tramo (color, nombre, −×N+, eliminar) y "Agregar tramo".
+ * Editor del ciclo: atajos, una fila por tramo (color, nombre, −×N+, eliminar y, si es de trabajo,
+ * su horario) y "Agregar tramo".
  * Los errores se muestran en línea y ningún control se deshabilita por ellos.
  */
 @Composable
-internal fun RoleSegmentsEditor(draft: SettingsDraft, onDraftChange: (SettingsDraft) -> Unit, enabled: Boolean) {
+internal fun RoleSegmentsEditor(
+    draft: SettingsDraft, onDraftChange: (SettingsDraft) -> Unit, enabled: Boolean, pickTime: TimePicker? = null
+) {
     val resources = LocalResources.current
     val shortcuts = remember(resources) { roleShortcuts(resources) }
     StepCard(Modifier.testTag("role_segments_editor")) {
@@ -76,7 +82,7 @@ internal fun RoleSegmentsEditor(draft: SettingsDraft, onDraftChange: (SettingsDr
         Text(stringResource(R.string.role_segments), style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.semantics { heading() })
         draft.segments.forEachIndexed { index, segment ->
-            SegmentRow(draft, index, segment, enabled, onDraftChange)
+            SegmentRow(draft, index, segment, enabled, pickTime, onDraftChange)
         }
         TextButton(onClick = { onDraftChange(draft.withAddedSegment { resources.getString(R.string.segment_numbered, it) }) }, enabled = enabled,
             modifier = Modifier.testTag("add_segment_button")) {
@@ -97,13 +103,14 @@ private fun SegmentRow(
     index: Int,
     segment: ShiftSegment,
     enabled: Boolean,
+    pickTime: TimePicker?,
     onDraftChange: (SettingsDraft) -> Unit
 ) {
     val name = draft.displayName(segment)
     val resources = LocalResources.current
     val daysError = segment.days !in ShiftConfigRules.dayRange
     // Una sola fila por tramo: nombre con su color dentro del campo, −×N+ y eliminar.
-    // El horario, si lo tiene, va debajo del campo en letra pequeña.
+    // El horario de un tramo de trabajo va debajo, y ahí mismo se cambia.
     Column(Modifier.fillMaxWidth().testTag("segment_row_$index")) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             OutlinedTextField(
@@ -112,7 +119,6 @@ private fun SegmentRow(
                 label = { Text(stringResource(if (segment.isWork) R.string.role_work_segment else R.string.role_free_segment), maxLines = 1) },
                 placeholder = { Text(draft.baseline.nameOf(segment.copy(name = null)), maxLines = 1) },
                 trailingIcon = { SegmentColorButton(draft, index, segment, name, enabled, onDraftChange) },
-                supportingText = hoursLabel(segment.hours, LocalUse24Hour.current)?.let { hours -> { Text(hours, maxLines = 1) } },
                 modifier = Modifier.weight(1f).testTag("segment_name_$index")
             )
             IconButton(onClick = { onDraftChange(draft.withDays(index, segment.days - 1)) }, enabled = enabled,
@@ -138,6 +144,57 @@ private fun SegmentRow(
                 modifier = Modifier.testTag("segment_delete_$index")) {
                 Icon(painterResource(R.drawable.symbol_delete), contentDescription = stringResource(R.string.a11y_segment_delete, name))
             }
+        }
+        if (segment.isWork) SegmentHours(index, name, remember(segment.hours) { GuardHours.parse(segment.hours) },
+            enabled, pickTime) { onDraftChange(draft.withHours(index, it)) }
+    }
+}
+
+/** El horario de un turno: tocarlo lo cambia y la ✕ lo quita; sin él, "Agregar horario". */
+@Composable
+private fun SegmentHours(
+    index: Int,
+    name: String,
+    hours: GuardHours?,
+    enabled: Boolean,
+    pickTime: TimePicker?,
+    onChange: (GuardHours?) -> Unit
+) {
+    val pickHours = rememberHoursPicker(pickTime, fullDay = true, onPicked = onChange)
+    val use24 = LocalUse24Hour.current
+    // Con letra grande la línea se parte entre las dos horas, nunca entre "7:00" y "p. m.".
+    val label = if (hours == null) stringResource(R.string.role_add_hours)
+        else listOf(hours.start, hours.end).joinToString(" – ") { displayTime(it, use24).replace(' ', '\u00A0') }
+    val hint = when {
+        hours == null || hours.end > hours.start -> null
+        hours.end == hours.start -> stringResource(R.string.role_hours_full_day)
+        else -> stringResource(R.string.mark_ends_next_day)
+    }
+    val description = if (hours == null) stringResource(R.string.a11y_segment_add_hours, name)
+        else stringResource(R.string.a11y_segment_hours, name, listOfNotNull(label, hint).joinToString(", "))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(
+            onClick = {
+                // Al mover el inicio se propone el fin que conserva la duración del turno.
+                val length = hours?.let { Duration.between(it.start, it.end) } ?: Duration.ofHours(12)
+                pickHours(hours?.start ?: LocalTime.of(7, 0)) { start -> start.plus(length) }
+            },
+            enabled = enabled,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp).testTag("segment_hours_$index")
+                .semantics { contentDescription = description }
+        ) {
+            ClockIcon()
+            Column(Modifier.padding(start = 8.dp)) {
+                Text(label)
+                if (hint != null) Text(hint, style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (hours != null) IconButton(onClick = { onChange(null) }, enabled = enabled,
+            modifier = Modifier.testTag("segment_hours_remove_$index")) {
+            Icon(painterResource(R.drawable.symbol_close), stringResource(R.string.a11y_segment_remove_hours, name),
+                Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

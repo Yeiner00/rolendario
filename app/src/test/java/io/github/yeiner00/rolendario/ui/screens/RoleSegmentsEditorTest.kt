@@ -1,6 +1,8 @@
 package io.github.yeiner00.rolendario.ui.screens
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -70,6 +72,65 @@ class RoleSegmentsEditorTest {
         ), saved.base.segments)
         assertEquals("2026-12-07" to 1, saved.base.referenceDate to saved.base.anchorSegment)
         assertEquals("Noche", saved.nameOf(ShiftCalculator.stateAt(java.time.LocalDate.parse("2026-12-08"), saved).segment))
+    }
+
+    @Test fun `the hours of a shift are changed with two clocks and reach the saved role`() {
+        open()
+        click("shortcut_2D-2N-4L")
+        rule.onNodeWithTag("segment_hours_0").performScrollTo().assertTextEquals("07:00 – 19:00")
+        rule.onNodeWithTag("segment_hours_1").performScrollTo()
+            .assertTextEquals("19:00 – 07:00", "Termina al día siguiente.")
+            .assertContentDescriptionEquals("Horario de Noche: 19:00 – 07:00, Termina al día siguiente.")
+        // Los libres no llevan horario.
+        rule.onNodeWithTag("segment_hours_2").assertDoesNotExist()
+        click("segment_hours_0")
+        rule.onNodeWithText("Hora de inicio").assertExists()
+        rule.onNodeWithTag("time_picker_confirm").performClick()
+        rule.onNodeWithText("Hora de finalización").assertExists()
+        rule.onNodeWithTag("time_picker_confirm").performClick()
+        rule.onNodeWithTag("segment_hours_0").assertTextEquals("07:00 – 19:00")
+        click("segment_hours_remove_1")
+        rule.onNodeWithTag("segment_hours_1").performScrollTo().assertTextEquals("Agregar horario")
+        rule.onNodeWithTag("segment_hours_remove_1").assertDoesNotExist()
+        rule.onNodeWithTag("save_pattern_button").performClick()
+        rule.waitUntil(5_000) { dao.writes == 1 }
+        assertEquals(listOf("07:00–19:00", null, null), dao.row.value!!.base.segments.map { it.hours })
+    }
+
+    /** Solo el editor, con los relojes respondidos por [picks] (null = cancelar). */
+    private fun editor(picks: MutableList<java.time.LocalTime?>, proposed: MutableList<java.time.LocalTime>): () -> SettingsDraft {
+        val config = io.github.yeiner00.rolendario.data.entity.ShiftConfig.DEFAULT
+        val shortcut = roleShortcuts(testResources).first { it.key == "2D-2N-4L" }
+        var draft by androidx.compose.runtime.mutableStateOf(
+            SettingsDraft.from(config, java.time.LocalDate.parse("2026-12-07")).withShortcut(shortcut))
+        rule.setContent { RolendarioTheme {
+            RoleSegmentsEditor(draft, { draft = it }, enabled = true, pickTime = { current, onPicked ->
+                proposed += current
+                picks.removeAt(0)?.let(onPicked)
+            })
+        } }
+        return { draft }
+    }
+
+    @Test fun `moving the start proposes the end that keeps the length`() {
+        val proposed = mutableListOf<java.time.LocalTime>()
+        fun at(hour: Int) = java.time.LocalTime.of(hour, 0)
+        val draft = editor(mutableListOf(at(6), at(18), at(18), at(6)), proposed)
+        rule.onNodeWithTag("segment_hours_0").performClick()
+        rule.onNodeWithTag("segment_hours_1").performClick()
+        assertEquals(listOf(at(7), at(18), at(19), at(6)), proposed)
+        assertEquals(listOf("06:00–18:00", "18:00–06:00", null), draft().segments.map { it.hours })
+    }
+
+    @Test fun `cancelling either clock keeps the hours and equal times are a full day`() {
+        fun at(hour: Int) = java.time.LocalTime.of(hour, 0)
+        val draft = editor(mutableListOf(null, at(5), null, at(6), at(6)), mutableListOf())
+        repeat(2) {
+            rule.onNodeWithTag("segment_hours_0").performClick()
+            assertEquals("07:00–19:00", draft().segments[0].hours)
+        }
+        rule.onNodeWithTag("segment_hours_0").performClick()
+        rule.onNodeWithTag("segment_hours_0").assertTextEquals("06:00 – 06:00", "24 horas: termina al día siguiente.")
     }
 
     @Test fun `add delete and kind controls show problems inline without disabling anything`() {

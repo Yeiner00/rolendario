@@ -284,10 +284,9 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
         val lineHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.height(lineHeight).testTag("entry_glyph"), contentAlignment = Alignment.Center) {
-                if (markId != null) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MarkGlyph(catalog[markId])
-                    if (reminder != null && !note.delivered) NoteGlyph(true)
-                } else NoteGlyph(reminder != null && !note.delivered)
+                // Una marca con aviso lleva solo su figura: la hora del aviso va en el detalle.
+                if (markId != null) MarkGlyph(catalog[markId])
+                else NoteGlyph(reminder != null && !note.delivered)
             }
             // Una marca con detalle se lee de corrido: "Capacitación · Primeros auxilios".
             val title = markId?.let { listOfNotNull(catalog.nameOf(it), note.markDetail).joinToString(" · ") } ?: note.text

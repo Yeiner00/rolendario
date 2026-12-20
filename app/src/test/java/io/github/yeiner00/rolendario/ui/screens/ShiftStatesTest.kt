@@ -52,8 +52,8 @@ class ShiftStatesTest {
     }
 
     @Test fun `hours that end the next day carry a plus one`() {
-        assertEquals("19:00–07:00 (+1)", hoursLabel("19:00–07:00"))
-        assertEquals("07:00–07:00 (+1)", hoursLabel("07:00–07:00"))
+        assertEquals("19:00–07:00\u00A0(+1)", hoursLabel("19:00–07:00"))
+        assertEquals("07:00–07:00\u00A0(+1)", hoursLabel("07:00–07:00"))
         assertEquals("07:00–19:00", hoursLabel("07:00–19:00"))
         assertNull(hoursLabel(null))
     }

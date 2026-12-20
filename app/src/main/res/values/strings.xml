@@ -345,6 +345,11 @@
     <string name="role_segments">Tramos del ciclo</string>
     <string name="role_add_segment">Agregar tramo</string>
     <string name="role_work_segment">Tramo de trabajo</string>
+    <string name="role_add_hours">Agregar horario</string>
+    <string name="role_hours_full_day">24 horas: termina al día siguiente.</string>
+    <string name="a11y_segment_hours">Horario de %1$s: %2$s</string>
+    <string name="a11y_segment_add_hours">Agregar horario a %1$s</string>
+    <string name="a11y_segment_remove_hours">Quitar el horario de %1$s</string>
     <string name="role_free_segment">Tramo libre</string>
     <string name="a11y_segment_minus">Un día menos de %1$s</string>
     <string name="a11y_segment_plus">Un día más de %1$s</string>

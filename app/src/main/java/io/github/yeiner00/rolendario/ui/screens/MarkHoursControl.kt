@@ -55,10 +55,34 @@ internal fun EntryOptionCard(
 }
 
 @Composable
-private fun ClockIcon() {
+internal fun ClockIcon() {
     val tint = LocalContentColor.current
     Canvas(Modifier.size(18.dp)) {
         with(requireNotNull(MarkIcons["clock"])) { draw(tint, Offset.Zero, size) }
+    }
+}
+
+/**
+ * Pregunta la hora de inicio y después la de fin; [onPicked] solo recibe el horario al confirmar
+ * la segunda. Se llama con el inicio de partida y con el fin que se propone según el inicio
+ * elegido. Con [fullDay], terminar a la misma hora es un turno de 24 horas; sin él, no se acepta.
+ */
+@Composable
+internal fun rememberHoursPicker(
+    pickTime: TimePicker?, fullDay: Boolean = false, onPicked: (GuardHours) -> Unit
+): (LocalTime, (LocalTime) -> LocalTime) -> Unit {
+    val focus = LocalFocusManager.current
+    val latestOnPicked by rememberUpdatedState(onPicked)
+    var pendingStart by remember { mutableStateOf<LocalTime?>(null) }
+    val startPicker = pickTime ?: rememberAppTimePicker(titleRes = R.string.hours_start)
+    val endPicker = pickTime ?: rememberAppTimePicker(titleRes = R.string.hours_end,
+        differentFrom = pendingStart.takeUnless { fullDay })
+    return { initialStart, endFor ->
+        focus.clearFocus()
+        startPicker(initialStart) { start ->
+            pendingStart = start
+            endPicker(endFor(start)) { end -> if (fullDay || start != end) latestOnPicked(GuardHours(start, end)) }
+        }
     }
 }
 
@@ -67,20 +91,8 @@ private fun ClockIcon() {
 internal fun MarkHoursControl(
     hours: GuardHours?, busy: Boolean, pickTime: TimePicker?, change: (GuardHours?) -> Unit
 ) {
-    val focus = LocalFocusManager.current
-    var pendingStart by remember { mutableStateOf<LocalTime?>(null) }
-    val startPicker = pickTime ?: rememberAppTimePicker(titleRes = R.string.hours_start)
-    val endPicker = pickTime ?: rememberAppTimePicker(titleRes = R.string.hours_end, differentFrom = pendingStart)
-    fun choose() {
-        focus.clearFocus()
-        startPicker(hours?.start ?: LocalTime.of(8, 0)) { start ->
-            pendingStart = start
-            val end = hours?.end ?: start.plusHours(8)
-            endPicker(end) { finish ->
-                if (start != finish) change(GuardHours(start, finish))
-            }
-        }
-    }
+    val pickHours = rememberHoursPicker(pickTime, onPicked = change)
+    fun choose() = pickHours(hours?.start ?: LocalTime.of(8, 0)) { start -> hours?.end ?: start.plusHours(8) }
     val label = stringResource(R.string.mark_hours)
     if (hours == null) {
         EntryOptionButton("add_hours", label, busy, ::choose) { ClockIcon() }

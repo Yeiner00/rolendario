@@ -333,6 +333,11 @@
     <string name="role_segments">Cycle blocks</string>
     <string name="role_add_segment">Add block</string>
     <string name="role_work_segment">Work block</string>
+    <string name="role_add_hours">Add hours</string>
+    <string name="role_hours_full_day">24 hours: ends the next day.</string>
+    <string name="a11y_segment_hours">%1$s hours: %2$s</string>
+    <string name="a11y_segment_add_hours">Add hours to %1$s</string>
+    <string name="a11y_segment_remove_hours">Remove the hours of %1$s</string>
     <string name="role_free_segment">Off block</string>
     <string name="a11y_segment_minus">One day less of %1$s</string>
     <string name="a11y_segment_plus">One more day of %1$s</string>

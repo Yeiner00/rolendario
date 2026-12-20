@@ -17,12 +17,12 @@ data class DayMark(val id: String, val hours: String? = null) {
 }
 
 /**
- * El resumen de un día a partir de sus apuntes: las marcas no cuentan como notas y cada una
- * aparece una sola vez, en orden estable por id.
+ * El resumen de un día a partir de sus apuntes: las marcas no cuentan como notas ni como
+ * recordatorios, aunque tengan aviso, y cada una aparece una sola vez, en orden estable por id.
  */
 fun List<DayNote>.toDayNoteCounts() = DayNoteCounts(
     notes = count { !it.isMark && (it.reminderTime == null || it.delivered) },
-    reminders = count { it.reminderTime != null && !it.delivered },
+    reminders = count { !it.isMark && it.reminderTime != null && !it.delivered },
     marks = mapNotNull { note -> note.markId?.let { DayMark(it, note.markHours?.ifEmpty { null }) } }
         .distinctBy { it.id }.sortedBy { it.id }
 )

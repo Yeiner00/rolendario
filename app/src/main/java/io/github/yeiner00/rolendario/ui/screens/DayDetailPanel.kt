@@ -113,8 +113,9 @@ internal fun DayDetailPanel(
         colors = CardDefaults.cardColors(
             containerColor = surface
         ),
-        // El borde la separa del calendario sin una pestaña encima; se sube arrastrando desde cualquier parte.
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        // Apenas un contorno: el color de la tarjeta ya la separa del calendario. En superficies
+        // uniformes (negro sobre negro) el borde es lo único que la delimita y va completo.
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (appearance.flatSurfaces) 1f else 0.2f)),
         shape = Radius.panel,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {

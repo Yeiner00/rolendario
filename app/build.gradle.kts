@@ -56,6 +56,12 @@ android {
       testProguardFiles("proguard-test-rules.pro")
       matchingFallbacks += listOf("release")
     }
+    create("evolution") {
+      initWith(getByName("performance"))
+      applicationIdSuffix = ".evolucion"
+      versionNameSuffix = "-evolucion"
+      matchingFallbacks += listOf("release")
+    }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17

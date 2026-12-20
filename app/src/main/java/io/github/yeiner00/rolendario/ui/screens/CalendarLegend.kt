@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,7 +19,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.ui.theme.LocalCalendarAppearance
-import io.github.yeiner00.rolendario.ui.theme.Radius
 import io.github.yeiner00.rolendario.ui.theme.Spacing
 import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
 import io.github.yeiner00.rolendario.ui.theme.stateLegendColor
@@ -30,8 +32,7 @@ fun CalendarColorLegend(
     showPayDates: Boolean = true
 ) {
     val appearance = LocalCalendarAppearance.current
-    // Barra con el tono de los días de otro mes, igual que el panel del día.
-    val barColor = appearance.outsideMonth
+    val barColor = MaterialTheme.colorScheme.background
     // Los días vecinos visibles también muestran sus feriados: la leyenda los explica.
     val holidays = LocalHolidays.current
     val hasHolidays = remember(month, holidays) {
@@ -46,7 +47,6 @@ fun CalendarColorLegend(
             // Mismo aire arriba y abajo: 2dp de la celda + 6dp = 8dp hacia el
             // calendario; 4dp de separación + 4dp del panel = 8dp hacia el panel.
             .padding(start = Spacing.gutter, end = Spacing.gutter, top = 6.dp)
-            .background(barColor, shape = Radius.control)
             .padding(Spacing.s)
             .testTag("calendar_legend"),
         horizontalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterHorizontally),
@@ -56,9 +56,9 @@ fun CalendarColorLegend(
         // Estados del rol vigente en el mes (y del anterior si el mes cruza un cambio).
         val states = remember(month, config) { legendStates(month, config) }
         states.forEach { state ->
-            LegendItem(name = state.name, color = appearance.stateLegendColor(state.colorIndex, state.isWork), against = barColor)
+            LegendItem(name = state.name, color = appearance.stateLegendColor(state.colorIndex, state.isWork), against = barColor, shape = RoundedCornerShape(3.dp))
         }
-        if (hasHolidays) LegendItem(name = stringResource(R.string.legend_holiday), color = appearance.holiday, against = barColor)
+        if (hasHolidays) LegendItem(name = stringResource(R.string.legend_holiday), color = appearance.holiday, against = barColor, diamond = true)
         if (showPayDates && LocalPays.current.hasAnyIn(month)) {
             LegendItem(name = stringResource(R.string.legend_pay), color = appearance.pay, against = barColor)
         }
@@ -71,8 +71,11 @@ fun LegendItem(
     name: String,
     color: Color,
     modifier: Modifier = Modifier,
-    against: Color = MaterialTheme.colorScheme.background
+    against: Color = MaterialTheme.colorScheme.background,
+    shape: Shape = CircleShape,
+    diamond: Boolean = false
 ) {
+    val marker = if (diamond) RoundedCornerShape(1.5.dp) else shape
     val outline = MaterialTheme.colorScheme.outline
     val needsOutline = remember(color, against) {
         ShiftPalette.contrastRatio(color.toArgb(), against.toArgb()) < 3.0
@@ -80,9 +83,10 @@ fun LegendItem(
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .size(10.dp)
-                .background(color, CircleShape)
-                .then(if (needsOutline) Modifier.border(1.dp, outline, CircleShape) else Modifier)
+                .size(if (diamond) 8.dp else 10.dp)
+                .then(if (diamond) Modifier.rotate(45f) else Modifier)
+                .background(color, marker)
+                .then(if (needsOutline) Modifier.border(1.dp, outline, marker) else Modifier)
         )
         Spacer(modifier = Modifier.width(Spacing.xs))
         // Mismo tamaño (11sp) que los días de la semana sobre el calendario.

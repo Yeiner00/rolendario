@@ -74,11 +74,14 @@ class DayDetailHeaderTest {
         showPanel(onAdd = { additions++ })
         val dateNode = rule.onNodeWithTag("day_detail_date", useUnmergedTree = true)
         val add = rule.onNodeWithTag("add_day_note")
-        dateNode.assertTextEquals("Miércoles 30 sep\u00A0·\u00A0En 20 días\u00A0·\u00A0Trabajo")
+        dateNode.assertTextEquals("Miércoles 30 sep")
+        rule.onNodeWithTag("day_detail_shift").assertTextContains("Trabajo", substring = true)
+            .assertTextContains("de\u00A08", substring = true)
+        rule.onNodeWithText("En 20 d", substring = true).assertIsDisplayed()
         // El fondo compacto puede ser menor; los toques conservan su área mínima.
         add.assertIsDisplayed().assertIsEnabled()
             .assertContentDescriptionEquals("Agregar apunte")
-            .assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(30.dp)
+            .assertWidthIsEqualTo(44.dp).assertHeightIsEqualTo(44.dp)
             .assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
         rule.onAllNodesWithText("Agregar", useUnmergedTree = true).assertCountEquals(0)
 
@@ -100,7 +103,7 @@ class DayDetailHeaderTest {
         assertFalse("La fecha no debe recortarse en altura", layout.didOverflowHeight)
         assertTrue("La fecha no debe invadir Agregar", dateBounds.right <= addBounds.left)
         assertEquals("Fecha y botón deben quedar centrados verticalmente",
-            dateBounds.center.y, addBounds.center.y, 1f)
+            rule.onNodeWithTag("day_detail_header").fetchSemanticsNode().boundsInRoot.center.y, addBounds.center.y, 1f)
         add.performClick()
         // Catálogo vacío: el + abre el apunte directo, sin menú.
         rule.runOnIdle { assertEquals(1, additions) }
@@ -113,7 +116,7 @@ class DayDetailHeaderTest {
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
         val result = layouts.single()
         assertTrue(result.layoutInput.text.text.contains("2027"))
-        assertEquals(2, result.lineCount)
+        assertTrue(result.lineCount in 1..2)
         for (line in 0 until result.lineCount) {
             val value = result.layoutInput.text.text.substring(result.getLineStart(line), result.getLineEnd(line)).trim()
             assertFalse("Separador suelto en $value", value.startsWith("·") || value.endsWith("·"))

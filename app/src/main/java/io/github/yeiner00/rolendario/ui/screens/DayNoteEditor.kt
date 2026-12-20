@@ -255,12 +255,19 @@ private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
     // clickable propio en vez de Card(onClick): TalkBack anuncia qué hace el toque
     // ("doble toque para editar marca") en lugar de un "activar" genérico.
     val clickLabel = stringResource(if (note.isMark) R.string.a11y_edit_mark else R.string.a11y_edit_note)
-    DayEntryCard(Modifier
-            .clickable(onClickLabel = clickLabel, role = Role.Button) { onEdit(note) }
-            .testTag("note_${note.id}")) {
-        // Misma tarjeta que la lista de apuntes, sin la línea de fecha: el panel ya la muestra.
-        DayEntryContent(note, Modifier.padding(12.dp))
-    }
+    DayEntryContent(note, Modifier
+        .clickable(onClickLabel = clickLabel, role = Role.Button) { onEdit(note) }
+        .testTag("note_${note.id}")
+        .padding(vertical = 4.dp))
+}
+
+/** El mismo apunte o marca en una sola línea, para el panel a media altura con varias cosas. */
+@Composable
+internal fun CompactDayNote(note: DayNote, onEdit: (DayNote) -> Unit, modifier: Modifier = Modifier) {
+    val clickLabel = stringResource(if (note.isMark) R.string.a11y_edit_mark else R.string.a11y_edit_note)
+    DayEntryContent(note, modifier
+        .clickable(onClickLabel = clickLabel, role = Role.Button) { onEdit(note) }
+        .testTag("note_${note.id}").padding(vertical = 2.dp), maxTextLines = 1, showDetail = false)
 }
 
 /** Marcas primero, en el orden del catálogo, y después los apuntes en el orden en que se escribieron. */
@@ -279,6 +286,7 @@ internal fun dayEntryOrder(notes: List<DayNote>, catalog: MarkCatalog): List<Day
  */
 @Composable
 internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTextLines: Int = Int.MAX_VALUE,
+                             showDetail: Boolean = true,
                              header: (@Composable () -> Unit)? = null) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val catalog = LocalMarkCatalog.current
@@ -313,7 +321,7 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
             reminder != null -> reminderDetail(LocalResources.current, note, displayTime(LocalTime.parse(reminder), LocalUse24Hour.current))
             else -> null
         }
-        if (detail != null) Text(detail, style = MaterialTheme.typography.labelSmall, color = muted)
+        if (showDetail && detail != null) Text(detail, style = MaterialTheme.typography.labelSmall, color = muted)
     }
 }
 

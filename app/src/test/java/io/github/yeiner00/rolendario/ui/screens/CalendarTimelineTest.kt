@@ -68,7 +68,8 @@ class CalendarTimelineTest {
         assertRole(12, "Trabajo")
         assertRole(16, "Libre")
         day(7).assertIsSelected().assert(highlighted)
-        rule.onAllNodes(highlighted).assertCountEquals(8)
+        // El bloque empieza el 27 de mayo: se agrega su semana para verlo entero.
+        rule.onAllNodes(highlighted).assertCountEquals(12)
         for (number in 1..7) day(number).assert(highlighted)
         day(8).assert(!highlighted)
 

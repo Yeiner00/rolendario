@@ -21,6 +21,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalResources
@@ -69,17 +72,29 @@ internal fun CalendarDaysGrid(
     noteCounts: Map<LocalDate, DayNoteCounts> = emptyMap(),
     panelDragState: AnchoredDraggableState<DayPanelAnchor>? = null,
     showPayDates: Boolean = true,
-    /** Se aplica a las seis filas de días (la vista de año mide aquí su zoom). */
+    /** Se aplica a las filas de días (la vista de año mide aquí su zoom). */
     cellsModifier: Modifier = Modifier
 ) {
     val resources = LocalResources.current
     val daysOfWeek = remember(resources) { resources.getStringArray(R.array.weekdays_short).toList() }
+    val selectedBlock = remember(selectedDate, config.base, config.changes) {
+        ShiftCalculator.blockContaining(selectedDate, config)
+    }
+    // No dedicar una sexta fila entera a otro mes si no contiene el período activo.
+    val first = remember(currentMonth) { weekStartOf(currentMonth.atDay(1)) }
+    val last = currentMonth.atEndOfMonth()
+    val intersects = selectedBlock.start <= last && selectedBlock.endInclusive >= currentMonth.atDay(1)
+    val prepend = intersects && selectedBlock.start < first && last < first.plusDays(35) &&
+        selectedDate < first.plusDays(35)
+    val rowCount = if (prepend || last >= first.plusDays(35) ||
+        (intersects && selectedBlock.endInclusive >= first.plusDays(35)) ||
+        selectedDate in first.plusDays(35)..first.plusDays(41)) 6 else 5
     // Base costosa (turno + feriado) solo depende de mes+config.
     // El detalle del día NO la invalida -> el swipe no recalcula Easter ni parses.
     val holidays = LocalHolidays.current
     val pays = LocalPays.current
-    val baseDays = remember(currentMonth, config.base, config.changes, showPayDates, holidays, pays) {
-        val dates = visibleGridDates(currentMonth)
+    val baseDays = remember(currentMonth, config.base, config.changes, showPayDates, holidays, pays, prepend) {
+        val dates = if (prepend) visibleGridDates(currentMonth).map { it.minusWeeks(1) } else visibleGridDates(currentMonth)
         val looks = dayLooks(dates, config)
         List(42) { i ->
             val d = dates[i]
@@ -90,13 +105,10 @@ internal fun CalendarDaysGrid(
     // Paleta compartida por tema; el cambio no invalida el cálculo de turnos.
     val appearance = LocalCalendarAppearance.current
     val palette = remember(appearance) { CellPalette(appearance) }
-    val selectedBlock = remember(selectedDate, config.base, config.changes) {
-        ShiftCalculator.blockContaining(selectedDate, config)
-    }
     val selectedRow = remember(baseDays, selectedDate, currentMonth, today) {
         // La misma regla que el modo semana: el mes se recoge en la semana que luego aparece.
         val date = weekFocusDate(selectedDate, currentMonth, today)
-        baseDays.indexOfFirst { it.date == date } / 7
+        (baseDays.indexOfFirst { it.date == selectedDate }.takeIf { it >= 0 } ?: baseDays.indexOfFirst { it.date == date }) / 7
     }
     val pressedDate = remember { mutableStateOf<LocalDate?>(null) }
     // Todas las marcas comparten el mismo umbral. El tamaño de cada celda decide qué cabe.
@@ -144,7 +156,7 @@ internal fun CalendarDaysGrid(
             isExpanded = isExpanded,
             modifier = (if (isExpanded) Modifier.weight(1f) else Modifier).then(cellsModifier),
         ) {
-            for (row in 0 until 6) {
+            for (row in 0 until rowCount) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     for (col in 0 until 7) {
                         val idx = row * 7 + col
@@ -272,7 +284,7 @@ internal fun CalendarWeekRows(
 ) {
     Layout(content = content, modifier = modifier.clipToBounds()) { rows, constraints ->
         val width = constraints.maxWidth
-        val height = constraints.constrainHeight(if (isExpanded) constraints.maxHeight else width * 6 / 7)
+        val height = constraints.constrainHeight(if (isExpanded) constraints.maxHeight else width * rows.size / 7)
         // Offset leído en medición: arrastrar no recompone el grid ni sus 42 celdas.
         val normal = panelDragState?.anchors?.positionOf(DayPanelAnchor.Normal) ?: Float.NaN
         val expanded = panelDragState?.anchors?.positionOf(DayPanelAnchor.Expanded) ?: Float.NaN
@@ -281,14 +293,14 @@ internal fun CalendarWeekRows(
             (offset - normal).coerceIn(0f, expanded - normal)
         } else 0f
         val progress = if (expanded > normal) extra / (expanded - normal) else 0f
-        val monthRowHeight = (height + extra) / 6f
+        val monthRowHeight = (height + extra) / rows.size
         val weekHeight = (height + extra - (expanded - normal)).coerceAtLeast(0f)
         val targetRowHeight = if (progress > 0f) weekHeight else monthRowHeight
         val rowHeight = (monthRowHeight + (targetRowHeight - monthRowHeight) * progress).roundToInt().coerceAtLeast(0)
         // La fila seleccionada permanece entera dentro del recorte incluso
         // si es la última semana: interpolar su posición desde el mes hasta 0.
         val shift = (selectedRow * (rowHeight - monthRowHeight.roundToInt() * (1f - progress))).roundToInt()
-        // Conservar las seis filas compuestas y sus keys; medir solo las que
+        // Conservar las filas compuestas y sus keys; medir solo las que
         // se van a colocar dentro del recorte. Al invertir el gesto vuelven a
         // medirse con sus restricciones actuales, sin recrear las celdas.
         val rowConstraints = Constraints.fixed(width, rowHeight)
@@ -329,9 +341,11 @@ private fun RowScope.CalendarDayCell(
     val markerColors = colors.markers
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
     val isToday = date == today
-    val borderColor = if (isCurrentMonth) selectionColor else appearance.selection
-    val finalTextColor = if (isCurrentMonth) textColor else appearance.outsideMonthText
-    val baseColor = if (isCurrentMonth) bgColor else appearance.outsideMonth
+    // El período seleccionado conserva su color aunque cruce a otro mes: se ve entero.
+    val showsState = isCurrentMonth || isInSelectedBlock
+    val borderColor = if (showsState) selectionColor else appearance.selection
+    val finalTextColor = if (showsState) textColor else appearance.outsideMonthText
+    val baseColor = if (showsState) bgColor else appearance.outsideMonth
     // Seleccionado: número sobre el círculo relleno, con el color que mejor contraste.
     // Se calcula al dibujar y solo la celda que muestra el círculo lo usa.
     val numberOnCircle = remember(borderColor, baseColor) { lazy { numberOnSelection(borderColor, baseColor) } }
@@ -339,7 +353,7 @@ private fun RowScope.CalendarDayCell(
     // Al soltar se confirma con onDayClick; si el gesto pasa a deslizar, vuelve sola.
     val showsSelection = { pressedDate.value?.let { it == date } ?: isSelected }
     val numberColor = ColorProducer { if (showsSelection()) numberOnCircle.value else finalTextColor }
-    val periodOutline = if (isCurrentMonth) markerColors.background else markerColors.outsideMonthOutline
+    val periodOutline = markerColors.background
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
     // Los textos de TalkBack se arman solo al leer la semántica, nunca al dibujar.
     val resources = LocalResources.current
@@ -410,17 +424,19 @@ private fun RowScope.CalendarDayCell(
             modifier = Modifier.fillMaxSize()
                 .testTag("day_surface")
                 .drawBehind {
-                    val radius = CornerRadius(4.dp.toPx())
-                    val stroke = 0.35.dp.toPx()
+                    val radius = CornerRadius(8.dp.toPx())
+                    val stroke = 1.dp.toPx()
                     val inset = 2.dp.toPx() + stroke / 2f
                     // Como Google Calendar: selección = círculo relleno detrás del número;
                     // hoy = aro. Hoy seleccionado usa el círculo.
                     val ring = 2.dp.toPx()
                     val numberTop = DAY_CONTENT_PADDING.toPx()
                     val numberHeight = minOf(numberLineHeight.toPx(), size.height - numberTop - 2.dp.toPx()).coerceAtLeast(0f)
-                    val center = Offset(size.width / 2f, numberTop + numberHeight / 2f)
+                    val centerX = dayNumberCenter(size.width.roundToInt(), holidayName != null || payInfo != null,
+                        5.dp.roundToPx(), 6.dp.roundToPx())
+                    val center = Offset(centerX.toFloat(), numberTop + numberHeight / 2f)
                     val circle = minOf(numberLineHeight.toPx() / 2f + SELECTION_RADIUS_EXTRA.toPx(),
-                        size.width / 2f - 1.dp.toPx(), center.y - 1.dp.toPx())
+                        center.x - 3.dp.toPx(), center.y - 3.dp.toPx())
                     drawRoundRect(baseColor, cornerRadius = radius)
                     if (!appearance.flatSurfaces && isInSelectedBlock && size.minDimension > inset * 2f) {
                         drawRoundRect(
@@ -473,6 +489,22 @@ private fun RowScope.CalendarDayCell(
                 stateLetter = letter,
                 modifier = Modifier.fillMaxSize().padding(top = DAY_CONTENT_PADDING, bottom = 2.dp)
             )
+            // "nov", "ene": a qué mes pertenece el día vecino. Cede su sitio a las insignias.
+            if (!isCurrentMonth && noteCounts == EmptyCounts) {
+                val month = remember(date, resources) {
+                    resources.getStringArray(R.array.months_short_lower)[date.monthValue - 1]
+                }
+                BasicText(month, color = { finalTextColor }, maxLines = 1,
+                    style = MaterialTheme.typography.labelSmall.merge(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp)
+                        // TalkBack ya lee la fecha completa en la celda.
+                        .clearAndSetSemantics { }
+                        .layout { measurable, constraints ->
+                            val label = measurable.measure(constraints)
+                            val free = constraints.maxHeight - DAY_CONTENT_PADDING.roundToPx() - numberLineHeight.roundToPx()
+                            layout(label.width, label.height) { if (label.height <= free) label.placeRelative(0, 0) }
+                        })
+            }
         }
     }
 }
@@ -481,10 +513,10 @@ private fun RowScope.CalendarDayCell(
 private const val PRESS_PREVIEW_DELAY_MS = 64L
 
 /** Relleno superior del número; el círculo de selección y el aro de hoy se centran con él. */
-private val DAY_CONTENT_PADDING = 6.dp
+private val DAY_CONTENT_PADDING = 7.dp
 
 /** El círculo rodea el número con este margen sobre media línea de texto. */
-private val SELECTION_RADIUS_EXTRA = 3.dp
+private val SELECTION_RADIUS_EXTRA = 4.dp
 
 /** Color del número sobre el círculo: el fondo de la celda si contrasta 4.5:1, si no blanco o casi negro. */
 internal fun numberOnSelection(fill: Color, cell: Color): Color {

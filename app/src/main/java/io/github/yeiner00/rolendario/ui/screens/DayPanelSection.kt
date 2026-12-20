@@ -74,14 +74,14 @@ internal fun DayPanelSection(
     val flingBehavior = rememberDayPanelFlingBehavior(panelDragState)
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().testTag("day_panel")) {
         val density = LocalDensity.current
-        // Hidden (48dp), Normal (320dp) y Expanded; con semana compacta,
+        // Hidden (48dp), Normal (adaptado a la escala del texto) y Expanded; con semana compacta,
         // Expanded ocupa el espacio restante después del calendario y leyenda.
         // La animación del snap vive AQUÍ: MainScreen no se recompone por frame.
         val availablePx = with(density) { minOf(maxHeight, contentMaxHeight).toPx() }
         fun heightFor(anchor: DayPanelAnchor) = panelHeightForAnchor(
             anchor, availableHeightPx = availablePx,
             hiddenPx = with(density) { DAY_PANEL_HIDDEN_HEIGHT.toPx() },
-            normalPx = with(density) { 320.dp.toPx() },
+            normalPx = with(density) { (178.dp * fontScale.coerceIn(1f, 1.6f)).toPx() },
             expandedExtraPx = with(density) { 64.dp.toPx() },
             expandedFraction = if (compactWeek) 1f else 0.7f,
             expansionReferenceHeightPx = if (compactWeek) availablePx else with(density) { contentMaxHeight.toPx() }

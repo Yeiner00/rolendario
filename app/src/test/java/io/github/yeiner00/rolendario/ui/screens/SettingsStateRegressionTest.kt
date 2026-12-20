@@ -95,15 +95,15 @@ class SettingsStateRegressionTest {
         val otherDay = today.withDayOfMonth(1)
         vm.selectDate(otherDay)
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
-        rule.onNodeWithTag("today_button").assertDoesNotExist()
+        rule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
         assertEquals(otherDay, vm.selectedDate.value)
         rule.runOnIdle { vm.selectMonth(YearMonth.from(today).minusMonths(1)) }
         rule.waitForIdle()
-        rule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled().assertTextContains("HOY").performClick()
+        rule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled().assertTextContains("Hoy").performClick()
         rule.waitForIdle()
         assertEquals(today, vm.selectedDate.value)
         assertEquals(YearMonth.from(today), vm.currentMonth.value)
-        rule.onNodeWithTag("today_button").assertDoesNotExist()
+        rule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
     }
 
     @Test fun `failed pattern save keeps its draft and retry succeeds`() {

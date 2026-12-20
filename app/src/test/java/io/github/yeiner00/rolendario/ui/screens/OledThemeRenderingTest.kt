@@ -89,7 +89,8 @@ class OledThemeRenderingTest {
         } }
         fun checkBlackCard(tag: String) {
             val pixels = rule.onNodeWithTag(tag, useUnmergedTree = true).captureToImage().toPixelMap()
-            assertEquals("$tag debe integrarse en el fondo", Color.Black, pixels[pixels.width / 2, pixels.height - 3])
+            // Junto al borde derecho: en el centro de la fila hay texto.
+            assertEquals("$tag debe integrarse en el fondo", Color.Black, pixels[pixels.width - 3, pixels.height / 2])
         }
         checkBlackCard("day_detail_panel")
         checkBlackCard("note_oled")

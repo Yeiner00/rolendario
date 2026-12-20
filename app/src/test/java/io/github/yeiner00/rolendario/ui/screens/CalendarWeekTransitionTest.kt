@@ -139,23 +139,23 @@ class CalendarWeekTransitionTest {
         day(30).assertIsDisplayed()
     }
 
-    @Test fun `lowering the panel keeps the dots and enlarges the badges until raised`() {
+    @Test fun `moving the panel keeps the dots and the size of a single badge`() {
         show()
         val target = hasContentDescription("Día 15, septiembre de 2026", substring = true)
         val holiday = rule.onNode(hasTestTag("holiday_marker") and hasAnyAncestor(target), useUnmergedTree = true)
         val note = rule.onNode(hasTestTag("note_marker") and hasAnyAncestor(target), useUnmergedTree = true)
         holiday.assertHeightIsEqualTo(6.dp)
-        note.assertHeightIsEqualTo(13.dp)
-        // Celda alta: el feriado sigue siendo un punto (sin etiqueta) y la insignia crece.
+        note.assertHeightIsEqualTo(21.dp)
+        // El feriado sigue siendo un punto (sin etiqueta); una insignia sola ya cabe a su tamaño máximo.
         snap(DayPanelAnchor.Hidden)
         holiday.assertHeightIsEqualTo(6.dp)
         rule.onNode(hasText("Feriado") and hasAnyAncestor(target), useUnmergedTree = true).assertIsNotDisplayed()
         rule.onNode(hasText("Nota") and hasAnyAncestor(target), useUnmergedTree = true).assertDoesNotExist()
-        note.assertHeightIsEqualTo(17.dp)
+        note.assertHeightIsEqualTo(21.dp)
         assertFalse(holiday.fetchSemanticsNode().boundsInRoot.overlaps(note.fetchSemanticsNode().boundsInRoot))
         snap(DayPanelAnchor.Normal)
         holiday.assertHeightIsEqualTo(6.dp)
-        note.assertHeightIsEqualTo(13.dp)
+        note.assertHeightIsEqualTo(21.dp)
     }
 
     @Test fun `last week remains fully visible throughout the collapse`() {
@@ -175,9 +175,11 @@ class CalendarWeekTransitionTest {
     @Test fun `week follows the finger before release and a reverse gesture restores month`() {
         show()
         val panel = rule.onNodeWithTag("day_panel_controls")
+        // Casi todo el recorrido (más el umbral del gesto), sin llegar a soltar.
+        val travel = drag.anchors.positionOf(DayPanelAnchor.Expanded) - drag.offset + 30f
         panel.performTouchInput {
             down(Offset(centerX, 20f))
-            moveBy(Offset(0f, -320f), 800)
+            moveBy(Offset(0f, -travel), 800)
         }
         rule.waitForIdle()
         rule.runOnIdle { assertEquals(DayPanelAnchor.Normal, drag.settledValue) }
@@ -185,7 +187,7 @@ class CalendarWeekTransitionTest {
         day(12).assertIsNotDisplayed()
         day(20).assertIsNotDisplayed()
         panel.performTouchInput {
-            moveBy(Offset(0f, 300f), 800)
+            moveBy(Offset(0f, travel - 40f), 800)
             advanceEventTime(200)
             up()
         }
@@ -217,25 +219,26 @@ class CalendarWeekTransitionTest {
         day(6).assertIsNotDisplayed()
     }
 
-    @Test fun `the week keeps the size and labels of the month with the panel hidden`() {
+    @Test fun `the week keeps the labels of the month and the height of a six row month`() {
         show(initial = DayPanelAnchor.Hidden, legendFades = true)
         val target = hasContentDescription("Día 15, septiembre de 2026", substring = true)
         val holiday = rule.onNode(hasTestTag("holiday_marker") and hasAnyAncestor(target), useUnmergedTree = true)
         val note = rule.onNode(hasTestTag("note_marker") and hasAnyAncestor(target), useUnmergedTree = true)
         val hiddenHeight = day(15).fetchSemanticsNode().boundsInRoot.height
         holiday.assertHeightIsEqualTo(6.dp)
-        note.assertHeightIsEqualTo(17.dp)
+        note.assertHeightIsEqualTo(21.dp)
         snap(DayPanelAnchor.Expanded)
         for (date in 13..19) day(date).assertIsDisplayed()
-        assertEquals("Subir a la semana no agranda ni encoge los días", hiddenHeight,
+        // La semana mide siempre lo que una fila de seis; septiembre ocupa cinco filas más altas.
+        assertEquals("La altura de la semana no depende del mes", (hiddenHeight + 4f) * 5 / 6 - 4f,
             day(15).fetchSemanticsNode().boundsInRoot.height, 1f)
         // La semana lleva lo mismo: punto de feriado e insignia grande.
         holiday.assertHeightIsEqualTo(6.dp)
-        note.assertHeightIsEqualTo(17.dp)
-        // En Normal los días vuelven a ser cuadrados, con insignias pequeñas.
+        note.assertHeightIsEqualTo(21.dp)
+        // En Normal la insignia conserva su tamaño.
         snap(DayPanelAnchor.Normal)
         holiday.assertHeightIsEqualTo(6.dp)
-        note.assertHeightIsEqualTo(13.dp)
+        note.assertHeightIsEqualTo(21.dp)
     }
 
     @Test fun `short window and large text keep week legend and panel separated`() {

@@ -13,7 +13,7 @@ enum class ThemeMode(@StringRes val nameRes: Int, val isDark: Boolean, val testT
     LIGHT(R.string.theme_light, false, "theme_light");
 
     companion object {
-        /** Marino y oro: días con color sobre fondo negro, que en pantallas OLED gasta menos batería. */
+        /** Marino y oro: días con color sobre fondo azul oscuro. */
         val DEFAULT = NAVY_GOLD
 
         /** El predeterminado anterior: quien actualiza sin haber elegido tema lo conserva. */

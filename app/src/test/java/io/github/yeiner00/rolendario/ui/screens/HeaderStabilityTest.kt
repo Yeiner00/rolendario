@@ -59,21 +59,20 @@ class HeaderStabilityTest {
     }
 
     @Test
-    fun `today button is always present disabled in current month enabled outside`() {
-        // Nombre histórico conservado; ahora HOY solo se compone fuera de su mes.
+    fun `today button is usable both inside and outside the current month`() {
         val viewModel = setUpMain()
         composeTestRule.waitForIdle()
         val today = viewModel.today.value
         val currentMonth = YearMonth.from(today)
-        composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
         composeTestRule.runOnIdle { viewModel.selectMonth(currentMonth.minusMonths(2)) }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("today_button")
-            .assertIsDisplayed().assertIsEnabled().assertTextContains("HOY").performClick()
+            .assertIsDisplayed().assertIsEnabled().assertTextContains("Hoy").performClick()
         composeTestRule.waitForIdle()
         assertEquals(today, viewModel.selectedDate.value)
         assertEquals(currentMonth, viewModel.currentMonth.value)
-        composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
 
         // Coincidir en el número de mes no basta si el año es diferente.
         composeTestRule.runOnIdle { viewModel.selectMonth(currentMonth.minusYears(1)) }
@@ -216,19 +215,19 @@ class HeaderStabilityTest {
     }
 
     @Test
-    fun `today follows the nearest month during departure and reversal in either direction`() {
+    fun `today stays available during departure and reversal in either direction`() {
         val viewModel = setUpMain()
         val initial = YearMonth.from(viewModel.today.value)
         val pager = composeTestRule.onNodeWithTag("month_pager")
         for (direction in listOf(-1f, 1f)) {
-            composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+            composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
             pager.performTouchInput {
                 val startX = if (direction < 0) width * 0.9f else width * 0.1f
                 down(Offset(startX, centerY))
                 moveTo(Offset(startX + direction * width * 0.45f, centerY), 300)
             }
             composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Septiembre")
-            composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+            composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
             pager.performTouchInput {
                 val startX = if (direction < 0) width * 0.9f else width * 0.1f
                 moveTo(Offset(startX + direction * width * 0.65f, centerY), 200)
@@ -236,13 +235,13 @@ class HeaderStabilityTest {
             composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
             composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true)
                 .assertTextEquals(if (direction < 0) "Octubre" else "Agosto")
-            assertEquals("HOY debe reaccionar antes de que se confirme otro mes", initial, viewModel.currentMonth.value)
+            assertEquals("El gesto aún no ha confirmado otro mes", initial, viewModel.currentMonth.value)
             pager.performTouchInput {
                 val startX = if (direction < 0) width * 0.9f else width * 0.1f
                 moveTo(Offset(startX + direction * width * 0.45f, centerY), 200)
             }
             composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Septiembre")
-            composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+            composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
             pager.performTouchInput {
                 val startX = if (direction < 0) width * 0.9f else width * 0.1f
                 moveTo(Offset(startX, centerY), 300)
@@ -250,13 +249,13 @@ class HeaderStabilityTest {
                 up()
             }
             composeTestRule.waitForIdle()
-            composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+            composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
             assertEquals(initial, viewModel.currentMonth.value)
         }
     }
 
     @Test
-    fun `today reacts before settling when returning from either neighboring month`() {
+    fun `today stays available when returning from either neighboring month`() {
         val viewModel = setUpMain()
         val todayMonth = YearMonth.from(viewModel.today.value)
         val pager = composeTestRule.onNodeWithTag("month_pager")
@@ -276,9 +275,9 @@ class HeaderStabilityTest {
                 moveTo(Offset(startX + direction * width * 0.65f, centerY), 200)
             }
             composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Septiembre")
-            composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
-            assertEquals("HOY debe reaccionar mientras el VM aún conserva el mes anterior", outsideMonth, viewModel.currentMonth.value)
-            // Invertir el gesto debe restaurar HOY en el mismo punto, sin soltar.
+            composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
+            assertEquals("El VM aún conserva el mes anterior", outsideMonth, viewModel.currentMonth.value)
+            // Invertir el gesto conserva HOY en el mismo punto, sin soltar.
             pager.performTouchInput {
                 val startX = if (direction < 0) width * 0.9f else width * 0.1f
                 moveTo(Offset(startX + direction * width * 0.45f, centerY), 200)
@@ -292,7 +291,7 @@ class HeaderStabilityTest {
             }
             composeTestRule.waitForIdle()
             assertEquals(todayMonth, viewModel.currentMonth.value)
-            composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+            composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
         }
     }
 
@@ -314,7 +313,7 @@ class HeaderStabilityTest {
         composeTestRule.waitForIdle()
         assertEquals(initial, viewModel.currentMonth.value)
         composeTestRule.onNodeWithTag("header_month", useUnmergedTree = true).assertTextEquals("Septiembre")
-        composeTestRule.onNodeWithTag("today_button").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("today_button").assertIsDisplayed().assertIsEnabled()
         // La petición se consume una vez y la navegación posterior sigue funcionando.
         pager.performTouchInput { swipeLeft() }
         composeTestRule.waitForIdle()
@@ -331,9 +330,11 @@ class HeaderStabilityTest {
         val today = composeTestRule.onNodeWithTag("today_button")
         month.assertTextEquals("Septiembre")
         year.assertTextEquals("2025")
-        today.assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        // La píldora mide 36dp de alto; el toque conserva 48dp.
+        today.assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertTouchHeightIsEqualTo(48.dp)
 
-        for (text in listOf(month, year, composeTestRule.onNodeWithText("HOY", useUnmergedTree = true))) {
+        for (text in listOf(month, year, composeTestRule.onNode(
+            hasText("Hoy") and hasAnyAncestor(hasTestTag("today_button")), useUnmergedTree = true))) {
             val results = mutableListOf<TextLayoutResult>()
             text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(results)) }
             val result = results.single()

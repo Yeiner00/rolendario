@@ -17,6 +17,7 @@ import io.github.yeiner00.rolendario.data.repository.ShiftRepository
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.ControlledShiftConfigDao
 import io.github.yeiner00.rolendario.ui.viewmodel.MainViewModel
+import io.github.yeiner00.rolendario.ui.viewmodel.NoteWindowState
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.concurrent.CountDownLatch
@@ -133,7 +134,14 @@ class DaySelectionReadTest {
         awaitUpdate { vm.notes.window.value.countsByDate()[future]?.notes == 1 }
         rule.onNodeWithContentDescription("Día 25, marzo de 2027,", substring = true).performClick()
         repeat(3) { pager.performTouchInput { swipeRight() } }
-        awaitUpdate { vm.notes.window.value.outsideSelection?.date == future }
+        // Enero también deja marzo fuera de la ventana, pero aún incluye el 15 de febrero.
+        // Esperar la consulta de diciembre antes de comprobar qué fechas quedaron cargadas.
+        val expected = NoteWindowState.rangeFor(YearMonth.from(december))
+        awaitUpdate {
+            val window = vm.notes.window.value
+            window.start == expected.start && window.endInclusive == expected.endInclusive &&
+                window.outsideSelection?.date == future
+        }
         assertEquals(YearMonth.from(december), vm.currentMonth.value)
         assertEquals(night.name, vm.notes.window.value.countsByDate().getValue(december).marks.single().id)
         assertEquals(future, vm.selectedDate.value)

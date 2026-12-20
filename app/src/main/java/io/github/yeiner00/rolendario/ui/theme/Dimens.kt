@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Medidas compartidas. Espaciado en múltiplos de 4dp y una escala corta de radios:
- * muestras 2, celdas 4, controles y tarjetas 8, panel 12. Todos los diálogos usan
+ * muestras 2, celdas, controles y tarjetas 8, panel 18. Todos los diálogos usan
  * `MaterialTheme.shapes.extraLarge`, relleno de 24dp y título `headlineSmall`, igual que AlertDialog.
  */
 object Spacing {
@@ -24,7 +24,7 @@ object Spacing {
 
 object Radius {
     val swatch = RoundedCornerShape(2.dp)
-    val cell = RoundedCornerShape(4.dp)
+    val cell = RoundedCornerShape(8.dp)
     val control = RoundedCornerShape(8.dp)
-    val panel = RoundedCornerShape(12.dp)
+    val panel = RoundedCornerShape(18.dp)
 }

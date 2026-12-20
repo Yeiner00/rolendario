@@ -63,20 +63,30 @@ private fun navalTheme(
     return ThemeDefinition(colors, calendar)
 }
 
-// Fondo negro puro para pantallas OLED; paneles, turnos y acentos conservan el marino y oro.
+// Evolución mantiene el azul de trabajo y el dorado de descanso. El tema OLED sigue siendo negro.
 private val NavyGoldTheme = navalTheme(
     dark = true,
-    background = Color.Black, surface = Color(0xFF10243A), foreground = Color(0xFFF0F3F6),
-    work = Color(0xFF173858), workText = Color.White,
-    free = Color(0xFFD8AC43), freeText = Color(0xFF071526),
-    accent = Color(0xFFD8AC43), onAccent = Color(0xFF071526), outside = Color(0xFF0B1929),
+    background = Color(0xFF080D14), surface = Color(0xFF142130), foreground = Color(0xFFF4F7FC),
+    work = Color(0xFF1C3D5E), workText = Color.White,
+    free = Color(0xFFE0B65B), freeText = Color(0xFF151D28),
+    accent = Color(0xFFE0B65B), onAccent = Color(0xFF151D28), outside = Color(0xFF0F1925),
+    selection = Color(0xFFF5F9FF),
     extraStates = listOf(
         StateColors(Color(0xFF4B3B8F), Color.White),
         StateColors(Color(0xFF13706A), Color.White),
         StateColors(Color(0xFFE07A5F), Color(0xFF1A0D08)),
         StateColors(Color(0xFF9CCB8C), Color(0xFF0B1A10))
     )
-)
+).let { navy ->
+    navy.copy(
+        colors = navy.colors.copy(onSurfaceVariant = Color(0xFFB1BFD2)),
+        calendar = navy.calendar.copy(
+            selectionOnFree = Color(0xFF151D28),
+            holiday = Color(0xFFFF85A5), pay = Color(0xFF57DFA7),
+            add = Color(0xFF23374E), onAdd = Color(0xFFF4F7FC)
+        )
+    )
+}
 
 private val NavalWhiteTheme = navalTheme(
     dark = false,

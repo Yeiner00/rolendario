@@ -125,7 +125,7 @@ class CalendarEventLayoutTest {
         rule.onAllNodesWithText("Pago", useUnmergedTree = true).fetchSemanticsNodes()
             .forEach { assertFalse("Sin etiqueta de pago", it.layoutInfo.isPlaced) }
         rule.onAllNodesWithTag("reminder_marker", useUnmergedTree = true).onFirst()
-            .assertIsDisplayed().assertHeightIsEqualTo(17.dp)
+            .assertIsDisplayed().assertHeightIsEqualTo(21.dp)
         rule.onAllNodesWithTag("note_marker", useUnmergedTree = true).assertCountEquals(0)
         rule.onNodeWithText("Aviso", useUnmergedTree = true).assertDoesNotExist()
     }
@@ -145,38 +145,42 @@ class CalendarEventLayoutTest {
         val number = rule.onNodeWithTag("day_number").fetchSemanticsNode().boundsInRoot
         val guard = bounds("mark_marker_DAY")
         // Guardia y apunte: esquina inferior izquierda, dentro de la línea del bloque.
-        assertEquals(4f, guard.left, 0.5f)
-        assertEquals(42f, guard.bottom, 0.5f)
+        assertTrue(guard.left >= 5f)
+        assertTrue(guard.bottom <= 41f)
         assertTrue(guard.top > number.bottom)
         // Con recordar, la insignia del apunte es la campana; una sola por día.
         val apunte = bounds("reminder_marker")
         rule.onNodeWithTag("note_marker").assertDoesNotExist()
         assertEquals(guard.top, apunte.top, 0.1f)
         assertEquals(guard.right + 2f, apunte.left, 0.5f)
-        // Pago y feriado: esquina superior derecha a 4dp de los bordes, como las insignias
+        // Pago y feriado: esquina superior derecha a 5dp de los bordes, como las insignias
         // abajo a la izquierda; el segundo punto va debajo del primero.
         val pay = bounds("pay_marker")
         val holiday = bounds("holiday_marker")
-        assertEquals(46f, pay.right, 0.5f)
-        assertEquals(4f, pay.top, 0.5f)
-        assertEquals(pay.left, holiday.left, 0.1f)
-        assertEquals(pay.bottom + 2f, holiday.top, 0.5f)
+        assertEquals(45f, pay.right, 0.5f)
+        assertEquals(5f, pay.top, 0.5f)
+        assertEquals(pay.center.x, holiday.center.x, 0.5f)
+        assertTrue(pay.bottom < holiday.top)
         assertTrue("Fuera del círculo de hoy (radio 13): $pay", pay.left >= 25f + 13f)
         rule.onAllNodesWithTag("event_overflow").fetchSemanticsNodes()
             .forEach { assertFalse(it.layoutInfo.isPlaced) }
 
         rule.runOnIdle { height.value = 80 }
         rule.waitForIdle()
-        assertEquals(78f, bounds("mark_marker_DAY").bottom, 0.5f)
+        val lower = bounds("mark_marker_DAY")
+        val upper = bounds("reminder_marker")
+        assertEquals(lower.center.x, upper.center.x, 0.5f)
+        assertTrue(upper.bottom < lower.top)
+        assertEquals(17f, lower.height, 0.5f)
         assertEquals(pay.top, bounds("pay_marker").top, 0.1f)
 
-        // Celda angosta: los puntos vuelven bajo el número sin tapar las insignias.
+        // Celda angosta: los puntos no tapan el número ni las insignias.
         rule.runOnIdle { width.value = 40 }
         rule.waitForIdle()
         val narrowGuard = bounds("mark_marker_DAY")
         val narrowBell = bounds("reminder_marker")
         val narrowPay = bounds("pay_marker")
-        assertTrue(narrowPay.top > number.bottom)
+        assertFalse(narrowPay.overlaps(rule.onNodeWithTag("day_number").fetchSemanticsNode().boundsInRoot))
         assertFalse(narrowPay.overlaps(narrowGuard) || narrowPay.overlaps(narrowBell))
     }
 

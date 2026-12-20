@@ -21,10 +21,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.CircleShape
+import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.data.entity.patternAt
+import io.github.yeiner00.rolendario.ui.theme.Inter
 import io.github.yeiner00.rolendario.R
-import io.github.yeiner00.rolendario.ui.calendar.CENTER_PAGE
 import io.github.yeiner00.rolendario.ui.calendar.monthForPage
-import io.github.yeiner00.rolendario.ui.calendar.pagesBetween
 import io.github.yeiner00.rolendario.ui.theme.Radius
 import java.time.LocalDate
 import java.time.Month
@@ -43,7 +47,7 @@ private class HeaderTextMetrics(val scale: Float, val monthWidths: IntArray, val
 private val SelectorPadding = 4.dp
 private val MonthYearGap = 6.dp
 private val YearArrowGap = 4.dp
-private val ArrowSize = 24.dp
+private val ArrowSize = 18.dp
 
 @Composable
 internal fun CalendarDateHeader(
@@ -52,10 +56,12 @@ internal fun CalendarDateHeader(
     onSelectMonth: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val monthStyle = MaterialTheme.typography.titleLarge
+    val monthStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, letterSpacing = (-0.9).sp)
     // Los doce meses y el año a escala normal y ajustada, incluso al cruzar de año.
     val textMeasurer = rememberTextMeasurer(cacheSize = 32)
     val density = LocalDensity.current
+    fun yearStyle(style: ComposeTextStyle) = style.copy(
+        fontWeight = FontWeight.Normal, fontSize = style.fontSize * .82f, letterSpacing = (-.6).sp)
     val yearText by remember(pagerState, anchorMonth) {
         derivedStateOf { monthForPage(anchorMonth, pagerState.currentPage).year.toString() }
     }
@@ -76,7 +82,7 @@ internal fun CalendarDateHeader(
             fun style(scale: Float) = monthStyle.copy(fontSize = monthStyle.fontSize * scale, lineHeight = monthStyle.lineHeight * scale)
             fun widths(scale: Float): Pair<List<Float>, Float> = Pair(
                 monthNames.map { textMeasurer.measure(it, style = style(scale), maxLines = 1).multiParagraph.maxIntrinsicWidth },
-                textMeasurer.measure(yearText, style = style(scale), maxLines = 1).multiParagraph.maxIntrinsicWidth
+                textMeasurer.measure(yearText, style = yearStyle(style(scale)), maxLines = 1).multiParagraph.maxIntrinsicWidth
             )
             var scale = 1f
             var measured = widths(scale)
@@ -98,15 +104,15 @@ internal fun CalendarDateHeader(
                 .testTag("month_year_selector")
                 .clip(Radius.control)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.a11y_change_month), onClick = onSelectMonth)
-                .heightIn(min = 48.dp)
-                .padding(horizontal = SelectorPadding, vertical = 4.dp)
+                .heightIn(min = 36.dp)
+                .padding(horizontal = SelectorPadding)
                 .semantics { contentDescription = selectMonthDescription },
             verticalAlignment = Alignment.CenterVertically
         ) {
             PagerMonthTitle(pagerState, anchorMonth, monthNames, metrics.monthWidths, dateStyle)
             Spacer(Modifier.width(MonthYearGap))
             Box(Modifier.width(yearWidth), contentAlignment = Alignment.CenterStart) {
-                Text(yearText, style = dateStyle, maxLines = 1, overflow = TextOverflow.Clip,
+                Text(yearText, style = yearStyle(dateStyle), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Clip,
                     modifier = Modifier.testTag("header_year"))
             }
             Spacer(Modifier.width(YearArrowGap))
@@ -116,43 +122,43 @@ internal fun CalendarDateHeader(
     }
 }
 
-/**
- * HOY junto al menú. Su espacio queda reservado aunque esté oculto: así el título
- * conserva el mismo ancho disponible y no cambia de escala al aparecer.
- */
+/** Acceso directo al mismo editor de rol que ofrece el menú. */
 @Composable
-internal fun TodayAction(
-    pagerState: PagerState,
-    anchorMonth: YearMonth,
-    today: LocalDate,
-    onToday: () -> Unit
-) {
-    val showToday by remember(pagerState, anchorMonth, today) {
-        val todayPage = CENTER_PAGE + pagesBetween(anchorMonth, YearMonth.from(today))
-        // El mismo umbral al salir y regresar: el mes predominante del pager.
-        // Exigir offset cero al volver retrasaba el cambio hasta terminar el snap.
-        derivedStateOf { pagerState.currentPage != todayPage }
+internal fun RoleShortcut(config: ShiftConfig, date: LocalDate, onClick: () -> Unit) {
+    val pattern = remember(config, date) { config.patternAt(date) }
+    val label = when {
+        pattern.isClassic -> stringResource(R.string.role_classic_short, pattern.workDays, pattern.freeDays)
+        pattern.segments.count { !it.isWork } == 1 ->
+            stringResource(R.string.role_multiple_short, pattern.workDays, pattern.freeDays)
+        else -> stringResource(R.string.settings_role_title)
     }
-    val style = MaterialTheme.typography.labelLarge
-    val textMeasurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val todayLabel = stringResource(R.string.today_button)
-    val backToToday = stringResource(R.string.a11y_back_to_today)
-    val slotWidth = remember(textMeasurer, style, density, todayLabel) {
-        val text = textMeasurer.measure(todayLabel, style = style, maxLines = 1).multiParagraph.maxIntrinsicWidth
-        maxOf(48.dp, with(density) { ceil(text).toDp() } + 16.dp)
+    Row(Modifier.clip(Radius.control)
+        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.settings_role_title), onClick = onClick)
+        .testTag("role_shortcut").heightIn(min = 30.dp).padding(horizontal = SelectorPadding),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Box(Modifier.width(slotWidth).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-        if (showToday) {
-            TextButton(
-                onClick = onToday,
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .testTag("today_button")
-                    .semantics { contentDescription = backToToday },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-            ) {
-                Text(todayLabel, style = style, maxLines = 1, overflow = TextOverflow.Clip)
+}
+
+@Composable
+internal fun TodayAction(onToday: () -> Unit) {
+    val description = stringResource(R.string.a11y_back_to_today)
+    val label = stringResource(R.string.today_button).lowercase(appLocale)
+        .replaceFirstChar { it.titlecase(appLocale) }
+    Surface(
+        onClick = onToday, shape = CircleShape, color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.testTag("today_button").semantics { contentDescription = description }
+    ) {
+        Row(Modifier.heightIn(min = 36.dp).padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (LocalDensity.current.fontScale <= 1.15f) {
+                Icon(painterResource(R.drawable.symbol_calendar_month), null, Modifier.size(16.dp))
             }
+            Text(label, style = MaterialTheme.typography.labelMedium.copy(fontFamily = Inter), maxLines = 1)
         }
     }
 }

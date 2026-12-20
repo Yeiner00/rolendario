@@ -65,7 +65,7 @@ class DayPanelGesturePerformanceTest {
         val handle = rule.onNodeWithTag("day_panel_handle")
         handle.performTouchInput {
             down(center)
-            moveBy(Offset(0f, -140f), 800)
+            moveBy(Offset(0f, -75f), 800)
         }
         rule.waitForIdle()
         rule.runOnIdle {
@@ -124,7 +124,7 @@ class DayPanelGesturePerformanceTest {
         val controls = rule.onNodeWithTag("day_panel_controls")
         controls.performTouchInput {
             down(Offset(centerX, 20f))
-            moveBy(Offset(0f, 160f), 800)
+            moveBy(Offset(0f, 80f), 800)
         }
         rule.waitForIdle()
         rule.onNodeWithTag("day_detail_panel").assertIsDisplayed()

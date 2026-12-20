@@ -19,7 +19,8 @@
 
 <p align="center">
   <strong><a href="https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario">Descargar en Google Play</a></strong> ·
-  <a href="https://yeiner00.github.io/rolendario/">Sitio web</a>
+  <a href="https://yeiner00.github.io/rolendario/">Calendario de turnos</a> ·
+  <a href="https://yeiner00.github.io/rolendario/en/">Shift calendar in English</a>
 </p>
 
 <p align="center">

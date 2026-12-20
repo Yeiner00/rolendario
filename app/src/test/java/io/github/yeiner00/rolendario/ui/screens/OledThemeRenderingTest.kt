@@ -96,7 +96,7 @@ class OledThemeRenderingTest {
         checkBlackCard("note_oled")
         checkBlackCard("holiday_card")
         rule.onNodeWithContentDescription("Feriado").assertIsDisplayed()
-        rule.onNodeWithText("Revisar equipo").assertIsDisplayed()
+        rule.onNodeWithText("Revisar equipo", substring = true).assertIsDisplayed()
         rule.runOnIdle { date.value = LocalDate.of(2026, 9, 14) }
         checkBlackCard("pay_card")
         rule.onNodeWithContentDescription("Pago de salario").assertIsDisplayed()

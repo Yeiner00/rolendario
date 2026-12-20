@@ -58,11 +58,11 @@ class MarkPanelTest {
             DayNote("gone", today.toString(), "", markId = "borrada", markHours = "08:00–12:00")
         )
         show(today, notes, height = 760)
-        rule.onNodeWithText("Guardia de noche").assertIsDisplayed()
-        rule.onNodeWithText("00:00–11:00").assertIsDisplayed()
-        rule.onNodeWithText("15:00–18:00").assertIsDisplayed()
+        // Cada marca con su horario al lado, en el mismo renglón.
+        rule.onNodeWithText("Guardia de noche\u200200:00–11:00").assertIsDisplayed()
+        rule.onNodeWithText("Horas extra\u200215:00–18:00").assertIsDisplayed()
         // Una marca eliminada del catálogo conserva su registro con nombre neutro.
-        rule.onNodeWithText("Marca eliminada").assertIsDisplayed()
+        rule.onNodeWithText("Marca eliminada", substring = true).assertIsDisplayed()
         fun top(id: String) = rule.onNodeWithTag("note_$id").fetchSemanticsNode().boundsInRoot.top
         assertEquals(listOf("g", "x", "gone", "n"), listOf("g", "x", "gone", "n").sortedBy(::top))
     }
@@ -142,8 +142,8 @@ class MarkPanelTest {
         )
         show(today, notes)
         val guard = rule.onNodeWithTag("note_g").fetchSemanticsNode().config
-        // Solo el texto: la luna no repite "Guardia de noche".
-        assertEquals(listOf("Guardia de noche", "00:00–11:00"),
+        // Solo el texto, nombre y horario de corrido: la luna no repite "Guardia de noche".
+        assertEquals(listOf("Guardia de noche\u200200:00–11:00"),
             guard.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text })
         assertEquals(emptyList<String>(),
             guard.getOrNull(SemanticsProperties.ContentDescription).orEmpty())

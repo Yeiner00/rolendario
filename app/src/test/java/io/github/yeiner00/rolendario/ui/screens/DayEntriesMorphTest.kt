@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
@@ -43,8 +45,8 @@ class DayEntriesMorphTest {
         else DayNote("$it", date.toString(), "Apunte número $it")
     }
 
-    private fun show(count: Int, anchor: DayPanelAnchor = DayPanelAnchor.Normal) {
-        notes.value = marks(count)
+    private fun show(count: Int, anchor: DayPanelAnchor = DayPanelAnchor.Normal, keep: Boolean = false) {
+        if (!keep) notes.value = marks(count)
         rule.setContent {
             RolendarioTheme {
                 CompositionLocalProvider(LocalMarkCatalog provides MarkCatalog(listOf(Mark.guard(GuardShift.NIGHT)))) {
@@ -62,10 +64,20 @@ class DayEntriesMorphTest {
     private fun bounds(id: String): Rect = rule.onNodeWithTag("note_$id").fetchSemanticsNode().let { node ->
         Rect(node.positionInRoot, androidx.compose.ui.geometry.Size(node.size.width.toFloat(), node.size.height.toFloat()))
     }
-    /** Ancho de la figura y el título, sin el hueco que sobra a su derecha. */
-    private fun titleRight(id: String): Float =
-        rule.onAllNodes(hasAnyAncestor(hasTestTag("note_$id")) and hasText("", substring = true), useUnmergedTree = true)
-            .onFirst().fetchSemanticsNode().size.width + 22f
+    /**
+     * Ancho de la figura y el texto, sin el hueco que sobra a su derecha: con [nameOnly], hasta el
+     * fin del nombre, que es lo que se ve en columna.
+     */
+    private fun titleRight(id: String, nameOnly: Boolean = false): Float {
+        val node = rule.onAllNodes(hasAnyAncestor(hasTestTag("note_$id")) and hasText("", substring = true), useUnmergedTree = true)
+            .onFirst().fetchSemanticsNode()
+        if (!nameOnly) return node.size.width + 22f
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        val text = layouts.first().layoutInput.text.text
+        val end = text.indexOf('\u2002').takeIf { it > 0 } ?: text.length
+        return layouts.first().getBoundingBox(end - 1).right + 22f
+    }
     private fun progressTo(progress: Float) {
         rule.runOnIdle {
             val normal = drag.anchors.positionOf(DayPanelAnchor.Normal)
@@ -75,21 +87,45 @@ class DayEntriesMorphTest {
         rule.waitForIdle()
     }
 
-    @Test fun `at rest entries sit in two columns of one line`() {
+    @Test fun `at rest a few entries sit in one list, a line each`() {
         show(4)
-        val (a, b, c, d) = ids().map(::bounds)
-        assertEquals(a.top, b.top, 0f)
-        assertEquals(c.top, d.top, 0f)
-        assertTrue(a.right < b.left && a.bottom <= c.top)
-        assertEquals(a.left, c.left, 0f)
-        assertEquals(b.left, d.left, 0f)
-        for (box in listOf(a, b, c, d)) assertEquals(24f, box.height, 1f)
+        val boxes = ids().map(::bounds)
+        for (box in boxes) assertEquals(boxes[0].left, box.left, 0f)
+        for (i in 1 until boxes.size) assertEquals(boxes[i - 1].bottom, boxes[i].top, 1f)
+        for (box in boxes) assertEquals(22f, box.height, 1f)
         rule.onNodeWithTag("day_more_entries").assertDoesNotExist()
+    }
+
+    @Test fun `spare lines go in order to the entries with more to say`() {
+        notes.value = marks(3).map { it.copy(text = it.text + " con un detalle tan largo que no cabe en una sola línea".repeat(2)) }
+        show(3, keep = true)
+        // Tres renglones de 22 y sobran 46: alcanza para la segunda línea de las dos primeras, no de la tercera.
+        val (a, b, c) = ids().map { bounds(it).height }
+        assertTrue("$a $b", a > 32f && b == a && a <= 42f)
+        assertEquals(22f, c, 1f)
+    }
+
+    @Test fun `a lone long entry takes every spare line`() {
+        notes.value = listOf(DayNote("0", date.toString(), "Un apunte tan largo que ocupa muchas líneas, ".repeat(12)))
+        show(1, keep = true)
+        val box = bounds("0")
+        val area = rule.onNodeWithTag("day_notes_content").fetchSemanticsNode().boundsInRoot
+        // Cinco líneas de 20 caben en lo que deja el encabezado, sin salirse de la tarjeta.
+        assertTrue("$box", box.height > 95f && box.bottom <= area.bottom)
+    }
+
+    @Test fun `entries that do not fit a line each go back to two columns`() {
+        show(6)
+        val (a, b) = ids().map(::bounds)
+        assertEquals(a.top, b.top, 0f)
+        assertTrue(a.right < b.left)
+        for (box in ids().map(::bounds)) assertEquals(24f, box.height, 1f)
     }
 
     @Test fun `entries follow the finger into a single column without jumping or overlapping`() {
         show(6)
         val ids = ids()
+        val column = (rule.onNodeWithTag("day_notes_content").fetchSemanticsNode().size.width - 8f) / 2
         var before = ids.map(::bounds)
         for (step in 1..40) {
             progressTo(step / 40f)
@@ -98,9 +134,11 @@ class DayEntriesMorphTest {
                 // Sin soltar el dedo cada cosa ya se movió, y nunca de golpe.
                 assertTrue("$i en $step", kotlin.math.abs(now[i].top - before[i].top) < 40f && kotlin.math.abs(now[i].left - before[i].left) < 40f)
                 for (j in 0 until i) {
-                    // Las letras de un título (14dp de alto) nunca pisan las de otro.
+                    // Las letras de un título (14dp de alto) nunca pisan las de otro. Llega a la derecha
+                    // lo que se ve: el nombre en su columna y, ya en la lista, el renglón entero.
                     val a = now[j]; val b = now[i]
-                    val crosses = b.left < a.left + titleRight(ids[j])
+                    val reach = if (morphAcross(step / 40f) < .5f) minOf(titleRight(ids[j], nameOnly = true), column) else titleRight(ids[j])
+                    val crosses = b.left < a.left + reach
                     assertTrue("$j y $i se enciman en $step: $a $b", !crosses || kotlin.math.abs(b.top - a.top) >= 14f)
                 }
             }
@@ -108,7 +146,7 @@ class DayEntriesMorphTest {
         }
         rule.runOnIdle { assertEquals(DayPanelAnchor.Normal, drag.settledValue) }
         for (box in before) assertEquals(before[0].left, box.left, 0f)
-        for (i in 1 until ids.size) assertEquals(before[i - 1].bottom + 4f, before[i].top, 1f)
+        for (i in 1 until ids.size) assertEquals(before[i - 1].bottom, before[i].top, 1f)
         // Al bajar, el mismo camino de vuelta.
         progressTo(0f)
         val back = ids.map(::bounds)
@@ -144,14 +182,21 @@ class DayEntriesMorphTest {
         assertEquals("El arrastre solo debe medir y colocar", before, recomposer.changeCount)
     }
 
-    @Test fun `open entries stack like the plain list and show their details`() {
+    @Test fun `open entries keep the look they have at rest, one under the other`() {
         show(5, DayPanelAnchor.Expanded)
-        val header = rule.onNodeWithTag("day_notes_content").fetchSemanticsNode().boundsInRoot.top
-        val morph = ids().map { id -> bounds(id).let { it.top - header to it.height } }
-        rule.onAllNodesWithText("00:00–11:00", useUnmergedTree = true).assertCountEquals(3)
-        for ((i, entry) in morph.withIndex()) if (i > 0)
-            assertEquals(morph[i - 1].first + morph[i - 1].second + 4f, entry.first, 1f)
-        assertTrue(morph.first().second > morph.last().second)
+        val boxes = ids().map(::bounds)
+        for (i in 1 until boxes.size) assertEquals(boxes[i - 1].bottom, boxes[i].top, 1f)
+        for (box in boxes) assertEquals(22f, box.height, 1f)
+        // Las marcas siguen con su horario al lado, como a media altura, y se leen una vez.
+        rule.onAllNodes(hasText("00:00–11:00", substring = true)).assertCountEquals(3)
+    }
+
+    @Test fun `opening shows what the ellipsis cut`() {
+        notes.value = listOf(DayNote("0", date.toString(), "Un apunte tan largo que ocupa muchas líneas, ".repeat(12)))
+        show(1, keep = true)
+        val rest = bounds("0").height
+        progressTo(1f)
+        assertTrue("$rest", bounds("0").height > rest + 40f)
     }
 
     @Test fun `entries beyond six come out of the counter`() {

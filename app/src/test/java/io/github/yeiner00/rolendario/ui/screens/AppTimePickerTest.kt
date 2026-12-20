@@ -51,10 +51,14 @@ class AppTimePickerTest {
         val hours = "23:00–00:00"
         assertEquals("23:00–00:00\u00A0(+1)", hoursLabel(hours, true))
         val label = hoursLabel(hours, false)!!
-        org.junit.Assert.assertTrue(label.startsWith("11:00") && label.endsWith("\u00A0(+1)"))
+        // En punto van sin ":00".
+        org.junit.Assert.assertTrue(label, label.startsWith("11\u00A0") && label.endsWith("\u00A0(+1)"))
         // El guion va separado de las dos horas y la línea solo se puede partir después de él.
-        org.junit.Assert.assertTrue(label, label.contains("\u00A0– 12:00"))
+        org.junit.Assert.assertTrue(label, label.contains("\u00A0– 12\u00A0"))
         assertEquals(1, label.count { it == ' ' })
+        // Los minutos se quedan solo donde los hay.
+        val split = displayHours("08:30–20:00", false)!!
+        org.junit.Assert.assertTrue(split, split.startsWith("8:30\u00A0") && split.contains("\u00A0– 8\u00A0"))
         org.junit.Assert.assertNotEquals(displayTime(LocalTime.MIDNIGHT, false), displayTime(LocalTime.NOON, false))
     }
 

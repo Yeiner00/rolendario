@@ -149,23 +149,26 @@ internal fun DayDetailPanel(
             val entries = buildList {
                 if (holidayName != null) add(DayPanelEntry("holiday",
                     Modifier.noticeSemantics(stringResource(R.string.legend_holiday)).testTag("holiday_card")
-                ) { rowModifier, singleLine ->
-                    DayNoticeRow(holidayName, holidayColors.icon, diamond = true, maxLines = if (singleLine) 1 else 2, modifier = rowModifier)
+                ) { rowModifier, form ->
+                    DayNoticeRow(holidayName, holidayColors.icon, diamond = true, maxLines = form.noticeLines, modifier = rowModifier)
                 })
                 if (payInfo != null) add(DayPanelEntry("pay",
                     Modifier.noticeSemantics(stringResource(R.string.a11y_salary_pay)).testTag("pay_card")
-                ) { rowModifier, singleLine ->
-                    DayNoticeRow(payInfo, payColors.icon, diamond = false, maxLines = if (singleLine) 1 else 2, modifier = rowModifier)
+                ) { rowModifier, form ->
+                    DayNoticeRow(payInfo, payColors.icon, diamond = false, maxLines = form.noticeLines, modifier = rowModifier)
                 })
                 if (!notesLoading && !notesError) remember(notes, catalog) { dayEntryOrder(notes, catalog) }.forEach { note ->
-                    add(DayPanelEntry("note_${note.id}", dayNoteModifier(note, onEditNote)) { rowModifier, singleLine ->
-                        if (singleLine) DayEntryContent(note, rowModifier, maxTextLines = 1, showDetail = false)
-                        else DayEntryContent(note, rowModifier)
+                    add(DayPanelEntry("note_${note.id}", dayNoteModifier(note, onEditNote)) { rowModifier, form ->
+                        // Igual a media altura y abierta; en columna, el nombre solo.
+                        when (form) {
+                            EntryForm.Full -> DayEntryGlance(note, rowModifier)
+                            EntryForm.Column -> DayEntryContent(note, rowModifier, maxTextLines = 1, showDetail = false)
+                        }
                     })
                 }
             }
-            // Una o dos caben con sus detalles a cualquier altura: solo desde tres hay dos acomodos.
-            val morphs = expansion != null && !notesLoading && !notesError && entries.size in 3..MORPH_MAX_ENTRIES
+            // Abiertas, en una lista con todo su texto; a media altura, la misma lista cortada o en columnas.
+            val morphs = expansion != null && !notesLoading && !notesError && entries.size in 1..MORPH_MAX_ENTRIES
             val contentModifier = Modifier.fillMaxWidth().weight(1f).testTag("day_notes_content")
             if (holidayName == null && payInfo == null && notes.isEmpty() && !notesLoading && !notesError) {
                 Box(contentModifier, contentAlignment = Alignment.Center) {
@@ -187,22 +190,31 @@ internal fun DayDetailPanel(
                 modifier = contentModifier,
                 verticalArrangement = DayEntriesArrangement
             ) {
-                items(entries, key = { it.key }) { entry -> entry.content(entry.modifier.padding(vertical = EntryPadding), false) }
+                items(entries, key = { it.key }) { entry -> entry.content(entry.modifier.padding(vertical = EntryPadding), EntryForm.Full) }
                 dayNotesStatus(notesError, onRetryNotes)
             }
         }
     }
 }
 
-/** Centra lo poco que haya, sin dejar un hueco grande arriba cuando el panel está abierto. */
+/**
+ * Renglones juntos, como en la lista con acomodo, y lo poco que haya centrado sin dejar un hueco
+ * grande arriba cuando el panel está abierto.
+ */
 private object DayEntriesArrangement : Arrangement.Vertical {
-    override val spacing = Spacing.xs
+    override val spacing = 0.dp
     override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
         val gap = spacing.roundToPx()
         val used = sizes.sum() + gap * (sizes.size - 1).coerceAtLeast(0)
         var y = entriesTop(totalSize, used)
         sizes.forEachIndexed { i, size -> outPositions[i] = y; y += size + gap }
     }
+}
+
+/** Un feriado o un pago va completo en la lista y en una línea en columna. */
+private val EntryForm.noticeLines: Int get() = when (this) {
+    EntryForm.Full -> Int.MAX_VALUE
+    EntryForm.Column -> 1
 }
 
 /** Una sola parada de TalkBack: "Feriado, Navidad". */

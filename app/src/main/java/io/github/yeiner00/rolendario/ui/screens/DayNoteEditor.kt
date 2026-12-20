@@ -41,6 +41,8 @@ import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
@@ -293,19 +295,60 @@ internal fun DayEntryContent(note: DayNote, modifier: Modifier = Modifier, maxTe
             Text(title, style = MaterialTheme.typography.bodyMedium,
                 maxLines = maxTextLines, overflow = TextOverflow.Ellipsis)
         }
-        val detail = when {
-            note.alarmDate != null || (markId != null && reminder != null) -> {
-                val hour = displayTime(LocalTime.parse(reminder), LocalUse24Hour.current)
-                val day = LocalDate.parse(note.alarmDate ?: note.date)
-                    .format(appDateFormat(stringResource(R.string.date_short_pattern)))
-                listOfNotNull(displayHours(note.markHoursText, LocalUse24Hour.current),
-                    reminderDetail(LocalResources.current, note, "$day · $hour")).joinToString(" · ")
-            }
-            markId != null -> displayHours(note.markHoursText, LocalUse24Hour.current)
-            reminder != null -> reminderDetail(LocalResources.current, note, displayTime(LocalTime.parse(reminder), LocalUse24Hour.current))
-            else -> null
-        }
+        val detail = dayEntryDetail(note)
         if (showDetail && detail != null) Text(detail, style = MaterialTheme.typography.labelSmall, color = muted)
+    }
+}
+
+/**
+ * Una cosa del día como la muestra su tarjeta, igual a media altura y abierta: la figura, el nombre
+ * (o el apunte) y al lado, más tenue, su horario, detalle o aviso. Lo que no cabe en el alto que
+ * le dan termina en "…".
+ */
+@Composable
+internal fun DayEntryGlance(note: DayNote, modifier: Modifier = Modifier) {
+    val catalog = LocalMarkCatalog.current
+    val markId = note.markId
+    val lineHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
+    val detail = listOfNotNull(dayEntryDetail(note), note.markDetail).joinToString(" · ").ifEmpty { null }
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.height(lineHeight).testTag("entry_glyph"), contentAlignment = Alignment.Center) {
+            if (markId != null) MarkGlyph(catalog[markId])
+            else NoteGlyph(note.reminderTime != null && !note.delivered)
+        }
+        GlanceText(markId?.let { catalog.nameOf(it) } ?: note.text, detail)
+    }
+}
+
+/** El título y, tras un espacio, el detalle más pequeño y tenue: un solo párrafo que se corta con "…". */
+@Composable
+private fun GlanceText(title: String, detail: String?) {
+    val small = MaterialTheme.typography.labelSmall.toSpanStyle().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val text = remember(title, detail, small) {
+        buildAnnotatedString {
+            append(title)
+            if (detail != null) { append('\u2002'); withStyle(small) { append(detail) } }
+        }
+    }
+    Text(text, style = MaterialTheme.typography.bodyMedium, overflow = TextOverflow.Ellipsis)
+}
+
+/** El horario de la marca, el aviso o los dos: lo que va debajo del título en la lista. */
+@Composable
+private fun dayEntryDetail(note: DayNote): String? {
+    val markId = note.markId
+    val reminder = note.reminderTime
+    return when {
+        note.alarmDate != null || (markId != null && reminder != null) -> {
+            val hour = displayTime(LocalTime.parse(reminder), LocalUse24Hour.current)
+            val day = LocalDate.parse(note.alarmDate ?: note.date)
+                .format(appDateFormat(stringResource(R.string.date_short_pattern)))
+            listOfNotNull(displayHours(note.markHoursText, LocalUse24Hour.current),
+                reminderDetail(LocalResources.current, note, "$day · $hour")).joinToString(" · ")
+        }
+        markId != null -> displayHours(note.markHoursText, LocalUse24Hour.current)
+        reminder != null -> reminderDetail(LocalResources.current, note, displayTime(LocalTime.parse(reminder), LocalUse24Hour.current))
+        else -> null
     }
 }
 

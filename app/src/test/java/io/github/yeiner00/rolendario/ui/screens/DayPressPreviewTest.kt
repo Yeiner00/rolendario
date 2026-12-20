@@ -97,10 +97,31 @@ class DayPressPreviewTest {
     @Test fun `a gesture that is cancelled restores the previous selection`() {
         setContent()
         val selectedNumber = numberColor(initial)
-        rule.onNode(day(target)).performTouchInput { down(center); cancel() }
+        rule.onNode(day(target)).performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(48)
+        rule.waitForIdle()
+        assertEquals(selectedNumber, numberColor(target))
+        assertEquals(initial, selected.value)
+        rule.onNode(day(target)).performTouchInput { cancel() }
         rule.waitForIdle()
         assertEquals(initial, selected.value)
         assertEquals(selectedNumber, numberColor(initial))
         assertNotEquals(selectedNumber, numberColor(target))
+    }
+
+    @Test fun `early movement suppresses preview without cancelling a valid click`() {
+        setContent()
+        val selectedNumber = numberColor(initial)
+        rule.onNode(day(target)).performTouchInput {
+            down(center)
+            moveBy(androidx.compose.ui.geometry.Offset(viewConfiguration.touchSlop * 0.75f, 0f))
+        }
+        rule.mainClock.advanceTimeBy(100)
+        rule.waitForIdle()
+        assertEquals(selectedNumber, numberColor(initial))
+        assertNotEquals(selectedNumber, numberColor(target))
+        rule.onNode(day(target)).performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(target, selected.value)
     }
 }

@@ -118,6 +118,9 @@ Los APK, trazas, informes de asistentes y claves de firma no se versionan.
 - `app/schemas/`: esquemas Room exportados por versión.
 - `gradle/`, `gradlew` y `gradlew.bat`: versiones y wrapper de compilación.
 - `scripts/`: validación, medición y mantenimiento del icono.
+- `docs/`: sitio web que publica GitHub Pages desde `main`. La página en español es
+  `index.html` y la versión en inglés `en/index.html`; comparten `web/`. Al cambiar
+  un texto, actualiza las dos.
 
 Los iconos de interfaz son recursos locales; su [procedencia y licencia](material-symbols.md)
 están documentadas. Los diez iconos WebP del launcher se derivan de sus

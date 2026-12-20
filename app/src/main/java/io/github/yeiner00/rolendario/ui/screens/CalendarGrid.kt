@@ -298,7 +298,8 @@ internal fun CalendarWeekRows(
         }
         layout(width, height) {
             placeables.forEachIndexed { row, placeable ->
-                placeable?.placeRelative(0, row * rowHeight - shift)
+                // Al tocar una fecha, las filas que no cambian conservan su dibujo.
+                placeable?.placeRelativeWithLayer(0, row * rowHeight - shift)
             }
         }
     }
@@ -337,8 +338,11 @@ private fun RowScope.CalendarDayCell(
     val numberOnCircle = remember(borderColor, baseColor) { lazy { numberOnSelection(borderColor, baseColor) } }
     // El dedo apoyado ya muestra la selección: leída solo al dibujar, sin recomponer.
     // Al soltar se confirma con onDayClick; si el gesto pasa a deslizar, vuelve sola.
-    val showsSelection = { pressedDate.value?.let { it == date } ?: isSelected }
-    val numberColor = ColorProducer { if (showsSelection()) numberOnCircle.value else finalTextColor }
+    // Solo invalidar el dibujo cuando cambia el resultado para esta fecha.
+    val showsSelection by remember(pressedDate, date, isSelected) {
+        derivedStateOf { pressedDate.value?.let { it == date } ?: isSelected }
+    }
+    val numberColor = ColorProducer { if (showsSelection) numberOnCircle.value else finalTextColor }
     val periodOutline = if (isCurrentMonth) markerColors.background else markerColors.outsideMonthOutline
     val numberLineHeight = MaterialTheme.typography.bodyMedium.lineHeight
     // Los textos de TalkBack se arman solo al leer la semántica, nunca al dibujar.
@@ -369,11 +373,14 @@ private fun RowScope.CalendarDayCell(
                 // Como Android en contenedores deslizables: el círculo espera un instante a
                 // que el gesto se defina. Si en ese tiempo el dedo se suelta (lo confirma
                 // onDayClick) o empieza a deslizar, la selección actual no parpadea.
+                // Si ya hay movimiento, omitir solo la vista previa. El umbral
+                // del clic y el del paginador siguen siendo los de Android.
+                val previewSlop = viewConfiguration.touchSlop / 2f
                 val settled = withTimeoutOrNull(PRESS_PREVIEW_DELAY_MS) {
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
                         if (change == null || !change.pressed || change.isConsumed ||
-                            (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                            (change.position - down.position).getDistance() > previewSlop
                         ) return@withTimeoutOrNull
                     }
                 }
@@ -432,7 +439,7 @@ private fun RowScope.CalendarDayCell(
                         )
                     }
                     if (circle > 0f) {
-                        if (showsSelection()) drawCircle(borderColor, circle, center)
+                        if (showsSelection) drawCircle(borderColor, circle, center)
                         else if (isToday) drawCircle(borderColor, circle - ring / 2f, center, style = Stroke(ring))
                     }
                 }
@@ -478,7 +485,7 @@ private fun RowScope.CalendarDayCell(
 }
 
 /** Espera antes de mover el círculo al dedo apoyado: deja que el pager detecte primero un deslizamiento. */
-private const val PRESS_PREVIEW_DELAY_MS = 64L
+private const val PRESS_PREVIEW_DELAY_MS = 36L
 
 /** Relleno superior del número; el círculo de selección y el aro de hoy se centran con él. */
 private val DAY_CONTENT_PADDING = 6.dp

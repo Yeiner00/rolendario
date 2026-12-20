@@ -79,7 +79,7 @@ class ThemeMenuTest {
             }
             rule.runOnIdle {
                 assertEquals(ThemeMode.NAVY_GOLD, vm.themeMode.value)
-                assertEquals(Color(0xFF080D14), scheme.background)
+                assertEquals(Color.Black, scheme.background)
             }
             choose(ThemeMode.LIGHT)
             rule.runOnIdle {
@@ -126,9 +126,9 @@ class ThemeMenuTest {
                 rule.onNodeWithTag(theme.testTag).assertIsSelected()
                 rule.onNodeWithTag("close_theme_picker").performClick()
             }
-            // Cada tema se distingue por su fondo y su acento; solo el tema OLED usa negro.
+            // Cada tema se distingue por su fondo y su acento; solo los temas OLED comparten el negro.
             assertEquals(ThemeMode.entries.size, shownSchemes.size)
-            assertEquals(setOf(ThemeMode.OLED_BLACK), blackThemes)
+            assertEquals(setOf(ThemeMode.NAVY_GOLD, ThemeMode.OLED_BLACK), blackThemes)
         } finally {
             vm.viewModelScope.cancel()
         }

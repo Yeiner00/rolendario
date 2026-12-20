@@ -2,7 +2,7 @@
 <resources>
     <!-- Deben coincidir con el fondo de cada tema en ThemeCatalog.kt y Theme.kt;
          SplashThemeTest lo comprueba. -->
-    <color name="splash_navy_gold">#FF080D14</color>
+    <color name="splash_navy_gold">#FF000000</color>
     <color name="splash_naval_white">#FFF1F4F7</color>
     <color name="splash_pearl_gold">#FFEBEEF0</color>
     <color name="splash_light">#FFF3EADD</color>

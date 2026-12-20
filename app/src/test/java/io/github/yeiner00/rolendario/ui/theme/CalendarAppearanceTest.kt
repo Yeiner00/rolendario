@@ -82,13 +82,23 @@ class CalendarAppearanceTest {
         }
     }
 
-    @Test fun `navy gold keeps separate background and panel tones`() {
+    @Test fun `navy gold uses an OLED black background while keeping its navy surfaces`() {
         val colors = themeDefinition(ThemeMode.NAVY_GOLD).colors
-        assertEquals(Color(0xFF080D14), colors.background)
-        assertEquals(colors.background, colors.surfaceContainerLowest)
-        assertEquals(Color(0xFF142130), colors.surface)
-        assertTrue("El texto sigue legible sobre el fondo",
-            ShiftPalette.contrastRatio(colors.background.toArgb(), colors.onBackground.toArgb()) >= 4.5)
+        assertEquals(Color.Black, colors.background)
+        assertEquals(Color.Black, colors.surfaceContainerLowest)
+        assertTrue("Los paneles siguen siendo marinos", colors.surface != Color.Black)
+        assertTrue("El texto sigue legible sobre negro",
+            ShiftPalette.contrastRatio(Color.Black.toArgb(), colors.onBackground.toArgb()) >= 4.5)
+    }
+
+    @Test fun `the day card of navy gold matches the days of other months and stays readable`() {
+        val navy = themeDefinition(ThemeMode.NAVY_GOLD)
+        val card = navy.calendar.dayCard!!
+        assertEquals(navy.calendar.outsideMonth, card)
+        listOf(navy.colors.onSurface, navy.colors.onSurfaceVariant).forEach {
+            assertTrue(ShiftPalette.contrastRatio(card.toArgb(), it.toArgb()) >= 4.5)
+        }
+        (ThemeMode.entries - ThemeMode.NAVY_GOLD).forEach { assertEquals(null, themeDefinition(it).calendar.dayCard) }
     }
 
     @Test fun `only OLED uses flat surfaces and the current default is preserved`() {

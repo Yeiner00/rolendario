@@ -27,6 +27,8 @@ data class CalendarAppearance(
     val add: Color,
     val onAdd: Color,
     val flatSurfaces: Boolean = false,
+    /** Fondo de la tarjeta del día; null usa la superficie del tema. */
+    val dayCard: Color? = null,
     /** Notas y recordatorios: punto, etiqueta y leyenda. */
     val note: Color = Color(0xFF9F72E5),
     val onNote: Color = Color(0xFF1A1A1A),

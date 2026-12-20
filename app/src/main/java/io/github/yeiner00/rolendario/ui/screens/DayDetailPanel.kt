@@ -2,6 +2,7 @@ package io.github.yeiner00.rolendario.ui.screens
 
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -28,11 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import io.github.yeiner00.rolendario.R
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Density
@@ -83,11 +80,10 @@ internal fun DayDetailPanel(
 ) {
     val appearance = LocalCalendarAppearance.current
     val catalog = LocalMarkCatalog.current
-    val surface = MaterialTheme.colorScheme.surface
+    val surface = appearance.dayCard ?: MaterialTheme.colorScheme.surface
     val onSurface = MaterialTheme.colorScheme.onSurface
     val holidayColors = remember(appearance, surface, onSurface) { appearance.holidayCardColors(surface, onSurface) }
     val payColors = remember(appearance, surface, onSurface) { appearance.payCardColors(surface, onSurface) }
-    val handleColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
     val use24 = LocalUse24Hour.current
     val resources = LocalResources.current
     val dateLabel = remember(selectedDate, today, resources) {
@@ -117,18 +113,14 @@ internal fun DayDetailPanel(
         colors = CardDefaults.cardColors(
             containerColor = surface
         ),
+        // El borde la separa del calendario sin una pestaña encima; se sube arrastrando desde cualquier parte.
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shape = Radius.panel,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                // La pestaña se dibuja dentro del margen superior: no le quita alto al contenido.
-                .drawBehind {
-                    val handle = Size(44.dp.toPx(), 4.dp.toPx())
-                    drawRoundRect(handleColor, Offset((size.width - handle.width) / 2f, 5.dp.toPx()),
-                        handle, CornerRadius(handle.height / 2f))
-                }
                 .padding(Spacing.panelInset)
         ) {
             Row(

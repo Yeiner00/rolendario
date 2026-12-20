@@ -63,12 +63,12 @@ private fun navalTheme(
     return ThemeDefinition(colors, calendar)
 }
 
-// Evolución mantiene el azul de trabajo y el dorado de descanso. El tema OLED sigue siendo negro.
+// Fondo negro puro para pantallas OLED. La tarjeta del día usa el tono de los días de otro mes.
 private val NavyGoldTheme = navalTheme(
     dark = true,
-    background = Color(0xFF080D14), surface = Color(0xFF142130), foreground = Color(0xFFF4F7FC),
-    work = Color(0xFF1C3D5E), workText = Color.White,
-    free = Color(0xFFE0B65B), freeText = Color(0xFF151D28),
+    background = Color.Black, surface = Color(0xFF142130), foreground = Color(0xFFF4F7FC),
+    work = Color(0xFF173858), workText = Color.White,
+    free = Color(0xFFD8AC43), freeText = Color(0xFF151D28),
     accent = Color(0xFFE0B65B), onAccent = Color(0xFF151D28), outside = Color(0xFF0F1925),
     selection = Color(0xFFF5F9FF),
     extraStates = listOf(
@@ -83,7 +83,8 @@ private val NavyGoldTheme = navalTheme(
         calendar = navy.calendar.copy(
             selectionOnFree = Color(0xFF151D28),
             holiday = Color(0xFFFF85A5), pay = Color(0xFF57DFA7),
-            add = Color(0xFF23374E), onAdd = Color(0xFFF4F7FC)
+            add = Color(0xFF23374E), onAdd = Color(0xFFF4F7FC),
+            dayCard = navy.calendar.outsideMonth
         )
     )
 }

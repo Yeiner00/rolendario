@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rolendario: calendario de turnos rotativos para Android</title>
-<meta name="description" content="App gratuita de calendario para turnos rotativos: 24x48, 8x8, 6x6, 2 días, 2 noches y 4 libres, o el ciclo que armes. Sin Internet, sin cuenta y sin anuncios.">
+<meta name="description" content="Calendario gratuito para Android. Configura turnos 24x48, 8x8 o tu propio ciclo. Consulta tus días libres y registra horas extra. Sin conexión ni anuncios.">
 <link rel="canonical" href="https://yeiner00.github.io/rolendario/">
 <link rel="alternate" hreflang="es" href="https://yeiner00.github.io/rolendario/">
 <link rel="alternate" hreflang="en" href="https://yeiner00.github.io/rolendario/en/">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Rolendario">
 <meta property="og:title" content="Rolendario: calendario de turnos rotativos para Android">
-<meta property="og:description" content="App gratuita de calendario para turnos rotativos: 24x48, 8x8, 6x6, 2 días, 2 noches y 4 libres, o el ciclo que armes. Sin Internet, sin cuenta y sin anuncios.">
+<meta property="og:description" content="Calendario gratuito para Android. Configura turnos 24x48, 8x8 o tu propio ciclo. Consulta tus días libres y registra horas extra. Sin conexión ni anuncios.">
 <meta property="og:url" content="https://yeiner00.github.io/rolendario/">
 <meta property="og:locale" content="es_419">
 <meta property="og:image" content="https://yeiner00.github.io/rolendario/web/img/og.jpg">
@@ -24,14 +24,14 @@
 <meta property="og:image:alt" content="Rolendario. Ilustración de personal de salud, industria, seguridad y bomberos junto a dos soles y dos lunas, que representan turnos de día y de noche.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="web/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="web/landing.css">
-<script src="web/landing.js" defer></script>
+<link rel="stylesheet" href="web/landing.css?v=2">
+<script src="web/landing.js?v=2" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "MobileApplication",
   "name": "Rolendario",
-  "description": "App gratuita de calendario para turnos rotativos: 24x48, 8x8, 6x6, 2 días, 2 noches y 4 libres, o el ciclo que armes. Sin Internet, sin cuenta y sin anuncios.",
+  "description": "Calendario gratuito para Android. Configura turnos 24x48, 8x8 o tu propio ciclo. Consulta tus días libres y registra horas extra. Sin conexión ni anuncios.",
   "url": "https://yeiner00.github.io/rolendario/",
   "downloadUrl": "https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario",
   "installUrl": "https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario",
@@ -90,15 +90,15 @@
 <main id="contenido">
 <section class="portada">
   <div>
-    <h1>Tus turnos rotativos en un calendario</h1>
-    <p class="entrada">Elige tu rol, marca qué te toca hoy y Rolendario calcula tus días de trabajo, tus noches y tus libres de este mes y de los que siguen.</p>
+    <h1>Calendario de turnos rotativos</h1>
+    <p class="entrada">Elige tu ciclo e indica en qué día vas. Rolendario calcula tus turnos y días libres.</p>
     <a class="boton" href="https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>Descargar en Google Play</a>
-    <p class="requisito">Gratis para Android 7.0 o posterior. Sin anuncios y sin cuenta.</p>
+    <p class="requisito">Gratis para Android 7.0 o posterior. Sin anuncios ni cuenta.</p>
   </div>
 
   <div class="demo" data-tema="marino" role="group" aria-label="Calendario de demostración">
     <fieldset class="roles">
-      <legend>Tu rol</legend>
+      <legend>Prueba un ciclo</legend>
       <div class="opciones">
           <label><input type="radio" name="rol" value="2d2n4l" checked><span>2D-2N-4L</span></label>
           <label><input type="radio" name="rol" value="24x48"><span>24x48</span></label>
@@ -108,7 +108,8 @@
       </div>
     </fieldset>
     <fieldset class="hoy">
-      <legend>¿Qué te toca hoy?</legend>
+      <legend>¿En qué día del ciclo estás?</legend>
+      <p class="detalle" aria-live="polite"></p>
       <div class="ciclo"></div>
     </fieldset>
     <div class="pantalla">
@@ -150,12 +151,12 @@
 
 <section class="roles-comunes">
   <div>
-    <h2>24x48, 8x8, <span class="junto">2D-2N-4L</span> o el ciclo que armes</h2>
-    <p>Un rol es una secuencia de días que se repite. Empieza con un atajo y ajusta cada tramo, o constrúyelo desde cero.</p>
+    <h2>Ciclos de trabajo</h2>
+    <p>Tu rol es el ciclo de turnos y descansos que se repite. Elige un ejemplo o crea el tuyo.</p>
     <dl>
         <div>
           <dt>24x48</dt>
-          <dd>Un turno de 24 horas y dos días libres. Habitual en bomberos, ambulancias y seguridad.</dd>
+          <dd>24 horas de trabajo y 48 de descanso.</dd>
           <dd class="tira" aria-hidden="true"><span class="e-trabajo">24</span><span class="e-libre">L</span><span class="e-libre">L</span></dd>
         </div>
         <div>
@@ -165,7 +166,7 @@
         </div>
         <div>
           <dt>4x4 y 6x6</dt>
-          <dd>Parte del atajo 8x8 y cambia la cantidad de días de cada tramo.</dd>
+          <dd>Elige 8x8 y cambia ambos tramos a 4 o 6 días.</dd>
           <dd class="tira" aria-hidden="true"><span class="e-trabajo">T</span><span class="e-trabajo">T</span><span class="e-trabajo">T</span><span class="e-trabajo">T</span><span class="e-libre">L</span><span class="e-libre">L</span><span class="e-libre">L</span><span class="e-libre">L</span></dd>
         </div>
         <div>
@@ -180,22 +181,22 @@
         </div>
         <div>
           <dt>El tuyo</dt>
-          <dd>Combina los tramos que necesites, cada uno con su duración, nombre, color y horario.</dd>
+          <dd>Define la duración, el horario, el nombre y el color de cada tramo.</dd>
           <dd class="tira" aria-hidden="true"><span class="e-trabajo">M</span><span class="e-trabajo">M</span><span class="e-trabajo">M</span><span class="e-libre">L</span><span class="e-noche">N</span><span class="e-noche">N</span><span class="e-noche">N</span><span class="e-libre">L</span><span class="e-libre">L</span></dd>
         </div>
     </dl>
-    <p>¿Te cambian de rol? Aplica el nuevo desde una fecha y los días anteriores conservan el que tenías.</p>
+    <p>Si cambias de rol, elige la fecha de inicio. Los turnos anteriores se conservan.</p>
   </div>
   <figure><img class="captura" src="web/img/rol-es.webp" width="720" height="988" loading="lazy" alt="Pantalla Configurar rol: atajos 8x8, 24x48, 2D-2N-4L y M-T-N, con un ciclo de dos días, dos noches y cuatro libres."></figure>
 </section>
 
 <section class="anotar">
-  <h2>Lo que pasa fuera del rol también queda anotado</h2>
+  <h2>Guardias, horas extra y apuntes</h2>
   <div>
     <article>
-      <h3>Marcas y apuntes con avisos</h3>
+      <h3>Marcas y avisos</h3>
       <div>
-        <p>Registra lo que cambia tu día sin tocar el rol. Cada registro admite horario, un detalle y uno o varios avisos, el mismo día o con anticipación.</p>
+        <p>Anota una guardia en un día libre sin cambiar tu rol. Puedes añadir el horario y programar uno o varios avisos.</p>
         <ul class="insignias">
           <li><span style="--c:#d05206" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>Guardia de día</li>
           <li><span style="--c:#2563c9" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 3.2a9 9 0 1 0 10.6 10.6A7.2 7.2 0 0 1 10.2 3.2z"/></svg></span>Guardia de noche</li>
@@ -207,32 +208,35 @@
       <div class="recorte"><img class="captura" src="web/img/marcas-es.webp" width="720" height="1412" loading="lazy" alt="Menú para agregar un apunte, una guardia, horas extra, disponibilidad o una capacitación sobre el calendario de diciembre."></div>
     </article>
     <article>
-      <h3>Una bitácora con buscador</h3>
-      <p>¿Qué días hiciste horas extra este mes? Filtra por tipo de registro o busca por texto, y la bitácora te los muestra ordenados por mes.</p>
+      <h3>Bitácora</h3>
+      <p>Busca por texto o filtra por tipo de registro. Por ejemplo, consulta qué días hiciste horas extra este mes.</p>
       <div class="recorte"><img class="captura" src="web/img/bitacora-es.webp" width="720" height="1306" loading="lazy" alt="Bitácora con buscador, filtros por tipo de registro y la lista de próximos apuntes y marcas."></div>
     </article>
   </div>
 </section>
 
 <section class="fechas">
-  <h2>Feriados y días de pago en el mismo calendario</h2>
+  <h2>Feriados y días de pago</h2>
   <div>
     <h3>Feriados de 20 países</h3>
-    <p>La app toma el país de tu teléfono y puedes cambiarlo cuando quieras.</p>
-    <p class="paises">Argentina, Bolivia, Chile, Colombia, Costa Rica, Cuba, Ecuador, El Salvador, España, Estados Unidos, Guatemala, Honduras, México, Nicaragua, Panamá, Paraguay, Perú, República Dominicana, Uruguay y Venezuela.</p>
+    <p>Puedes cambiar el país en los ajustes de la app.</p>
+    <details>
+      <summary>Ver países</summary>
+      <p class="paises">Argentina, Bolivia, Chile, Colombia, Costa Rica, Cuba, Ecuador, El Salvador, España, Estados Unidos, Guatemala, Honduras, México, Nicaragua, Panamá, Paraguay, Perú, República Dominicana, Uruguay y Venezuela.</p>
+    </details>
   </div>
   <div>
-    <h3>Tu día de pago</h3>
-    <p>Semanal, cada dos semanas, quincenal o mensual. Si cae en fin de semana o feriado, puedes adelantarlo al día hábil anterior.</p>
-    <p class="fuente">En Costa Rica también puedes ver las fechas de pago del Gobierno para 2026 y 2027, tomadas de los calendarios de la Tesorería Nacional (<a href="https://www.hacienda.go.cr/docs/CalendarioDeSalariosYPensiones2026.pdf">2026</a> y <a href="https://www.hacienda.go.cr/docs/Calendario_Salarios_y_Pensiones_2027.pdf">2027</a>).</p>
+    <h3>Frecuencia de pago</h3>
+    <p>Configura pagos semanales, cada dos semanas, quincenales o mensuales. Si coinciden con un feriado o fin de semana, puedes adelantarlos al día hábil anterior.</p>
+    <p class="fuente">En Costa Rica puedes consultar las fechas de pago del Gobierno según la Tesorería Nacional (<a href="https://www.hacienda.go.cr/docs/CalendarioDeSalariosYPensiones2026.pdf">2026</a> y <a href="https://www.hacienda.go.cr/docs/Calendario_Salarios_y_Pensiones_2027.pdf">2027</a>).</p>
   </div>
 </section>
 
 <section class="privacidad">
-  <h2>No tiene permiso para usar Internet</h2>
+  <h2>Funciona sin conexión</h2>
   <div>
-    <p>Tus turnos, apuntes y marcas se guardan en tu teléfono. No hay cuentas, anuncios ni seguimiento, y la app funciona igual sin señal.</p>
-    <p>El código es abierto: puedes <a href="https://github.com/Yeiner00/rolendario">revisarlo en GitHub</a> o leer la <a href="privacidad.html">política de privacidad</a>.</p>
+    <p>La app guarda tus datos en el teléfono y no solicita permiso para conectarse a Internet.</p>
+    <p><a href="https://github.com/Yeiner00/rolendario">Código abierto en GitHub</a> · <a href="privacidad.html">Política de privacidad</a></p>
   </div>
 </section>
 
@@ -240,28 +244,12 @@
   <h2>Preguntas frecuentes</h2>
   <dl>
     <div>
-      <dt>¿Qué es Rolendario?</dt>
-      <dd>Es una app gratuita de calendario de turnos para Android. Está pensada para quienes trabajan con turnos rotativos en salud, seguridad, industria, bomberos o cualquier trabajo con un ciclo que se repite.</dd>
-    </div>
-    <div>
-      <dt>¿Sirve para turnos 4x4, 6x6, 24x48 o 2 días, 2 noches y 4 libres?</dt>
-      <dd>Sí. Incluye atajos para 8x8, 24x48, 2D-2N-4L y mañana, tarde y noche. Los demás, como 4x4 o 6x6, se arman cambiando los días de cada tramo.</dd>
-    </div>
-    <div>
-      <dt>¿Funciona sin Internet?</dt>
-      <dd>Sí, siempre. La app no pide permiso para conectarse.</dd>
-    </div>
-    <div>
-      <dt>¿Cuánto cuesta?</dt>
-      <dd>Nada. Es gratis y no tiene anuncios.</dd>
-    </div>
-    <div>
       <dt>¿Hay versión para iPhone?</dt>
       <dd>No. Rolendario está disponible solo para Android 7.0 o posterior.</dd>
     </div>
     <div>
       <dt>¿Qué pasa con mis turnos si cambio de teléfono?</dt>
-      <dd>Según tus ajustes, Android puede incluir los datos de la app en tu copia de seguridad o pasarlos directamente al teléfono nuevo.</dd>
+      <dd>Según tu configuración, Android puede hacer una copia de seguridad o transferir los datos al teléfono nuevo.</dd>
     </div>
     <div>
       <dt>¿En qué idiomas está?</dt>
@@ -271,7 +259,7 @@
 </section>
 
 <section class="cierre">
-  <h2>Tu próximo turno, a la vista</h2>
+  <h2>Rolendario para Android</h2>
   <a class="boton" href="https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>Descargar en Google Play</a>
   <img src="web/img/banner.webp" width="1024" height="500" loading="lazy" alt="Rolendario. Ilustración de personal de salud, industria, seguridad y bomberos junto a dos soles y dos lunas, que representan turnos de día y de noche.">
 </section>

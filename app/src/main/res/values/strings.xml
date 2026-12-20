@@ -309,6 +309,7 @@
     <string name="logbook_no_match">Nada coincide con la búsqueda.</string>
     <string name="logbook_upcoming">Próximos</string>
     <string name="logbook_past">Anteriores</string>
+    <string name="logbook_visible_count">%1$d de %2$d</string>
     <string name="a11y_expanded">Desplegado</string>
     <string name="a11y_collapsed">Plegado</string>
 

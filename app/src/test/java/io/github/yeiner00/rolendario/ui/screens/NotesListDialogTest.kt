@@ -148,23 +148,92 @@ class NotesListDialogTest {
         val folded = bitacoraRows(sections, today, emptySet(), expandAll = false)
         assertEquals(listOf(
             "header_up", "month_up_${YearMonth.from(today.plusDays(1))}", "entry_up1",
-            "month_up_${YearMonth.from(today.plusMonths(2))}", "entry_up2",
+            "month_up_${YearMonth.from(today.plusMonths(2))}",
             "header_past", "month_past_${YearMonth.from(today.minusDays(2))}", "entry_p1",
-            "month_past_${YearMonth.from(today.minusMonths(1))}", "entry_p2",
+            "month_past_${YearMonth.from(today.minusMonths(1))}",
             "year_${today.year - 1}", "year_${today.year - 2}"
         ), folded.map { it.key })
         assertEquals(2, (folded.single { it.key == "year_${today.year - 1}" } as BitacoraRow.Year).count)
 
-        val open = bitacoraRows(sections, today, setOf(today.year - 1), expandAll = false)
+        val open = bitacoraRows(sections, today, setOf("year_${today.year - 1}"), expandAll = false)
         val lastYear = open.dropWhile { it.key != "year_${today.year - 1}" }.drop(1).takeWhile { it !is BitacoraRow.Year }
-        assertEquals(listOf("month_past_${today.year - 1}-12", "entry_y1", "month_past_${today.year - 1}-11", "entry_y2"),
+        assertEquals(listOf("month_past_${today.year - 1}-12", "month_past_${today.year - 1}-11"),
             lastYear.map { it.key })
         assertEquals(1, (lastYear.first() as BitacoraRow.Month).count)
         // Al buscar o filtrar, todos los años se abren para no esconder coincidencias.
         assertTrue(bitacoraRows(sections, today, emptySet(), expandAll = true).any { it.key == "entry_y3" })
     }
 
-    @Test fun `tapping a folded year opens it and search opens matching years`() {
+    @Test fun `the first seven days stay visible across month and year boundaries without duplicates`() {
+        for (now in listOf(today, LocalDate.of(2026, 12, 30), LocalDate.of(2028, 2, 28))) {
+            val entries = listOf(8L, 7L, 2L, 0L, 7L).mapIndexed { index, days ->
+                entry("n$index", now.plusDays(days))
+            }
+            val sections = noteSections(entries, now, "")
+            val next = "month_up_${YearMonth.from(now).plusMonths(1)}"
+            val folded = bitacoraRows(sections, now, emptySet(), false)
+            val month = folded.single { it.key == next } as BitacoraRow.Month
+            assertEquals(4, month.count)
+            assertEquals(3, month.pinned)
+            assertEquals(false, month.expanded)
+            assertEquals(listOf("entry_n3", "entry_n2", "entry_n1", "entry_n4"),
+                folded.filterIsInstance<BitacoraRow.Item>().map { it.key })
+            val open = bitacoraRows(sections, now, setOf(next), false)
+            assertEquals(listOf("entry_n3", "entry_n2", "entry_n1", "entry_n4", "entry_n0"),
+                open.filterIsInstance<BitacoraRow.Item>().map { it.key })
+        }
+    }
+
+    @Test fun `folding the current month keeps imminent events and leaves the past independent`() {
+        val now = LocalDate.of(2026, 12, 10)
+        val entries = listOf(entry("past", now.minusDays(1)), entry("today", now),
+            entry("week", now.plusDays(7)), entry("later", now.plusDays(8)))
+        val sections = noteSections(entries, now, "")
+        fun visible(vararg keys: String) = bitacoraRows(sections, now, keys.toSet(), false)
+            .filterIsInstance<BitacoraRow.Item>().map { it.entry.note.id }
+        assertEquals(listOf("today", "week", "later", "past"), visible())
+        assertEquals(listOf("today", "week", "past"), visible("month_up_2026-12"))
+        assertEquals(listOf("today", "week", "later"), visible("month_past_2026-12"))
+    }
+
+    @Test fun `a partially visible month can be opened and folded and filters preserve its state`() {
+        val notes = listOf(
+            DayNote("near", today.plusDays(7).toString(), "Cita"),
+            DayNote("later", today.plusDays(8).toString(), "Curso"),
+            DayNote("old", today.minusMonths(1).toString(), "", markId = GuardShift.DAY.name)
+        )
+        rule.setContent { RolendarioTheme {
+            androidx.compose.runtime.CompositionLocalProvider(LocalMarkCatalog provides guards) {
+                NotesListDialog(notes, today, {}, {})
+            }
+        } }
+        val month = rule.onNodeWithTag("month_up_2026-12")
+        month.assert(hasText("1 de 2")).performClick()
+        rule.onNodeWithText("Curso").assertIsDisplayed()
+        rule.onNodeWithTag("notes_filter_mark_DAY").performClick()
+        rule.onNodeWithTag("notes_list_old").assertIsDisplayed()
+        rule.onNodeWithTag("month_past_2026-10").assertHasNoClickAction()
+        rule.onNodeWithTag("notes_filter_all").performClick()
+        rule.onNodeWithText("Curso").assertIsDisplayed()
+        rule.onNodeWithTag("notes_list_old").assertDoesNotExist()
+        month.performClick()
+        rule.onNodeWithText("Curso").assertDoesNotExist()
+        rule.onNodeWithText("Cita").assertIsDisplayed()
+    }
+
+    @Test fun `folding a long month from the sticky header keeps that month in view`() {
+        val notes = (1..25).map { DayNote("past$it", today.minusDays(it.toLong()).toString(), "Apunte $it") } +
+            (1..15).map { DayNote("old$it", today.minusYears(it.toLong()).toString(), "Anterior $it") }
+        rule.setContent { RolendarioTheme { NotesListDialog(notes, today, {}, {}) } }
+        rule.onNodeWithTag("notes_list").performScrollToKey("entry_past12")
+        val header = rule.onNodeWithTag("month_past_2026-11")
+        header.assertIsDisplayed().performClick()
+        header.assertIsDisplayed()
+        rule.onNodeWithTag("year_2025").assertIsDisplayed()
+        rule.onNodeWithTag("notes_list_past12").assertDoesNotExist()
+    }
+
+    @Test fun `a folded year opens into months and search reveals matching entries`() {
         val old = LocalDate.of(today.year - 1, 6, 10)
         val notes = listOf(
             DayNote("now", today.minusDays(1).toString(), "Reciente"),
@@ -174,12 +243,16 @@ class NotesListDialogTest {
         rule.onNodeWithTag("year_${today.year - 1}").assertIsDisplayed()
         rule.onNodeWithText("Revisar radios").assertDoesNotExist()
         rule.onNodeWithTag("year_${today.year - 1}").performClick()
+        rule.onNodeWithText("Revisar radios").assertDoesNotExist()
+        rule.onNodeWithTag("month_past_${today.year - 1}-06").performClick()
         rule.onNodeWithText("Revisar radios").assertIsDisplayed()
         rule.onNodeWithText("Junio ${today.year - 1}", substring = true).assertExists()
         rule.onNodeWithTag("year_${today.year - 1}").performClick()
         rule.onNodeWithText("Revisar radios").assertDoesNotExist()
         rule.onNodeWithTag("notes_list_search").performTextInput("radios")
         rule.onNodeWithText("Revisar radios").assertIsDisplayed()
+        rule.onNodeWithTag("notes_list_search").performTextClearance()
+        rule.onNodeWithText("Revisar radios").assertDoesNotExist()
     }
 
     @Test fun `distant dates read in months and years`() {
@@ -215,7 +288,7 @@ class NotesListDialogTest {
             .upcoming.map { it.note.id })
     }
 
-    @Test fun `the current month is split between upcoming and past without a summary`() {
+    @Test fun `the current month is split between upcoming and past with separate counts`() {
         val catalog = MarkCatalog(listOf(Mark.guard(GuardShift.NIGHT)))
         fun night(id: String, date: LocalDate) =
             DayNote(id, date.toString(), "", markId = "NIGHT", markHours = "00:00–11:00").let { NoteEntry(it, date, searchKeyOf(it, catalog)) }
@@ -224,8 +297,9 @@ class NotesListDialogTest {
         val month = YearMonth.from(today)
         assertEquals(listOf(
             "header_up", "month_up_$month", "entry_next",
-            "header_past", "month_past_$month", "entry_past", "month_past_${month.minusMonths(1)}", "entry_old"
+            "header_past", "month_past_$month", "entry_past", "month_past_${month.minusMonths(1)}"
         ), rows.map { it.key })
+        assertEquals(listOf(1, 1, 1), rows.filterIsInstance<BitacoraRow.Month>().map { it.count })
     }
 
     @Test fun `filters are icons with a count and a spoken name`() {

@@ -3,11 +3,12 @@ package io.github.yeiner00.rolendario.ui.screens
 import android.content.res.Resources
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,8 +29,6 @@ import io.github.yeiner00.rolendario.ui.theme.morphingChipShapes
 import java.text.Normalizer
 import java.time.LocalDate
 import java.time.format.TextStyle
-import androidx.compose.foundation.background
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.stateDescription
 import io.github.yeiner00.rolendario.ui.theme.popupContainerColor
@@ -135,41 +134,59 @@ internal sealed interface BitacoraRow {
     val key: String
     /** Próximos ([upcoming]) o Anteriores. */
     data class Section(val upcoming: Boolean) : BitacoraRow { override val key get() = if (upcoming) "header_up" else "header_past" }
-    /** [count] solo dentro de un año anterior desplegado. */
-    data class Month(val section: String, val month: YearMonth, val count: Int?) : BitacoraRow {
-        override val key get() = "month_${section}_$month"
+    sealed interface Group : BitacoraRow {
+        val count: Int
+        /** Sin control de plegado si todos los registros deben quedar visibles. */
+        val expanded: Boolean?
     }
-    data class Year(val year: Int, val count: Int, val expanded: Boolean) : BitacoraRow { override val key get() = "year_$year" }
+    data class Month(
+        override val key: String, val month: YearMonth, override val count: Int,
+        override val expanded: Boolean?, val pinned: Int
+    ) : Group
+    data class Year(val year: Int, override val count: Int, override val expanded: Boolean?) : Group {
+        override val key get() = "year_$year"
+    }
     data class Item(val entry: NoteEntry) : BitacoraRow { override val key get() = "entry_${entry.note.id}" }
 }
 
 /**
- * Próximos y Anteriores agrupados por mes. En Anteriores, los años antes del actual
- * van plegados en una fila con su total, salvo los de [expandedYears] o si [expandAll]
- * (al buscar o filtrar, para no esconder coincidencias).
+ * El mes actual se abre en ambas secciones. [toggledGroups] contiene solo los grupos
+ * cuyo estado cambió el usuario. Buscar o filtrar muestra todo sin alterar esa selección.
  */
 internal fun bitacoraRows(
-    sections: NoteSections, today: LocalDate, expandedYears: Set<Int>, expandAll: Boolean
+    sections: NoteSections, today: LocalDate, toggledGroups: Set<String>, expandAll: Boolean
 ): List<BitacoraRow> =
     buildList {
-        fun months(section: String, entries: List<NoteEntry>, counted: Boolean) {
+        val currentMonth = YearMonth.from(today)
+        val through = today.plusDays(7)
+        fun months(section: String, entries: List<NoteEntry>) {
             entries.groupBy { YearMonth.from(it.date) }.forEach { (month, items) ->
-                add(BitacoraRow.Month(section, month, if (counted) items.size else null))
-                items.forEach { add(BitacoraRow.Item(it)) }
+                val key = "month_${section}_$month"
+                // Próximos está ordenado por fecha. El inicio de la lista permanece a la
+                // vista incluso si los siete días cruzan a otro mes o año.
+                val pinned = if (section == "up") items.count { it.date <= through } else 0
+                val expanded = when {
+                    expandAll || pinned == items.size -> null
+                    key in toggledGroups -> month != currentMonth
+                    else -> month == currentMonth
+                }
+                add(BitacoraRow.Month(key, month, items.size, expanded, pinned))
+                val visible = if (expanded == false) pinned else items.size
+                for (index in 0 until visible) add(BitacoraRow.Item(items[index]))
             }
         }
         if (sections.upcoming.isNotEmpty()) {
             add(BitacoraRow.Section(upcoming = true))
-            months("up", sections.upcoming, counted = false)
+            months("up", sections.upcoming)
         }
         if (sections.past.isNotEmpty()) {
             add(BitacoraRow.Section(upcoming = false))
             sections.past.groupBy { it.date.year }.forEach { (year, entries) ->
-                if (year >= today.year) months("past", entries, counted = false)
+                if (year == today.year) months("past", entries)
                 else {
-                    val expanded = expandAll || year in expandedYears
+                    val expanded = if (expandAll) null else "year_$year" in toggledGroups
                     add(BitacoraRow.Year(year, entries.size, expanded))
-                    if (expanded) months("past", entries, counted = true)
+                    if (expanded != false) months("past", entries)
                 }
             }
         }
@@ -188,8 +205,7 @@ internal fun NotesListDialog(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filterKey by rememberSaveable { mutableStateOf(NoteFilter.All.key) }
-    // Años anteriores abiertos; se olvidan al cerrar la bitácora.
-    var expandedYears by rememberSaveable { mutableStateOf(listOf<Int>()) }
+    var toggledGroups by rememberSaveable(today) { mutableStateOf(listOf<String>()) }
     val catalog = LocalMarkCatalog.current
     val entries = remember(notes, today, catalog) {
         notes.orEmpty().mapNotNull { note ->
@@ -207,6 +223,11 @@ internal fun NotesListDialog(
     // Un filtro de una marca que ya no tiene registros vuelve a Todo.
     val filter = NoteFilter.parse(filterKey).takeIf { it in counts } ?: NoteFilter.All
     val sections = remember(entries, today, query, filter) { noteSections(entries, today, query, filter) }
+    val expandAll = query.isNotBlank() || filter != NoteFilter.All
+    val rows = remember(sections, today, toggledGroups, expandAll) {
+        bitacoraRows(sections, today, toggledGroups.toSet(), expandAll)
+    }
+    val listState = rememberLazyListState()
 
     NoteDialog(
         onDismissRequest = onDismiss,
@@ -226,7 +247,10 @@ internal fun NotesListDialog(
                     )
                     else -> {
                         OutlinedTextField(
-                            value = query, onValueChange = { query = it },
+                            value = query, onValueChange = {
+                                query = it
+                                listState.requestScrollToItem(0)
+                            },
                             placeholder = { Text(stringResource(R.string.logbook_search)) },
                             leadingIcon = { Icon(painterResource(R.drawable.symbol_search), contentDescription = null) },
                             singleLine = true,
@@ -249,7 +273,10 @@ internal fun NotesListDialog(
                                 FilterChip(
                                     shapes = morphingChipShapes(),
                                     selected = filter == option,
-                                    onClick = { filterKey = option.key },
+                                    onClick = {
+                                        filterKey = option.key
+                                        listState.requestScrollToItem(0)
+                                    },
                                     label = { Text("$count") },
                                     leadingIcon = { FilterIcon(option) },
                                     modifier = Modifier.testTag("notes_filter_${option.key.replace(':', '_')}")
@@ -261,13 +288,15 @@ internal fun NotesListDialog(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         else LazyColumn(
+                            state = listState,
                             modifier = Modifier.fillMaxWidth().weight(1f, fill = false).testTag("notes_list"),
                             verticalArrangement = Arrangement.spacedBy(Spacing.s)
                         ) {
-                            bitacoraRows(sections, today, expandedYears.toSet(),
-                                expandAll = query.isNotBlank() || filter != NoteFilter.All).forEach { row ->
-                                bitacoraRow(row, today, onOpenDate) { year ->
-                                    expandedYears = if (year in expandedYears) expandedYears - year else expandedYears + year
+                            rows.forEachIndexed { index, row ->
+                                bitacoraRow(row, today, onOpenDate) { key ->
+                                    // Si se toca el encabezado fijo, conservarlo al quitar sus filas.
+                                    if (index < listState.firstVisibleItemIndex) listState.requestScrollToItem(index)
+                                    toggledGroups = if (key in toggledGroups) toggledGroups - key else toggledGroups + key
                                 }
                             }
                         }
@@ -284,25 +313,18 @@ private fun LazyListScope.bitacoraRow(
     row: BitacoraRow,
     today: LocalDate,
     onOpenDate: (LocalDate) -> Unit,
-    onToggleYear: (Int) -> Unit
+    onToggle: (String) -> Unit
 ) {
     when (row) {
-        is BitacoraRow.Section -> item(key = row.key, contentType = "header") {
-            Text(stringResource(if (row.upcoming) R.string.logbook_upcoming else R.string.logbook_past), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = Spacing.xs).semantics { heading() })
+        is BitacoraRow.Section -> stickyHeader(key = row.key, contentType = "header") {
+            Text(stringResource(if (row.upcoming) R.string.logbook_upcoming else R.string.logbook_past),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (row.upcoming) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().background(popupContainerColor()).padding(top = Spacing.xs).semantics { heading() })
         }
-        // El mes queda fijo arriba mientras se recorren sus tarjetas.
-        is BitacoraRow.Month -> stickyHeader(key = row.key, contentType = "month") {
-            Row(Modifier.fillMaxWidth().background(popupContainerColor()).padding(vertical = 4.dp)
-                .testTag(row.key).semantics { heading() }) {
-                Text(monthHeaderLabel(row.month), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                row.count?.let {
-                    Text(it.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+        is BitacoraRow.Group -> stickyHeader(key = row.key, contentType = "group") {
+            LogbookGroupHeader(row) { onToggle(row.key) }
         }
-        is BitacoraRow.Year -> item(key = row.key, contentType = "year") { YearRow(row) { onToggleYear(row.year) } }
         is BitacoraRow.Item -> item(key = row.key, contentType = "entry") { NoteListItem(row.entry, today, onOpenDate) }
     }
 }
@@ -318,32 +340,31 @@ private fun FilterIcon(option: NoteFilter) {
     }
 }
 
-/** Un año anterior plegado: "2025 · 48". Al tocarlo se abren sus meses. */
 @Composable
-private fun YearRow(row: BitacoraRow.Year, onToggle: () -> Unit) {
+private fun LogbookGroupHeader(row: BitacoraRow.Group, onToggle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val appearance = LocalCalendarAppearance.current
-    val resources = LocalResources.current
-    Card(
-        onClick = onToggle,
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = colors.onSurface.copy(alpha = if (appearance.isDark) 0.04f else 0.03f),
-            contentColor = colors.onSurface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth().testTag(row.key).semantics {
-            stateDescription = resources.getString(if (row.expanded) R.string.a11y_expanded else R.string.a11y_collapsed)
-        }
+    val title = when (row) {
+        is BitacoraRow.Month -> monthHeaderLabel(row.month)
+        is BitacoraRow.Year -> row.year.toString()
+    }
+    val expanded = row.expanded
+    val count = if (row is BitacoraRow.Month && expanded == false && row.pinned > 0)
+        stringResource(R.string.logbook_visible_count, row.pinned, row.count)
+    else row.count.toString()
+    val toggle = if (expanded != null) {
+        val state = stringResource(if (expanded) R.string.a11y_expanded else R.string.a11y_collapsed)
+        Modifier.heightIn(min = 48.dp).clickable(onClick = onToggle).semantics { stateDescription = state }
+    } else Modifier
+    Row(
+        Modifier.fillMaxWidth().background(popupContainerColor()).testTag(row.key)
+            .then(toggle).semantics { heading() }.padding(horizontal = Spacing.s, vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s)
     ) {
-        Row(Modifier.padding(horizontal = Spacing.m, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Text(row.year.toString(), style = MaterialTheme.typography.titleSmall)
-            Text("· ${row.count}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
-                modifier = Modifier.weight(1f))
-            Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = null,
-                tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp).rotate(if (row.expanded) 90f else 0f))
-        }
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Text(count, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        if (expanded != null) Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = null,
+            tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp).rotate(if (expanded) 90f else 0f))
     }
 }
 
@@ -353,6 +374,7 @@ private fun NoteListItem(entry: NoteEntry, today: LocalDate, onOpenDate: (LocalD
     val appearance = LocalCalendarAppearance.current
     val muted = colors.onSurfaceVariant
     val note = entry.note
+    val past = entry.date < today
     val resources = LocalResources.current
     val dateLabel = remember(entry.date, resources) { noteDateLabel(resources, entry.date) }
     val relative = remember(entry.date, today, resources) { listRelativeLabel(resources, entry.date, today) }
@@ -360,8 +382,8 @@ private fun NoteListItem(entry: NoteEntry, today: LocalDate, onOpenDate: (LocalD
         onClick = { onOpenDate(entry.date) },
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = colors.onSurface.copy(alpha = if (appearance.isDark) 0.06f else 0.04f),
-            contentColor = colors.onSurface
+            containerColor = colors.onSurface.copy(alpha = if (past) 0.025f else if (appearance.isDark) 0.06f else 0.04f),
+            contentColor = if (past) muted else colors.onSurface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth().testTag("notes_list_${note.id}")

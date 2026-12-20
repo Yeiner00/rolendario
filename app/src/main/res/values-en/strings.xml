@@ -299,6 +299,7 @@
     <string name="logbook_no_match">Nothing matches your search.</string>
     <string name="logbook_upcoming">Upcoming</string>
     <string name="logbook_past">Past</string>
+    <string name="logbook_visible_count">%1$d of %2$d</string>
     <string name="a11y_expanded">Expanded</string>
     <string name="a11y_collapsed">Collapsed</string>
 

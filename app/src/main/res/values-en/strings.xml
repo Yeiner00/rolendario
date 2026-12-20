@@ -509,5 +509,5 @@
     <string name="alert_move">Change date</string>
     <string name="hours_start">Start time</string>
     <string name="hours_end">End time</string>
-    <string name="mark_defaults">For new entries</string>
+    <string name="mark_defaults">Default settings</string>
 </resources>

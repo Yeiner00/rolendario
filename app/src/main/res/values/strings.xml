@@ -524,5 +524,5 @@
     <string name="alert_move">Cambiar fecha</string>
     <string name="hours_start">Hora de inicio</string>
     <string name="hours_end">Hora de finalización</string>
-    <string name="mark_defaults">Para nuevos registros</string>
+    <string name="mark_defaults">Ajustes predeterminados</string>
 </resources>

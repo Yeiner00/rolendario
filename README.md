@@ -18,6 +18,11 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario">Descargar en Google Play</a></strong> ·
+  <a href="https://yeiner00.github.io/rolendario/">Sitio web</a>
+</p>
+
+<p align="center">
   <a href="#capturas">Capturas</a> ·
   <a href="#funciones">Funciones</a> ·
   <a href="#primeros-pasos">Primeros pasos</a> ·

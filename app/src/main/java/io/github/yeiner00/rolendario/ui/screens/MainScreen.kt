@@ -287,21 +287,20 @@ private fun MainScreenContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                expandedHeight = 76.dp,
                 title = {
-                    Column {
-                        CalendarDateHeader(
-                            pagerState = pagerState,
-                            anchorMonth = anchorMonth,
-                            onSelectMonth = {
-                                yearScope.launch { yearView.open(viewModel.currentMonth.value, reducedMotion) }
-                            }
-                        )
-                        RoleShortcut(config, selection.value) { settingsSection = SettingsSection.ROL }
-                    }
+                    CalendarDateHeader(
+                        pagerState = pagerState,
+                        anchorMonth = anchorMonth,
+                        onSelectMonth = {
+                            yearScope.launch { yearView.open(viewModel.currentMonth.value, reducedMotion) }
+                        }
+                    )
                 },
                 actions = {
                     TodayAction(
+                        pagerState = pagerState,
+                        anchorMonth = anchorMonth,
+                        today = today,
                         onToday = {
                             viewModel.goToToday()
                             todayRequests.value += 1

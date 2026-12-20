@@ -78,9 +78,12 @@ class CalendarBlockHighlightTest {
     @Test fun `block includes visible adjacent month dates and updates after configuration changes`() {
         selected.value = LocalDate.of(2026, 1, 31)
         show()
-        assertBlock(LocalDate.of(2026, 1, 25), LocalDate.of(2026, 2, 1))
-        day(LocalDate.of(2026, 2, 1)).performClick().assertIsSelected()
-        assertBlock(LocalDate.of(2026, 1, 25), LocalDate.of(2026, 2, 1))
+        // El bloque sigue hasta el 1 de febrero, pero no se abre otra semana para mostrarlo.
+        assertBlock(LocalDate.of(2026, 1, 25), LocalDate.of(2026, 1, 31))
+        day(LocalDate.of(2026, 2, 1)).assertDoesNotExist()
+        // De los días vecinos se marca solo lo que el mes ya muestra.
+        day(LocalDate.of(2025, 12, 30)).performClick().assertIsSelected()
+        assertBlock(LocalDate.of(2025, 12, 28), LocalDate.of(2025, 12, 31))
         rule.runOnIdle {
             selected.value = LocalDate.of(2026, 1, 3)
             config.value = config.value.copyRole(workDays = 2, freeDays = 3)

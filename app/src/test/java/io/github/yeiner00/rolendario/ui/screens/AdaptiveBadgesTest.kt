@@ -8,16 +8,33 @@ import org.junit.Test
 class AdaptiveBadgesTest {
     private val density = Density(1f)
 
-    @Test fun singleBadgeCentersAndShrinksWhenShiftNeedsSpace() = with(density) {
+    @Test fun oneOrTwoBadgesKeepTheSameSizeWithAndWithoutALetter() = with(density) {
         val centered = fitDayBadges(1, 50, 25, 70, 5, 0, 0)
         assertEquals(21, centered.size)
         assertEquals(25f, centered.x(0) + centered.size / 2f, 0.5f)
         val night = fitDayBadges(1, 50, 25, 70, 5, 9, 13)
-        assertEquals(18, night.size)
+        assertEquals(21, night.size)
         assertEquals(5, night.x(0))
-        val pair = fitDayBadges(2, 50, 25, 70, 5, 9, 13)
-        assertEquals(pair.x(0), pair.x(1))
-        assertTrue(pair.y(1) + pair.size < pair.y(0))
+        for (letter in listOf(0, 9)) {
+            val pair = fitDayBadges(2, 50, 25, 70, 5, letter, if (letter == 0) 0 else 13)
+            assertEquals(21, pair.size)
+            assertEquals(pair.x(0), pair.x(1))
+            assertTrue(pair.y(1) + pair.size < pair.y(0))
+        }
+    }
+
+    @Test fun theLetterTakesTheFourthPlaceOfTheGrid() = with(density) {
+        for (total in 3..6) {
+            val layout = fitDayBadges(total, 50, 25, 78, 5, 9, 13)
+            assertEquals(3, layout.count)
+            assertEquals(19, layout.size)
+            // Dos a la izquierda y una arriba a la derecha: abajo a la derecha queda la letra.
+            assertEquals(layout.x(0), layout.x(1))
+            assertTrue(layout.x(2) > layout.x(0) && layout.y(2) == layout.y(1))
+        }
+        val free = fitDayBadges(5, 50, 25, 78, 5, 0, 0)
+        assertEquals(4, free.count)
+        assertEquals(19, free.size)
     }
 
     @Test fun marksStayInsideCellAndClearOfLettersAndEachOther() = with(density) {

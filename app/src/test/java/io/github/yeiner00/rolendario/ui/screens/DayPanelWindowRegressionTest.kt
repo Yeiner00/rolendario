@@ -30,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import io.github.yeiner00.rolendario.ui.viewmodel.NoteListState
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -58,7 +59,8 @@ class DayPanelWindowRegressionTest {
                     Box(Modifier.width(width.dp).height(height.dp)) {
                         DayPanelSection(height.dp, drag, rememberCoroutineScope(),
                             selectedDate, ShiftConfig.DEFAULT,
-                            drag.settledValue == DayPanelAnchor.Expanded, notes = notes)
+                            drag.settledValue == DayPanelAnchor.Expanded,
+                            notesOn = { NoteListState(it, notes, loading = false) })
                     }
                 }
             }

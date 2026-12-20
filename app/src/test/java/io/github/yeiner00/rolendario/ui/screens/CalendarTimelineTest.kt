@@ -10,6 +10,7 @@ import io.github.yeiner00.rolendario.data.entity.ShiftChange
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
 import io.github.yeiner00.rolendario.data.entity.ShiftPattern
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,8 +69,8 @@ class CalendarTimelineTest {
         assertRole(12, "Trabajo")
         assertRole(16, "Libre")
         day(7).assertIsSelected().assert(highlighted)
-        // El bloque empieza el 27 de mayo: se agrega su semana para verlo entero.
-        rule.onAllNodes(highlighted).assertCountEquals(12)
+        // El bloque empieza el 27 de mayo, pero solo se marca lo que ya se veía: 31 de mayo a 7 de junio.
+        rule.onAllNodes(highlighted).assertCountEquals(8)
         for (number in 1..7) day(number).assert(highlighted)
         day(8).assert(!highlighted)
 
@@ -78,6 +79,22 @@ class CalendarTimelineTest {
         for (number in 8..15) day(number).assert(highlighted)
         day(7).assert(!highlighted)
         day(16).assert(!highlighted)
+    }
+
+    @Test fun `tapping a day whose period leaves the month never moves the weeks`() {
+        config.value = original.copy(changes = listOf(shifted))
+        selected.value = LocalDate.of(2026, 6, 12)
+        show()
+        val cells = rule.onAllNodesWithTag("day_surface", useUnmergedTree = true).fetchSemanticsNodes().size
+        assertEquals(35, cells)
+        val before = (1..30).associateWith { day(it).fetchSemanticsNode().boundsInRoot }
+
+        // Del 27 de mayo al 7 de junio por arriba; por abajo, el que cruza a julio.
+        for (number in listOf(3, 30)) {
+            day(number).performClick().assertIsSelected()
+            rule.onAllNodesWithTag("day_surface", useUnmergedTree = true).assertCountEquals(cells)
+            for ((other, bounds) in before) assertEquals("Día $other", bounds, day(other).fetchSemanticsNode().boundsInRoot)
+        }
     }
 
     @Test fun `another change in the same month keeps earlier roles and updates the selected segment`() {

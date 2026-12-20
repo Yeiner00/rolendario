@@ -54,6 +54,8 @@ class CalendarWeekModeTest {
         // Marcado dentro del mes, o en un día vecino que se ve en la cuadrícula.
         assertEquals(LocalDate.of(2026, 11, 25), weekFocusDate(LocalDate.of(2026, 11, 25), november, today))
         assertEquals(LocalDate.of(2026, 12, 3), weekFocusDate(LocalDate.of(2026, 12, 3), november, today))
+        // Noviembre muestra cinco semanas, hasta el 5 de diciembre.
+        assertEquals(today, weekFocusDate(LocalDate.of(2026, 12, 8), november, today))
         // Fuera de la cuadrícula: hoy en el mes de hoy, el día 1 en otro mes.
         assertEquals(today, weekFocusDate(LocalDate.of(2027, 1, 13), november, today))
         assertEquals(LocalDate.of(2027, 3, 1), weekFocusDate(today, YearMonth.of(2027, 3), today))

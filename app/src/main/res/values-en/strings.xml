@@ -171,6 +171,8 @@
     <string name="a11y_panel_reduce">Shrink day details</string>
     <string name="a11y_panel_show_expanded">Show expanded day details</string>
     <string name="a11y_panel_expand">Expand day details</string>
+    <string name="a11y_next_day">Next day</string>
+    <string name="a11y_previous_day">Previous day</string>
 
     <!-- Apuntes -->
     <string name="date_short_pattern">MM/dd/yy</string>
@@ -511,7 +513,5 @@
     <string name="hours_start">Start time</string>
     <string name="hours_end">End time</string>
     <string name="mark_defaults">Default settings</string>
-    <string name="block_progress">Day %1$d of %2$d</string>
     <string name="day_more_entries">+%1$d more</string>
-    <string name="block_dates">%1$s–%2$s</string>
 </resources>

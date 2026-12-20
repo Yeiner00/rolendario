@@ -6,6 +6,7 @@ import io.github.yeiner00.rolendario.data.repository.DayNoteRepository
 import io.github.yeiner00.rolendario.notifications.DayNoteReminders
 import org.junit.After
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -161,9 +162,39 @@ class CalendarSurfaceDragTest {
         rule.waitForIdle()
         assertTrue(range.value() > 0f)
         assertEquals(panelHeight, rule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().boundsInRoot.height, .1f)
-        body.performScrollToIndex(0)
+        body.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -range.value()) }
         body.performTouchInput { swipeDown(durationMillis = 900) }
         rule.waitForIdle()
         assertNotEquals(DayPanelAnchor.Expanded, vm.restoredPanelAnchor)
     }
+
+    /** Baja el panel abierto desde sus marcas y cuenta los cuadros que tarda en seguir al soltarlo. */
+    private fun framesUntilPanelFollows(stepPx: Float, pauseMillis: Long): Int {
+        show(DayPanelAnchor.Expanded, withNotes = true)
+        fun top() = rule.onNodeWithTag("day_detail_panel").fetchSemanticsNode().positionInRoot.y
+        val content = rule.onNodeWithTag("day_notes_content").fetchSemanticsNode().boundsInRoot
+        val start = Offset(150f, content.top + 40f)
+        rule.onRoot().performTouchInput { down(start) }
+        val steps = (300f / stepPx).toInt()
+        for (i in 1..steps) rule.onRoot().performTouchInput { moveTo(start + Offset(0f, i * stepPx), 16) }
+        rule.waitForIdle()
+        val released = top()
+        rule.mainClock.autoAdvance = false
+        rule.onRoot().performTouchInput { if (pauseMillis > 0) advanceEventTime(pauseMillis); up() }
+        var frames = 0
+        while (top() == released && frames < 60) { rule.mainClock.advanceTimeByFrame(); frames++ }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(DayPanelAnchor.Normal, vm.restoredPanelAnchor)
+        return frames
+    }
+
+    @Test fun `panel lowered from its entries keeps moving after a resting release`() =
+        framesUntilPanelFollows(8f, 120).let { assertTrue("$it cuadros quieto", it <= 3) }
+
+    @Test fun `panel lowered from its entries keeps moving after a slow release`() =
+        framesUntilPanelFollows(1f, 0).let { assertTrue("$it cuadros quieto", it <= 3) }
+
+    @Test fun `panel lowered from its entries keeps moving after a quick release`() =
+        framesUntilPanelFollows(20f, 0).let { assertTrue("$it cuadros quieto", it <= 3) }
 }

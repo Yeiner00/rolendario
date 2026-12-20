@@ -80,21 +80,14 @@ internal fun CalendarDaysGrid(
     val selectedBlock = remember(selectedDate, config.base, config.changes) {
         ShiftCalculator.blockContaining(selectedDate, config)
     }
-    // No dedicar una sexta fila entera a otro mes si no contiene el período activo.
-    val first = remember(currentMonth) { weekStartOf(currentMonth.atDay(1)) }
-    val last = currentMonth.atEndOfMonth()
-    val intersects = selectedBlock.start <= last && selectedBlock.endInclusive >= currentMonth.atDay(1)
-    val prepend = intersects && selectedBlock.start < first && last < first.plusDays(35) &&
-        selectedDate < first.plusDays(35)
-    val rowCount = if (prepend || last >= first.plusDays(35) ||
-        (intersects && selectedBlock.endInclusive >= first.plusDays(35)) ||
-        selectedDate in first.plusDays(35)..first.plusDays(41)) 6 else 5
+    // Depende solo del mes: tocar un día nunca agrega filas ni mueve las semanas.
+    val rowCount = remember(currentMonth) { monthRowCount(currentMonth) }
     // Base costosa (turno + feriado) solo depende de mes+config.
     // El detalle del día NO la invalida -> el swipe no recalcula Easter ni parses.
     val holidays = LocalHolidays.current
     val pays = LocalPays.current
-    val baseDays = remember(currentMonth, config.base, config.changes, showPayDates, holidays, pays, prepend) {
-        val dates = if (prepend) visibleGridDates(currentMonth).map { it.minusWeeks(1) } else visibleGridDates(currentMonth)
+    val baseDays = remember(currentMonth, config.base, config.changes, showPayDates, holidays, pays) {
+        val dates = visibleGridDates(currentMonth)
         val looks = dayLooks(dates, config)
         List(42) { i ->
             val d = dates[i]
@@ -108,7 +101,7 @@ internal fun CalendarDaysGrid(
     val selectedRow = remember(baseDays, selectedDate, currentMonth, today) {
         // La misma regla que el modo semana: el mes se recoge en la semana que luego aparece.
         val date = weekFocusDate(selectedDate, currentMonth, today)
-        (baseDays.indexOfFirst { it.date == selectedDate }.takeIf { it >= 0 } ?: baseDays.indexOfFirst { it.date == date }) / 7
+        baseDays.indexOfFirst { it.date == date } / 7
     }
     val pressedDate = remember { mutableStateOf<LocalDate?>(null) }
     // Todas las marcas comparten el mismo umbral. El tamaño de cada celda decide qué cabe.
@@ -342,7 +335,7 @@ private fun RowScope.CalendarDayCell(
     val markerColors = colors.markers
     val isCurrentMonth = date.month == currentMonth.month && date.year == currentMonth.year
     val isToday = date == today
-    // El período seleccionado conserva su color aunque cruce a otro mes: se ve entero.
+    // El período seleccionado conserva su color en los días vecinos que ya se ven.
     val showsState = isCurrentMonth || isInSelectedBlock
     val borderColor = if (showsState) selectionColor else appearance.selection
     val finalTextColor = if (showsState) textColor else appearance.outsideMonthText

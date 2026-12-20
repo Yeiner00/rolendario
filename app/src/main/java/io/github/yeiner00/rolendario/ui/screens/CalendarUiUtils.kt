@@ -52,6 +52,10 @@ internal fun visibleGridDates(month: java.time.YearMonth): List<LocalDate> {
     return List(42) { start.plusDays(it.toLong()) }
 }
 
+/** Semanas que muestra el mes: la sexta solo aparece si contiene días suyos. */
+internal fun monthRowCount(month: java.time.YearMonth): Int =
+    if (month.atEndOfMonth() >= weekStartOf(month.atDay(1)).plusDays(35)) 6 else 5
+
 /**
  * Distancia del día marcado respecto de hoy, para el encabezado: "En 20 días",
  * "Hace 3 días", "Mañana" o "Ayer". Hoy no lleva texto. Con [compact] se acorta

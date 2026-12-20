@@ -26,7 +26,8 @@ internal class BadgeLayout(
 }
 
 /**
- * Sin letra, centra el grupo; con letra, prueba a su izquierda y encima de ella.
+ * Sin letra, centra el grupo. Con letra, una o dos marcas van a su izquierda o encima; desde
+ * tres, la letra ocupa la cuarta posición de la cuadrícula, siempre en su esquina.
  * Si no cabe un segundo piso legible, conserva una fila con la primera marca y +N.
  * Con letra, [BadgeLayout.count] 0 indica que no queda sitio legible junto a ella.
  */
@@ -41,12 +42,9 @@ internal fun Density.fitDayBadges(
     val leftSpace = if (hasLetter) (full - letterWidth - gap).coerceAtLeast(0) else full
     val above = if (hasLetter) (height - letterHeight - gap).coerceAtLeast(0) else height
     val minSize = 12.dp.roundToPx()
-    for (count in minOf(total, MAX_DAY_BADGES) downTo 1) {
-        val maxSize = when (count) {
-            1 -> if (hasLetter) 18.dp else 21.dp
-            2 -> 17.dp
-            else -> 16.dp
-        }.roundToPx()
+    for (count in minOf(total, if (hasLetter) MAX_DAY_BADGES - 1 else MAX_DAY_BADGES) downTo 1) {
+        // Dos marcas miden lo mismo que una; tres o cuatro, lo que deja la cuadrícula.
+        val maxSize = (if (count <= 2) 21.dp else 19.dp).roundToPx()
         val rows = minOf(count, 2)
         val cols = (count + 1) / 2
         fun fit(w: Int, h: Int) = minOf(

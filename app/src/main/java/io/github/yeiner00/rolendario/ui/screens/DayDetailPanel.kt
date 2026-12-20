@@ -10,9 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.toArgb
-import io.github.yeiner00.rolendario.ui.theme.ShiftPalette
-import io.github.yeiner00.rolendario.ui.theme.stateLegendColor
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.stateDescription
 import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
@@ -22,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -30,10 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import io.github.yeiner00.rolendario.R
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.testTag
@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import java.time.temporal.ChronoUnit
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
@@ -62,8 +61,8 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 
-// El punto medio no puede quedar solo al principio o al final de una línea.
-private const val DETAIL_SEPARATOR = "\u00A0·\u00A0"
+// El punto medio se queda con lo anterior: con letra grande nunca empieza una línea.
+private const val DETAIL_SEPARATOR = "\u00A0· "
 
 @Composable
 internal fun DayDetailPanel(
@@ -71,6 +70,8 @@ internal fun DayDetailPanel(
     config: ShiftConfig,
     modifier: Modifier = Modifier,
     scrollEnabled: Boolean = true,
+    /** Con él, las cosas del día pasan de dos columnas a lista siguiendo el dedo; sin él, siempre en lista. */
+    expansion: PanelExpansion? = null,
     notes: List<DayNote> = emptyList(),
     notesLoading: Boolean = false,
     notesError: Boolean = false,
@@ -86,6 +87,7 @@ internal fun DayDetailPanel(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val holidayColors = remember(appearance, surface, onSurface) { appearance.holidayCardColors(surface, onSurface) }
     val payColors = remember(appearance, surface, onSurface) { appearance.payCardColors(surface, onSurface) }
+    val handleColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
     val use24 = LocalUse24Hour.current
     val resources = LocalResources.current
     val dateLabel = remember(selectedDate, today, resources) {
@@ -93,22 +95,11 @@ internal fun DayDetailPanel(
     }
     val relative = today?.let { relativeDayLabel(resources, selectedDate, it, compact = true)
         ?: stringResource(R.string.day_today) }
-    val segment = remember(selectedDate, config) { ShiftCalculator.stateAt(selectedDate, config).segment }
-    val shiftLabel = remember(selectedDate, config, resources, use24) {
-        val block = ShiftCalculator.blockContaining(selectedDate, config)
-        val first = block.start
-        val last = block.endInclusive
-        val months = resources.getStringArray(R.array.months_short_lower)
-        val from = if (first.month == last.month && first.year == last.year) first.dayOfMonth.toString()
-            else "${first.dayOfMonth}\u00A0${months[first.monthValue - 1]}"
-        val to = "${last.dayOfMonth}\u00A0${months[last.monthValue - 1]}"
-        listOfNotNull(
-            config.nameOf(segment), hoursLabel(segment.hours, use24)?.replace(' ', '\u00A0'),
-            if (first == last) to else resources.getString(R.string.block_dates, from, to),
-            resources.getString(R.string.block_progress,
-                ChronoUnit.DAYS.between(first, selectedDate) + 1, ChronoUnit.DAYS.between(first, last) + 1)
-            // Con letra grande pasa a otra línea entre datos, nunca dentro de uno.
-        ).joinToString("\u00A0· ")
+    // "Día · 7:00 a.m.–7:00 p.m.": el estado y, si lo tiene, su horario. El avance ya se lee en el contorno.
+    val shiftLabel = remember(selectedDate, config, use24) {
+        val segment = ShiftCalculator.stateAt(selectedDate, config).segment
+        listOfNotNull(config.nameOf(segment), hoursLabel(segment.hours, use24)?.replace(' ', '\u00A0'))
+            .joinToString(DETAIL_SEPARATOR)
     }
 
     val holidays = LocalHolidays.current
@@ -132,22 +123,14 @@ internal fun DayDetailPanel(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                // La pestaña se dibuja dentro del margen superior: no le quita alto al contenido.
+                .drawBehind {
+                    val handle = Size(44.dp.toPx(), 4.dp.toPx())
+                    drawRoundRect(handleColor, Offset((size.width - handle.width) / 2f, 5.dp.toPx()),
+                        handle, CornerRadius(handle.height / 2f))
+                }
                 .padding(Spacing.panelInset)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = Spacing.s),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 44.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-                )
-            }
-
             Row(
                 modifier = Modifier.fillMaxWidth().testTag("day_detail_header"),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -162,36 +145,34 @@ internal fun DayDetailPanel(
                         if (relative != null) Text(relative, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelSmall, maxLines = 1)
                     }
-                    val shiftStyle = MaterialTheme.typography.bodySmall.copy(letterSpacing = (-.2).sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val accent = appearance.stateLegendColor(segment.colorIndex(), segment.isWork)
-                        val visible = if (ShiftPalette.contrastRatio(accent.toArgb(), surface.toArgb()) >= 3.0) accent
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        // Centrado en la primera línea.
-                        Box(Modifier.height(with(LocalDensity.current) { shiftStyle.lineHeight.toDp() }),
-                            contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(9.dp).background(visible, RoundedCornerShape(2.dp)))
-                        }
-                        Text(shiftLabel, style = shiftStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("day_detail_shift"))
-                    }
+                    Text(shiftLabel,
+                        style = MaterialTheme.typography.bodySmall.copy(letterSpacing = (-.2).sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("day_detail_shift"))
                 }
                 AddDayEntryButton(onAdd = onAddNote, registered = remember(notes) { notes.mapNotNullTo(HashSet()) { it.markId } })
             }
 
             Spacer(Modifier.height(Spacing.s))
-            val holidayRow: @Composable (Modifier, Int) -> Unit = { rowModifier, lines ->
-                DayNoticeRow(holidayName.orEmpty(), stringResource(R.string.legend_holiday), holidayColors.icon,
-                    diamond = true, maxLines = lines, modifier = rowModifier.testTag("holiday_card"))
+            val entries = buildList {
+                if (holidayName != null) add(DayPanelEntry("holiday",
+                    Modifier.noticeSemantics(stringResource(R.string.legend_holiday)).testTag("holiday_card")
+                ) { rowModifier, singleLine ->
+                    DayNoticeRow(holidayName, holidayColors.icon, diamond = true, maxLines = if (singleLine) 1 else 2, modifier = rowModifier)
+                })
+                if (payInfo != null) add(DayPanelEntry("pay",
+                    Modifier.noticeSemantics(stringResource(R.string.a11y_salary_pay)).testTag("pay_card")
+                ) { rowModifier, singleLine ->
+                    DayNoticeRow(payInfo, payColors.icon, diamond = false, maxLines = if (singleLine) 1 else 2, modifier = rowModifier)
+                })
+                if (!notesLoading && !notesError) remember(notes, catalog) { dayEntryOrder(notes, catalog) }.forEach { note ->
+                    add(DayPanelEntry("note_${note.id}", dayNoteModifier(note, onEditNote)) { rowModifier, singleLine ->
+                        if (singleLine) DayEntryContent(note, rowModifier, maxTextLines = 1, showDetail = false)
+                        else DayEntryContent(note, rowModifier)
+                    })
+                }
             }
-            val payRow: @Composable (Modifier, Int) -> Unit = { rowModifier, lines ->
-                DayNoticeRow(payInfo.orEmpty(), stringResource(R.string.a11y_salary_pay), payColors.icon,
-                    diamond = false, maxLines = lines, modifier = rowModifier.testTag("pay_card"))
-            }
-            // Con el panel a media altura, más de dos cosas van en dos columnas; abierto, la lista con detalles.
-            val entries = notes.size + (if (holidayName != null) 1 else 0) + if (payInfo != null) 1 else 0
-            val compact = !scrollEnabled && entries > 2 && !notesLoading && !notesError
-            val scrollState = rememberLazyListState()
+            // Una o dos caben con sus detalles a cualquier altura: solo desde tres hay dos acomodos.
+            val morphs = expansion != null && !notesLoading && !notesError && entries.size in 3..MORPH_MAX_ENTRIES
             val contentModifier = Modifier.fillMaxWidth().weight(1f).testTag("day_notes_content")
             if (holidayName == null && payInfo == null && notes.isEmpty() && !notesLoading && !notesError) {
                 Box(contentModifier, contentAlignment = Alignment.Center) {
@@ -202,21 +183,19 @@ internal fun DayDetailPanel(
                         modifier = Modifier.testTag("day_empty_message")
                     )
                 }
-            } else if (compact) CompactDayEntries(
-                notices = listOfNotNull(
-                    holidayRow.takeIf { holidayName != null }, payRow.takeIf { payInfo != null }
-                ),
-                notes = remember(notes, catalog) { dayEntryOrder(notes, catalog) },
-                onEditNote = onEditNote, modifier = contentModifier
+            } else if (morphs) DayEntriesMorph(
+                entries = entries,
+                contentKey = listOf(notes, catalog, holidayName, payInfo, use24, resources),
+                expansion = expansion,
+                modifier = contentModifier.verticalScroll(rememberScrollState(), enabled = scrollEnabled)
             ) else LazyColumn(
-                state = scrollState,
+                state = rememberLazyListState(),
                 userScrollEnabled = scrollEnabled,
                 modifier = contentModifier,
                 verticalArrangement = DayEntriesArrangement
             ) {
-                if (holidayName != null) item(key = "holiday", contentType = "notice") { holidayRow(Modifier.padding(vertical = 4.dp), 2) }
-                if (payInfo != null) item(key = "pay", contentType = "notice") { payRow(Modifier.padding(vertical = 4.dp), 2) }
-                dayNotesItems(notes, notesLoading, notesError, onRetryNotes, onEditNote, catalog)
+                items(entries, key = { it.key }) { entry -> entry.content(entry.modifier.padding(vertical = EntryPadding), false) }
+                dayNotesStatus(notesError, onRetryNotes)
             }
         }
     }
@@ -228,54 +207,25 @@ private object DayEntriesArrangement : Arrangement.Vertical {
     override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
         val gap = spacing.roundToPx()
         val used = sizes.sum() + gap * (sizes.size - 1).coerceAtLeast(0)
-        var y = ((totalSize - used) / 2).coerceIn(0, 20.dp.roundToPx())
+        var y = entriesTop(totalSize, used)
         sizes.forEachIndexed { i, size -> outPositions[i] = y; y += size + gap }
     }
 }
 
+/** Una sola parada de TalkBack: "Feriado, Navidad". */
+private fun Modifier.noticeSemantics(kind: String) = semantics(mergeDescendants = true) { contentDescription = kind }
+
 /** Feriado o pago del día, con la misma figura que lo señala en la celda y en la leyenda. */
 @Composable
-private fun DayNoticeRow(text: String, kind: String, color: Color, diamond: Boolean, maxLines: Int, modifier: Modifier = Modifier) {
-    // Una sola parada de TalkBack: "Feriado, Navidad".
-    Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+private fun DayNoticeRow(text: String, color: Color, diamond: Boolean, maxLines: Int, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(16.dp).semantics { contentDescription = kind }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
             Box(if (diamond) Modifier.size(8.dp).rotate(45f).background(color, RoundedCornerShape(1.5.dp))
                 else Modifier.size(10.dp).background(color, CircleShape))
         }
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
             maxLines = maxLines, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-private const val COMPACT_ROWS = 3
-
-/** Hasta seis cosas del día en dos columnas, solo con su nombre; las demás se cuentan en "+N más". */
-@Composable
-private fun CompactDayEntries(
-    notices: List<@Composable (Modifier, Int) -> Unit>,
-    notes: List<DayNote>,
-    onEditNote: (DayNote) -> Unit,
-    modifier: Modifier
-) {
-    val capacity = COMPACT_ROWS * 2
-    val total = notices.size + notes.size
-    val shown = if (total > capacity) capacity - 1 else total
-    val cells: List<@Composable (Modifier) -> Unit> = buildList {
-        notices.forEach { notice -> add { notice(it.padding(vertical = 2.dp), 1) } }
-        notes.take(shown - notices.size).forEach { note -> add { CompactDayNote(note, onEditNote, it) } }
-        if (total > shown) add {
-            Text(stringResource(R.string.day_more_entries, total - shown), it.testTag("day_more_entries").padding(vertical = 2.dp),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    Column(modifier, verticalArrangement = Arrangement.SpaceEvenly) {
-        cells.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                pair.forEach { cell -> cell(Modifier.weight(1f)) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
     }
 }
 

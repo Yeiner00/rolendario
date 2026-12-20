@@ -17,6 +17,8 @@ import io.github.yeiner00.rolendario.data.entity.GuardShift
 import io.github.yeiner00.rolendario.data.entity.Mark
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.yeiner00.rolendario.data.entity.ShiftConfig
+import io.github.yeiner00.rolendario.data.entity.ShiftPattern
+import io.github.yeiner00.rolendario.data.entity.ShiftSegment
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -35,11 +37,12 @@ class MarkPanelTest {
     private val extra = Mark("extra", "Horas extra", "clock", "HE", "green", null, 2)
     private val catalog = MarkCatalog(listOf(Mark.guard(GuardShift.DAY), Mark.guard(GuardShift.NIGHT), extra))
 
-    private fun show(date: LocalDate, notes: List<DayNote>, marks: MarkCatalog = catalog, height: Int = 420, onAdd: (DayEntry) -> Unit = {}) {
+    private fun show(date: LocalDate, notes: List<DayNote>, marks: MarkCatalog = catalog, height: Int = 420,
+                     config: ShiftConfig = ShiftConfig.DEFAULT, onAdd: (DayEntry) -> Unit = {}) {
         rule.setContent {
             RolendarioTheme {
                 CompositionLocalProvider(LocalMarkCatalog provides marks) {
-                    DayDetailPanel(date, ShiftConfig.DEFAULT, Modifier.height(height.dp), notes = notes,
+                    DayDetailPanel(date, config, Modifier.height(height.dp), notes = notes,
                         onAddNote = onAdd, today = today)
                 }
             }
@@ -145,14 +148,18 @@ class MarkPanelTest {
         rule.onAllNodesWithContentDescription("Feriado").assertCountEquals(1)
     }
 
-    @Test fun `the header says which shift the day belongs to`() {
-        show(today, emptyList())
-        val config = ShiftConfig.DEFAULT
-        val expected = if (io.github.yeiner00.rolendario.utils.ShiftCalculator.isWorkDay(today, config))
-            config.workLabel else config.freeLabel
+    @Test fun `the header names the state of a day without hours`() {
+        val night = ShiftPattern(listOf(ShiftSegment(4, true, "Noche"), ShiftSegment(4, false)), "2026-12-05")
+        show(today, emptyList(), config = ShiftConfig(base = night))
         rule.onNodeWithTag("day_detail_date", useUnmergedTree = true)
             .assertTextEquals("Sábado 5 dic")
         rule.onNodeWithText("Hoy").assertIsDisplayed()
-        rule.onNodeWithTag("day_detail_shift").assertTextContains(expected, substring = true)
+        rule.onNodeWithTag("day_detail_shift").assertTextEquals("Noche")
+    }
+
+    @Test fun `the header names the shift and its hours`() {
+        val night = ShiftPattern(listOf(ShiftSegment(4, true, "Noche", hours = "19:00–07:00"), ShiftSegment(4, false)), "2026-12-05")
+        show(today, emptyList(), config = ShiftConfig(base = night))
+        rule.onNodeWithTag("day_detail_shift").assertTextEquals("Noche\u00A0· 19:00–07:00\u00A0(+1)")
     }
 }

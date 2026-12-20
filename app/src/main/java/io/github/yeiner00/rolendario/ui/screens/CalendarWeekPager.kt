@@ -35,7 +35,7 @@ internal fun sameWeekdayIn(date: LocalDate, weeks: Long): LocalDate = date.plusW
 internal fun weekFocusDate(selectedDate: LocalDate, month: YearMonth, today: LocalDate): LocalDate {
     val firstDay = month.atDay(1)
     val gridStart = weekStartOf(firstDay)
-    if (selectedDate >= gridStart && selectedDate < gridStart.plusDays(42)) return selectedDate
+    if (selectedDate >= gridStart && selectedDate < gridStart.plusDays(monthRowCount(month) * 7L)) return selectedDate
     return if (YearMonth.from(today) == month) today else firstDay
 }
 

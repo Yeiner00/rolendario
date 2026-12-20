@@ -75,8 +75,7 @@ class DayDetailHeaderTest {
         val dateNode = rule.onNodeWithTag("day_detail_date", useUnmergedTree = true)
         val add = rule.onNodeWithTag("add_day_note")
         dateNode.assertTextEquals("Miércoles 30 sep")
-        rule.onNodeWithTag("day_detail_shift").assertTextContains("Trabajo", substring = true)
-            .assertTextContains("de\u00A08", substring = true)
+        rule.onNodeWithTag("day_detail_shift").assertTextEquals("Trabajo")
         rule.onNodeWithText("En 20 d", substring = true).assertIsDisplayed()
         // El fondo compacto puede ser menor; los toques conservan su área mínima.
         add.assertIsDisplayed().assertIsEnabled()

@@ -211,14 +211,11 @@ internal fun NoteDialog(
     }
 }
 
-internal fun LazyListScope.dayNotesItems(
-    notes: List<DayNote>, loading: Boolean, error: Boolean, onRetry: () -> Unit, onEdit: (DayNote) -> Unit,
-    catalog: MarkCatalog = MarkCatalog()
-) {
-    when {
-        // Mensaje y acción separados: el texto dice qué pasó y el botón, con ícono, cómo
-        // seguir. En onSurface: el primary del tema crema no llega a 4.5:1 sobre el panel.
-        error -> item(key = "notes_error", contentType = "status") {
+internal fun LazyListScope.dayNotesStatus(error: Boolean, onRetry: () -> Unit) {
+    // Mensaje y acción separados: el texto dice qué pasó y el botón, con ícono, cómo
+    // seguir. En onSurface: el primary del tema crema no llega a 4.5:1 sobre el panel.
+    if (error) {
+        item(key = "notes_error", contentType = "status") {
             Row(Modifier.fillMaxWidth().testTag("notes_error"), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.notes_load_error), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
@@ -231,8 +228,6 @@ internal fun LazyListScope.dayNotesItems(
                 }
             }
         }
-        // Las marcas van primero, en el orden del catálogo: son lo que define el día.
-        !loading -> items(dayEntryOrder(notes, catalog), key = { "note_${it.id}" }, contentType = { "note" }) { note -> DayNoteCard(note, onEdit) }
     }
 }
 
@@ -251,23 +246,13 @@ internal fun DayEntryCard(modifier: Modifier, content: @Composable ColumnScope.(
 }
 
 @Composable
-private fun DayNoteCard(note: DayNote, onEdit: (DayNote) -> Unit) {
+internal fun dayNoteModifier(note: DayNote, onEdit: (DayNote) -> Unit): Modifier {
     // clickable propio en vez de Card(onClick): TalkBack anuncia qué hace el toque
     // ("doble toque para editar marca") en lugar de un "activar" genérico.
     val clickLabel = stringResource(if (note.isMark) R.string.a11y_edit_mark else R.string.a11y_edit_note)
-    DayEntryContent(note, Modifier
+    return Modifier
         .clickable(onClickLabel = clickLabel, role = Role.Button) { onEdit(note) }
         .testTag("note_${note.id}")
-        .padding(vertical = 4.dp))
-}
-
-/** El mismo apunte o marca en una sola línea, para el panel a media altura con varias cosas. */
-@Composable
-internal fun CompactDayNote(note: DayNote, onEdit: (DayNote) -> Unit, modifier: Modifier = Modifier) {
-    val clickLabel = stringResource(if (note.isMark) R.string.a11y_edit_mark else R.string.a11y_edit_note)
-    DayEntryContent(note, modifier
-        .clickable(onClickLabel = clickLabel, role = Role.Button) { onEdit(note) }
-        .testTag("note_${note.id}").padding(vertical = 2.dp), maxTextLines = 1, showDetail = false)
 }
 
 /** Marcas primero, en el orden del catálogo, y después los apuntes en el orden en que se escribieron. */

@@ -43,6 +43,7 @@ import io.github.yeiner00.rolendario.ui.anim.rememberReducedMotion
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
 import io.github.yeiner00.rolendario.ui.calendar.heightForOffset
 import io.github.yeiner00.rolendario.ui.calendar.panelHeightForAnchor
+import io.github.yeiner00.rolendario.ui.viewmodel.NoteListState
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -57,10 +58,10 @@ internal fun DayPanelSection(
     selectedDate: LocalDate,
     config: ShiftConfig,
     isPanelExpanded: Boolean,
-    notes: List<DayNote> = emptyList(),
-    notesLoading: Boolean = false,
-    notesError: Boolean = false,
-    onAddNote: (DayEntry) -> Unit = {},
+    /** Lo del día de cada página: al deslizar, la tarjeta vecina ya llega con lo suyo. */
+    notesOn: (LocalDate) -> NoteListState = { NoteListState(it, loading = false) },
+    onDateChange: (LocalDate) -> Unit = {},
+    onAddNote: (LocalDate, DayEntry) -> Unit = { _, _ -> },
     onEditNote: (DayNote) -> Unit = {},
     onRetryNotes: () -> Unit = {},
     compactWeek: Boolean = false,
@@ -113,6 +114,7 @@ internal fun DayPanelSection(
                 anchors, newTarget = target
             )
         }
+        val expansion = remember(panelDragState, normalPx, expandedPx) { PanelExpansion(panelDragState, normalPx, expandedPx) }
         val nestedScrollConnection = remember(panelDragState, expandedPx, flingBehavior) {
             object : NestedScrollConnection {
                 fun consumePanelDelta(delta: Float): Offset {
@@ -129,6 +131,15 @@ internal fun DayPanelSection(
                 override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                     // El texto consume primero; al llegar a su inicio, contraer el panel.
                     return if (source == NestedScrollSource.UserInput) consumePanelDelta(available.y) else Offset.Zero
+                }
+
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    // Si el dedo ya movió el panel, la inercia es solo suya. Pasarla antes por la
+                    // lista lo dejaba quieto un momento al soltar, y después arrancaba de golpe.
+                    val offset = panelDragState.offset
+                    if (offset.isNaN() || offset >= expandedPx - 0.5f) return Velocity.Zero
+                    panelDragState.consumeFling(flingBehavior, -available.y)
+                    return available
                 }
 
                 override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
@@ -187,7 +198,14 @@ internal fun DayPanelSection(
                                 panelScope.launch { panelDragState.animateTo(target, snapSpec) }
                                 true
                             }
-                        }
+                        } + if (current == DayPanelAnchor.Hidden) emptyList() else listOf(
+                            CustomAccessibilityAction(resources.getString(R.string.a11y_next_day)) {
+                                onDateChange(selectedDate.plusDays(1)); true
+                            },
+                            CustomAccessibilityAction(resources.getString(R.string.a11y_previous_day)) {
+                                onDateChange(selectedDate.minusDays(1)); true
+                            }
+                        )
                 }
         ) {
             if (!showDetails) {
@@ -204,16 +222,20 @@ internal fun DayPanelSection(
                     )
                 }
             } else {
-                DayDetailPanel(
-                    selectedDate = selectedDate,
-                    config = config,
-                    modifier = Modifier.fillMaxSize(),
-                    scrollEnabled = isPanelExpanded,
-                    notes = notes, notesLoading = notesLoading, notesError = notesError,
-                    onAddNote = onAddNote, onEditNote = onEditNote, onRetryNotes = onRetryNotes,
-                    showPayDates = showPayDates,
-                    today = today
-                )
+                DayDetailPager(selectedDate, onDateChange, Modifier.fillMaxSize()) { date ->
+                    val day = notesOn(date)
+                    DayDetailPanel(
+                        selectedDate = date,
+                        config = config,
+                        modifier = Modifier.fillMaxSize(),
+                        scrollEnabled = isPanelExpanded,
+                        expansion = expansion,
+                        notes = day.notes, notesLoading = day.loading, notesError = day.error,
+                        onAddNote = { onAddNote(date, it) }, onEditNote = onEditNote, onRetryNotes = onRetryNotes,
+                        showPayDates = showPayDates,
+                        today = today
+                    )
+                }
             }
         }
     }

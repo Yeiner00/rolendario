@@ -171,7 +171,7 @@ class CalendarEventLayoutTest {
         val upper = bounds("reminder_marker")
         assertEquals(lower.center.x, upper.center.x, 0.5f)
         assertTrue(upper.bottom < lower.top)
-        assertEquals(17f, lower.height, 0.5f)
+        assertEquals(21f, lower.height, 0.5f)
         assertEquals(pay.top, bounds("pay_marker").top, 0.1f)
 
         // Celda angosta: los puntos no tapan el número ni las insignias.

@@ -159,16 +159,16 @@ class CalendarWeekTransitionTest {
     }
 
     @Test fun `last week remains fully visible throughout the collapse`() {
-        selected.value = LocalDate.of(2026, 10, 10)
+        selected.value = LocalDate.of(2026, 10, 3)
         show()
-        val firstHeight = day(10, "octubre").fetchSemanticsNode().boundsInRoot.height
+        val firstHeight = day(3, "octubre").fetchSemanticsNode().boundsInRoot.height
         val step = (drag.anchors.positionOf(DayPanelAnchor.Expanded) - drag.offset) / 10f
         repeat(10) {
             rule.runOnIdle { drag.dispatchRawDelta(step) }
             rule.waitForIdle()
-            val cell = day(10, "octubre").fetchSemanticsNode().boundsInRoot
+            val cell = day(3, "octubre").fetchSemanticsNode().boundsInRoot
             assertTrue("Selected week clipped at step $it: $cell; initial=$firstHeight; offset=${drag.offset}", cell.height >= firstHeight - 1f)
-            day(10, "octubre").assertIsDisplayed()
+            day(3, "octubre").assertIsDisplayed()
         }
     }
 
@@ -210,10 +210,8 @@ class CalendarWeekTransitionTest {
         day(3, "octubre").performClick().assertIsSelected()
         for (date in 27..30) day(date).assertIsDisplayed()
         rule.runOnIdle { selected.value = LocalDate.of(2026, 10, 10) }
-        for (date in 4..10) day(date, "octubre").assertIsDisplayed()
-        day(30).assertIsNotDisplayed()
-        // Un día marcado fuera de la cuadrícula recoge el mes en su primera semana.
-        rule.runOnIdle { selected.value = LocalDate.of(2027, 1, 15) }
+        // Un día marcado que el mes no muestra (septiembre llega al 3 de octubre) lo recoge en su primera semana.
+        day(10, "octubre").assertDoesNotExist()
         day(30, "agosto").assertIsDisplayed()
         for (date in 1..5) day(date).assertIsDisplayed()
         day(6).assertIsNotDisplayed()

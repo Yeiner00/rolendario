@@ -110,6 +110,9 @@ private fun MainScreenContent(
     val noteSave by notesController.save.collectAsStateWithLifecycle()
     val loadedCounts = remember(noteWindow) { noteWindow.countsByDate() }
     val noteCounts = if (catalogReady) loadedCounts else emptyMap()
+    val notesOn = remember(noteWindow, catalogReady) {
+        { date: LocalDate -> noteWindow.forDate(date).let { if (catalogReady) it else it.copy(loading = true) } }
+    }
     var editorDate by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorId by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
     var editorText by rememberSaveable(viewModel) { mutableStateOf("") }
@@ -118,8 +121,8 @@ private fun MainScreenContent(
     var editorYearly by rememberSaveable(viewModel) { mutableStateOf(false) }
     // Registro de marca abierto: "fecha|id de la marca".
     var markEntry by rememberSaveable(viewModel) { mutableStateOf<String?>(null) }
-    val addNote: (DayEntry) -> Unit = { entry ->
-        val selectedDate = selection.value
+    // La fecha la da la tarjeta: al deslizar, la que se toca puede no ser aún la marcada.
+    val addNote: (LocalDate, DayEntry) -> Unit = { selectedDate, entry ->
         notesController.reset()
         if (entry is DayEntry.MarkEntry) markEntry = "$selectedDate|${entry.markId}"
         else {
@@ -259,7 +262,8 @@ private fun MainScreenContent(
         }
     }
     SideEffect { weekModeActive[0] = isWeekMode }
-    val onWeekChange = remember(viewModel) {
+    // Deslizar la semana o la tarjeta del día: el mes visible sigue a la fecha.
+    val onDateChange = remember(viewModel) {
         { date: LocalDate ->
             viewModel.selectDate(date)
             val month = YearMonth.from(date)
@@ -436,17 +440,18 @@ private fun MainScreenContent(
                     Column(modifier = Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                         CalendarColorLegend(config = config, month = currentMonth, showPayDates = showPayDates)
                         Spacer(modifier = Modifier.height(4.dp))
-                        val noteList = noteWindow.forDate(selection.value)
-                        DayDetailPanel(
-                            selectedDate = selection.value,
-                            config = config,
-                            modifier = Modifier.height(320.dp),
-                            notes = noteList.notes, notesLoading = noteList.loading || !catalogReady,
-                            notesError = noteList.error,
-                            onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,
-                            showPayDates = showPayDates,
-                            today = today
-                        )
+                        DayDetailPager(selection.value, onDateChange, Modifier.height(320.dp)) { date ->
+                            val day = notesOn(date)
+                            DayDetailPanel(
+                                selectedDate = date,
+                                config = config,
+                                modifier = Modifier.fillMaxSize(),
+                                notes = day.notes, notesLoading = day.loading, notesError = day.error,
+                                onAddNote = { addNote(date, it) }, onEditNote = editNote, onRetryNotes = notesController::retry,
+                                showPayDates = showPayDates,
+                                today = today
+                            )
+                        }
                     }
                 }
             } else {
@@ -481,7 +486,7 @@ private fun MainScreenContent(
                                 CalendarWeekPager(
                                     selectedDate = selection.value, month = currentMonth, config = config, today = today,
                                     noteCounts = noteCounts, showPayDates = showPayDates,
-                                    onDayClick = onDayClick, onWeekChange = onWeekChange,
+                                    onDayClick = onDayClick, onWeekChange = onDateChange,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -504,7 +509,6 @@ private fun MainScreenContent(
                         )
                     },
                     panel = {
-                        val noteList = noteWindow.forDate(selection.value)
                         DayPanelSection(
                             contentMaxHeight = contentMaxHeight,
                             panelDragState = panelDragState,
@@ -514,8 +518,7 @@ private fun MainScreenContent(
                             isPanelExpanded = isPanelExpanded,
                             compactWeek = true,
                             dragHandledByParent = true,
-                            notes = noteList.notes, notesLoading = noteList.loading || !catalogReady,
-                            notesError = noteList.error,
+                            notesOn = notesOn, onDateChange = onDateChange,
                             onAddNote = addNote, onEditNote = editNote, onRetryNotes = notesController::retry,
                             showPayDates = showPayDates,
                             today = today

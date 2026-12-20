@@ -79,10 +79,12 @@ class CalendarCompatibilityTest {
         rule.setContent { RolendarioTheme { MainScreen(vm) } }
         // La muestra de color (10dp + 4dp) precede al texto del primer elemento.
         val swatch = with(rule.density) { 14.dp.toPx() }
+        // El detalle del día también nombra el estado: medir solo la leyenda.
+        val inLegend = hasAnyAncestor(hasTestTag("calendar_legend"))
         fun assertCentered(last: String) {
             val legend = rule.onNodeWithTag("calendar_legend").fetchSemanticsNode().boundsInRoot
-            val first = rule.onNode(hasTextExactly("Trabajo")).fetchSemanticsNode().boundsInRoot
-            val end = rule.onNode(hasTextExactly(last)).fetchSemanticsNode().boundsInRoot
+            val first = rule.onNode(hasTextExactly("Trabajo") and inLegend).fetchSemanticsNode().boundsInRoot
+            val end = rule.onNode(hasTextExactly(last) and inLegend).fetchSemanticsNode().boundsInRoot
             assertEquals("El grupo visible queda centrado", legend.center.x, (first.left - swatch + end.right) / 2f, 2f)
         }
         rule.onNode(hasTextExactly("Pago")).assertIsDisplayed()

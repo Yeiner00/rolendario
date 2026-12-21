@@ -67,10 +67,12 @@ class AboutDialogTest {
         assertEquals("Rolendario ${appVersion(app)}", intent.getStringExtra(Intent.EXTRA_SUBJECT))
     }
 
-    @Test fun `licenses list the libraries with both license texts and back returns to about`() {
+    @Test fun `licenses list the libraries and the typeface with their license texts and back returns to about`() {
         open()
         click("about_licenses")
         rule.onNodeWithText("Material Symbols y Material Icons").assertExists()
+        rule.onNodeWithText("Tipografía Inter").assertExists()
+        rule.onNode(hasText("SIL OPEN FONT LICENSE", substring = true) and hasAnyAncestor(hasTestTag("license_ofl"))).assertExists()
         rule.onNode(hasText("MIT License", substring = true) and hasAnyAncestor(hasTestTag("license_mit"))).assertExists()
         rule.onNode(hasText("Apache License", substring = true) and hasAnyAncestor(hasTestTag("license_apache"))).assertExists()
         Espresso.pressBack()

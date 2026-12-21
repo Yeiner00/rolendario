@@ -72,7 +72,8 @@ private val LicensedParts = listOf(
     LicensedPart(R.string.license_part_room, R.string.license_holder_aosp, "Apache 2.0"),
     LicensedPart(R.string.license_part_kotlin, R.string.license_holder_jetbrains, "Apache 2.0"),
     LicensedPart(R.string.license_part_symbols, R.string.license_holder_google, "Apache 2.0"),
-    LicensedPart(R.string.license_part_holidays, R.string.license_holder_holidays, "MIT")
+    LicensedPart(R.string.license_part_holidays, R.string.license_holder_holidays, "MIT"),
+    LicensedPart(R.string.license_part_inter, R.string.license_holder_inter, "OFL 1.1")
 )
 
 /**
@@ -183,6 +184,7 @@ private fun LicensesContent(context: Context) {
     val apache = remember(context) { readAsset(context, "licenses/material-symbols.txt") }
     val mit = remember(context) { readAsset(context, "licenses/rolendario.txt") }
     val holidays = remember(context) { readAsset(context, "licenses/holidays.txt") }
+    val inter = remember(context) { readAsset(context, "licenses/inter.txt") }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         Text(stringResource(R.string.licenses_intro),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -201,6 +203,7 @@ private fun LicensesContent(context: Context) {
         LicenseText(stringResource(R.string.license_mit), mit, "license_mit")
         LicenseText(stringResource(R.string.license_mit_holidays), holidays, "license_holidays")
         LicenseText(stringResource(R.string.license_apache), apache, "license_apache")
+        LicenseText(stringResource(R.string.license_ofl), inter, "license_ofl")
     }
 }
 

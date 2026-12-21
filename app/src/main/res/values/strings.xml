@@ -450,6 +450,8 @@
     <string name="license_holder_jetbrains">JetBrains</string>
     <string name="license_holder_google">Google</string>
     <string name="license_holder_holidays">Vacanza Team y colaboradores</string>
+    <string name="license_part_inter">Tipografía Inter</string>
+    <string name="license_holder_inter">The Inter Project Authors</string>
     <string name="about_licenses">Licencias</string>
     <string name="close">Cerrar</string>
     <string name="about_version">Versión %1$s</string>
@@ -468,6 +470,7 @@
     <string name="license_mit">Licencia MIT</string>
     <string name="license_mit_holidays">Licencia MIT de python-holidays</string>
     <string name="license_apache">Licencia Apache 2.0</string>
+    <string name="license_ofl">SIL Open Font License 1.1 de Inter</string>
     <string name="clip_email_label">Correo</string>
     <string name="no_email_app">No hay app de correo. Copié la dirección: %1$s</string>
     <string name="no_browser">No hay un navegador para abrir el enlace.</string>

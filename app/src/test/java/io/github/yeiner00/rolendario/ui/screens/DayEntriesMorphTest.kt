@@ -182,13 +182,20 @@ class DayEntriesMorphTest {
         assertEquals("El arrastre solo debe medir y colocar", before, recomposer.changeCount)
     }
 
-    @Test fun `open entries keep the look they have at rest, one under the other`() {
+    @Test fun `open entries grow and get room, still one under the other`() {
         show(5, DayPanelAnchor.Expanded)
         val boxes = ids().map(::bounds)
         for (i in 1 until boxes.size) assertEquals(boxes[i - 1].bottom, boxes[i].top, 1f)
-        for (box in boxes) assertEquals(22f, box.height, 1f)
+        // La línea de 20 crece a casi 23 y gana cinco de aire arriba y abajo: el renglón de 22 llega a 33.
+        for (box in boxes) assertEquals(33f, box.height, 1f)
         // Las marcas siguen con su horario al lado, como a media altura, y se leen una vez.
         rule.onAllNodes(hasText("00:00–11:00", substring = true)).assertCountEquals(3)
+    }
+
+    @Test fun `entries grow with the finger`() {
+        show(5)
+        progressTo(0.5f)
+        for (box in ids().map(::bounds)) assertEquals(27.5f, box.height, 1f)
     }
 
     @Test fun `opening shows what the ellipsis cut`() {

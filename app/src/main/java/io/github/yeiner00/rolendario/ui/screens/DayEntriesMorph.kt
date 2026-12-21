@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -16,6 +18,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -33,11 +36,18 @@ private const val REST_COLUMNS = 2
 private const val REST_CELLS = 6
 
 /**
- * Relleno vertical de cada renglón de la lista, igual a media altura, abierta y con muchas cosas: a
- * media altura caben cinco. En las dos columnas, [RestPadding].
+ * Relleno vertical de cada renglón de la lista a media altura y con muchas cosas: a media altura
+ * caben cinco. En las dos columnas, [RestPadding]; abierto el panel, [OpenPadding].
  */
 internal val EntryPadding = 1.dp
 private val RestPadding = 2.dp
+
+/**
+ * Abierto el panel sobra sitio: cada cosa crece hasta este tamaño (el nombre, de 14 a 16 sp) y gana
+ * aire arriba y abajo. Las dos cosas siguen al dedo.
+ */
+internal const val OPEN_SCALE = 16f / 14f
+internal val OpenPadding = 5.dp
 
 /** Más cosas que estas en un día usan la lista perezosa, sin acomodo. */
 internal const val MORPH_MAX_ENTRIES = 40
@@ -255,10 +265,14 @@ private fun restColumnWidth(width: Int, gap: Int) = ((width - gap) / REST_COLUMN
 private fun MorphingEntry(entry: DayPanelEntry, index: Int, startsAtRest: Boolean, glances: Boolean,
                           plan: RestPlan, expansion: PanelExpansion) {
     val policy = remember(expansion, plan, index) { MorphingEntryMeasurePolicy(expansion, plan, index) }
+    val density = LocalDensity.current
+    val grown = remember(density) { Density(density.density * OPEN_SCALE, density.fontScale) }
     Layout(
         modifier = entry.modifier.clipToBounds(),
         content = {
-            entry.content(Modifier, EntryForm.Full)
+            // Ya del tamaño que tendrá abierta y acomodada a todo el ancho: se achica al dibujarla
+            // y nunca se reacomoda mientras crece.
+            CompositionLocalProvider(LocalDensity provides grown) { entry.content(Modifier, EntryForm.Full) }
             // Las cortas solo se ven: TalkBack lee la completa.
             if (startsAtRest) Box(Modifier.clearAndSetSemantics { }) { entry.content(Modifier, EntryForm.Column) }
             // La misma, cortada por el alto que le toca a media altura.
@@ -273,11 +287,21 @@ private class MorphingEntryMeasurePolicy(
     private val plan: RestPlan,
     private val index: Int
 ) : MeasurePolicy {
+    private var checkedWidth = -1
+    private var oneLine = false
+
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val full = measurables[0].measure(Constraints.fixedWidth(constraints.maxWidth))
         // En la lista va a lo ancho y con el alto que le tocó, que corta el texto con "…"; en
         // columna, en su mitad.
         val glance = !plan.columns && measurables.size > 2
+        // Si cabe en una línea aun crecida, basta con agrandar la de media altura: es el mismo texto
+        // en el mismo sitio y no hay dos versiones que se crucen.
+        if (glance && checkedWidth != constraints.maxWidth) {
+            oneLine = measurables[2].maxIntrinsicWidth(Constraints.Infinity) * OPEN_SCALE <= constraints.maxWidth
+            checkedWidth = constraints.maxWidth
+        }
+        val single = glance && oneLine
         val glanceText = (plan.heights.getOrElse(index) { 0 } - 2 * EntryPadding.roundToPx()).coerceAtLeast(0)
         val short = if (glance) measurables[2].measure(Constraints(minWidth = constraints.maxWidth,
                 maxWidth = constraints.maxWidth, maxHeight = glanceText))
@@ -285,23 +309,30 @@ private class MorphingEntryMeasurePolicy(
                 Constraints.fixedWidth(restColumnWidth(constraints.maxWidth, Spacing.s.roundToPx())))
         return layout(constraints.minWidth, constraints.minHeight) {
             val progress = expansion.progress
+            val grow = lerp(1f, OPEN_SCALE, morphDown(progress))
             // Las dos versiones comparten la primera línea: sus textos caen siempre en el mismo sitio.
             val restTop = (if (glance) EntryPadding else RestPadding).roundToPx()
-            val top = lerp(restTop, EntryPadding.roundToPx(), morphDown(progress))
+            val top = lerp(restTop, OpenPadding.roundToPx(), morphDown(progress))
             // La completa aparece encima antes de que la corta se vaya: el texto no parpadea. En la
             // lista es el mismo texto en el mismo sitio y solo se destapa lo que cortaba el "…"; desde
             // las columnas, cuando ya se separó del renglón de al lado.
-            val swap = if (glance) progress / 0.3f else (morphAcross(progress) - 0.5f) * 2f
-            short?.placeWithLayer(0, top) { alpha = (2f - swap * 2f).coerceIn(0f, 1f) }
-            full.placeWithLayer(0, top) { alpha = if (short == null) 1f else (swap * 2f).coerceIn(0f, 1f) }
+            val swap = if (glance) progress / 0.2f else (morphAcross(progress) - 0.5f) * 2f
+            short?.placeWithLayer(0, top) {
+                transformOrigin = TransformOrigin(0f, 0f); scaleX = grow; scaleY = grow
+                alpha = if (single) 1f else (2f - swap * 2f).coerceIn(0f, 1f)
+            }
+            full.placeWithLayer(0, top) {
+                transformOrigin = TransformOrigin(0f, 0f); scaleX = grow / OPEN_SCALE; scaleY = grow / OPEN_SCALE
+                alpha = when { short == null -> 1f; single -> 0f; else -> (swap * 2f).coerceIn(0f, 1f) }
+            }
         }
     }
 
-    // La altura que ocupa en la lista abierta, con su relleno.
+    // La altura que ocupa en la lista abierta, ya crecida y con su relleno.
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
-        measurables[0].maxIntrinsicHeight(width) + 2 * EntryPadding.roundToPx()
+        measurables[0].maxIntrinsicHeight(width) + 2 * OpenPadding.roundToPx()
 
-    // La misma, si va en la lista a media altura: con ella reparte el panel las líneas que sobran.
+    // La que ocuparía entera a media altura, si va en la lista: con ella reparte el panel las líneas que sobran.
     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
-        if (measurables.size > 2) maxIntrinsicHeight(measurables, width) else 0
+        if (measurables.size > 2) measurables[2].maxIntrinsicHeight(width) + 2 * EntryPadding.roundToPx() else 0
 }

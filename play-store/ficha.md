@@ -1,53 +1,84 @@
-# Ficha de Play Store · Español (Latinoamérica)
+# Rolendario en Google Play · Español (Latinoamérica) · es-419
 
-## Nombre de la aplicación (máx. 30)
-
-```
-Rolendario: rol de turnos
-```
-
-## Descripción breve (máx. 80)
+## Nombre de la app (29/30)
 
 ```
-Tu rol 6x6, 8x8 o el que uses, en un calendario claro. Sin conexión ni cuenta.
+Rolendario - Turnos rotativos
 ```
 
-## Descripción completa (máx. 4000)
+## Descripción breve (72/80)
 
 ```
-Rolendario te muestra de un vistazo qué te toca cada día: trabajo, noche o libre. Elige tu rol o arma el tuyo, dile qué te toca hoy y la app calcula todo tu calendario.
+Calendario de turnos con roles personalizables, marcas, apuntes y avisos
+```
 
-Pensada para quienes trabajan por roles rotativos: 8x8, 6x6, 24x48, 2 días, 2 noches y 4 libres, mañana-tarde-noche o cualquier otro ciclo.
+## Descripción completa (2642/4000)
 
-TU ROL, CLARO
-• Cada día con el color de lo que te toca, en un calendario mensual o por semana.
-• Atajos para los roles más comunes, o arma tu ciclo por tramos: días, noches, mañanas, tardes y libres, cada uno con su nombre, color y horario.
-• Cambia de rol a partir de una fecha sin perder tu historial.
+```
+Rolendario es un calendario de turnos que permite consultar los días de trabajo y descanso, registrar actividades adicionales y programar recordatorios.
 
-CADA COSA EN SU DÍA
-• Apuntes en cualquier día, con avisos únicos o anuales para cumpleaños y otras fechas. Elige la hora del aviso. Android puede retrasar la entrega.
-• Marcas para lo que pasa fuera de tu rol: guardias, horas extra, disponibilidad, capacitaciones o las que crees tú, con su horario y un detalle corto, como el nombre del curso.
-• Cada marca se ve en el calendario con su propia insignia de color.
-• La Bitácora reúne todos tus apuntes y marcas ordenados por mes, con buscador y filtros por tipo.
+Roles de trabajo
+• El rol define cómo se repiten los turnos y los días libres. Puedes elegir un ciclo como 8x8 o 24x48, o crear uno propio.
+• Puedes combinar, por ejemplo, dos turnos de día, dos de noche y cuatro días libres. Define la duración, el nombre, el color y el horario de cada tramo.
+• Indica en qué día del ciclo estás para que la aplicación calcule los turnos y los muestre por semana o por mes.
+• Si cambias de rol, puedes aplicarlo a partir de una fecha y conservar el historial anterior.
 
-FERIADOS Y PAGOS
-• Los feriados nacionales de tu país: Costa Rica, el resto de Latinoamérica de habla hispana, España y Estados Unidos.
-• Tus días de pago: quincenal, mensual, cada dos semanas o semanal. Puedes adelantar los pagos que caen en fin de semana o feriado al día hábil anterior.
-• En Costa Rica, también las fechas de pago del Gobierno.
+Marcas
+• Las marcas identifican actividades en fechas específicas sin modificar el rol de trabajo.
+• Puedes registrar guardias, horas extra, disponibilidad y capacitaciones, o crear marcas propias con un nombre y una insignia.
+• Cada registro admite un horario y un detalle opcional. Por ejemplo, puedes marcar una guardia de 18:00 a 22:00 en un día libre.
 
-A TU GUSTO
-• Seis temas, tres claros y tres oscuros. Marino y oro, el de fábrica, tiene fondo negro.
+Apuntes y avisos
+• Escribe notas para una fecha y, si corresponde, configura su repetición anual.
+• Programa uno o varios avisos por apunte o marca, el mismo día o con anticipación.
+• Puedes mover un registro a otra fecha y ajustar sus avisos.
 
-TUS DATOS SON TUYOS
-Rolendario funciona sin Internet, sin cuenta y sin anuncios. La app guarda tus datos en el teléfono y no tiene permiso para conectarse a Internet. Según tus ajustes, Android puede hacer copias de seguridad o transferir tus datos a otro dispositivo.
+Bitácora
+• Consulta los apuntes y las marcas por mes, busca por texto o filtra por tipo de registro. Por ejemplo, puedes revisar las fechas en que registraste horas extra.
 
-AVISO
-Rolendario es una aplicación independiente y no representa a ninguna institución ni entidad del Gobierno. Los feriados provienen de la biblioteca de código abierto python-holidays. Para los pagos del Gobierno de Costa Rica usamos los calendarios de salarios y pensiones de la Tesorería Nacional.
+Feriados y días de pago
+• Consulta los feriados de 20 países, entre ellos Costa Rica, México, España y Estados Unidos.
+• Configura pagos semanales, cada dos semanas, quincenales o mensuales. Puedes adelantar la fecha al día hábil anterior si coincide con un fin de semana o feriado.
+• Al elegir los feriados de Costa Rica, puedes consultar las fechas de pago del Gobierno para 2026 y 2027.
+
+Idioma y privacidad
+Rolendario está disponible en español e inglés y ofrece tres temas claros y tres oscuros. Funciona sin conexión, sin cuenta y sin anuncios. Los datos se guardan en el teléfono. Según tus ajustes, Android puede incluirlos en copias de seguridad o transferirlos a otro dispositivo.
+
+Fuentes e independencia
+Rolendario es una aplicación independiente y no representa a ningún gobierno ni institución pública. Los feriados provienen de la biblioteca de código abierto python-holidays. Las fechas de pago del Gobierno de Costa Rica provienen de los calendarios de la Tesorería Nacional.
+
 2026 · https://www.hacienda.go.cr/docs/CalendarioDeSalariosYPensiones2026.pdf
 2027 · https://www.hacienda.go.cr/docs/Calendario_Salarios_y_Pensiones_2027.pdf
 
-Rolendario es de código abierto: https://github.com/Yeiner00/rolendario
+Código abierto · https://github.com/Yeiner00/rolendario
 ```
+
+## Novedades de la versión 2.1 (304/500)
+
+```
+• Programa varios avisos para un mismo apunte o marca, incluso en días anteriores.
+• Mueve un registro a otra fecha y ajusta sus avisos por separado.
+• Usa Rolendario en español o inglés y consulta los feriados de Estados Unidos.
+• Los horarios y avisos respetan el formato de 12 o 24 horas del teléfono.
+```
+
+## Recursos para Play Console
+
+Usa el mismo icono y el mismo banner para ambos idiomas. Sube las [seis capturas de teléfono](promocionales/es-419/) en orden numérico. Cada PNG mide 1080 × 1920 píxeles. La [vista de conjunto](promocionales/vista-es-419.png) sirve solo para revisar el orden.
+
+| Recurso | Texto alternativo |
+|---|---|
+| [Icono de 512 × 512](icono-512.png) | Calendario en crema y dorado sobre fondo oscuro. |
+| [Banner de 1024 × 500](banner-turnos-1024x500.png) | Rolendario entre personal de salud, industria, seguridad y bomberos. Dos soles y dos lunas indican turnos de día y de noche. |
+| [Captura 1](promocionales/es-419/captura-1-mes-y-dia.png) | Mes completo con el día seleccionado, horario del turno, horas extra, capacitación y aviso de cambio de turno. |
+| [Captura 2](promocionales/es-419/captura-2-mes.png) | Vista mensual con turnos de día, noches y días libres por color, además de feriados y fechas de pago. |
+| [Captura 3](promocionales/es-419/captura-3-rol.png) | Configuración de un rol de dos días, dos noches y cuatro libres, con horarios y colores para cada tramo. |
+| [Captura 4](promocionales/es-419/captura-4-marcas.png) | Menú para agregar un apunte, una guardia, horas extra, disponibilidad o una capacitación. |
+| [Captura 5](promocionales/es-419/captura-5-semana.png) | Vista semanal con horas extra, capacitación en primeros auxilios y un aviso de cambio de turno. |
+| [Captura 6](promocionales/es-419/captura-6-bitacora.png) | Bitácora de apuntes y marcas con buscador, filtros por tipo y próximos registros. |
+
+<details>
+<summary>Archivo de la versión 2.0</summary>
 
 ## Notas de la versión 2.0 (máx. 500)
 
@@ -63,21 +94,4 @@ Primera versión de Rolendario.
 • Seis temas, sin Internet, sin cuenta y sin anuncios.
 ```
 
-## Notas de la versión 2.1 (máx. 500)
-
-```
-Rolendario ahora también en inglés.
-
-• Con el teléfono en inglés, toda la app sale en inglés, con fechas al estilo de Estados Unidos.
-• Feriados de Estados Unidos.
-• Los horarios y avisos respetan el formato de 12 o 24 horas de tu teléfono.
-• Puedes elegir el idioma de la app en los ajustes de Android (13 o más).
-```
-
-## Recursos gráficos
-
-| Recurso | Archivo | Requisito de Play |
-|---|---|---|
-| Icono | `icono-512.png` | 512×512 PNG RGBA de 32 bits |
-| Gráfico destacado | `grafico-destacado.png` | 1024×500 PNG sin transparencia |
-| Capturas del teléfono | `captura-1` a `captura-5` (en ese orden) | 2 a 8, proporción máxima 2:1 |
+</details>

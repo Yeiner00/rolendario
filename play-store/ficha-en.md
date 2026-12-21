@@ -1,80 +1,81 @@
-# Play Store listing · English (United States)
+# Rolendario on Google Play · English (United States) · en-US
 
-Textos e imágenes para la traducción en-US de la ficha. Abajo, los pasos para
-subirla en Play Console.
-
-## App name (max. 30)
+## App name (27/30)
 
 ```
-Rolendario: Shift Calendar
+Rolendario - Shift Calendar
 ```
 
-## Short description (max. 80)
+## Short description (64/80)
 
 ```
-Track 24/48, 4-on-4-off or custom shifts offline. No account needed.
+Shift calendar with custom rotations, marks, notes and reminders
 ```
 
-## Full description (max. 4000)
+## Full description (2428/4000)
 
 ```
-See your day shifts, night shifts and days off at a glance. Pick a rotation or build your own, then choose where you are in the cycle today. Rolendario fills in your calendar.
+Rolendario is a shift calendar for checking workdays and days off, logging additional activities and setting reminders.
 
-Made for people who work rotating shifts: firefighters, nurses, police, plant and security workers. 24/48, 4 on 4 off, 2 days 2 nights 4 off, mornings-afternoons-nights or any other cycle.
+Work rotations
+• A rotation defines how shifts and days off repeat. Choose a preset such as 24 hours on and 48 hours off, or build your own cycle.
+• Set the length, name, color and hours for each block. A cycle might include two day shifts, two night shifts and four days off.
+• Select your current day in the cycle. Rolendario calculates your shifts and displays them by week or month.
+• When you change rotations, choose a start date to keep your previous schedule intact.
 
-YOUR SHIFT CALENDAR
-• See your shifts by color in a monthly or weekly view.
-• Shortcuts for common rotations, or build your cycle block by block: days, nights, mornings, afternoons and days off, each with its own name, color and hours.
-• Change rotations from a date without losing your history.
+Marks
+• Marks identify activities on specific dates without changing your rotation.
+• Log extra shifts, overtime, on-call duty and training, or create your own marks with a name and badge.
+• Each entry can include hours and a short description. For example, you can log an extra shift from 6 PM to 10 PM on a day off.
 
-EVERYTHING ON ITS DAY
-• Add notes to any day and set one-time or yearly reminders. You choose the time, though Android may delay delivery.
-• Marks for what happens outside your rotation: on-call shifts, overtime, training or your own, with their hours and a short detail, like the course name.
-• Each mark shows on the calendar with its own color badge.
-• The Logbook brings all your notes and marks together by month, with search and filters by type.
+Notes and reminders
+• Add notes to a date and choose whether they repeat each year.
+• Set one or more reminders for each note or mark, on the same day or in advance.
+• Move an entry to another date and adjust its reminders.
 
-HOLIDAYS AND PAYDAYS
-• Federal holidays in the United States, plus national holidays for Spain and Spanish-speaking Latin America.
-• Your paydays: semimonthly, monthly, biweekly or weekly. You can move weekend and holiday paydays to the previous business day.
-• Government pay dates for Costa Rica.
+Logbook
+• Browse notes and marks by month, search by text or filter by entry type. For example, you can see which days you logged overtime.
 
-YOUR WAY
-• Six themes, three light and three dark. Navy and gold, the default, has a black background.
-• In English or Spanish, following your phone's language.
+Holidays and paydays
+• View holidays for 20 countries, including U.S. federal holidays and national holidays in Costa Rica, Mexico and Spain.
+• Set weekly, biweekly, semimonthly or monthly paydays. If a payday falls on a weekend or holiday, you can display it on the previous business day.
+• Select Costa Rican holidays to see the option for government pay dates in 2026 and 2027.
 
-YOUR DATA IS YOURS
-Rolendario works offline, with no account or ads. It stores your data on your phone and has no internet permission. Depending on your settings, Android may back up your data or transfer it to another device.
+Language and privacy
+Rolendario is available in English and Spanish with three light and three dark themes. It works offline, with no account or ads. The app stores data on your phone. Depending on your settings, Android may back it up or transfer it to another device.
 
-NOTICE
-Rolendario is an independent app and does not represent any employer, agency or government. Holiday dates come from the open-source python-holidays library. Costa Rican government pay dates come from the salary and pension calendars published by Costa Rica’s National Treasury.
+Sources and independence
+Rolendario is an independent app and does not represent any government or public agency. Holiday dates come from the open-source python-holidays library. Costa Rican government pay dates come from the calendars published by Costa Rica’s National Treasury.
+
 2026 · https://www.hacienda.go.cr/docs/CalendarioDeSalariosYPensiones2026.pdf
 2027 · https://www.hacienda.go.cr/docs/Calendario_Salarios_y_Pensiones_2027.pdf
 
-Rolendario is open source: https://github.com/Yeiner00/rolendario
+Source code · https://github.com/Yeiner00/rolendario
 ```
 
-## Release notes 2.1 (max. 500)
+## Release notes for 2.1 (290/500)
 
 ```
-Rolendario now speaks English.
-
-• Every screen, reminder and message in English when your phone is in English.
-• Dates in US format.
+• Set multiple reminders for a note or mark, including reminders on earlier days.
+• Move an entry to another date and adjust its reminders separately.
+• Use Rolendario in English or Spanish and see U.S. federal holidays.
 • Shift times and reminders follow your phone’s 12- or 24-hour clock.
-• U.S. federal holidays.
 ```
 
-## Graphics
+## Recursos para Play Console
 
-| Recurso | Archivo | Requisito de Play |
-|---|---|---|
-| Icono | `icono-512.png` (el mismo de español) | 512×512 PNG RGBA de 32 bits |
-| Gráfico destacado | `en/feature-graphic.png` | 1024×500 PNG sin transparencia |
-| Capturas del teléfono | `en/screenshot-1` a `en/screenshot-5` (en ese orden) | 2 a 8, proporción máxima 2:1 |
+Usa el mismo icono y el mismo banner para ambos idiomas. Sube las [seis capturas de teléfono](promocionales/en-US/) en orden numérico. Cada PNG mide 1080 × 1920 píxeles. La [vista de conjunto](promocionales/vista-en-US.png) sirve solo para revisar el orden.
 
-Las capturas se tomaron con la app en inglés, datos de ejemplo de EE. UU.
-(feriados federales, pago cada dos semanas) y los mismos temas que las de
-español.
+| Recurso | Texto alternativo |
+|---|---|
+| [Icono de 512 × 512](icono-512.png) | Cream and gold calendar on a dark background. |
+| [Banner de 1024 × 500](banner-turnos-1024x500.png) | Rolendario between a nurse, an industrial worker, a security officer and a firefighter. Two suns and two moons show day and night shifts. |
+| [Captura 1](promocionales/en-US/screenshot-1-month-and-day.png) | Full month and selected day with shift hours, overtime, first aid training and a shift swap reminder. |
+| [Captura 2](promocionales/en-US/screenshot-2-month.png) | Monthly calendar with color-coded day shifts, night shifts and days off, plus holidays and paydays. |
+| [Captura 3](promocionales/en-US/screenshot-3-rotation.png) | Rotation setup for two day shifts, two night shifts and four days off, with hours and colors for each block. |
+| [Captura 4](promocionales/en-US/screenshot-4-marks.png) | Menu to add a note, day or night duty, overtime, on-call duty or training. |
+| [Captura 5](promocionales/en-US/screenshot-5-week.png) | Weekly view with overtime, first aid training and a reminder to swap shifts. |
+| [Captura 6](promocionales/en-US/screenshot-6-logbook.png) | Logbook with a search box, filters by type and upcoming notes and marks. |
 
 ## Cómo subirla en Play Console
 
@@ -87,8 +88,8 @@ español.
    predeterminado.
 3. **Llenar la traducción en-US.** En el selector de idioma de la ficha, elegir
    en-US y pegar el nombre, la descripción breve y la completa de este archivo.
-   Subir el gráfico destacado y las cinco capturas de `en/`. El icono es el
-   mismo para todos los idiomas.
+   Subir `banner-turnos-1024x500.png` y las seis capturas de `promocionales/en-US/`.
+   El icono es el mismo para todos los idiomas.
 4. **Abrir Estados Unidos.** *Producción* → *Países o regiones* → *Agregar
    países o regiones* → marcar **Estados Unidos**. Si la app está en prueba
    cerrada o interna, hacer lo mismo en esa pista.

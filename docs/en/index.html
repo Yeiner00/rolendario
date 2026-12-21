@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rolendario: rotating shift calendar for Android</title>
-<meta name="description" content="Free shift calendar app for rotating schedules: 24 on 48 off, 4 on 4 off, 2 days 2 nights 4 off, or your own cycle. Works offline, with no account and no ads.">
+<meta name="description" content="Rolendario is a free shift calendar for Android. Set up a 24-hour shift with 48 hours off or your own rotation. Log overtime and set reminders. No ads.">
 <link rel="canonical" href="https://yeiner00.github.io/rolendario/en/">
 <link rel="alternate" hreflang="es" href="https://yeiner00.github.io/rolendario/">
 <link rel="alternate" hreflang="en" href="https://yeiner00.github.io/rolendario/en/">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Rolendario">
 <meta property="og:title" content="Rolendario: rotating shift calendar for Android">
-<meta property="og:description" content="Free shift calendar app for rotating schedules: 24 on 48 off, 4 on 4 off, 2 days 2 nights 4 off, or your own cycle. Works offline, with no account and no ads.">
+<meta property="og:description" content="Rolendario is a free shift calendar for Android. Set up a 24-hour shift with 48 hours off or your own rotation. Log overtime and set reminders. No ads.">
 <meta property="og:url" content="https://yeiner00.github.io/rolendario/en/">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://yeiner00.github.io/rolendario/web/img/og.jpg">
@@ -24,14 +24,14 @@
 <meta property="og:image:alt" content="Rolendario. Illustration of healthcare, industrial, security and fire workers next to two suns and two moons, standing for day and night shifts.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="../web/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../web/landing.css">
-<script src="../web/landing.js" defer></script>
+<link rel="stylesheet" href="../web/landing.css?v=2">
+<script src="../web/landing.js?v=2" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "MobileApplication",
   "name": "Rolendario",
-  "description": "Free shift calendar app for rotating schedules: 24 on 48 off, 4 on 4 off, 2 days 2 nights 4 off, or your own cycle. Works offline, with no account and no ads.",
+  "description": "Rolendario is a free shift calendar for Android. Set up a 24-hour shift with 48 hours off or your own rotation. Log overtime and set reminders. No ads.",
   "url": "https://yeiner00.github.io/rolendario/en/",
   "downloadUrl": "https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario",
   "installUrl": "https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario",
@@ -90,15 +90,15 @@
 <main id="contenido">
 <section class="portada">
   <div>
-    <h1>Your rotating shifts on one calendar</h1>
-    <p class="entrada">Pick your rotation, mark what you’re on today, and Rolendario works out your day shifts, nights and days off for this month and the ones after it.</p>
+    <h1>Rotating shift calendar</h1>
+    <p class="entrada">Choose your rotation and select today’s place in the cycle. Rolendario calculates your shifts and days off.</p>
     <a class="boton" href="https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>Get it on Google Play</a>
-    <p class="requisito">Free for Android 7.0 or later. No ads, no account.</p>
+    <p class="requisito">Free for Android 7.0 or later. No ads or account required.</p>
   </div>
 
   <div class="demo" data-tema="marino" role="group" aria-label="Demo calendar">
     <fieldset class="roles">
-      <legend>Your rotation</legend>
+      <legend>Try a rotation</legend>
       <div class="opciones">
           <label><input type="radio" name="rol" value="2d2n4l" checked><span>2D-2N-4O</span></label>
           <label><input type="radio" name="rol" value="24x48"><span>24x48</span></label>
@@ -108,10 +108,11 @@
       </div>
     </fieldset>
     <fieldset class="hoy">
-      <legend>What are you on today?</legend>
+      <legend>Which day of the cycle is today?</legend>
+      <p class="detalle" aria-live="polite"></p>
       <div class="ciclo"></div>
     </fieldset>
-    <div class="pantalla">
+    <div class="pantalla" data-nosnippet>
       <div class="mes">
         <p aria-live="polite">December 2026</p>
         <div>
@@ -150,12 +151,12 @@
 
 <section class="roles-comunes">
   <div>
-    <h2>24x48, 8x8, <span class="junto">2D-2N-4O</span> or a cycle of your own</h2>
-    <p>A rotation is a run of days that repeats. Start from a shortcut and adjust each block, or build it from scratch.</p>
+    <h2>Shift rotations</h2>
+    <p>A rotation is a repeating pattern of shifts and days off. Choose a preset or create your own.</p>
     <dl>
         <div>
           <dt>24x48</dt>
-          <dd>One 24-hour shift, then 48 hours off. Common in fire, EMS and security work.</dd>
+          <dd>24 hours on, 48 hours off.</dd>
           <dd class="tira" aria-hidden="true"><span class="e-trabajo">24</span><span class="e-libre">O</span><span class="e-libre">O</span></dd>
         </div>
         <div>
@@ -165,7 +166,7 @@
         </div>
         <div>
           <dt>4x4 and 6x6</dt>
-          <dd>Start from the 8x8 shortcut and change how many days each block has.</dd>
+          <dd>Choose 8x8 and set both blocks to 4 or 6 days.</dd>
           <dd class="tira" aria-hidden="true"><span class="e-trabajo">W</span><span class="e-trabajo">W</span><span class="e-trabajo">W</span><span class="e-trabajo">W</span><span class="e-libre">O</span><span class="e-libre">O</span><span class="e-libre">O</span><span class="e-libre">O</span></dd>
         </div>
         <div>
@@ -180,22 +181,22 @@
         </div>
         <div>
           <dt>Your own</dt>
-          <dd>Combine the blocks you need, each with its own length, name, color and hours.</dd>
+          <dd>Set the length, hours, name and color of each block.</dd>
           <dd class="tira" aria-hidden="true"><span class="e-trabajo">M</span><span class="e-trabajo">M</span><span class="e-trabajo">M</span><span class="e-libre">O</span><span class="e-noche">N</span><span class="e-noche">N</span><span class="e-noche">N</span><span class="e-libre">O</span><span class="e-libre">O</span></dd>
         </div>
     </dl>
-    <p>Moving to a new rotation? Apply it from a start date and earlier days keep the one you had.</p>
+    <p>When your rotation changes, set a start date to keep your past shifts.</p>
   </div>
   <figure><img class="captura" src="../web/img/rol-en.webp" width="720" height="988" loading="lazy" alt="Set up rotation screen: 8x8, 24x48, 2D-2N-4O and M-A-N shortcuts, with a cycle of two days, two nights and four days off."></figure>
 </section>
 
 <section class="anotar">
-  <h2>Keep track of everything outside the rotation too</h2>
+  <h2>Extra shifts, overtime and notes</h2>
   <div>
     <article>
-      <h3>Marks and notes with reminders</h3>
+      <h3>Marks and reminders</h3>
       <div>
-        <p>Log what changes your day without touching the rotation. Each entry can have hours, a short description and one or more reminders, on the same day or in advance.</p>
+        <p>Log an extra shift on a day off without changing your rotation. Add the hours and set one or more reminders.</p>
         <ul class="insignias">
           <li><span style="--c:#d05206" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>Day duty</li>
           <li><span style="--c:#2563c9" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 3.2a9 9 0 1 0 10.6 10.6A7.2 7.2 0 0 1 10.2 3.2z"/></svg></span>Night duty</li>
@@ -207,61 +208,48 @@
       <div class="recorte"><img class="captura" src="../web/img/marcas-en.webp" width="720" height="1412" loading="lazy" alt="Menu to add a note, duty, overtime, on-call or training entry over the December calendar."></div>
     </article>
     <article>
-      <h3>A logbook you can search</h3>
-      <p>Which days did you work overtime this month? Filter by entry type or search by text, and the logbook lists them month by month.</p>
+      <h3>Logbook</h3>
+      <p>Search by keyword or filter by entry type to see when you worked overtime this month.</p>
       <div class="recorte"><img class="captura" src="../web/img/bitacora-en.webp" width="720" height="1306" loading="lazy" alt="Logbook with a search box, filters by entry type and a list of upcoming notes and marks."></div>
     </article>
   </div>
 </section>
 
 <section class="fechas">
-  <h2>Holidays and paydays on the same calendar</h2>
+  <h2>Holidays and paydays</h2>
   <div>
-    <h3>Holidays for 20 countries</h3>
-    <p>The app picks up your phone’s country, and you can change it at any time.</p>
-    <p class="paises">Argentina, Bolivia, Chile, Colombia, Costa Rica, Cuba, Dominican Republic, Ecuador, El Salvador, Guatemala, Honduras, Mexico, Nicaragua, Panama, Paraguay, Peru, Spain, United States, Uruguay and Venezuela.</p>
+    <h3>Holidays in 20 countries</h3>
+    <p>You can change the country in the app settings.</p>
+    <details>
+      <summary>View countries</summary>
+      <p class="paises">Argentina, Bolivia, Chile, Colombia, Costa Rica, Cuba, Dominican Republic, Ecuador, El Salvador, Guatemala, Honduras, Mexico, Nicaragua, Panama, Paraguay, Peru, Spain, United States, Uruguay and Venezuela.</p>
+    </details>
   </div>
   <div>
-    <h3>Your payday</h3>
-    <p>Weekly, every two weeks, twice a month or monthly. If it falls on a weekend or holiday, you can move it to the previous business day.</p>
-    <p class="fuente">In Costa Rica you can also see government pay dates for 2026 and 2027, taken from the National Treasury calendars (<a href="https://www.hacienda.go.cr/docs/CalendarioDeSalariosYPensiones2026.pdf">2026</a> and <a href="https://www.hacienda.go.cr/docs/Calendario_Salarios_y_Pensiones_2027.pdf">2027</a>).</p>
+    <h3>Pay frequency</h3>
+    <p>Set paydays weekly, every two weeks, twice a month or monthly. You can move weekend or holiday paydays to the previous business day.</p>
+    <p class="fuente">In Costa Rica, you can check government paydays from the National Treasury (<a href="https://www.hacienda.go.cr/docs/CalendarioDeSalariosYPensiones2026.pdf">2026</a> and <a href="https://www.hacienda.go.cr/docs/Calendario_Salarios_y_Pensiones_2027.pdf">2027</a>).</p>
   </div>
 </section>
 
 <section class="privacidad">
-  <h2>It has no permission to use the Internet</h2>
+  <h2>Works offline</h2>
   <div>
-    <p>Your shifts, notes and marks are stored on your phone. There are no accounts, ads or tracking, and the app works the same without a signal.</p>
-    <p>The code is open: you can <a href="https://github.com/Yeiner00/rolendario">read it on GitHub</a> or see the <a href="../privacy.html">privacy policy</a>.</p>
+    <p>Rolendario stores your data on your phone and doesn’t request internet access.</p>
+    <p><a href="https://github.com/Yeiner00/rolendario">Source code on GitHub</a> · <a href="../privacy.html">Privacy policy</a></p>
   </div>
 </section>
 
 <section class="preguntas">
-  <h2>Common questions</h2>
+  <h2>Frequently asked questions</h2>
   <dl>
-    <div>
-      <dt>What is Rolendario?</dt>
-      <dd>A free shift calendar app for Android. It’s made for people on rotating shifts in healthcare, security, manufacturing, firefighting or any job with a repeating schedule.</dd>
-    </div>
-    <div>
-      <dt>Does it work for 4 on 4 off, 24 on 48 off or 2 days, 2 nights, 4 off?</dt>
-      <dd>Yes. It has shortcuts for 8x8, 24x48, 2D-2N-4O and morning, afternoon and night. For others, such as 4x4 or 6x6, change the number of days in each block.</dd>
-    </div>
-    <div>
-      <dt>Does it work offline?</dt>
-      <dd>Yes, always. The app doesn’t ask for permission to connect.</dd>
-    </div>
-    <div>
-      <dt>How much does it cost?</dt>
-      <dd>Nothing. It’s free and has no ads.</dd>
-    </div>
     <div>
       <dt>Is there an iPhone version?</dt>
       <dd>No. Rolendario is only available for Android 7.0 or later.</dd>
     </div>
     <div>
       <dt>What happens to my shifts if I switch phones?</dt>
-      <dd>Depending on your settings, Android can include the app’s data in your backup or transfer it straight to the new phone.</dd>
+      <dd>Depending on your settings, Android may back up your data or transfer it to your new phone.</dd>
     </div>
     <div>
       <dt>Which languages does it support?</dt>
@@ -271,7 +259,7 @@
 </section>
 
 <section class="cierre">
-  <h2>Your next shift, in plain sight</h2>
+  <h2>Rolendario for Android</h2>
   <a class="boton" href="https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>Get it on Google Play</a>
   <img src="../web/img/banner.webp" width="1024" height="500" loading="lazy" alt="Rolendario. Illustration of healthcare, industrial, security and fire workers next to two suns and two moons, standing for day and night shifts.">
 </section>

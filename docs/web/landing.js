@@ -22,6 +22,14 @@
     'mtn': [M, M, T, T, N, N, L, L, L],
   };
 
+  const textos = {
+    '2d2n4l': t('2 días, 2 noches y 4 libres', '2 day shifts, 2 nights, 4 days off'),
+    '24x48': t('24 horas de trabajo y 48 de descanso', '24 hours on, 48 hours off'),
+    '8x8': t('8 días de trabajo y 8 libres', '8 days on, 8 days off'),
+    '6x6': t('6 días de trabajo y 6 libres', '6 days on, 6 days off'),
+    'mtn': t('2 mañanas, 2 tardes, 2 noches y 3 libres', '2 mornings, 2 afternoons, 2 nights, 3 days off')
+  };
+
   const celdas = [...demo.querySelectorAll('td')];
   const titulo = demo.querySelector('.mes p');
   const leyenda = demo.querySelector('.leyenda');
@@ -59,6 +67,8 @@
   }
 
   function armarCiclo() {
+    const detalle = demo.querySelector('.detalle');
+    if (detalle) detalle.textContent = textos[marcado('rol')];
     // Los ciclos largos van en dos filas: una de trabajo y otra de días libres.
     ciclo.style.setProperty('--dias', rol.length > 9 ? rol.length / 2 : rol.length);
     ciclo.innerHTML = rol.map(([clase, letra, estado], i) =>

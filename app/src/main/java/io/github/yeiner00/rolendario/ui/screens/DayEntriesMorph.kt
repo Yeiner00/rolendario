@@ -30,6 +30,7 @@ import androidx.compose.ui.util.lerp
 import io.github.yeiner00.rolendario.R
 import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
 import io.github.yeiner00.rolendario.ui.theme.Spacing
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 private const val REST_COLUMNS = 2
@@ -42,11 +43,10 @@ private const val REST_CELLS = 6
 internal val EntryPadding = 1.dp
 private val RestPadding = 2.dp
 
-/**
- * Abierto el panel sobra sitio: cada cosa crece hasta este tamaño (el nombre, de 14 a 16 sp) y gana
- * aire arriba y abajo. Las dos cosas siguen al dedo.
- */
-internal const val OPEN_SCALE = 16f / 14f
+/** A media altura el nombre puede crecer desde bodyMedium hasta el tamaño del panel abierto. */
+private const val BASE_SP = 14f
+private const val OPEN_SP = 16f
+internal const val OPEN_SCALE = OPEN_SP / BASE_SP
 internal val OpenPadding = 5.dp
 
 /** Más cosas que estas en un día usan la lista perezosa, sin acomodo. */
@@ -62,13 +62,17 @@ internal class PanelExpansion(
     private val expandedPx: Float
 ) {
     val rangePx: Float get() = (expandedPx - normalPx).coerceAtLeast(0f)
-    val extraPx: Float get() {
+    private val extraPx: Float get() {
         val offset = state.offset
         if (offset.isNaN()) return if (state.targetValue == DayPanelAnchor.Expanded) rangePx else 0f
         return (offset - normalPx).coerceIn(0f, rangePx)
     }
     /** 0 a media altura, 1 abierto del todo. */
     val progress: Float get() = if (rangePx > 0f) extraPx / rangePx else 1f
+
+    // El contenedor redondea su altura total. Usar el mismo redondeo evita que el espacio
+    // de reposo oscile un píxel durante el arrastre en pantallas con densidad fraccionaria.
+    val extraHeight: Int get() = (normalPx + extraPx).roundToInt() - normalPx.roundToInt()
 }
 
 private fun smooth(value: Float): Float = value.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
@@ -100,10 +104,32 @@ internal class DayPanelEntry(val key: Any, val modifier: Modifier, val content: 
  * Cómo van las cosas a media altura, decidido al medir: en lista, cada una con el alto que le toca
  * ([heights], con su relleno), o en dos [columns]. Cada cosa lo lee al medirse, en el mismo paso.
  */
-private class RestPlan {
+private class RestPlan(count: Int) {
     var columns = true
-    var heights = IntArray(0)
+    val heights = IntArray(count)
+    var scale = 1f
 }
+
+/**
+ * La versión abierta ya incluye los saltos de línea, los íconos y la escala de letra de
+ * Android. Si cabe entera, se usa esa misma capa desde el reposo. Si no, la versión de
+ * 14 sp aprovecha todo el ancho y reparte las líneas como antes.
+ */
+internal fun adaptiveEntryScale(openHeights: IntArray, available: Int, openPadding: Int, restPadding: Int): Float {
+    if (openHeights.size !in 1..4) return 1f
+    var size = OPEN_SP - (openHeights.size - 1) * 0.5f
+    while (size > BASE_SP) {
+        val scale = size / BASE_SP
+        var used = 0
+        for (height in openHeights) used += scaledEntryHeight(height, scale, openPadding, restPadding)
+        if (used <= available) return scale
+        size -= 0.5f
+    }
+    return 1f
+}
+
+private fun scaledEntryHeight(height: Int, scale: Float, openPadding: Int, restPadding: Int): Int =
+    ceil((height - 2 * openPadding) * (scale / OPEN_SCALE)).toInt() + 2 * restPadding
 
 /**
  * Las cosas del día entre sus dos acomodos. Abierto el panel, una lista con todo su texto; a media
@@ -120,8 +146,8 @@ internal fun DayEntriesMorph(entries: List<DayPanelEntry>, contentKey: Any, expa
     // Más de seis no caben en la lista a media altura: van directo a las columnas.
     val glances = entries.size <= REST_CELLS
     val lineHeight = MaterialTheme.typography.bodyMedium.lineHeight
-    val plan = remember { RestPlan() }
-    val policy = remember(contentKey, entries.size, expansion, lineHeight) {
+    val plan = remember(contentKey, entries.size, expansion, lineHeight) { RestPlan(entries.size) }
+    val policy = remember(plan) {
         DayEntriesMeasurePolicy(entries.size, shown, glances, plan, expansion, lineHeight)
     }
     Layout(
@@ -151,11 +177,13 @@ private class DayEntriesMeasurePolicy(
     private var measuredWidth = -1
     private var measuredDensity = 0f
     private var measuredFontScale = 0f
+    private var plannedHeight = -1
 
     private fun MeasureScope.measureHeights(measurables: List<Measurable>, width: Int) {
         if (width != measuredWidth || density != measuredDensity || fontScale != measuredFontScale) {
             listHeights = IntArray(count) { measurables[it].maxIntrinsicHeight(width) }
-            glanceHeights = if (glances) IntArray(count) { measurables[it].minIntrinsicHeight(width) } else IntArray(0)
+            glanceHeights = IntArray(0)
+            plannedHeight = -1
             measuredWidth = width
             measuredDensity = density
             measuredFontScale = fontScale
@@ -167,12 +195,28 @@ private class DayEntriesMeasurePolicy(
      * tienen más que decir, luego la tercera, mientras quepan. Si ni a una línea caben todas, dos
      * columnas.
      */
-    private fun planRest(restHeight: Int, row: Int, line: Int) {
+    private fun MeasureScope.planRest(measurables: List<Measurable>, restHeight: Int) {
+        if (plannedHeight == restHeight) return
+        plannedHeight = restHeight
+        val line = lineHeight.roundToPx()
+        val padding = EntryPadding.roundToPx()
+        val row = line + 2 * padding
         var free = restHeight - count * row
         plan.columns = !glances || free < 0
-        if (plan.heights.size != count) plan.heights = IntArray(count)
-        plan.heights.fill(row)
+        plan.scale = 1f
         if (plan.columns) return
+        val openPadding = OpenPadding.roundToPx()
+        plan.scale = adaptiveEntryScale(listHeights, restHeight, openPadding, padding)
+        if (plan.scale > 1f) {
+            for (i in 0 until count) {
+                plan.heights[i] = scaledEntryHeight(listHeights[i], plan.scale, openPadding, padding)
+            }
+            return
+        }
+        if (glanceHeights.isEmpty()) {
+            glanceHeights = IntArray(count) { measurables[it].minIntrinsicHeight(measuredWidth) }
+        }
+        plan.heights.fill(row)
         var given = true
         while (given) {
             given = false
@@ -196,9 +240,8 @@ private class DayEntriesMeasurePolicy(
         val across = morphAcross(progress)
 
         // A media altura: se calcula con el alto que tiene el panel ahí, no con el del gesto.
-        val restHeight = (viewport - expansion.extraPx.roundToInt()).coerceAtLeast(0)
-        val glanceRow = lineHeight.roundToPx() + 2 * EntryPadding.roundToPx()
-        planRest(restHeight, glanceRow, lineHeight.roundToPx())
+        val restHeight = (viewport - expansion.extraHeight).coerceAtLeast(0)
+        planRest(measurables, restHeight)
         val columnGap = Spacing.s.roundToPx()
         val columnWidth = restColumnWidth(width, columnGap)
         val spacing = Spacing.xs.roundToPx()
@@ -264,8 +307,8 @@ private fun restColumnWidth(width: Int, gap: Int) = ((width - gap) / REST_COLUMN
 @Composable
 private fun MorphingEntry(entry: DayPanelEntry, index: Int, startsAtRest: Boolean, glances: Boolean,
                           plan: RestPlan, expansion: PanelExpansion) {
-    val policy = remember(expansion, plan, index) { MorphingEntryMeasurePolicy(expansion, plan, index) }
     val density = LocalDensity.current
+    val policy = remember(expansion, plan, index, density) { MorphingEntryMeasurePolicy(expansion, plan, index) }
     val grown = remember(density) { Density(density.density * OPEN_SCALE, density.fontScale) }
     Layout(
         modifier = entry.modifier.clipToBounds(),
@@ -292,24 +335,30 @@ private class MorphingEntryMeasurePolicy(
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val full = measurables[0].measure(Constraints.fixedWidth(constraints.maxWidth))
+        val restScale = plan.scale
         // En la lista va a lo ancho y con el alto que le tocó, que corta el texto con "…"; en
         // columna, en su mitad.
         val glance = !plan.columns && measurables.size > 2
         // Si cabe en una línea aun crecida, basta con agrandar la de media altura: es el mismo texto
         // en el mismo sitio y no hay dos versiones que se crucen.
-        if (glance && checkedWidth != constraints.maxWidth) {
+        if (glance && restScale == 1f && checkedWidth != constraints.maxWidth) {
             oneLine = measurables[2].maxIntrinsicWidth(Constraints.Infinity) * OPEN_SCALE <= constraints.maxWidth
             checkedWidth = constraints.maxWidth
         }
         val single = glance && oneLine
-        val glanceText = (plan.heights.getOrElse(index) { 0 } - 2 * EntryPadding.roundToPx()).coerceAtLeast(0)
-        val short = if (glance) measurables[2].measure(Constraints(minWidth = constraints.maxWidth,
-                maxWidth = constraints.maxWidth, maxHeight = glanceText))
-            else measurables.getOrNull(1)?.measure(
+        val short = when {
+            restScale > 1f -> null // La versión completa sirve para todo el gesto.
+            glance -> {
+                val glanceText = (plan.heights[index] - 2 * EntryPadding.roundToPx()).coerceAtLeast(0)
+                measurables[2].measure(Constraints(minWidth = constraints.maxWidth,
+                    maxWidth = constraints.maxWidth, maxHeight = glanceText))
+            }
+            else -> measurables.getOrNull(1)?.measure(
                 Constraints.fixedWidth(restColumnWidth(constraints.maxWidth, Spacing.s.roundToPx())))
+        }
         return layout(constraints.minWidth, constraints.minHeight) {
             val progress = expansion.progress
-            val grow = lerp(1f, OPEN_SCALE, morphDown(progress))
+            val grow = lerp(restScale, OPEN_SCALE, morphDown(progress))
             // Las dos versiones comparten la primera línea: sus textos caen siempre en el mismo sitio.
             val restTop = (if (glance) EntryPadding else RestPadding).roundToPx()
             val top = lerp(restTop, OpenPadding.roundToPx(), morphDown(progress))

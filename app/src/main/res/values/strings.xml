@@ -271,6 +271,27 @@
     <string name="mark_icon_groups">Compañeros</string>
     <string name="mark_icon_money">Dinero</string>
     <string name="mark_icon_star">Estrella</string>
+    <string name="mark_icon_cake">Cumpleaños</string>
+    <string name="mark_icon_heart">Corazón</string>
+    <string name="mark_icon_gift">Regalo</string>
+    <string name="mark_icon_home">Casa</string>
+    <string name="mark_icon_pets">Mascotas</string>
+    <string name="mark_icon_baby">Bebé</string>
+    <string name="mark_icon_work">Trabajo</string>
+    <string name="mark_icon_tools">Reparaciones</string>
+    <string name="mark_icon_shopping">Compras</string>
+    <string name="mark_icon_meal">Comida</string>
+    <string name="mark_icon_coffee">Café</string>
+    <string name="mark_icon_medicine">Medicamentos</string>
+    <string name="mark_icon_gym">Ejercicio</string>
+    <string name="mark_icon_soccer">Fútbol</string>
+    <string name="mark_icon_music">Música</string>
+    <string name="mark_icon_movies">Cine</string>
+    <string name="mark_icon_bus">Autobús</string>
+    <string name="mark_icon_flight">Vuelo</string>
+    <string name="mark_icon_beach">Vacaciones</string>
+    <string name="mark_icons_more">Ver más íconos</string>
+    <string name="mark_icons_less">Ver menos íconos</string>
     <string name="mark_color_orange">Naranja</string>
     <string name="mark_color_blue">Azul</string>
     <string name="mark_color_green">Verde</string>
@@ -279,6 +300,8 @@
     <string name="mark_color_pink">Rosa</string>
     <string name="mark_color_brown">Café</string>
     <string name="mark_color_slate">Pizarra</string>
+    <string name="mark_color_gold">Dorado</string>
+    <string name="mark_color_sky">Celeste</string>
     <string name="mark_color_neutral">Gris</string>
 
     <!-- Bitácora -->

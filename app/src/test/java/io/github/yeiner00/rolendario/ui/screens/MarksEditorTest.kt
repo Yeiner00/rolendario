@@ -55,6 +55,72 @@ class MarksEditorTest {
         assertTrue(dismissed)
     }
 
+    private fun assertAlignedChoices() {
+        fun bounds(tag: String) = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+        val field = bounds("mark_form_name")
+        val icons = MarkIcons.common.map { bounds("mark_icon_${it.key}") }
+        val colors = MarkPalette.pickerColors.map { bounds("mark_color_${it.key}") }
+        assertEquals(MarkPalette.colors.toSet(), MarkPalette.pickerColors.toSet())
+        assertEquals(15, icons.size)
+        assertEquals(10, colors.size)
+        for (row in (icons + colors).chunked(5)) {
+            assertEquals(1, row.map { it.top }.distinct().size)
+            assertEquals((row.first().left - field.left).value, (field.right - row.last().right).value, 1f)
+            row.forEachIndexed { i, box ->
+                assertEquals(icons[i].left.value, box.left.value, 1f)
+                assertEquals(48f, (box.right - box.left).value, 1f)
+            }
+        }
+    }
+
+    @Test fun iconsAndColorsShareColumnsAndNewColorsCanBeSaved() {
+        show()
+        rule.onNodeWithTag("mark_new").performScrollTo().performClick()
+        assertAlignedChoices()
+        rule.onNodeWithTag("mark_form_name").performTextInput("Fiesta")
+        rule.onNodeWithTag("mark_color_gold").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_form_save").performClick()
+        assertEquals("gold", marks.single().color)
+        rule.onNodeWithTag("mark_row_m0").performClick()
+        rule.onNodeWithTag("mark_color_gold").assertIsSelected()
+        rule.onNodeWithTag("mark_color_sky").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_form_save").performClick()
+        assertEquals("sky", marks.single().color)
+    }
+
+    @Test fun birthdayIsAvailableWithoutExpandingAndHasNoDefaultAlarm() {
+        show()
+        rule.onNodeWithTag("mark_suggestion_Cumpleaños").performScrollTo().performClick()
+        assertEquals(MarkDraft("Cumpleaños", "cake", color = "pink"), marks.single().draft)
+        rule.onNodeWithTag("mark_suggestion_Cumpleaños").assertDoesNotExist()
+        rule.onNodeWithTag("mark_row_m0").performClick()
+        rule.onNodeWithTag("mark_icon_cake").assertContentDescriptionEquals("Cumpleaños").assertIsSelected()
+        rule.onNodeWithTag("mark_icon_pets").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "+w320dp-h568dp-mdpi")
+    fun extraIconStaysVisibleWhenCollapsedAndWhenReopeningOnSmallScreens() {
+        show()
+        rule.onNodeWithTag("mark_new").performScrollTo().performClick()
+        assertAlignedChoices()
+        rule.onNodeWithTag("mark_form_name").performTextInput("Viaje")
+        rule.onNodeWithText("Ver más íconos").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_icon_flight").performScrollTo().performClick()
+        rule.onNodeWithText("Ver menos íconos").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_icon_flight").performScrollTo().assertIsSelected()
+        rule.onNodeWithTag("mark_icon_beach").assertDoesNotExist()
+        rule.onNodeWithTag("mark_form_save").performClick()
+        assertEquals("flight", marks.single().icon)
+        rule.onNodeWithTag("mark_row_m0").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_icon_flight").performScrollTo().assertIsSelected()
+        rule.onNodeWithTag("mark_form_mode_letters").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_icons_toggle").assertDoesNotExist()
+        rule.onNodeWithTag("mark_form_mode_icon").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_icon_flight").assertIsSelected()
+        rule.onNodeWithTag("mark_icon_star").performScrollTo().performClick()
+        rule.onNodeWithTag("mark_icon_flight").assertDoesNotExist()
+    }
+
     @Test fun `a new mark with letters, color and hours`() {
         show(Mark.guard(GuardShift.DAY))
         rule.onNodeWithTag("mark_new").performScrollTo().performClick()

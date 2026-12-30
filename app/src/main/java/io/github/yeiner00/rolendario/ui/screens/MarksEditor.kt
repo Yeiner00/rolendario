@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -71,7 +72,8 @@ internal fun markSuggestions(resources: Resources) = listOf(
     MarkSuggestion(MarkDraft(resources.getString(R.string.mark_on_call), "phone", color = "teal")),
     MarkSuggestion(MarkDraft(resources.getString(R.string.mark_double_shift), "groups",
         resources.getString(R.string.mark_double_shift_letters), "red")),
-    MarkSuggestion(MarkDraft(resources.getString(R.string.mark_training), "school", color = "brown", defaultAlerts = "1@19:00"))
+    MarkSuggestion(MarkDraft(resources.getString(R.string.mark_training), "school", color = "brown", defaultAlerts = "1@19:00")),
+    MarkSuggestion(MarkDraft(resources.getString(R.string.mark_icon_cake), "cake", color = "pink"))
 )
 
 /** Las sugerencias que todavía se pueden agregar: ninguna marca del catálogo lleva su nombre. */
@@ -239,6 +241,7 @@ private fun MarkForm(
     val start = mark?.draft ?: MarkDraft("", "star", color = firstFreeColor(marks))
     var name by rememberSaveable(formKey) { mutableStateOf(start.name) }
     var icon by rememberSaveable(formKey) { mutableStateOf(start.icon) }
+    var showMoreIcons by rememberSaveable(formKey) { mutableStateOf(false) }
     var useLetters by rememberSaveable(formKey) { mutableStateOf(start.letters != null) }
     var letters by rememberSaveable(formKey) { mutableStateOf(start.letters.orEmpty()) }
     var color by rememberSaveable(formKey) { mutableStateOf(start.color) }
@@ -282,18 +285,12 @@ private fun MarkForm(
                         modifier = Modifier.fillMaxWidth().testTag("mark_form_letters")
                     )
                 } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        MarkIcons.all.forEach { option ->
-                            ChoiceCircle(selected = option.key == icon, label = stringResource(option.labelRes), tag = "mark_icon_${option.key}",
-                                onClick = { icon = option.key }) {
-                                MarkBadge(preview.copy(icon = option.key, letters = null), size = 32.dp)
-                            }
-                        }
-                    }
+                    MarkIconPicker(preview, showMoreIcons, onSelect = { icon = it },
+                        onToggle = { showMoreIcons = !showMoreIcons })
                 }
                 FormLabel(stringResource(R.string.mark_color))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    MarkPalette.colors.forEach { option ->
+                MarkChoiceGrid {
+                    MarkPalette.pickerColors.forEach { option ->
                         ChoiceCircle(selected = option.key == color, label = stringResource(option.labelRes), tag = "mark_color_${option.key}",
                             onClick = { color = option.key }) {
                             Box(Modifier.size(32.dp).clip(CircleShape).background(option.badge), contentAlignment = Alignment.Center) {
@@ -325,6 +322,47 @@ private fun MarkForm(
         },
         dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.cancel)) } }
     )
+}
+
+@Composable
+private fun MarkIconPicker(preview: Mark, expanded: Boolean, onSelect: (String) -> Unit, onToggle: () -> Unit) {
+    val options = remember(preview.icon, expanded) {
+        // Al plegar o volver a editar, la opción elegida sigue visible y conserva su aro.
+        val extra = MarkIcons.more.find { it.key == preview.icon }
+        when {
+            expanded -> MarkIcons.common + MarkIcons.more
+            extra != null -> MarkIcons.common.dropLast(1) + extra
+            else -> MarkIcons.common
+        }
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        MarkChoiceGrid {
+            options.forEach { option ->
+                ChoiceCircle(selected = option.key == preview.icon, label = stringResource(option.labelRes), tag = "mark_icon_${option.key}",
+                    onClick = { onSelect(option.key) }) {
+                    MarkBadge(preview.copy(icon = option.key), size = 32.dp)
+                }
+            }
+        }
+        TextButton(onClick = onToggle, modifier = Modifier.testTag("mark_icons_toggle")) {
+            Text(stringResource(if (expanded) R.string.mark_icons_less else R.string.mark_icons_more))
+            Icon(painterResource(R.drawable.symbol_keyboard_arrow_right), contentDescription = null,
+                modifier = Modifier.size(18.dp).rotate(if (expanded) -90f else 90f))
+        }
+    }
+}
+
+@Composable
+private fun MarkChoiceGrid(content: @Composable () -> Unit) {
+    // Cinco columnas de 48 dp, con el espacio sobrante repartido también en los bordes.
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        FlowRow(
+            modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
+            maxItemsInEachRow = 5,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+        ) { content() }
+    }
 }
 
 @Composable

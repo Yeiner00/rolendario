@@ -265,6 +265,27 @@
     <string name="mark_icon_groups">Coworkers</string>
     <string name="mark_icon_money">Money</string>
     <string name="mark_icon_star">Star</string>
+    <string name="mark_icon_cake">Birthday</string>
+    <string name="mark_icon_heart">Heart</string>
+    <string name="mark_icon_gift">Gift</string>
+    <string name="mark_icon_home">Home</string>
+    <string name="mark_icon_pets">Pets</string>
+    <string name="mark_icon_baby">Baby</string>
+    <string name="mark_icon_work">Work</string>
+    <string name="mark_icon_tools">Repairs</string>
+    <string name="mark_icon_shopping">Shopping</string>
+    <string name="mark_icon_meal">Meal</string>
+    <string name="mark_icon_coffee">Coffee</string>
+    <string name="mark_icon_medicine">Medication</string>
+    <string name="mark_icon_gym">Exercise</string>
+    <string name="mark_icon_soccer">Soccer</string>
+    <string name="mark_icon_music">Music</string>
+    <string name="mark_icon_movies">Movies</string>
+    <string name="mark_icon_bus">Bus</string>
+    <string name="mark_icon_flight">Flight</string>
+    <string name="mark_icon_beach">Vacation</string>
+    <string name="mark_icons_more">Show more icons</string>
+    <string name="mark_icons_less">Show fewer icons</string>
     <string name="mark_color_orange">Orange</string>
     <string name="mark_color_blue">Blue</string>
     <string name="mark_color_green">Green</string>
@@ -273,6 +294,8 @@
     <string name="mark_color_pink">Pink</string>
     <string name="mark_color_brown">Brown</string>
     <string name="mark_color_slate">Slate</string>
+    <string name="mark_color_gold">Gold</string>
+    <string name="mark_color_sky">Sky blue</string>
     <string name="mark_color_neutral">Gray</string>
 
     <!-- Bitácora -->
@@ -521,5 +544,6 @@
     <string name="hours_start">Start time</string>
     <string name="hours_end">End time</string>
     <string name="mark_defaults">Default settings</string>
-    <string name="day_more_entries">+%1$d more</string>
+    <!-- “more” is invariant in English, e.g. +1 more and +2 more. -->
+    <string name="day_more_entries" tools:ignore="PluralsCandidate">+%1$d more</string>
 </resources>

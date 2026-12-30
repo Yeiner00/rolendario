@@ -1,16 +1,24 @@
 package io.github.yeiner00.rolendario.ui.screens
 
 import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.yeiner00.rolendario.data.entity.DayNote
 import io.github.yeiner00.rolendario.data.entity.GuardShift
@@ -20,6 +28,7 @@ import io.github.yeiner00.rolendario.ui.calendar.DayPanelAnchor
 import io.github.yeiner00.rolendario.ui.theme.RolendarioTheme
 import io.github.yeiner00.rolendario.ui.viewmodel.NoteListState
 import java.time.LocalDate
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -73,7 +82,7 @@ class DayEntriesMorphTest {
             .onFirst().fetchSemanticsNode()
         if (!nameOnly) return node.size.width + 22f
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        check(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
         val text = layouts.first().layoutInput.text.text
         val end = text.indexOf('\u2002').takeIf { it > 0 } ?: text.length
         return layouts.first().getBoundingBox(end - 1).right + 22f
@@ -87,12 +96,94 @@ class DayEntriesMorphTest {
         rule.waitForIdle()
     }
 
+    @Test fun `entry size steps down by half a point and never below the base size`() {
+        for ((index, sp) in listOf(16f, 15.5f, 15f, 14.5f, 14f, 14f).withIndex()) {
+            val scale = adaptiveEntryScale(IntArray(index + 1) { 33 }, 220, 5, 1)
+            assertEquals(sp, 14f * scale, .001f)
+        }
+        // Con cuatro líneas de 23 px y dos de margen, el máximo que cabe es 15 sp.
+        assertEquals(15f, 14f * adaptiveEntryScale(intArrayOf(102), 89, 5, 1), .001f)
+        assertEquals(1f, adaptiveEntryScale(intArrayOf(102), 84, 5, 1), 0f)
+    }
+
+    @Test fun `one entry uses the open size and adapts again after an edit`() {
+        show(1)
+        val initial = bounds("0").height
+        assertEquals(25f, initial, 1f)
+        progressTo(1f)
+        assertEquals(initial + 8f, bounds("0").height, 1f)
+        progressTo(0f)
+        rule.runOnIdle { notes.value = listOf(DayNote("0", date.toString(), "Cita ".repeat(120))) }
+        assertEquals(102f, bounds("0").height, 1f)
+        rule.runOnIdle { notes.value = marks(1) }
+        assertEquals(initial, bounds("0").height, 0f)
+    }
+
+    @Test fun `icons follow the shared scale when entries are added and the panel expands`() {
+        show(1)
+        // El árbol sin fusionar incluye también las variantes que no se colocaron.
+        fun glyphHeight() = rule.onAllNodes(
+            hasTestTag("entry_glyph") and hasAnyAncestor(hasTestTag("note_0")), useUnmergedTree = true
+        ).fetchSemanticsNodes().single { it.boundsInRoot.height > 0f }.boundsInRoot.height
+        val openSize = glyphHeight()
+        assertEquals(23f, openSize, 1f)
+        for (count in 2..4) {
+            rule.runOnIdle { notes.value = marks(count) }
+            assertEquals(openSize * (16f - (count - 1) * .5f) / 16f, glyphHeight(), .1f)
+        }
+        progressTo(.5f)
+        assertEquals(openSize * 15.25f / 16f, glyphHeight(), .1f)
+        progressTo(1f)
+        assertEquals(openSize, glyphHeight(), .1f)
+    }
+
+    @Test fun `adaptive entries reuse their text measurements while opening and closing`() {
+        drag = AnchoredDraggableState(DayPanelAnchor.Normal).apply {
+            updateAnchors(DraggableAnchors {
+                DayPanelAnchor.Normal at 112.5f
+                DayPanelAnchor.Expanded at 512.5f
+            })
+        }
+        val expansion = PanelExpansion(drag, 112.5f, 512.5f)
+        var measures = 0
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1.3f)) {
+                RolendarioTheme {
+                    val entries = List(2) { i ->
+                        DayPanelEntry(i, Modifier) { modifier, _ ->
+                            Text("Apunte $i", style = MaterialTheme.typography.bodyMedium,
+                                modifier = modifier.layout { measurable, constraints ->
+                                    measures++
+                                    val text = measurable.measure(constraints)
+                                    layout(text.width, text.height) { text.place(0, 0) }
+                                })
+                        }
+                    }
+                    DayEntriesMorph(entries, "prueba", expansion, Modifier.fillMaxWidth().layout { child, constraints ->
+                        val height = drag.offset.roundToInt()
+                        val body = child.measure(constraints.copy(minHeight = height, maxHeight = height))
+                        layout(body.width, height) { body.place(0, 0) }
+                    })
+                }
+            }
+        }
+        rule.waitForIdle()
+        val recomposer = Recomposer.runningRecomposers.value.single()
+        val before = recomposer.changeCount
+        val measured = measures
+        assertTrue(measured > 0)
+        for (step in 1..20) progressTo(step / 20f)
+        for (step in 19 downTo 0) progressTo(step / 20f)
+        assertEquals(measured, measures)
+        assertEquals(before, recomposer.changeCount)
+    }
+
     @Test fun `at rest a few entries sit in one list, a line each`() {
         show(4)
         val boxes = ids().map(::bounds)
         for (box in boxes) assertEquals(boxes[0].left, box.left, 0f)
         for (i in 1 until boxes.size) assertEquals(boxes[i - 1].bottom, boxes[i].top, 1f)
-        for (box in boxes) assertEquals(22f, box.height, 1f)
+        for (box in boxes) assertEquals(23f, box.height, 1f)
         rule.onNodeWithTag("day_more_entries").assertDoesNotExist()
     }
 

@@ -53,13 +53,13 @@ Rolendario is an independent app and does not represent any government or public
 Source code · https://github.com/Yeiner00/rolendario
 ```
 
-## Release notes for 2.1 (290/500)
+## Release notes for 2.2 (314/500)
 
 ```
-• Set multiple reminders for a note or mark, including reminders on earlier days.
-• Move an entry to another date and adjust its reminders separately.
-• Use Rolendario in English or Spanish and see U.S. federal holidays.
-• Shift times and reminders follow your phone’s 12- or 24-hour clock.
+• Swipe the day card sideways to change dates or up to see the details. Text adjusts to the available space.
+• Customize your marks with 19 new icons, including a birthday cake, and two new colors.
+• Set the hours for each shift in your rotation.
+• Browse the logbook by month and keep the next seven days in view.
 ```
 
 ## Recursos para Play Console
@@ -79,7 +79,7 @@ Usa el mismo icono y el mismo banner para ambos idiomas. Sube las [seis capturas
 
 ## Cómo subirla en Play Console
 
-1. **Generar la versión 2.1.** `versionCode` ya está en 4. Correr
+1. **Generar la versión 2.2.** `versionCode` ya está en 5. Correr
    `scripts/Build-Release.ps1` y guardar el AAB que genera.
 2. **Agregar el inglés a la ficha.** Play Console → Rolendario → *Crecimiento
    de usuarios* → *Presencia en la tienda* → *Ficha principal de Play Store* →
@@ -94,7 +94,7 @@ Usa el mismo icono y el mismo banner para ambos idiomas. Sube las [seis capturas
    países o regiones* → marcar **Estados Unidos**. Si la app está en prueba
    cerrada o interna, hacer lo mismo en esa pista.
 5. **Publicar la versión.** En la pista que uses, *Crear nueva versión*, subir
-   el AAB 2.1 y escribir las notas en los dos idiomas: en-US las de este
+   el AAB 2.2 y escribir las notas en los dos idiomas: en-US las de este
    archivo, es-419 las de `ficha.md`.
 6. **Revisar y enviar.** *Resumen de publicación* → enviar a revisión. La
    política de privacidad es una sola URL para toda la app: la de español ya

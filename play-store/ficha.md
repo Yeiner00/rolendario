@@ -53,13 +53,13 @@ Rolendario es una aplicación independiente y no representa a ningún gobierno n
 Código abierto · https://github.com/Yeiner00/rolendario
 ```
 
-## Novedades de la versión 2.1 (304/500)
+## Novedades de la versión 2.2 (362/500)
 
 ```
-• Programa varios avisos para un mismo apunte o marca, incluso en días anteriores.
-• Mueve un registro a otra fecha y ajusta sus avisos por separado.
-• Usa Rolendario en español o inglés y consulta los feriados de Estados Unidos.
-• Los horarios y avisos respetan el formato de 12 o 24 horas del teléfono.
+• Desliza la tarjeta del día hacia los lados para cambiar de fecha. Sube la tarjeta para ver los detalles. El texto se adapta al espacio disponible.
+• Personaliza tus marcas con 19 íconos nuevos, incluido el pastel de cumpleaños, y dos colores más.
+• Ajusta el horario de cada turno de tu rol.
+• Consulta la Bitácora por mes y ten a mano los próximos siete días.
 ```
 
 ## Recursos para Play Console

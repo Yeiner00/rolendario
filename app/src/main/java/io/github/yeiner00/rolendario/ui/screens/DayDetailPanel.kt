@@ -158,7 +158,7 @@ internal fun DayDetailPanel(
                     DayNoticeRow(payInfo, payColors.icon, diamond = false, maxLines = form.noticeLines, modifier = rowModifier)
                 })
                 if (!notesLoading && !notesError) remember(notes, catalog) { dayEntryOrder(notes, catalog) }.forEach { note ->
-                    add(DayPanelEntry("note_${note.id}", dayNoteModifier(note, onEditNote)) { rowModifier, form ->
+                    add(DayPanelEntry("note_${note.id}", Modifier.editDayNote(note, onEditNote)) { rowModifier, form ->
                         // Igual a media altura y abierta; en columna, el nombre solo.
                         when (form) {
                             EntryForm.Full -> DayEntryGlance(note, rowModifier)

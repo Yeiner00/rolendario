@@ -248,12 +248,11 @@ internal fun DayEntryCard(modifier: Modifier, content: @Composable ColumnScope.(
 }
 
 @Composable
-internal fun dayNoteModifier(note: DayNote, onEdit: (DayNote) -> Unit): Modifier {
+internal fun Modifier.editDayNote(note: DayNote, onEdit: (DayNote) -> Unit): Modifier {
     // clickable propio en vez de Card(onClick): TalkBack anuncia qué hace el toque
     // ("doble toque para editar marca") en lugar de un "activar" genérico.
     val clickLabel = stringResource(if (note.isMark) R.string.a11y_edit_mark else R.string.a11y_edit_note)
-    return Modifier
-        .clickable(onClickLabel = clickLabel, role = Role.Button) { onEdit(note) }
+    return clickable(onClickLabel = clickLabel, role = Role.Button) { onEdit(note) }
         .testTag("note_${note.id}")
 }
 

@@ -48,9 +48,16 @@ internal object MarkPalette {
         MarkColor("teal", R.string.mark_color_teal, Color(0xFF00796B), Color.White, Color(0xFF4DD0C1), Color(0xFF00796B)),
         MarkColor("pink", R.string.mark_color_pink, Color(0xFFAD1457), Color.White, Color(0xFFF48FB1), Color(0xFFAD1457)),
         MarkColor("brown", R.string.mark_color_brown, Color(0xFF7B5338), Color.White, Color(0xFFD7B49E), Color(0xFF7B5338)),
-        MarkColor("slate", R.string.mark_color_slate, Color(0xFF455A64), Color.White, Color(0xFFB0BEC5), Color(0xFF455A64))
+        MarkColor("slate", R.string.mark_color_slate, Color(0xFF455A64), Color.White, Color(0xFFB0BEC5), Color(0xFF455A64)),
+        MarkColor("gold", R.string.mark_color_gold, Color(0xFFFFC441), Color(0xFF402900), Color(0xFFFFD166), Color(0xFF906300)),
+        MarkColor("sky", R.string.mark_color_sky, Color(0xFF54C8F2), Color(0xFF003449), Color(0xFF69D6FF), Color(0xFF006D91))
     )
     private val byKey = colors.associateBy { it.key }
+    // Cálidos y fríos en el editor, sin alterar la prioridad al sugerir el primer color libre.
+    val pickerColors = listOf(
+        "pink", "red", "orange", "gold", "brown",
+        "green", "teal", "sky", "blue", "slate"
+    ).map(byKey::getValue)
 
     /** Gris de lo que no tiene color propio: la marca eliminada y el círculo "+N". */
     val neutral = MarkColor("neutral", R.string.mark_color_neutral, Color(0xFF6B7280), Color.White, Color(0xFFB8BEC7), Color(0xFF5F6670))

@@ -1,3 +1,5 @@
+<p align="center"><strong>Español</strong> · <a href="README.en.md">English</a></p>
+
 <p align="center">
   <img src="docs/images/rolendario-icon.svg" alt="Icono de Rolendario" width="112" height="112">
 </p>
@@ -18,45 +20,28 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario">Descargar en Google Play</a></strong> ·
-  <a href="https://yeiner00.github.io/rolendario/">Calendario de turnos</a> ·
-  <a href="https://yeiner00.github.io/rolendario/en/">Shift calendar in English</a>
+  <a href="https://play.google.com/store/apps/details?id=io.github.yeiner00.rolendario"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/es_badge_web_generic.png" width="196" alt="Descargar en Google Play"></a>
 </p>
 
 <p align="center">
-  <a href="#capturas">Capturas</a> ·
-  <a href="#funciones">Funciones</a> ·
+  <a href="https://yeiner00.github.io/rolendario/">Sitio web</a> ·
   <a href="#primeros-pasos">Primeros pasos</a> ·
-  <a href="#privacidad">Privacidad</a> ·
-  <a href="docs/desarrollo.md">Guía técnica</a>
+  <a href="CHANGELOG.md">Historial de cambios</a> ·
+  <a href="https://yeiner00.github.io/rolendario/privacidad.html">Privacidad</a> ·
+  <a href="https://github.com/Yeiner00/rolendario/issues/new/choose">Informar de un problema</a>
 </p>
 
----
+Funciona sin conexión, sin cuenta y sin anuncios. Disponible en español e inglés.
 
-Rolendario está pensado para quienes trabajan por roles rotativos: seguridad,
-salud, industria, cuerpos de emergencia o cualquier trabajo con turnos que se
-repiten. Eliges tu rol, le dices qué te toca hoy y la app calcula todo el
-calendario, con feriados, días de pago y lo que anotes en cada día. Funciona
-sin Internet, sin cuenta y sin anuncios.
+<p align="center">
+  <img src="play-store/promocionales/es-419/captura-1-mes-y-dia.png" width="32%" alt="Mes y detalle del día">
+  <img src="play-store/promocionales/es-419/captura-3-rol.png" width="32%" alt="Configuración del rol">
+  <img src="play-store/promocionales/es-419/captura-6-bitacora.png" width="32%" alt="Bitácora">
+</p>
 
-## Capturas
+## Novedades de la [versión 2.2](https://github.com/Yeiner00/rolendario/releases/tag/v2.2)
 
-<table>
-  <tr>
-    <td align="center" width="20%"><img src="play-store/captura-1-mes-marino-y-oro.png" alt="Calendario de diciembre de 2026 con el tema Marino y oro: días de trabajo, noches y libres en colores, feriados, pagos e insignias de marcas" width="160"></td>
-    <td align="center" width="20%"><img src="play-store/captura-2-agregar-crema-y-dorado.png" alt="Tema Crema y dorado: menú para agregar un apunte o una marca, como guardias, horas extra, disponibilidad o capacitación, sobre el detalle del día" width="160"></td>
-    <td align="center" width="20%"><img src="play-store/captura-3-semana-carbon-y-oro.png" alt="Vista por semana con el tema Carbón y oro y el panel del día con horas extra, una capacitación y un aviso" width="160"></td>
-    <td align="center" width="20%"><img src="play-store/captura-4-bitacora-perla-y-dorado.png" alt="Bitácora con el tema Perla y dorado: buscador, filtros por tipo y los próximos apuntes y marcas del mes" width="160"></td>
-    <td align="center" width="20%"><img src="play-store/captura-5-rol-blanco-naval.png" alt="Pantalla Configurar rol con el tema Blanco naval: atajos de roles y tramos de día, noche y libre" width="160"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Tu mes</b><br>Marino y oro</sub></td>
-    <td align="center"><sub><b>Apuntes y marcas</b><br>Crema y dorado</sub></td>
-    <td align="center"><sub><b>Vista por semana</b><br>Carbón y oro</sub></td>
-    <td align="center"><sub><b>Bitácora</b><br>Perla y dorado</sub></td>
-    <td align="center"><sub><b>Tu rol</b><br>Blanco naval</sub></td>
-  </tr>
-</table>
+Desliza la tarjeta del día para cambiar de fecha, ajusta el horario de cada turno y elige entre 31 íconos y 10 colores para tus marcas. La Bitácora muestra el mes y los próximos siete días.
 
 ## Funciones
 
@@ -82,10 +67,9 @@ sin Internet, sin cuenta y sin anuncios.
 
 ### Feriados y pagos
 
-- Feriados nacionales de 19 países: España y toda Latinoamérica de habla
-  hispana. Se toma el país del teléfono o el que elijas.
+- Feriados nacionales de 20 países, incluidos Costa Rica, España y Estados Unidos. Se toma el país del teléfono o el que elijas.
 - Días de pago quincenales, mensuales, cada dos semanas o semanales. Si caen en
-  fin de semana o feriado, se adelantan al día hábil anterior.
+  fin de semana o feriado, puedes adelantarlos al día hábil anterior.
 - En Costa Rica, las fechas de pago del Gobierno publicadas por la Tesorería
   Nacional.
 
@@ -101,7 +85,8 @@ sin Internet, sin cuenta y sin anuncios.
 La versión de Google Play se instala como una aplicación distinta. Los apuntes
 y el rol de la 1.1 se quedan en la instalación anterior. Conserva esa app hasta
 que hayas copiado y comprobado tus datos en la nueva. No borres sus datos ni la
-desinstales antes. La versión 2.0 de Play se actualiza con el mismo identificador.
+desinstales antes. Si ya instalaste Rolendario desde Google Play, puedes
+actualizarlo desde la tienda.
 
 ## Primeros pasos
 
@@ -132,7 +117,7 @@ Rolendario guarda los datos en el almacenamiento privado de la app. Android pued
 incluirlos en copias de seguridad y transferirlos a un teléfono nuevo según tus ajustes.
 Rolendario no pide permiso de
 acceso a Internet. Usa permisos para notificar, reprogramar avisos al reiniciar
-el teléfono y programar alarmas exactas para los eventos del calendario. Consulta la [política de privacidad](docs/privacidad.html).
+el teléfono y programar alarmas exactas para los eventos del calendario. Consulta la [política de privacidad](https://yeiner00.github.io/rolendario/privacidad.html).
 
 ## Desarrollo
 
@@ -147,12 +132,18 @@ La [guía técnica](docs/desarrollo.md) explica cómo compilar, verificar el
 proyecto, actualizar los feriados y las fechas de pago, y cómo está organizado
 el código.
 
+## Cómo contribuir
+
+Puedes [informar de un error o proponer una mejora](https://github.com/Yeiner00/rolendario/issues/new/choose).
+Usa datos ficticios y oculta cualquier información personal en las capturas.
+Para colaborar con código o documentación, consulta la [guía de contribución](CONTRIBUTING.md).
+
 ## Aviso
 
 Rolendario es una aplicación independiente y no representa a ninguna
 institución ni entidad del Gobierno. Las fechas de pago provienen del calendario
 oficial de la Tesorería Nacional de Costa Rica y los feriados, de la biblioteca
-de código abierto [python-holidays](https://github.com/vacanza/holidays); ambos
+de código abierto [python-holidays](https://github.com/vacanza/holidays). Ambos
 se actualizan con cada versión de la app. Ante cualquier duda, consulta la
 fuente oficial.
 

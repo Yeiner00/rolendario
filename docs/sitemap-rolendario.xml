@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://yeiner00.github.io/rolendario/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://yeiner00.github.io/rolendario/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yeiner00.github.io/rolendario/en/"/>
+  </url>
+  <url>
+    <loc>https://yeiner00.github.io/rolendario/en/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://yeiner00.github.io/rolendario/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yeiner00.github.io/rolendario/en/"/>
+  </url>
+  <url>
+    <loc>https://yeiner00.github.io/rolendario/privacidad.html</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://yeiner00.github.io/rolendario/privacidad.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yeiner00.github.io/rolendario/privacy.html"/>
+  </url>
+  <url>
+    <loc>https://yeiner00.github.io/rolendario/privacy.html</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://yeiner00.github.io/rolendario/privacidad.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yeiner00.github.io/rolendario/privacy.html"/>
+  </url>
+</urlset>

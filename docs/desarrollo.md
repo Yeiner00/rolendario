@@ -1,6 +1,6 @@
 # Guía técnica de Rolendario
 
-[Volver a la portada](../README.md)
+[Volver a la portada](../README.md) · [English](development.md)
 
 Rolendario es una aplicación Android sin conexión, construida con Kotlin,
 Jetpack Compose y Room. No requiere cuentas, servidores ni claves de API.
@@ -62,6 +62,14 @@ Las pruebas cubren persistencia, esquema de la base de datos, turnos, notas,
 avisos y regresiones de interfaz. La base de datos parte de la versión 1; cualquier
 cambio de entidades debe subir la versión, exportar su esquema y añadir una
 migración probada que conserve los datos.
+
+## Publicar una versión en GitHub
+
+1. Actualiza `versionName` y `versionCode` en `app/build.gradle.kts`. Añade al principio de [CHANGELOG.md](../CHANGELOG.md) una sección como `## 2.3` con las novedades en español e inglés. Usa títulos de nivel 3 para separar idiomas.
+2. Desde la raíz, comprueba las notas con `python scripts/release_notes.py v2.3`. Sustituye 2.3 por la versión real. Confirma los cambios y súbelos a `main`.
+3. En el commit que quieras publicar, crea y sube únicamente su etiqueta, por ejemplo `git tag -a v2.3 -m "Rolendario 2.3"` y `git push origin v2.3`.
+
+Al subir una etiqueta estable `vX.Y` o `vX.Y.Z`, el flujo Android publica las notas tras superar compilación, pruebas y lint. Si falta la entrada, está vacía o duplicada, o la versión no coincide, la publicación se detiene. Las publicaciones existentes se conservan. Google Play y los binarios firmados se gestionan por separado.
 
 ## Añadir las fechas de pago de un año
 

@@ -134,6 +134,8 @@ el código.
 
 ## Cómo contribuir
 
+Para informar de una vulnerabilidad, usa el [canal privado de seguridad](SECURITY.md).
+
 Puedes [informar de un error o proponer una mejora](https://github.com/Yeiner00/rolendario/issues/new/choose).
 Usa datos ficticios y oculta cualquier información personal en las capturas.
 Para colaborar con código o documentación, consulta la [guía de contribución](CONTRIBUTING.md).

@@ -74,9 +74,11 @@ Built with Kotlin, Jetpack Compose and Room. Use JDK 21 and Android SDK 37.1.
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-On Windows, use `.\gradlew.bat` instead of `./gradlew`. See the [technical guide](docs/desarrollo.md) (Spanish).
+On Windows, use `.\gradlew.bat` instead of `./gradlew`. See the [technical guide](docs/development.md).
 
 ## Contributing
+
+For vulnerabilities, use the [private security reporting channel](SECURITY.md#reporting-a-vulnerability).
 
 [Report a bug or suggest a feature](https://github.com/Yeiner00/rolendario/issues/new/choose). Please use fictional examples and remove personal information from screenshots. Read the [contribution guide](CONTRIBUTING.md) before opening a pull request.
 

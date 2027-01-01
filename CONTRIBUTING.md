@@ -4,6 +4,8 @@
 
 Puedes participar en español o inglés. English reports and pull requests are welcome.
 
+[Guía técnica en inglés](docs/development.md) · [Security / Informes privados de seguridad](SECURITY.md)
+
 ## Errores y sugerencias
 
 Busca primero si alguien ya informó del problema. Si hay una incidencia abierta, añade allí los detalles que falten. Para un caso nuevo, [elige una plantilla](https://github.com/Yeiner00/rolendario/issues/new/choose).

@@ -37,3 +37,30 @@ google-services.json
 
 # Entorno de scripts/generate_holidays.py
 /.venv-holidays/
+
+# Material local de Google Play salvo las capturas de los README
+/play-store/*
+!/play-store/promocionales/
+/play-store/promocionales/*
+!/play-store/promocionales/en-US/
+!/play-store/promocionales/es-419/
+/play-store/promocionales/*/*
+!/play-store/promocionales/en-US/screenshot-[136]-*.png
+!/play-store/promocionales/es-419/captura-[136]-*.png
+
+# Configuración y notas locales de desarrollo
+/.agents/
+/.codex/
+/.claude/
+/.cursor/
+/.gemini/
+/.impeccable/
+/.superpowers/
+/.skills/
+/plans/
+/AGENTS.md
+/AGENTS.override.md
+/CLAUDE.md
+/GEMINI.md
+/.mcp.json
+/.cursorrules
